@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=AI Music Studio
+Comment=Free, open-source AI music studio with local AI song and loop generation
+Exec=ai-music-studio %U
+Icon=ai-music-studio
+Terminal=false
+Categories=AudioVideo;
+StartupWMClass=AI Music Studio

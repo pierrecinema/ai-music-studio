@@ -224,3 +224,68 @@ jobs:
           body_path: release-notes.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # ── Linux AppImage: attached to the same release as the Windows installer ─────────────────────
+  # Runs after the Windows job: the release (with the changelog notes the owner's rule requires)
+  # exists by then, and this job only adds the two Linux files to it.
+  build-linux:
+    name: Linux AppImage
+    needs: [decide, build-windows]
+    if: needs.decide.outputs.go == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build libfreetype-dev libfontconfig1-dev libx11-dev \
+            libxrandr-dev libxinerama-dev libxcursor-dev libxcomposite-dev libasound2-dev libgl1-mesa-dev
+
+      - name: Get the free VST2 headers (FST)
+        continue-on-error: true
+        run: |
+          git clone --depth 1 https://git.iem.at/zmoelnig/FST.git "$RUNNER_TEMP/FST" || echo "FST not available: the plugin host is built for VST3 only"
+
+      - name: Build the plugin host
+        run: |
+          FST=""
+          [ -d "$RUNNER_TEMP/FST" ] && FST="$RUNNER_TEMP/FST"
+          cmake -S packages/plugin-host -B phbuild -G Ninja -DCMAKE_BUILD_TYPE=Release -DAMS_FST_DIR="$FST"
+          cmake --build phbuild -j4
+          cp "phbuild/AMSPluginHost_artefacts/Release/ams-plugin-host" packages/plugin-host/dist/ams-plugin-host
+
+      - name: Install Node dependencies
+        run: pnpm install
+
+      - name: Check the version
+        run: |
+          v=$(node -p "require('./apps/desktop/package.json').version")
+          if [ "$v" != "${{ needs.decide.outputs.version }}" ]; then echo "version ${{ needs.decide.outputs.version }} does not match package.json $v"; exit 1; fi
+
+      - name: Build the AppImage
+        run: pnpm --filter desktop build:linux
+
+      - name: Add the AppImage to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ format('v{0}', needs.decide.outputs.version) }}
+          files: |
+            dist/*.AppImage
+            dist/latest-linux.yml
+          draft: false
+          prerelease: false
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

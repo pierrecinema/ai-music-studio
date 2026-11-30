@@ -139,3 +139,78 @@ jobs:
         run: pytest tests/ -v
         working-directory: apps/server
         continue-on-error: true
+
+  # ── the Linux side: the plugin host, the unit tests and the AppImage ──────────────────────────
+  # Added with the Linux adaptation. On the runner the prebuilt tooling of electron-builder runs as
+  # it is; on NixOS it does not (no /lib64/ld-linux-x86-64.so.2), which is why this job belongs here.
+  linux-appimage:
+    name: AppImage
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build libfreetype-dev libfontconfig1-dev libx11-dev \
+            libxrandr-dev libxinerama-dev libxcursor-dev libxcomposite-dev libasound2-dev libgl1-mesa-dev
+
+      - name: Get the free VST2 headers (FST)
+        continue-on-error: true
+        run: |
+          git clone --depth 1 https://git.iem.at/zmoelnig/FST.git "$RUNNER_TEMP/FST" || echo "FST not available: the plugin host is built for VST3 only"
+
+      - name: Build the plugin host
+        run: |
+          FST=""
+          [ -d "$RUNNER_TEMP/FST" ] && FST="$RUNNER_TEMP/FST"
+          cmake -S packages/plugin-host -B phbuild -G Ninja -DCMAKE_BUILD_TYPE=Release -DAMS_FST_DIR="$FST"
+          cmake --build phbuild -j4
+          cp "phbuild/AMSPluginHost_artefacts/Release/ams-plugin-host" packages/plugin-host/dist/ams-plugin-host
+          ls -l packages/plugin-host/dist/
+
+      - name: Install Node dependencies
+        run: pnpm install
+
+      - name: Type check
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm --filter desktop test
+
+      # the backend's own tests, as a real gate (the `test-server` job above still carries
+      # continue-on-error, so a red Python suite used to be invisible)
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Python backend tests
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r apps/server/requirements-core.txt pytest pytest-asyncio
+          cd apps/server && python -m pytest tests/ -q
+
+      - name: Build the AppImage
+        run: pnpm --filter desktop build:linux
+
+      - name: Upload the AppImage
+        uses: actions/upload-artifact@v4
+        with:
+          name: AIMusicStudio-Linux
+          path: |
+            dist/*.AppImage
+            dist/latest-linux.yml
+          if-no-files-found: error
+          retention-days: 14

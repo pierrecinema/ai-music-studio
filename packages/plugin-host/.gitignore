@@ -1,2 +1,6 @@
 build/
 dist/*.exe
+# the built host of this platform (CI builds it before packaging; only the Windows names were
+# ignored, so a Linux build showed up as an untracked file)
+dist/ams-plugin-host
+dist/ams-plugin-host32

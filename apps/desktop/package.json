@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build && electron-builder --win nsis --publish never",
+    "build:linux": "electron-vite build && electron-builder --linux AppImage --publish never",
     "preview": "electron-vite preview",
     "preview:browser": "vite --config vite.browser.config.ts",
     "test": "esbuild tests/studio.test.ts --bundle --platform=node --outfile=out/tests/studio.cjs --log-level=warning && node out/tests/studio.cjs",
@@ -62,7 +63,7 @@
         "from": "../../packages/plugin-host/dist",
         "to": "plugin-host",
         "filter": [
-          "*.exe"
+          "ams-plugin-host*"
         ]
       },
       {
@@ -99,6 +100,20 @@
       "createStartMenuShortcut": true,
       "shortcutName": "AI Music Studio",
       "include": "resources/installer.nsh"
+    },
+    "linux": {
+      "executableName": "ai-music-studio",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "AudioVideo",
+      "icon": "resources/icon.png",
+      "artifactName": "AIMusicStudio-${version}.${ext}"
     },
     "publish": {
       "provider": "github",

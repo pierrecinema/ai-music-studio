@@ -23,6 +23,13 @@ export function pluginFolders(platform: string = process.platform, home: string 
       'C:\\Program Files (x86)\\Common Files\\Steinberg\\VST2'
     ]
   }
+  if (platform === 'darwin') {
+    // macOS: the system and user plug-in folders (what JUCE looks in itself)
+    return [
+      '/Library/Audio/Plug-Ins/VST3', join(home, 'Library', 'Audio', 'Plug-Ins', 'VST3'),
+      '/Library/Audio/Plug-Ins/VST', join(home, 'Library', 'Audio', 'Plug-Ins', 'VST')
+    ]
+  }
   return [
     join(home, '.vst3'), '/usr/lib/vst3', '/usr/local/lib/vst3',
     join(home, '.vst'), '/usr/lib/vst', '/usr/local/lib/vst'

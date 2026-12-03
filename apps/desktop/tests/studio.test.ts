@@ -854,6 +854,9 @@ check('plugins: null and nameless entries are left out', cleanPlugins([null, { i
     lin.includes('/usr/lib/vst3') && lin.includes('/usr/local/lib/vst3') && lin.includes('/home/andy/.vst3'))
   check('plugin folders: every Linux path is absolute (the host drops the others)',
     lin.every((f) => f.startsWith('/')))
+  const mac = pluginFolders('darwin', '/Users/andy')
+  check('plugin folders: macOS lists /Library and ~/Library Audio/Plug-Ins/VST3',
+    mac.includes('/Library/Audio/Plug-Ins/VST3') && mac.includes('/Users/andy/Library/Audio/Plug-Ins/VST3') && mac.every((f) => f.startsWith('/') && !f.includes('Program Files')))
   check('plugin folders: no path of the other system leaks in',
     lin.every((f) => !f.includes('Program Files')) && win.every((f) => !f.startsWith('/')))
 }

@@ -1970,6 +1970,7 @@
  "NVIDIA: the AI runs on the graphics card (fast)": "NVIDIA: a IA roda na placa de vídeo (rápido)",
  "New here, or something does not work? The setup assistant installs a complete package with one click, and repairs a broken installation.": "É novo aqui ou algo não funciona? O assistente de configuração instala um pacote completo com um clique e repara uma instalação danificada.",
  "None found: the AI runs on the processor (slower, but it works)": "Nenhuma encontrada: a IA roda no processador (mais lento, mas funciona)",
+ "Apple Silicon: the AI runs on the processor for now (Metal GPU support is not built in yet)": "Apple Silicon: por enquanto a IA roda no processador (o suporte à GPU Metal ainda não está integrado)",
  "Not installed: the app sets up its own Python 3.11 (nothing to do)": "Não instalado: o app instala o próprio Python 3.11 (nada a fazer)",
  "Only {free} GB are free on this drive, about {need} GB are needed. Free some space, or choose a smaller package.": "Só há {free} GB livres nesta unidade, são necessários cerca de {need} GB. Libere espaço ou escolha um pacote menor.",
  "Python {v} is there": "Python {v} está instalado",

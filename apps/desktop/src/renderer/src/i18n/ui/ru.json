@@ -1987,6 +1987,7 @@
  "NVIDIA: the AI runs on the graphics card (fast)": "NVIDIA: ИИ работает на видеокарте (быстро)",
  "New here, or something does not work? The setup assistant installs a complete package with one click, and repairs a broken installation.": "Вы здесь впервые или что-то не работает? Помощник установки ставит полный пакет одним щелчком и чинит повреждённую установку.",
  "None found: the AI runs on the processor (slower, but it works)": "Не найдено: ИИ работает на процессоре (медленнее, но работает)",
+ "Apple Silicon: the AI runs on the processor for now (Metal GPU support is not built in yet)": "Apple Silicon: пока ИИ работает на процессоре (поддержка GPU Metal ещё не встроена)",
  "Not installed: the app sets up its own Python 3.11 (nothing to do)": "Не установлен: приложение установит свой Python 3.11 (ничего делать не нужно)",
  "Only {free} GB are free on this drive, about {need} GB are needed. Free some space, or choose a smaller package.": "На этом диске свободно только {free} ГБ, нужно около {need} ГБ. Освободите место или выберите пакет поменьше.",
  "Python {v} is there": "Python {v} установлен",

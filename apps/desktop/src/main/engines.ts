@@ -28,7 +28,7 @@ export interface EngineStatus {
   serverReady: boolean
 }
 
-export type GpuVendor = 'nvidia' | 'amd' | 'none' | 'unknown'
+export type GpuVendor = 'nvidia' | 'amd' | 'apple' | 'none' | 'unknown'
 
 interface PythonCmd { cmd: string; args: string[]; version: string }
 
@@ -314,6 +314,13 @@ async function detectGpuNow(): Promise<GpuVendor> {
     ['rocm-smi', ['--showproductname']],
     ['lspci', ['-nn']]
   ]
+  // macOS: Apple Silicon has its own GPU (Metal), an Intel Mac is reported as "none" (no NVIDIA / AMD tool applies).
+  // The backend does not use Metal (PyTorch MPS) yet: "apple" only tells the page which sentence to show.
+  if (process.platform === 'darwin') {
+    if (process.arch === 'arm64') return 'apple'
+    const r = await capture('sysctl', ['-n', 'machdep.cpu.brand_string'], 5000)
+    return r.code === 0 && /apple/i.test(r.out) ? 'apple' : 'none'
+  }
   const attempts = isWindows() ? windowsAttempts : linuxAttempts
   for (const [cmd, args] of attempts) {
     const r = await capture(cmd, args, 20000)
@@ -530,8 +537,10 @@ async function installDiffRhythm(py: PythonCmd | null, log: (l: string) => void)
   // useless — say so instead of pulling it. "unknown" (no tool could be asked) still installs: the user
   // sees the engine in Settings and may know better than the detector.
   const gpu = await detectGpu()
-  if (gpu === 'amd' || gpu === 'none') {
-    return { ok: false, error: gpu === 'amd'
+  if (gpu === 'amd' || gpu === 'apple' || gpu === 'none') {
+    return { ok: false, error: gpu === 'apple'
+      ? 'DiffRhythm needs an NVIDIA card: this Mac has an Apple GPU. The other music engines (ACE-Step 1.5, MusicGen) work on the processor.'
+      : gpu === 'amd'
       ? 'DiffRhythm needs an NVIDIA card: this machine has an AMD one. The other music engines (ACE-Step 1.5, MusicGen) work on the processor.'
       : 'DiffRhythm needs an NVIDIA card, and none was found on this machine. The other music engines (ACE-Step 1.5, MusicGen) work on the processor.' }
   }

@@ -54,7 +54,7 @@ declare global {
     cpu?: string
     venvReady: boolean
     installed: Record<string, boolean>
-    gpu: 'nvidia' | 'amd' | 'none' | 'unknown'   // "unknown": no tool could be asked, not "no card"
+    gpu: 'nvidia' | 'amd' | 'apple' | 'none' | 'unknown'   // "unknown": no tool could be asked, not "no card"
     platform?: string                             // "win32" | "linux" | "darwin"
     pythonHint?: string                           // what to do about Python on this system
     serverReady: boolean

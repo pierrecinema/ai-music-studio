@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build && electron-builder --win nsis --publish never",
+    "build:mac": "electron-vite build && electron-builder --mac dir --arm64 --publish never",
     "build:linux": "electron-vite build && electron-builder --linux AppImage --publish never",
     "preview": "electron-vite preview",
     "preview:browser": "vite --config vite.browser.config.ts",
@@ -73,6 +74,7 @@
           "**/*",
           "!**/__pycache__/**",
           "!**/.venv/**",
+          "!**/.venv-mac/**",
           "!**/tests/**"
         ]
       }
@@ -100,6 +102,20 @@
       "createStartMenuShortcut": true,
       "shortcutName": "AI Music Studio",
       "include": "resources/installer.nsh"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.music",
+      "icon": "resources/icon.png",
+      "identity": null,
+      "artifactName": "AIMusicStudio-${version}-${arch}.${ext}"
     },
     "linux": {
       "executableName": "ai-music-studio",

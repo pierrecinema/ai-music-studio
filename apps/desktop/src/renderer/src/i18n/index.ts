@@ -9,6 +9,7 @@ import it from './locales/it.json'
 import pt from './locales/pt.json'
 import zh from './locales/zh.json'
 import ru from './locales/ru.json'
+import vi from './locales/vi.json'
 
 i18n
   .use(initReactI18next)
@@ -21,7 +22,8 @@ i18n
       it: { translation: it },
       pt: { translation: pt },
       zh: { translation: zh },
-      ru: { translation: ru }
+      ru: { translation: ru },
+      vi: { translation: vi }
     },
     lng: localStorage.getItem('ams-language') ?? 'en',
     fallbackLng: 'en',

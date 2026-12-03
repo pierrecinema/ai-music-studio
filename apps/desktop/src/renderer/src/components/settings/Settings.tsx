@@ -24,6 +24,7 @@ const LANGUAGES = [
   { code: 'pt', label: 'Português' },
   { code: 'zh', label: '中文' },
   { code: 'ru', label: 'Русский' },
+  { code: 'vi', label: 'Tiếng Việt' },
 ]
 
 const CLAUDE_MODELS = [

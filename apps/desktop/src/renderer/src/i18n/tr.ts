@@ -8,9 +8,10 @@ import fr from './ui/fr.json'
 import it from './ui/it.json'
 import pt from './ui/pt.json'
 import ru from './ui/ru.json'
+import vi from './ui/vi.json'
 import zh from './ui/zh.json'
 
-const TABLES: Record<string, Record<string, string>> = { de, es, fr, it, pt, ru, zh }
+const TABLES: Record<string, Record<string, string>> = { de, es, fr, it, pt, ru, vi, zh }
 
 // keys are stored with their white space folded to single spaces (texts in JSX may run over several lines)
 const fold = (s: string): string => s.replace(/\s+/g, ' ')

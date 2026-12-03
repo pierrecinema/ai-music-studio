@@ -19,6 +19,7 @@ the translation.
 | Deutsch | `de.json` | complete |
 | Français, Español, Italiano, Português, 中文 | `fr.json`, `es.json`, `it.json`, `pt.json`, `zh.json` | complete |
 | Русский | `ru.json` | complete (0.86) |
+| Tiếng Việt | `vi.json` | complete (community translation maintained by Xone) |
 
 ## Rules
 

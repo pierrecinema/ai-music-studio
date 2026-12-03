@@ -1,0 +1,130 @@
+{
+  "app": {
+    "name": "AI Music Studio",
+    "newProject": "Dự án mới",
+    "openProject": "Mở dự án",
+    "saveProject": "Lưu dự án",
+    "settings": "Cài đặt",
+    "close": "Đóng",
+    "cancel": "Huỷ",
+    "confirm": "Xác nhận",
+    "loading": "Đang tải..."
+  },
+  "toolbar": {
+    "play": "Phát",
+    "pause": "Tạm dừng",
+    "stop": "Dừng",
+    "record": "Thu",
+    "bpm": "BPM",
+    "metronome": "Metronome",
+    "undo": "Hoàn tác",
+    "redo": "Làm lại",
+    "volume": "Âm lượng master"
+  },
+  "sidebar": {
+    "timeline": "Studio",
+    "pianoRoll": "Piano Roll",
+    "mixer": "Mixer",
+    "vocalEditor": "Vocal Editor",
+    "instruments": "Nhạc cụ AI",
+    "aiChat": "Chat AI",
+    "stemSplitter": "Stem Splitter",
+    "videoComposer": "Video Composer"
+  },
+  "track": {
+    "addVocal": "Thêm track giọng hát",
+    "addInstrument": "Thêm track nhạc cụ",
+    "addAudio": "Thêm track âm thanh",
+    "addMidi": "Thêm track MIDI",
+    "mute": "Mute",
+    "solo": "Solo",
+    "volume": "Âm lượng",
+    "pan": "Pan",
+    "rename": "Đổi tên",
+    "delete": "Xoá"
+  },
+  "vocal": {
+    "voice": "Giọng",
+    "selectVoice": "Chọn giọng",
+    "language": "Ngôn ngữ",
+    "lyrics": "Lời bài hát",
+    "pitch": "Cao độ",
+    "power": "Độ mạnh",
+    "breathiness": "Độ hơi thở",
+    "vibrato": "Vibrato",
+    "generate": "Tạo giọng hát",
+    "generating": "Đang tạo...",
+    "cloneVoice": "Nhân bản giọng",
+    "blendVoices": "Trộn giọng"
+  },
+  "instruments": {
+    "category": "Danh mục",
+    "strings": "Dàn dây",
+    "brass": "Kèn đồng",
+    "woodwind": "Kèn gỗ",
+    "percussion": "Bộ gõ",
+    "select": "Chọn nhạc cụ",
+    "generate": "Tạo",
+    "ensemble": "Chế độ hòa tấu"
+  },
+  "stemSplitter": {
+    "title": "Stem Splitter",
+    "dropAudio": "Thả tệp âm thanh vào đây",
+    "split": "Tách stem",
+    "vocals": "Giọng hát",
+    "drums": "Trống",
+    "bass": "Bass",
+    "piano": "Piano",
+    "guitar": "Guitar",
+    "other": "Khác",
+    "export": "Xuất stem",
+    "processing": "Đang xử lý...",
+    "model": "Chất lượng model"
+  },
+  "videoComposer": {
+    "title": "Video Composer",
+    "dropVideo": "Thả tệp video vào đây",
+    "analyzeScene": "Phân tích cảnh",
+    "generateMusic": "Tạo nhạc",
+    "generateSFX": "Tạo hiệu ứng âm thanh",
+    "prompt": "Mô tả phong cách nhạc...",
+    "export": "Xuất"
+  },
+  "aiChat": {
+    "title": "Trợ lý AI",
+    "placeholder": "Hỏi mình bất cứ điều gì về âm nhạc của bạn...",
+    "send": "Gửi",
+    "clear": "Xoá",
+    "provider": "Nhà cung cấp AI",
+    "claude": "Claude (Anthropic)",
+    "openai": "ChatGPT (OpenAI)",
+    "model": "Model",
+    "apiKey": "Khoá API",
+    "suggestions": {
+      "1": "Tạo một chuỗi hợp âm cung Đô trưởng",
+      "2": "Gợi ý lời cho một đoạn verse",
+      "3": "Tạo một pattern beat",
+      "4": "Phân tích giai điệu của tôi"
+    }
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "general": "Chung",
+    "audio": "Âm thanh",
+    "ai": "AI",
+    "appearance": "Giao diện",
+    "language": "Ngôn ngữ",
+    "theme": "Chủ đề",
+    "dark": "Tối",
+    "light": "Sáng",
+    "sampleRate": "Tần số lấy mẫu",
+    "bufferSize": "Kích thước bộ đệm",
+    "aiProvider": "Nhà cung cấp AI mặc định",
+    "claudeKey": "Khoá API Claude",
+    "openaiKey": "Khoá API OpenAI",
+    "vstPaths": "Đường dẫn plugin VST",
+    "addVstPath": "Thêm đường dẫn VST",
+    "scanVst": "Quét plugin",
+    "about": "Giới thiệu"
+  }
+}

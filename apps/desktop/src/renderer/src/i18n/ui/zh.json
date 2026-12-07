@@ -2467,6 +2467,6 @@
   "Learn a MIDI knob for this lane…": "为此通道学习 MIDI 旋钮…",
   "Keyboard octave down": "键盘降低八度",
   "Keyboard octave up": "键盘升高八度",
-  "of memory. A remix works here too, but it takes longer and takes shorter songs (up to about 90 to 120 seconds). Cut a longer song first.": "显存。此处也可以混音，但耗时更长，且只接受较短的歌曲（约 90 到 120 秒）。请先剪短较长的歌曲。",
-  "Remix is new and could not be tested on every graphics card. It needs an ACE-Step model; on a card with less than 8 GB of memory it takes longer and takes shorter songs. Please tell us how it worked: github.com/pierrecinema/ai-music-studio/issues (text is best).": "混音是新功能，未能在所有显卡上测试。需要 ACE-Step 模型；显存小于 8 GB 的显卡耗时更长，且只接受较短的歌曲。请告诉我们使用情况：github.com/pierrecinema/ai-music-studio/issues（文字最好）。"
+  "of memory. A remix works here too, but it takes longer. A long song is remixed in parts (about 90 to 120 seconds each) and joined.": "显存。此处也可以混音，但耗时更长。较长的歌曲会分段（每段约 90 到 120 秒）混音后再拼接。",
+  "Remix is new and could not be tested on every graphics card. It needs an ACE-Step model; on a card with less than 8 GB of memory it takes longer (long songs are remixed in parts). Please tell us how it worked: github.com/pierrecinema/ai-music-studio/issues (text is best).": "混音是新功能，未能在所有显卡上测试。需要 ACE-Step 模型；显存小于 8 GB 的显卡耗时更长，且只接受较短的歌曲。请告诉我们使用情况：github.com/pierrecinema/ai-music-studio/issues（文字最好）。"
 }

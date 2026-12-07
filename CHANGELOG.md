@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.96
+
+### Changed
+
+- **Create, Remix:** a long source song no longer stops with "takes songs up to 90 s". On a card that cannot hold the whole song, the song is cut into parts (about 90 to 120 seconds each on 4–8 GB cards), every part is remixed and the parts are joined with a short crossfade. It takes longer (a 7-minute song is about 6 parts); the lyrics are spread over the parts by their sections. Part by part the progress shows "remix part 2 of 6".
+
 ## 1.0.95
 
 ### Changed

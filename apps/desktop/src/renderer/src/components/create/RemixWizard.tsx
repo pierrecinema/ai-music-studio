@@ -60,7 +60,7 @@ export function RemixWizard(p: Props): React.ReactElement {
       ))}
       <div style={{ fontSize: 11.5, lineHeight: 1.45, padding: '7px 10px', borderRadius: 6, border: '1px solid var(--yellow)', color: 'var(--text-secondary)' }}>
         <b style={{ color: 'var(--yellow)' }}>{tr('Not tested yet.')}</b>{' '}
-        {tr('Remix is new and could not be tested on every graphics card. It needs an ACE-Step model; on a card with less than 8 GB of memory it takes longer and takes shorter songs. Please tell us how it worked: github.com/pierrecinema/ai-music-studio/issues (text is best).')}
+        {tr('Remix is new and could not be tested on every graphics card. It needs an ACE-Step model; on a card with less than 8 GB of memory it takes longer (long songs are remixed in parts). Please tell us how it worked: github.com/pierrecinema/ai-music-studio/issues (text is best).')}
       </div>
       {step(2, tr('Choose the song'), (
         <>
@@ -103,7 +103,7 @@ export function RemixWizard(p: Props): React.ReactElement {
           )}
           {p.canCover && p.vramGb > 0 && p.vramGb < 8 && (
             <div style={{ fontSize: 11.5, color: 'var(--text-muted)', lineHeight: 1.45 }}>
-              {tr('This graphics card has')} {p.vramGb} GB {tr('of memory. A remix works here too, but it takes longer and takes shorter songs (up to about 90 to 120 seconds). Cut a longer song first.')}
+              {tr('This graphics card has')} {p.vramGb} GB {tr('of memory. A remix works here too, but it takes longer. A long song is remixed in parts (about 90 to 120 seconds each) and joined.')}
             </div>
           )}
           <div>

@@ -34,9 +34,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.93: fixes for Delete, Quantize and AI Instruments
+### New in 1.0.94: calmer hardware display
 
-- **Studio:** Delete on a just drawn note removes only the note; **Quantize** works on the selected notes; smaller margins on **AI Instruments**.
+- The hardware display (left menu bars, processor and graphics card in the bottom bar) uses the accent colour of the app again, no brand colours and no glow.
+- Since 1.0.93: **Studio:** Delete on a just drawn note removes only the note; **Quantize** works on the selected notes; smaller margins on **AI Instruments**.
 - Since 1.0.92: in the **Studio** right-click in an automation lane, **Learn a MIDI knob for this lane…**, then move a knob on your MIDI device.
 - **Piano roll:** **◀ Oct ▶** shifts the notes of your MIDI keyboard by octaves.
 - Since 1.0.91: the **Quantize** button is in the Studio piano roll next to Draw, Select and Erase.
@@ -44,11 +45,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 - Since 1.0.89: in the **Studio** each automation lane has an **FX** menu to automate effect and plugin parameters, not only volume and pan.
 - Drawing MIDI notes in the Studio puts the note in the cell you clicked.
 - Since 1.0.88: Delete on a selected MIDI note removes the note, no longer the whole MIDI track.
-- Since 1.0.87: narrow margins on every page (Library, Vocal Editor, AI Instruments, Mixer, Stem Splitter, Mastering) and the processor and graphics card in the bottom bar in brand colours.
+- Since 1.0.87: narrow margins on every page (Library, Vocal Editor, AI Instruments, Mixer, Stem Splitter, Mastering).
 - Since 1.0.86: the panels in **Create** sit close together.
 - Since 1.0.83: **Create** no longer stays on "The AI backend is offline" when the backend only needed a few more seconds to start (typical after an update).
 - Since 1.0.82: when **Create** makes more than one song, each name ends with a number (1, 2, ...), also as Studio track name and in the Library.
-- Since 1.0.81: the GPU, VRAM and CPU bars in the left menu use the **brand colour** (NVIDIA green, AMD red, Intel blue): dull when idle, bright when working. Idea by Skorpionus.
 - Since 1.0.80: the seed number stays visible in every language (it was pushed out of the panel in Russian).
 - Since 1.0.79: the style box in **Create** grows with a long text (its last line is no longer cut off).
 - Since 1.0.78: while **ACE-Step (fast)** makes the music, the progress line shows the **percentage and the time left** (before: only "Working…").

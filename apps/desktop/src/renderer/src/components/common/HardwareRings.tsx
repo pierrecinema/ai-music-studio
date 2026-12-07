@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { api, type Usage } from '../../lib/api'
-import { brandBar, brandColor, loadColor, shortCpuName, shortGpuName, usedPercent } from '../../lib/loadColor'
+import { loadColor, shortCpuName, shortGpuName, usedPercent } from '../../lib/loadColor'
 import { tr } from '../../i18n/tr'
 
 // Four compact cards for what the computer is doing right now: graphics card, its memory, processor, memory.
@@ -43,7 +43,8 @@ export function HardwareRings({ compact = false }: { compact?: boolean }): React
 
 // The small display at the bottom of the left menu (above Settings): graphics card name, then GPU, VRAM, RAM and CPU as a thin bar each.
 function Row({ label, value, percent, brand }: { label: string; value: string; percent: number | null; brand?: string | null }): React.ReactElement {
-  const bar = percent === null ? null : brand ? brandBar(brand, percent) : { color: loadColor(percent), opacity: 1 }
+  void brand
+  const bar = percent === null ? null : { color: 'var(--accent)', opacity: 1 }   // one colour for all bars (owner: not so colourful)
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9.5, lineHeight: 1.2 }}>
@@ -90,18 +91,11 @@ export function HardwareMini(): React.ReactElement {
   )
 }
 
-// Status bar at the bottom: "Intel i7-12700 · CPU" and "NVIDIA T400 4GB · GPU" in the brand colour (idea of Skorpionus, #264):
-// dull while the part is idle, bright when it works (music, stem splitting, ...).
-function BrandPart({ text, brand, percent }: { text: string; brand: string; percent: number | null }): React.ReactElement | null {
+// Status bar at the bottom: "Intel i7-12700 · CPU" and "NVIDIA T400 4GB · GPU" in the accent colour, calm (no brand colours, no glow):
+// the load itself is shown in the left menu.
+function BrandPart({ text, percent }: { text: string; percent: number | null }): React.ReactElement | null {
   if (!text) return null
-  const color = brandColor(brand)
-  const busy = percent !== null && percent >= 8
-  return (
-    <span title={percent === null ? text : `${text}: ${Math.round(percent)}%`}
-      style={{ color: color ?? 'var(--text-muted)', opacity: busy ? 1 : 0.5, fontWeight: busy ? 700 : 500, transition: 'opacity 0.6s ease' }}>
-      {text}
-    </span>
-  )
+  return <span title={percent === null ? text : `${text}: ${Math.round(percent)}%`} style={{ color: 'var(--accent)' }}>{text}</span>
 }
 
 export function HardwareStatus(): React.ReactElement {
@@ -122,8 +116,8 @@ export function HardwareStatus(): React.ReactElement {
   }, [])
   return (
     <>
-      <BrandPart text={cpu ? `${cpu} · ${tr('CPU')}` : ''} brand={cpu} percent={u ? u.cpu_percent : null} />
-      <BrandPart text={gpu ? `${gpu} · ${tr('GPU')}` : ''} brand={gpu} percent={u?.gpu_percent ?? null} />
+      <BrandPart text={cpu ? `${cpu} · ${tr('CPU')}` : ''} percent={u ? u.cpu_percent : null} />
+      <BrandPart text={gpu ? `${gpu} · ${tr('GPU')}` : ''} percent={u?.gpu_percent ?? null} />
     </>
   )
 }

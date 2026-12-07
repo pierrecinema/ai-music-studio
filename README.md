@@ -34,9 +34,9 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.96: long songs in Remix on small graphics cards
+### New in 1.0.97: Remix always makes one track
 
-- **Create → Remix:** a long source song is remixed in parts and joined, so it works on cards with 4–8 GB of memory (slower).
+- **Create → Remix:** a long source song is remixed in one piece, on the processor if it does not fit the graphics memory (slower), no longer in joined parts.
 - Since 1.0.94: the hardware display (left menu bars, processor and graphics card in the bottom bar) uses the accent colour of the app again, no brand colours and no glow.
 - Since 1.0.93: **Studio:** Delete on a just drawn note removes only the note; **Quantize** works on the selected notes; smaller margins on **AI Instruments**.
 - Since 1.0.92: in the **Studio** right-click in an automation lane, **Learn a MIDI knob for this lane…**, then move a knob on your MIDI device.

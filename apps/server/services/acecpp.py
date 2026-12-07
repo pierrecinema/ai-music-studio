@@ -477,11 +477,13 @@ def vae_chunk_for(vram_gb: float) -> int:
 def remix_cap_seconds(vram_gb: float) -> float:
     """Longest source song a remix can take on this card (the source is part of the music model's working memory and
     grows with its length: 480 s needed a 1.5 GB buffer on top of the model and failed on a 4 GB card).
-    0 = the card is too small for a remix. Unknown memory: the engine's own error is shown if it fails."""
+    Small cards (4-8 GB) work with shorter songs and take longer; unknown memory: the engine's own error is shown if it fails."""
     if vram_gb <= 0:
         return 600.0
+    if vram_gb < 6:
+        return 90.0
     if vram_gb < 8:
-        return 0.0
+        return 120.0
     if vram_gb <= 12.5:
         return 150.0
     if vram_gb <= 16.5:
@@ -533,9 +535,6 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
     if source_audio:
         vram = gpu_vram_gb()
         cap, secs_src = remix_cap_seconds(vram), float(song.get("source_seconds") or song.get("seconds") or 0)
-        if cap <= 0:
-            raise RuntimeError("A remix needs a graphics card with at least 8 GB of memory (this one has %.0f GB): the whole song is part of the "
-                               "music model's working memory. Not tested yet on smaller cards." % vram)
         if secs_src > cap:
             raise RuntimeError("This song is %d s long; a remix on a card with %.0f GB graphics memory takes songs up to %d s in one piece. "
                                "Use a shorter song (cut it in the Studio or Mastering first)." % (secs_src, vram, cap))

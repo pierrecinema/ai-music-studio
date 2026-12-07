@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.95
+
+### Changed
+
+- **Create, Remix (source track):** a remix now works on graphics cards with less than 8 GB of memory too (it was blocked before). It takes longer, and the source song may be up to about 90 seconds (4–6 GB) or 120 seconds (6–8 GB) long: cut a longer song first in the Studio or Mastering. Bigger cards are as before.
+
 ## 1.0.94
 
 ### Changed

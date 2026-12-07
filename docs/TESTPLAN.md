@@ -1685,3 +1685,7 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 
 - [ ] Linkes Menü: GPU-, VRAM-, RAM- und CPU-Balken haben nur die Akzentfarbe (gelb im Rack-Look), kein Grün/Rot/Blau mehr.
 - [ ] Untere Leiste: „<Prozessor> · CPU“ und „<Grafikkarte> · GPU“ stehen in der Akzentfarbe, ohne zu leuchten, ohne Farbwechsel beim Erzeugen eines Songs. Beim Daraufzeigen steht die Auslastung.
+
+## 160. Version 1.0.95: Remix auf kleinen Grafikkarten
+
+- [ ] Create, Quell-Track hinzufügen, Modell ACE-Step 1.5 Turbo fast, Karte mit 4 GB: „Make remix“ ist nicht mehr gesperrt, es erscheint nur ein grauer Hinweis zu Dauer und Länge. Ein Song von höchstens ca. 90 Sekunden wird gemischt (dauert länger). Ein längerer Song meldet freundlich, wie lang er sein darf.

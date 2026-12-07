@@ -22,9 +22,10 @@ def test_multipart_has_every_part_and_the_audio_bytes():
     assert body.endswith(b"--" + boundary + b"--\r\n")
 
 
-def test_remix_needs_a_big_card_and_limits_the_song_length():
+def test_remix_limits_the_song_length_by_the_card():
     from services.acecpp import remix_cap_seconds
-    assert remix_cap_seconds(4) == 0                      # too small: no remix
+    assert remix_cap_seconds(4) == 90                     # small cards: shorter songs, slower
+    assert remix_cap_seconds(7) == 120
     assert remix_cap_seconds(8) == 150
     assert remix_cap_seconds(24) == 600
     assert remix_cap_seconds(0) == 600                    # unknown memory: the engine's own error is shown if it fails

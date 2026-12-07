@@ -60,7 +60,7 @@ export function RemixWizard(p: Props): React.ReactElement {
       ))}
       <div style={{ fontSize: 11.5, lineHeight: 1.45, padding: '7px 10px', borderRadius: 6, border: '1px solid var(--yellow)', color: 'var(--text-secondary)' }}>
         <b style={{ color: 'var(--yellow)' }}>{tr('Not tested yet.')}</b>{' '}
-        {tr('Remix is new and could not be tested on every graphics card. It needs a large ACE-Step model and a graphics card with at least 8 GB of memory (the whole song is kept in it). Please tell us how it worked: github.com/pierrecinema/ai-music-studio/issues (text is best).')}
+        {tr('Remix is new and could not be tested on every graphics card. It needs an ACE-Step model; on a card with less than 8 GB of memory it takes longer and takes shorter songs. Please tell us how it worked: github.com/pierrecinema/ai-music-studio/issues (text is best).')}
       </div>
       {step(2, tr('Choose the song'), (
         <>
@@ -101,9 +101,9 @@ export function RemixWizard(p: Props): React.ReactElement {
               {p.switchName && <button className="btn btn-ghost" style={{ fontSize: 11, padding: '1px 8px' }} onClick={p.onUseCoverEngine}>{tr('Switch to')} {p.switchName}</button>}
             </div>
           )}
-          {p.canCover && p.tooSmall && (
-            <div style={{ fontSize: 11.5, color: 'var(--yellow)', lineHeight: 1.45 }}>
-              {tr('This graphics card has')} {p.vramGb} GB {tr('of memory. A remix needs at least 8 GB with the fast Turbo models, so it is switched off here.')}
+          {p.canCover && p.vramGb > 0 && p.vramGb < 8 && (
+            <div style={{ fontSize: 11.5, color: 'var(--text-muted)', lineHeight: 1.45 }}>
+              {tr('This graphics card has')} {p.vramGb} GB {tr('of memory. A remix works here too, but it takes longer and takes shorter songs (up to about 90 to 120 seconds). Cut a longer song first.')}
             </div>
           )}
           <div>

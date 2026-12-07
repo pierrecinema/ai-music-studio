@@ -1680,3 +1680,8 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 - [ ] Studio: MIDI-Spur, eine Note zeichnen und sofort Entf drücken: nur die Note verschwindet, die Spur bleibt. Mehrere Noten zeichnen, eine anklicken, Entf: nur diese Note weg.
 - [ ] Studio: Noten markieren, Quantize klicken: die Noten rücken aufs Raster (keine Meldung „Select a clip first.“). Ohne markierte Noten wird der Clip der gewählten Spur quantisiert.
 - [ ] AI Instrumente: Rand und Abstände zwischen den Geräten sind klein wie auf den anderen Seiten.
+
+## 159. Version 1.0.94: ruhige Hardware-Anzeige
+
+- [ ] Linkes Menü: GPU-, VRAM-, RAM- und CPU-Balken haben nur die Akzentfarbe (gelb im Rack-Look), kein Grün/Rot/Blau mehr.
+- [ ] Untere Leiste: „<Prozessor> · CPU“ und „<Grafikkarte> · GPU“ stehen in der Akzentfarbe, ohne zu leuchten, ohne Farbwechsel beim Erzeugen eines Songs. Beim Daraufzeigen steht die Auslastung.

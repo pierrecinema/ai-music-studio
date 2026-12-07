@@ -66,7 +66,7 @@ Steps (locked at 8 with the Turbo model, which always renders with 8 steps), son
 
 ## Hardware display
 
-At the bottom of the left menu (above *Settings*) a small display always shows your graphics card and the live load of GPU, VRAM, CPU and RAM. While a song is being made, the GPU, VRAM and CPU bars use the brand colour of the part (NVIDIA green, AMD red, Intel blue): dull when idle, bright when it works. A red bar means the card is at its limit and the song just needs time; if RAM is full the PC starts swapping and becomes slow. The larger cards are in *Settings → Hardware*.
+At the bottom of the left menu (above *Settings*) a small display always shows your graphics card and the live load of GPU, VRAM, CPU and RAM. While a song is being made, the bars show how busy each part is. A GPU bar near 100 % means the card is at its limit and the song just needs time; if RAM is full the PC starts swapping and becomes slow. The larger cards are in *Settings → Hardware*.
 
 ## How fast is it?
 

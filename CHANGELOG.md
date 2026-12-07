@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.94
+
+### Changed
+
+- **Calmer colours for the hardware display:** the bars in the left menu (GPU, VRAM, RAM, CPU) and the processor and graphics card in the bottom bar use the one accent colour of the app again, without brand colours (NVIDIA green, AMD red, Intel blue) and without glowing. The load is shown in the left menu.
+
 ## 1.0.93
 
 ### Fixed

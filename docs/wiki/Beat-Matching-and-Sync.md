@@ -1,8 +1,16 @@
 # Beat Matching and Sync
 
+> 📍 **In the app:** reference &nbsp;·&nbsp; [[Home]] &nbsp;·&nbsp; **click an option below** for the detailed description
+
 Like SYNC in DJ software, two things must match: the **tempo** (every clip runs at the master BPM) and the **phase** (its beats fall exactly on the beats of the project, and beat 1 of its bar on a bar line).
 
-## How a song is measured
+### Options
+
+<sub>Click a line to open the detailed description.</sub>
+
+<details>
+<summary><b>How a song is measured</b> &nbsp;<sub>When audio comes into the Studio, the app builds a beat grid, like DJ programs (the approach follows Mixxx and opendj):</sub></summary>
+
 When audio comes into the [[Studio]], the app builds a beat grid, like DJ programs (the approach follows Mixxx and opendj):
 1. **Tempo:** the beat tracker's beats, fitted with one straight line, then fine-tuned over up to four minutes of the song. A whole (or half) BPM is taken only when the kicks really sit on it: 124 stays 124, a real 124.07 stays 124.07.
 2. **Phase:** the grid sits on the kick and bass, not on loud off-beat hi-hats, and on the attack itself.
@@ -13,7 +21,11 @@ Synced clips show their grid as white lines on the waveform (every 4th line stro
 
 **Stretching beat by beat:** a synced clip is cut at every beat of its grid and each piece is stretched on its own (like the *Beats* warp mode of DAWs), without changing the pitch. Every kick lands within 1 ms of its beat, also in whole songs.
 
-## The controls
+</details>
+
+<details>
+<summary><b>The controls</b> &nbsp;<sub>Where | Control | What it does |</sub></summary>
+
 | Where | Control | What it does |
 |---|---|---|
 | [[Top Bar]] | **AUTO SYNC** | On: all audio is synced to the master BPM now, and every new audio automatically. The master tempo is never changed by it |
@@ -26,12 +38,22 @@ Synced clips show their grid as white lines on the waveform (every 4th line stro
 | Clip bar | **Tempo field, ÷2 / ×2** | Correct a wrong tempo by hand; the clip is stretched again |
 | Studio toolbar | **Beat match…** | Shows the beat-matching card for the selected clip |
 
-## The beat-matching card
+</details>
+
+<details>
+<summary><b>The beat-matching card</b> &nbsp;<sub>Appears for new audio when AUTO SYNC is off:</sub></summary>
+
 Appears for new audio when AUTO SYNC is off: **Sync to … BPM** (stretch to the project), **Set project to … BPM** (best for the first audio of a project), **Put the first beat on the grid**, **÷2 / ×2**, **Keep as is**, and whether the app should ask every time, sync automatically, or never offer.
 
-## Several songs or loops starting together
+</details>
+
+<details>
+<summary><b>Several songs or loops starting together</b> &nbsp;<sub>Put the songs, loops or stems into the Studio (each on its own track).</sub></summary>
+
 1. Put the songs, loops or stems into the [[Studio]] (each on its own track).
 2. Select them: Ctrl+A, or drag a frame, or Ctrl/Shift+click.
 3. Click **Sync together** (or AUTO SYNC). All are stretched to the master BPM and start together on one bar. If a song has an intro before its beat 1, all move to a later bar so no intro is cut off.
 
 Everything can be undone with Ctrl+Z.
+
+</details>

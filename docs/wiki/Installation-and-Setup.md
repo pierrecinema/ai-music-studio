@@ -1,9 +1,15 @@
 # Installation and Setup
 
+> 📍 **In the app:** reference &nbsp;·&nbsp; [[Home]] &nbsp;·&nbsp; **click an option below** for the detailed description
+
 ![The setup assistant](https://raw.githubusercontent.com/pierrecinema/ai-music-studio/main/docs/screenshots/setup-assistant-v1.png)
 
+### Options
 
-## Install the app
+<sub>Click a line to open the detailed description.</sub>
+
+<details>
+<summary><b>Install the app</b> &nbsp;<sub>Download AIMusicStudio-Setup-<version>.exe from the latest release.</sub></summary>
 
 1. Download `AIMusicStudio-Setup-<version>.exe` from the [latest release](https://github.com/pierrecinema/ai-music-studio/releases/latest).
 2. Run it. Windows shows a blue window **"Windows protected your PC"** (SmartScreen) because the installer is not code-signed yet. It is not a virus warning: click **More info → Run anyway**.
@@ -11,7 +17,10 @@
 
 Only one window runs at a time: starting the app again brings the open window to the front.
 
-## Install the AI engines (once)
+</details>
+
+<details>
+<summary><b>Install the AI engines (once)</b> &nbsp;<sub>The AI features (songs, loops, stems, mastering, Audio → MIDI) run in a Python environment that the app sets up by it…</sub></summary>
 
 The AI features (songs, loops, stems, mastering, Audio → MIDI) run in a Python environment that the app sets up by itself.
 
@@ -47,15 +56,24 @@ The single packages can also be installed in **[[Settings]] → AI Engines**: ti
 
 Models are downloaded on first use (several GB, once). Where they are stored: [[Settings]] → Models.
 
-## Uninstall
+</details>
+
+<details>
+<summary><b>Uninstall</b> &nbsp;<sub>Windows → Settings → Apps → AI Music Studio → Uninstall.</sub></summary>
 
 Windows → Settings → Apps → AI Music Studio → Uninstall. The uninstaller asks whether the **AI engines, the downloaded AI models and the settings** should go too (several GB). *Yes*: the next installation starts like the very first one, with the setup assistant. *No*: they stay, and a new installation uses them right away. Your songs and projects always stay. Updates never ask and never remove anything.
 
-## Updates
+</details>
+
+<details>
+<summary><b>Updates</b> &nbsp;<sub>The app checks for new versions at start and every few hours and installs them with one click (bottom right, or Setti…</sub></summary>
 
 The app checks for new versions at start and every few hours and installs them with one click (bottom right, or [[Settings]] → Updates). The app closes, installs and starts again by itself.
 
-## Where things are stored
+</details>
+
+<details>
+<summary><b>Where things are stored</b> &nbsp;<sub>What | Where |</sub></summary>
 
 | What | Where |
 |---|---|
@@ -64,3 +82,5 @@ The app checks for new versions at start and every few hours and installs them w
 | Models | `%USERPROFILE%\.ai-music-studio\models` (changeable in Settings → Models) |
 | LoRAs | `%USERPROFILE%\.ai-music-studio\loras` |
 | Your songs and stems | `Music\AI Music Studio` |
+
+</details>

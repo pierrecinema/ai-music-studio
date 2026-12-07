@@ -1,5 +1,7 @@
 # Keyboard Shortcuts
 
+> 📍 **In the app:** reference &nbsp;·&nbsp; [[Home]] &nbsp;·&nbsp; everything on this page, in one place
+
 ![Settings, Shortcuts](https://raw.githubusercontent.com/pierrecinema/ai-music-studio/main/docs/screenshots/settings-shortcuts-v1.png)
 
 

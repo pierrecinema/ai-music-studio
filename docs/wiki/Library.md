@@ -1,11 +1,19 @@
 # Library 🎵
 
+> 📍 **In the app:** left menu → 🎵 Library &nbsp;·&nbsp; [[Home]] &nbsp;·&nbsp; **click an option below** for the detailed description
+
 ![Library](https://raw.githubusercontent.com/pierrecinema/ai-music-studio/main/docs/screenshots/library-v1.png)
 
 
 Everything you made or collected, kept with its tempo. Files are stored in `Music\AI Music Studio`. Three tabs:
 
-## My tracks
+### Options
+
+<sub>Click a line to open the detailed description.</sub>
+
+<details>
+<summary><b>My tracks</b> &nbsp;<sub>Songs and loops from Create Music and files you added.</sub></summary>
+
 Songs and loops from [[Create Music]] and files you added. Each song shows its full name, the details below it and its buttons in a row underneath; the list uses the whole width of the window (more room when the AI assistant is closed).
 
 | Button / control | What it does |
@@ -24,10 +32,18 @@ Songs and loops from [[Create Music]] and files you added. Each song shows its f
 | **Delete** | removes it from the library (**Delete file** also from the disk) |
 | **Add files to the library…** | adds your own audio files |
 
-## Stems
+</details>
+
+<details>
+<summary><b>Stems</b> &nbsp;<sub>Stems saved from the Stem Splitter, grouped by song:</sub></summary>
+
 Stems saved from the [[Stem Splitter]], grouped by song: play, tags, **Add to project** (one new track per stem), **Export all…** (every stem as its own file). A set shows its date and time.
 
-## Samples
+</details>
+
+<details>
+<summary><b>Samples</b> &nbsp;<sub>Your sample folders (nothing is copied, the files stay where they are).</sub></summary>
+
 Your sample folders (nothing is copied, the files stay where they are).
 - **Ableton Live found on this computer → Use this library**, or **Add folder…** for any folder; **✕** removes a folder from the list.
 - Search by file and folder name, **▶** preview with waveform and seeking.
@@ -35,8 +51,13 @@ Your sample folders (nothing is copied, the files stay where they are).
 - **Studio: synced** puts the sample at the playhead on a new track and stretches it to the project tempo (pitch stays). **Studio: as is** puts it in unchanged. One-shots (under 1 second) are never stretched.
 - **+ Library** copies it into *My tracks* (searchable, with tags, exportable).
 
-## Prompt and lyrics of a song
+</details>
+
+<details>
+<summary><b>Prompt and lyrics of a song</b> &nbsp;<sub>📝 Prompt & lyrics under a song shows the prompt (style) and the lyrics it was made with.</sub></summary>
 
 *📝 Prompt & lyrics* under a song shows the prompt (style) and the lyrics it was made with. *Copy* puts either on the clipboard; *Use again in Create music* opens Create music with both filled in, to make a new version.
 
 **Open in Create with all settings** (songs made since 1.0.8): the app saves every setting of Create music with the song (model, steps, length, tempo, key, language, voice, LoRAs, Source Track, format and the advanced values). The button opens Create music with all of them, with the song's own seed, ready for one new take: change what you want and render again. The line *Settings* under the song shows the most important ones at a glance. Older songs only have the prompt, lyrics and seed (*Use again in Create music*). A Source Track or LoRA that was moved or deleted must be chosen again.
+
+</details>

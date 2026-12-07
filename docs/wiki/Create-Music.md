@@ -1,18 +1,30 @@
 # Create Music ✨
 
+> 📍 **In the app:** left menu → ✨ Create Music &nbsp;·&nbsp; [[Home]] &nbsp;·&nbsp; **click an option below** for the detailed description
+
 ![Create Music](https://raw.githubusercontent.com/pierrecinema/ai-music-studio/main/docs/screenshots/create-studio-v1.png)
 
 
 Make songs and loops with AI on your own PC. Three modes at the top right: **Simple** (style, lyrics, Create), **Studio** (all settings) and **⟳ Loops** (loops of exactly 1 to 16 bars, with all settings of the Studio mode). Every result is saved to the [[Library]] at once.
 
-## The page
+### Options
+
+<sub>Click a line to open the detailed description.</sub>
+
+<details>
+<summary><b>The page</b> &nbsp;<sub>Header:</sub></summary>
+
 - **Header:** the music model and its state (green dot: ready), Simple / Studio.
 - **Song** (left): title, tags for the Library, the style, genre suggestions and the **lyrics editor** with line numbers (section lines such as [Verse] in colour). Above it: *With music / Instrumental / A cappella*, 🎤 voice preview, ✦ auto structure, ✨ AI lyrics. Below it: buttons that insert a section at the cursor.
 - **Parameters** (right): model, compute, precision, length (in the Loops mode: the loop length in bars), tempo and key, time, language, voice, singer, steps, takes (**Songs** × **Versions** × **Queue**, each with its name and, when there are several takes, a number at the end such as "Deep house 1", "Deep house 2"; Songs and Versions are also in the Simple mode) and seed. Everything rarely changed (LoRA, source and reference, language model and rendering settings, output) is under **Advanced**.
 - **Takes** (below): every song of this session as a row with its waveform (click to play from there), its name (click to rename), seed, and → Studio, Master, Stems, → MIDI. A song being made shows its stages, the time left and what the computer is doing.
 - **Render bar** (bottom): **Create** (while making: **Stop**), where the songs go (*Library only* or *New track(s) in the Studio*) and the progress.
 
-## Song
+</details>
+
+<details>
+<summary><b>Song</b> &nbsp;<sub>Music model:</sub></summary>
+
 - **Music model:** the AI model, each rated for your PC (runs well / slow here / not possible):
 
 | Model | Can do |
@@ -31,23 +43,43 @@ Make songs and loops with AI on your own PC. Three modes at the top right: **Sim
 - **Title** and **Style:** describe genre, mood, instruments, tempo. ✨ lets the AI improve the style text.
 - **Tags:** for searching in the [[Library]] later (separate with commas).
 
-## Lyrics
+</details>
+
+<details>
+<summary><b>Lyrics</b> &nbsp;<sub>Instrumental, or A cappella (voice only):</sub></summary>
+
 - **Instrumental**, or **A cappella (voice only)**: only the singing, no instruments (the app removes leftover sounds with Demucs). Needs a model that can sing.
 - **Language**, **Voice** (any / male / female).
 - **Singer (Vocal Editor)**: a list of its own with the built-in voices of the Vocal Editor (women and men). Choose one and the song is sung in that voice: the music model makes the song with a singer of the same sex, then the vocals are separated from the music and turned into the chosen voice (voice exchange with Seed-VC: words, melody and timing stay as sung), and mixed back at the same level. Takes a few minutes more per song (on the processor about 15 minutes per minute of song, much faster with an NVIDIA card). Needs **Settings → AI Engines → Voice exchange** (installs the singer too, about 2.4 GB more). If the song has no vocals or the exchange fails, the song keeps the music model's voice and a note says why.
 - **Lyrics:** the buttons **[Intro] [Verse] [Pre-Chorus] [Chorus] [Bridge] [Instrumental Break] [Outro]** insert a section at the cursor; **Auto structure** turns stanzas (separated by an empty line) into verses and choruses; lyrics without sections are structured automatically. ✨ lets the AI write lyrics.
 - **🎤 Preview voices (3 × 10 s):** three short takes of the voice alone (a cappella, no music), each singing your first two lines with another voice (ACE-Step). The model is loaded once for all three. **Use this voice** fixes it (its seed) for the whole song; similar, but not always identical, because the song is longer.
 
-## Song parameters
+</details>
+
+<details>
+<summary><b>Song parameters</b> &nbsp;<sub>Length (seconds), BPM, key, time signature.</sub></summary>
+
 Length (seconds), BPM, key, time signature. **Auto** leaves it to the model; **Complete the metadata** fills the fields with AI.
 
-## Loop
+</details>
+
+<details>
+<summary><b>Loop</b> &nbsp;<sub>Switch on Create loop, choose 1, 2, 4, 8 or 16 bars and the BPM (empty = 120).</sub></summary>
+
 Switch on **Create loop**, choose **1, 2, 4, 8 or 16 bars** and the BPM (empty = 120). The result is exactly that long, starts on beat 1 and repeats without a gap or click. It is named like *"Deep house – Loop 124 BPM 4 bars"*. In the [[Studio]], **Ctrl+D** puts copies right behind it, exactly on the bars.
 
-## Source and reference
+</details>
+
+<details>
+<summary><b>Source and reference</b> &nbsp;<sub>A source track for a cover or remix, and a reference for the sound.</sub></summary>
+
 A source track for a cover or remix, and a reference for the sound. Click the field to choose a file, or drag an audio file from the Explorer, or a finished take from the takes list, onto it.
 
-## LoRA
+</details>
+
+<details>
+<summary><b>LoRA</b> &nbsp;<sub>Style or sound add-ons for ACE-Step:</sub></summary>
+
 Style or sound add-ons for ACE-Step:
 - The **+ Add LoRA** list shows the LoRAs that fit the chosen model; LoRAs made for another model (v1 or XL) are greyed out with the reason. The backend decides, with the same check it uses to load them (PEFT folders, LoKr files, packs).
 - **Import LoRA file… / folder…** (`.safetensors`, `.pt`, `.bin`), **+ Add LoRA**, strength slider. One LoRA is used per run (the strongest).
@@ -55,25 +87,44 @@ Style or sound add-ons for ACE-Step:
 - **Which LoRA fits which model:** ACE-Step v1 uses LoRAs made for v1. **ACE-Step 1.5 turbo** uses LoRAs made for ACE-Step 1.5 (a folder with `adapter_config.json`); LoRAs for the larger **XL** model ("xl" in the name) do not fit turbo and are left out with a note.
 - **Train your own LoRA…:** choose a folder of songs you own, describe each one, choose length and rank; trains on an NVIDIA card or builds a ZIP bundle for another PC.
 
-## Quality and Advanced
+</details>
+
+<details>
+<summary><b>Quality and Advanced</b> &nbsp;<sub>Steps (locked at 8 with the Turbo model, which always renders with 8 steps), songs × versions, queue, seed;</sub></summary>
+
 Steps (locked at 8 with the Turbo model, which always renders with 8 steps), songs × versions, queue, seed; language-model level, rendering, LoRA per layer, output format (FLAC / MP3 / WAV), fade in/out.
 
-## Create, cancel, results
+</details>
+
+<details>
+<summary><b>Create, cancel, results</b> &nbsp;<sub>Create starts;</sub></summary>
+
 - **Create** starts; one job at a time, in the background. The progress shows the phase, percent, time left and what is used (graphics card or processor). It stays visible in the bottom bar when you switch menus. The bottom bar also shows your graphics card and processor by name in their brand colour (NVIDIA green, Intel blue, AMD red): dull when idle, bright when working.
 - **✕ Cancel** stops within seconds; finished songs of the job are kept.
 - **Results** (newest on top, the first take at the bottom): play, rename (name field above the player), **Into project** (onto new tracks in the [[Studio]]), **Mastering** (opens it in [[Mastering]]), **Stem Splitter** (opens it in the [[Stem Splitter]], ready to split). Every song is cut to start exactly on beat 1.
 
+</details>
 
-## Hardware display
+<details>
+<summary><b>Hardware display</b> &nbsp;<sub>At the bottom of the left menu (above Settings) a small display always shows your graphics card and the live load of …</sub></summary>
 
 At the bottom of the left menu (above *Settings*) a small display always shows your graphics card and the live load of GPU, VRAM, CPU and RAM. While a song is being made, the bars show how busy each part is. A GPU bar near 100 % means the card is at its limit and the song just needs time; if RAM is full the PC starts swapping and becomes slow. The larger cards are in *Settings → Hardware*.
 
-## How fast is it?
+</details>
+
+<details>
+<summary><b>How fast is it?</b> &nbsp;<sub>A measured example:</sub></summary>
 
 A measured example: on an **NVIDIA RTX 5090**, ACE-Step made **4 songs of 2 minutes each in about 90 seconds** (about 22 seconds per song, more than 5 times faster than real time). Smaller cards, longer songs and larger models take longer; the display at the bottom of the left menu shows the load while a song is made.
 
-## Remix (tab ⇄ Remix)
+</details>
+
+<details>
+<summary><b>Remix (tab ⇄ Remix)</b> &nbsp;<sub>Next to Loops:</sub></summary>
+
 Next to *Loops*: a step-by-step page that makes another version of a song. **1** what you want (*a remix of one song*; *mashup of two songs* and *same notes, new instruments* follow), **2** choose the song (a file, or drag a song from the [[Library]] or the takes onto the button), **3** the style (chips or your own words) and *how close to the original* (a slider from free to close), **4** *Make remix*. The result appears in the takes list with the buttons for the [[Studio]], [[Mastering]] and the Library.
 The remix uses the ACE-Step *cover* mode and works with **every ACE-Step model**: v1, 1.5 Turbo and the fast Turbo models. With another model (MusicGen…) the page says so and offers *Switch to* a model that can. The slider steers how free the new version is: *free* is a loose reinterpretation, *close* keeps the melody and structure (fast Turbo models use their "no FSQ" cover mode for this). *Instrumental remix* leaves the voice out; otherwise paste the lyrics and the voice is sung again from them. The remix is as long as the song it comes from.
 
 **Requirements (not tested yet):** a remix keeps the whole source song in the graphics memory, so the length depends on your card: about 90 s of source song at 4-6 GB (slower), 120 s at 6-8 GB, 150 s at 8-12 GB, 240 s at 16 GB and up to 10 minutes at 24 GB. A longer source song is remixed in one piece on the processor and the main memory (much slower, up to hours, but one continuous track).
+
+</details>

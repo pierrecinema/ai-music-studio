@@ -1,14 +1,26 @@
 # Mixer 🎚
 
+> 📍 **In the app:** left menu → 🎚 Mixer &nbsp;·&nbsp; [[Home]] &nbsp;·&nbsp; **click an option below** for the detailed description
+
 ![Mixer with the mix assistant](https://raw.githubusercontent.com/pierrecinema/ai-music-studio/main/docs/screenshots/mixer-v1.png)
 
 
 A full page since 0.99.13: a **card for every track**, the **master**, and on the right the **loudness**, the **mix assistant** and the **returns**. With many tracks the cards scroll sideways (scroll bar at the bottom, or the mouse wheel over the cards); the master stays next to them. Changes are heard at once while playing.
 
-## A track card
+### Options
+
+<sub>Click a line to open the detailed description.</sub>
+
+<details>
+<summary><b>A track card</b> &nbsp;<sub>From top to bottom:</sub></summary>
+
 From top to bottom: the **name** in the track colour and its type (Audio / MIDI), **M** (mute) and **S** (solo), a **⚠ hint** when the mix assistant has a suggestion for this track (hover for the details), the **fader** with a dB scale and the **LED level meter**, the fader value and the last peak in dB, the **pan** knob, one **send** slider per return (reverb / delay), a **FX** chip (how many effects; a click opens them in the [[Studio]]) and where the sound goes (*→ Master* or the group). Everything has a tooltip.
 
-## Master loudness and the mix assistant
+</details>
+
+<details>
+<summary><b>Master loudness and the mix assistant</b> &nbsp;<sub>Master loudness shows the loudness of the whole mix in LUFS and its true peak, with a marker for your target (streami…</sub></summary>
+
 **Master loudness** shows the loudness of the whole mix in LUFS and its true peak, with a marker for your **target** (streaming −14, podcast −16, loud −9, broadcast −23). The **mix assistant** (*✦ Measure my mix*) plays every track offline for the first minute of the song, without effects and sends, measures each one and the whole mix, and suggests, each with the reason:
 - **lift the vocals** when they are quieter than the loudest instrument;
 - **balance bass and drums** when one is much louder;
@@ -19,7 +31,11 @@ From top to bottom: the **name** in the track colour and its type (Audio / MIDI)
 
 **Do it** takes one suggestion, **✦ Balance the whole mix** all of them; Ctrl+Z takes it back. Faders end at 0 dB: when a lift would go past it, everything is moved down by the same amount so that the balance stays. This is a measuring assistant with fixed rules (not a neural network): it hears levels, panning and the low end, not taste.
 
-## The controls
+</details>
+
+<details>
+<summary><b>The controls</b> &nbsp;<sub>Control | What it does |</sub></summary>
+
 | Control | What it does |
 |---|---|
 | **Fader** | volume with a dB scale (0 at the top, then 6, 12 … 48, ∞): drag the white cap, mouse wheel, **Shift** for fine moves, double-click for 0 dB |
@@ -33,3 +49,5 @@ From top to bottom: the **name** in the track colour and its type (Audio / MIDI)
 **Master FX** (bottom of the Mixer, and *Master FX* in the Studio toolbar): effects on the whole mix, after all tracks and return tracks: built-in effects or your VST plugins (*Open* shows the plugin window). They are saved with the project and are in the export.
 
 The master has a limiter so the mix does not clip hard. Shortcut: Ctrl+Alt+M (Ableton) / F3 (Cubase).
+
+</details>

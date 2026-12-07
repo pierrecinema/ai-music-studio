@@ -2466,5 +2466,7 @@
   "Oct": "Ott",
   "Learn a MIDI knob for this lane…": "Assegna una manopola MIDI a questa corsia…",
   "Keyboard octave down": "Ottava tastiera giù",
-  "Keyboard octave up": "Ottava tastiera su"
+  "Keyboard octave up": "Ottava tastiera su",
+  "of memory. A remix works here too, but it takes longer and takes shorter songs (up to about 90 to 120 seconds). Cut a longer song first.": "di memoria. Un remix funziona anche qui, ma richiede più tempo e accetta brani più brevi (fino a circa 90–120 secondi). Taglia prima un brano più lungo.",
+  "Remix is new and could not be tested on every graphics card. It needs an ACE-Step model; on a card with less than 8 GB of memory it takes longer and takes shorter songs. Please tell us how it worked: github.com/pierrecinema/ai-music-studio/issues (text is best).": "Remix è nuovo e non è stato possibile provarlo su ogni scheda grafica. Serve un modello ACE-Step; su una scheda con meno di 8 GB di memoria richiede più tempo e accetta brani più brevi. Dicci come è andata: github.com/pierrecinema/ai-music-studio/issues (meglio il testo)."
 }

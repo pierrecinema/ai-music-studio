@@ -2483,5 +2483,7 @@
   "Oct": "Окт",
   "Learn a MIDI knob for this lane…": "Привязать MIDI-ручку к этой линии…",
   "Keyboard octave down": "Октава клавиатуры ниже",
-  "Keyboard octave up": "Октава клавиатуры выше"
+  "Keyboard octave up": "Октава клавиатуры выше",
+  "of memory. A remix works here too, but it takes longer and takes shorter songs (up to about 90 to 120 seconds). Cut a longer song first.": "памяти. Ремикс здесь тоже работает, но дольше и принимает более короткие песни (примерно до 90–120 секунд). Сначала обрежьте более длинную песню.",
+  "Remix is new and could not be tested on every graphics card. It needs an ACE-Step model; on a card with less than 8 GB of memory it takes longer and takes shorter songs. Please tell us how it worked: github.com/pierrecinema/ai-music-studio/issues (text is best).": "Ремикс — новая функция, её не удалось проверить на всех видеокартах. Нужна модель ACE-Step; на карте с памятью меньше 8 ГБ он работает дольше и принимает более короткие песни. Расскажите, как всё прошло: github.com/pierrecinema/ai-music-studio/issues (лучше текстом)."
 }

@@ -1689,3 +1689,7 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 ## 160. Version 1.0.95: Remix auf kleinen Grafikkarten
 
 - [ ] Create, Quell-Track hinzufügen, Modell ACE-Step 1.5 Turbo fast, Karte mit 4 GB: „Make remix“ ist nicht mehr gesperrt, es erscheint nur ein grauer Hinweis zu Dauer und Länge. Ein Song von höchstens ca. 90 Sekunden wird gemischt (dauert länger). Ein längerer Song meldet freundlich, wie lang er sein darf.
+
+## 161. Version 1.0.96: langer Quell-Song im Remix
+
+- [ ] Create, Quell-Track mit ca. 7 Minuten, ACE-Step 1.5 Turbo fast, Karte mit 4 GB: „Make remix“ startet, es erscheint der Hinweis „The remix is made in 6 parts“, der Fortschritt zeigt „remix part 2 of 6“. Am Ende liegt ein Song in voller Länge vor, ohne hörbare Lücken an den Teilgrenzen (kurze Überblendung). Dauer ca. 6 Teile × Zeit eines Teils.

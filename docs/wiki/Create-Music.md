@@ -59,7 +59,19 @@ Make songs and loops with AI on your own PC. Three modes at the top right: **Sim
 <details>
 <summary><b>Song parameters</b> &nbsp;<sub>Length (seconds), BPM, key, time signature.</sub></summary>
 
-Length (seconds), BPM, key, time signature. **Auto** leaves it to the model; **Complete the metadata** fills the fields with AI.
+| Control | What it does |
+|---|---|
+| **Model** | The AI that makes the music. *ACE-Step 1.5 Turbo* is the fast one that also sings; *ACE-Step v1* is the older, larger one; *MusicGen* makes instrumentals only; *DiffRhythm* makes whole songs on NVIDIA cards. The list says which ones run well on this PC. |
+| **Compute** | Where the AI runs: **Automatic** (what suits this PC), **graphics card** (faster, where the model can) or **Processor only** (always works, slowest). |
+| **Precision** | How exactly the numbers are calculated. bf16 needs less memory but only RTX 30 cards and newer handle it; older cards use fp32. Auto picks for you. |
+| **Length** | Seconds. Empty: the model decides (about 60 s). Minimum 5 s. |
+| **Tempo · Key** | BPM (30–300) and musical key. Empty: the model decides. A request to the model, usually followed but not guaranteed. |
+| **Time** | Time signature, for example 4/4 or 3/4 (waltz). Empty: the model decides. |
+| **Language** | The language the lyrics are sung in. |
+| **Voice** | Any, male or female singer. |
+| **Loop length** | With **Create loop** on (see *Loop*): exactly 1, 2, 4, 8 or 16 bars. |
+
+**Complete the metadata** fills empty fields with AI; the **↺** button next to *Parameters* resets everything to the engine defaults.
 
 </details>
 
@@ -73,7 +85,14 @@ Switch on **Create loop**, choose **1, 2, 4, 8 or 16 bars** and the BPM (empty =
 <details>
 <summary><b>Source and reference</b> &nbsp;<sub>A source track for a cover or remix, and a reference for the sound.</sub></summary>
 
-A source track for a cover or remix, and a reference for the sound. Click the field to choose a file, or drag an audio file from the Explorer, or a finished take from the takes list, onto it.
+| Control | What it does |
+|---|---|
+| **Source track** | The track the new song is based on, for a cover or remix. Click the field to choose a file, or drag an audio file from the Explorer, or a finished take from the takes list, onto it. |
+| **Task** | **Cover / remix**, **Repaint** or **Extend** (repaint and extend need a newer engine build). |
+| **Source strength** | How closely the result follows the source (0–1). High stays close, low gives the model more freedom. |
+| **Timbre reference** | A track whose sound (colour of voice and instruments) the new song follows, without copying its melody. |
+
+The remix page works the same way: see *Remix* below.
 
 </details>
 
@@ -92,7 +111,25 @@ Style or sound add-ons for ACE-Step:
 <details>
 <summary><b>Quality and Advanced</b> &nbsp;<sub>Steps (locked at 8 with the Turbo model, which always renders with 8 steps), songs × versions, queue, seed;</sub></summary>
 
-Steps (locked at 8 with the Turbo model, which always renders with 8 steps), songs × versions, queue, seed; language-model level, rendering, LoRA per layer, output format (FLAC / MP3 / WAV), fade in/out.
+**Steps** — the calculation steps of the render. More is slower and usually cleaner. The Turbo model always uses 8, so the slider is locked there.
+
+**Takes** — *Songs × Versions × Queue*: songs are separate plans, versions are further renders of the same plan with the next seeds, the queue repeats the whole batch.
+
+**Seed** — Random: every take differs. Fixed: the same seed with the same settings gives a very similar result, handy to compare changes.
+
+**Advanced ▾ — planning model:**
+- **Let the model think:** plans the song first (metadata, lyrics if there are none, structure); slower, often better arranged.
+- **Rewrite the style:** the model may enrich your style text; off keeps your exact words.
+- **Temperature** (0–2) low = safe, high = surprising. **CFG scale** (0–10) how strictly it follows your text. **Top-P** (0–1) and **Top-K** (0–200) limit it to the most likely choices.
+- **Melodic variation** (1.00–1.50): against melodies stuck in a loop; 1.00 is off, about 1.05–1.15 helps.
+- **Negative prompt:** what the song should not be, e.g. “distorted, noisy, off-key”.
+- **LM seed:** same number and text give the same plan. **Audio codes:** the structure as the planner wrote it; with codes it does not plan again.
+
+**Rendering:** **Guidance** (1–30) how strictly the sound follows text and lyrics; higher is closer but harsher. **Shift** (0–10) spreads the steps between the big picture and fine detail. **Solver** (Euler, Heun, Ping-pong), **Schedule** (Linear-Quadratic, Linear), **DCW** (optional correction: mode, strength, high band), **Custom timesteps** (replaces steps and shift), **Retake** (0 keeps the take, 1 is the retake seed's take), **Latent shift / scale** (technical, for experiments). Leave these at the defaults if unsure.
+
+**LoRA by layer:** strength per part of the model; the main strength is enough for most people.
+
+**Output:** **Output format** FLAC, MP3 or WAV (WAV and FLAC keep full quality), **MP3 bitrate** (192 or 256 is good for listening), **Fade in / Fade out** in seconds (0 = none).
 
 </details>
 

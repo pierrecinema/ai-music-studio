@@ -34,9 +34,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.99: Help in the app
+### New in 1.0.100: Mastering units one under the other
 
-- **Settings → Help** opens the manual (the wiki) in your browser, with direct links to the main pages.
+- **Mastering:** every unit of the chain takes the whole width, one under the other, no matter how wide the window is.
+- Since 1.0.99: **Settings → Help** opens the manual (the wiki) in your browser, with direct links to the main pages.
 - Since 1.0.98: **Create → Remix** on a small graphics card shows the running time and says that the first step of a long song takes long; the estimate appears after the first step.
 - Since 1.0.97: a long source song is remixed in one piece, on the processor if it does not fit the graphics memory (slower), no longer in joined parts.
 - Since 1.0.94: the hardware display (left menu bars, processor and graphics card in the bottom bar) uses the accent colour of the app again, no brand colours and no glow.

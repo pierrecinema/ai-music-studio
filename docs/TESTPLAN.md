@@ -1704,3 +1704,8 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 1. Einstellungen → **Help** (nach Updates): Seite mit Knopf „Open the Help (wiki)“ und 7 Direktlinks.
 2. Knopf klicken: das Wiki öffnet sich im Browser.
 3. Einen Direktlink (z. B. Studio) klicken: die Wiki-Seite Studio öffnet sich.
+
+## 164. Version 1.0.100: Mastering, Geräte untereinander
+
+1. Mastering öffnen, Fenster breit ziehen: Stereo · Mono-Bass, Sättigung, Dynamischer EQ stehen immer **untereinander**, nie nebeneinander.
+2. Jedes Gerät klappt weiter per Klick auf den Titel zu; ↑ ↓ ⏻ ↺ × funktionieren.

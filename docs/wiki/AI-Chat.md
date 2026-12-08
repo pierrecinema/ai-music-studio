@@ -14,42 +14,42 @@ A music assistant for chords, lyrics, song structure, mixing tips and ideas, **t
 <sub>Click a line to open the detailed description.</sub>
 
 <details>
-<summary>**Ollama** &nbsp;<sub>free, runs on your PC, no account | install from ollama.com, run ollama pull llama3.2 once, choos…</sub></summary>
+<summary><b>Ollama</b> &nbsp;<sub>free, runs on your PC, no account | install from ollama.com, run ollama pull llama3.2 once, choos…</sub></summary>
 
 free, runs on your PC, no account | install from ollama.com, run `ollama pull llama3.2` once, choose *Ollama* and the same model
 
 </details>
 
 <details>
-<summary>**Claude** (Anthropic) &nbsp;<sub>your own API key | paste the key, choose the model (or Other model ID…)</sub></summary>
+<summary><b>Claude</b> (Anthropic) &nbsp;<sub>your own API key | paste the key, choose the model (or Other model ID…)</sub></summary>
 
 your own API key | paste the key, choose the model (or *Other model ID…*)
 
 </details>
 
 <details>
-<summary>**ChatGPT** (OpenAI) &nbsp;<sub>your own API key | paste the key, choose the model</sub></summary>
+<summary><b>ChatGPT</b> (OpenAI) &nbsp;<sub>your own API key | paste the key, choose the model</sub></summary>
 
 your own API key | paste the key, choose the model
 
 </details>
 
 <details>
-<summary>**Grok** (xAI) &nbsp;<sub>your own API key | paste the key</sub></summary>
+<summary><b>Grok</b> (xAI) &nbsp;<sub>your own API key | paste the key</sub></summary>
 
 your own API key | paste the key
 
 </details>
 
 <details>
-<summary>**Gemini** (Google) &nbsp;<sub>your own key, free tier with limits | key from aistudio.google.com;</sub></summary>
+<summary><b>Gemini</b> (Google) &nbsp;<sub>your own key, free tier with limits | key from aistudio.google.com;</sub></summary>
 
 your own key, free tier with limits | key from aistudio.google.com; models Gemini 3.5 Flash / Pro
 
 </details>
 
 <details>
-<summary>**Local server** &nbsp;<sub>free, on your PC | LM Studio, KoboldCpp or llama.cpp server (also through Vulkan on older AMD car…</sub></summary>
+<summary><b>Local server</b> &nbsp;<sub>free, on your PC | LM Studio, KoboldCpp or llama.cpp server (also through Vulkan on older AMD car…</sub></summary>
 
 free, on your PC | LM Studio, KoboldCpp or llama.cpp server (also through Vulkan on older AMD cards); choose its address
 

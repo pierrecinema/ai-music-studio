@@ -1693,3 +1693,8 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 ## 161. Version 1.0.97: Remix in einem Stück
 
 - [ ] Create, Quell-Track mit ca. 7 Minuten, ACE-Step 1.5 Turbo fast, Karte mit 4 GB: „Make remix“ startet, Hinweis „runs on the processor in one piece“. Das Ergebnis ist ein einziger Track in voller Länge ohne Teilgrenzen (dauert deutlich länger, abbrechen geht). Quell-Song unter ca. 90 Sekunden läuft weiter auf der Grafikkarte.
+
+## 162. Version 1.0.98: Remix auf dem Prozessor zeigt Fortschritt
+
+1. Create → Remix mit einem Quell-Song, der länger ist als die Grafikkarte schafft (z. B. 2–3 Minuten auf 4 GB): Die Zeile unten zeigt „making the music on the processor, mm:ss running…“, die Zeit läuft hoch.
+2. Nach dem ersten fertigen Schritt erscheint „about … left“.

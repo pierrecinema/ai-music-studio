@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.98
+
+### Fixed
+
+- **Create, Remix on a small graphics card:** while the music model runs on the processor (long source song), the progress line no longer looks frozen. It now shows the running time and says that the first step of a long song takes a long time; the time estimate appears as soon as the first step is done.
+
 ## 1.0.97
 
 ### Changed

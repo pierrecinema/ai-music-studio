@@ -1734,3 +1734,9 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 3. Die drei Versionen haben dasselbe Seed und klingen verschieden (LoRA-Wirkung).
 4. Stop mitten drin: es stoppt, fertige Takes bleiben.
 5. Haken weg: Create arbeitet wie vorher (Versions-Zahl).
+
+## 169. Version 1.0.105: LoRA-Stärke pro Version
+
+1. Create → Eine Version pro LoRA → LoRAs wählen: neben jedem angekreuzten LoRA erscheint ein Regler (0 bis 2, Standard 0.75).
+2. Zwei LoRAs, eines auf 0.3, das andere auf 1.5: die Versionen klingen deutlich verschieden.
+3. Regler bei nicht angekreuzten LoRAs fehlt, bei «Ohne LoRA» auch.

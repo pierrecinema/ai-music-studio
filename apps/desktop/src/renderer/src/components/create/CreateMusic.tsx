@@ -825,7 +825,8 @@ export function CreateMusic(): React.ReactElement {
                 <LabeledStepper label={tr('Queue')} value={p.queue} min={1} max={16} onChange={(v) => set('queue', v)} />
               )}
             </RackRow>
-            <LoraSweepRow p={p} loras={loras} fit={(l) => loraFit(p.engine, l.family).ok} onChange={(on, ids) => setP((s) => ({ ...s, loraSweepOn: on, loraSweep: ids }))} />
+            <LoraSweepRow p={p} loras={loras} fit={(l) => loraFit(p.engine, l.family).ok} onChange={(on, ids) => setP((s) => ({ ...s, loraSweepOn: on, loraSweep: ids }))}
+              onStrength={(id, v) => setP((s) => ({ ...s, selectedLoras: { ...s.selectedLoras, [id]: v } }))} />
             <div style={{ padding: '0 12px 8px', fontSize: 10.5, lineHeight: 1.4, color: 'var(--text-muted)' }}>
               {count === 1 ? tr('1 take will be made.') : sweep ? trf('{n} takes will be made: Songs × LoRAs × Queue.', { n: count }) : trf('{n} takes will be made: Songs × Versions × Queue.', { n: count })}
             </div>
@@ -1120,8 +1121,8 @@ function MiniSeg({ value, onChange, options, title }: {
 }
 
 // One version per LoRA: a drop-down with a tick for every installed LoRA (and "without LoRA"), and the switch that turns it on.
-function LoraSweepRow({ p, loras, fit, onChange }: {
-  p: MusicParams; loras: LoraInfo[]; fit: (l: LoraInfo) => boolean; onChange: (on: boolean, ids: string[]) => void
+function LoraSweepRow({ p, loras, fit, onChange, onStrength }: {
+  p: MusicParams; loras: LoraInfo[]; fit: (l: LoraInfo) => boolean; onChange: (on: boolean, ids: string[]) => void; onStrength: (id: string, v: number) => void
 }): React.ReactElement {
   const [open, setOpen] = useState(false)
   const ids = p.loraSweep
@@ -1146,9 +1147,20 @@ function LoraSweepRow({ p, loras, fit, onChange }: {
           </label>
           {loras.length === 0 && <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>{tr('No LoRA installed yet.')}</span>}
           {loras.map((l) => (
-            <label key={l.id} style={{ display: 'flex', gap: 6, fontSize: 11.5, cursor: fit(l) ? 'pointer' : 'default', opacity: fit(l) ? 1 : 0.5 }}>
-              <input type="checkbox" checked={ids.includes(l.id)} disabled={!fit(l)} onChange={() => toggle(l.id)} /> {l.name} <span style={{ color: 'var(--text-muted)' }}>({l.kind})</span>
-            </label>
+            <div key={l.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, opacity: fit(l) ? 1 : 0.5 }}>
+              <label style={{ display: 'flex', gap: 6, flex: '1 1 0', minWidth: 0, cursor: fit(l) ? 'pointer' : 'default' }}>
+                <input type="checkbox" checked={ids.includes(l.id)} disabled={!fit(l)} onChange={() => toggle(l.id)} />
+                <span className="truncate">{l.name} <span style={{ color: 'var(--text-muted)' }}>({l.kind})</span></span>
+              </label>
+              {ids.includes(l.id) && (
+                <>
+                  <input type="range" min={0} max={2} step={0.05} value={p.selectedLoras[l.id] ?? 0.75} aria-label={tr('LoRA strength')}
+                    title={tr('How strongly this LoRA shapes the sound. Higher = more of its style, a bigger difference between the versions.')}
+                    onChange={(e) => onStrength(l.id, Number(e.target.value))} style={{ width: 110, accentColor: 'var(--accent)' }} />
+                  <span style={{ width: 34, textAlign: 'right', color: 'var(--text-muted)' }}>{(p.selectedLoras[l.id] ?? 0.75).toFixed(2)}</span>
+                </>
+              )}
+            </div>
           ))}
         </div>
       )}

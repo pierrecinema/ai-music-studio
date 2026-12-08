@@ -95,9 +95,9 @@ function ModelPicker({ models, value, onChange }: {
 }
 
 // tab names translated through the tables (the older locale files lack the newer tabs)
-const TAB_EN: Partial<Record<string, string>> = { midi: 'MIDI', mcp: 'MCP', plugins: 'Plugins', engines: 'AI Engines', hardware: 'Hardware', models: 'Models', shortcuts: 'Shortcuts', audio: 'Audio', updates: 'Updates', about: 'About' }
+const TAB_EN: Partial<Record<string, string>> = { midi: 'MIDI', mcp: 'MCP', plugins: 'Plugins', engines: 'AI Engines', hardware: 'Hardware', models: 'Models', shortcuts: 'Shortcuts', audio: 'Audio', updates: 'Updates', help: 'Help', about: 'About' }
 
-type SettingsTab = 'general' | 'midi' | 'plugins' | 'ai' | 'engines' | 'hardware' | 'models' | 'shortcuts' | 'audio' | 'mcp' | 'appearance' | 'updates' | 'about'
+type SettingsTab = 'general' | 'midi' | 'plugins' | 'ai' | 'engines' | 'hardware' | 'models' | 'shortcuts' | 'audio' | 'mcp' | 'appearance' | 'updates' | 'help' | 'about'
 
 type UpdatePhase = 'idle' | 'checking' | 'available' | 'downloading' | 'ready' | 'error'
 
@@ -251,7 +251,7 @@ export function Settings(): React.ReactElement {
       {/* Tab nav */}
       <div style={{ width: 160, background: 'var(--bg-secondary)', borderRight: '1px solid var(--border)', padding: 10 }}>
         <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 10, padding: '0 6px' }}>{t('settings.title')}</div>
-        {(['general', 'plugins', 'ai', 'engines', 'hardware', 'models', 'shortcuts', 'audio', 'midi', 'mcp', 'appearance', 'updates', 'about'] as SettingsTab[]).map(tab2 => (
+        {(['general', 'plugins', 'ai', 'engines', 'hardware', 'models', 'shortcuts', 'audio', 'midi', 'mcp', 'appearance', 'updates', 'help', 'about'] as SettingsTab[]).map(tab2 => (
           <button
             key={tab2}
             onClick={() => setTab(tab2)}
@@ -481,6 +481,8 @@ export function Settings(): React.ReactElement {
         )}
 
         {tab === 'updates' && <UpdatesTab />}
+
+        {tab === 'help' && <HelpTab />}
         {tab === 'plugins' && <PluginsTab />}
         {tab === 'about' && <AboutTab />}
         {tab === 'engines' && <EnginesTab />}
@@ -500,6 +502,37 @@ const inputStyle: React.CSSProperties = { width: '100%', maxWidth: 400, backgrou
 const smallBtnStyle: React.CSSProperties = { padding: '6px 12px', background: 'var(--bg-secondary)', border: '1px solid var(--border)', color: 'var(--text-secondary)', borderRadius: 5, cursor: 'pointer', fontSize: 11 }
 
 // About: what the project is, where it lives, and a friendly ask for a GitHub star
+const HELP_PAGES: Array<[string, string, string]> = [
+  ['Studio', 'Studio', 'Tracks, clips, automation, effects, recording'],
+  ['Piano-Roll', 'Piano Roll', 'Drawing, moving and quantizing notes, MIDI recording'],
+  ['Create-Music', 'Create Music', 'Songs, loops and remixes with AI, all parameters'],
+  ['Settings', 'Settings', 'Every tab explained'],
+  ['Installation-and-Setup', 'Installation and Setup', 'Install, AI engines, uninstall, where files are stored'],
+  ['Keyboard-Shortcuts', 'Keyboard Shortcuts', 'Ableton and Cubase layout'],
+  ['Feedback-and-Troubleshooting', 'Feedback and Troubleshooting', 'Report a problem, common questions']
+]
+
+function HelpTab(): React.ReactElement {
+  const open = (page: 'wiki' | `wiki/${string}`): void => { void window.api.shell.openProject(page) }
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 640 }}>
+      <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--text-primary)' }}>{tr('Help')}</div>
+      <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.7 }}>
+        {tr('The manual is the project wiki on GitHub: every menu of the app with all its options, each described in detail. It opens in your web browser.')}
+      </div>
+      <div><button className="btn btn-primary" onClick={() => open('wiki')}>{tr('Open the Help (wiki)')}</button></div>
+      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' }}>{tr('Go straight to a page')}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {HELP_PAGES.map(([page, name, what]) => (
+          <button key={page} className="btn btn-ghost" style={{ textAlign: 'left', display: 'flex', gap: 10 }} onClick={() => open(`wiki/${page}`)}>
+            <b>{tr(name)}</b><span style={{ color: 'var(--text-muted)' }}>{tr(what)}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function AboutTab(): React.ReactElement {
   const link = (page: 'home' | 'releases' | 'issues' | 'newIssue' | 'discussions' | 'donate' | 'coffee', text: string, primary = false): React.ReactElement => (
     <button className={`btn ${primary ? 'btn-primary' : 'btn-ghost'}`} onClick={() => void window.api.shell.openProject(page)}>{text}</button>

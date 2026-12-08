@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.99
+
+### New
+
+- **Settings → Help** (after Updates): opens the manual, the project wiki on GitHub, in your browser, with direct links to the most important pages (Studio, Piano Roll, Create Music, Settings, Installation, Keyboard Shortcuts, Feedback).
+
 ## 1.0.98
 
 ### Fixed

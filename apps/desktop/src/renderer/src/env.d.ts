@@ -114,7 +114,7 @@ declare global {
         addCustom: () => Promise<{ ok: boolean; id?: string; error?: string; canceled?: boolean }>
         onProgress: (cb: (p: { id?: string; text: string; pct?: number }) => void) => () => void
       }
-      shell: { openPath: (path: string) => Promise<void>; openProject: (page: 'home' | 'releases' | 'issues' | 'newIssue' | 'discussions' | 'donate' | 'coffee' | 'micPrivacy') => Promise<void> }
+      shell: { openPath: (path: string) => Promise<void>; openProject: (page: 'home' | 'releases' | 'issues' | 'newIssue' | 'discussions' | 'donate' | 'coffee' | 'micPrivacy' | 'wiki' | `wiki/${string}`) => Promise<void> }
       project: {
         openDialog: () => Promise<{ path: string; text: string } | null>
         read: (path: string) => Promise<string>

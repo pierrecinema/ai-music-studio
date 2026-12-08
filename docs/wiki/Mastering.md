@@ -54,7 +54,7 @@ Drag in the waveform to mark a region, then in the **Edit** bar:
 <details>
 <summary><b>VST plugins in the chain</b> &nbsp;<sub>VST + VST plugin… (in front of + Add…) lists your VST plugins (from Settings → Plugins).</sub></summary>
 
-**VST + VST plugin…** (in front of **+ Add…**) lists your VST plugins (from [[Settings]] → Plugins). A plugin can sit anywhere in the chain (↑ ↓); **Open the plugin window** shows its own controls, ⏻ switches it on and off without changing the timing. Its settings are kept with the song and used in the export.
+**VST + VST plugin…** (in front of **+ Add…**) lists your VST plugins (from [[Settings]] → Plugins). A plugin can sit anywhere in the chain: move it with **↑ ↓**. **Open the plugin window** shows its own controls; **⏻** switches it on and off without changing the timing of the song. Its settings are saved with the song and used in the export. Plugins are processed in the same order as the built-in modules, from the top slot down.
 
 </details>
 
@@ -145,7 +145,12 @@ Switch the page from *One song* to **💿 Album** to master an album or EP as a 
 <details>
 <summary><b>Reference match</b> &nbsp;<sub>Reference match (sound like another song) matches loudness, tone balance and stereo width to a song you like</sub></summary>
 
-**Reference match (sound like another song)** matches loudness, tone balance and stereo width to a song you like
-(Matchering, needs *Mastering* in [[Settings]] → AI Engines). The result opens as a new tab and can go through the chain.
+**Reference match (sound like another song)** matches loudness, tone balance and stereo width to a song you like, using Matchering (it needs *Mastering* in [[Settings]] → AI Engines).
+
+1. Open the section with its **▸** arrow.
+2. **Reference song…** chooses the audio file you want to sound like (the name is shown next to the button).
+3. **Match to the reference** starts it (the button shows *Matching…* meanwhile).
+
+The result opens as a new tab, and you can then work on it with the chain. Errors appear in red below the button. Your original stays unchanged.
 
 </details>

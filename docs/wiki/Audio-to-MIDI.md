@@ -48,7 +48,7 @@ Open it from the sidebar (*Audio → MIDI*), with **→ MIDI** on a song in the 
 <details>
 <summary><b>Needs</b> &nbsp;<sub>Audio → MIDI (basic-pitch) and, to split songs, Demucs in Settings → AI Engines.</sub></summary>
 
-*Audio → MIDI (basic-pitch)* and, to split songs, *Demucs* in [[Settings]] → *AI Engines*. Everything runs on the processor: about half a minute per song after splitting; splitting takes a few minutes on a CPU.
+In [[Settings]] → *AI Engines* tick **Audio → MIDI (basic-pitch)** (the default transcription engine) and, to split songs into stems first, **Demucs**. Optional: **Audio → MIDI (MuScriptor)** for more accurate results (licence CC BY-NC 4.0: non-commercial use only, and only for music you have the rights to transcribe). Everything runs on the processor: about half a minute per song after splitting; splitting takes a few minutes on a CPU, much less on a graphics card.
 
 </details>
 

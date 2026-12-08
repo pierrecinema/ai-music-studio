@@ -37,7 +37,7 @@ Songs and loops from [[Create Music]] and files you added. Each song shows its f
 <details>
 <summary><b>Stems</b> &nbsp;<sub>Stems saved from the Stem Splitter, grouped by song:</sub></summary>
 
-Stems saved from the [[Stem Splitter]], grouped by song: play, tags, **Add to project** (one new track per stem), **Export all…** (every stem as its own file). A set shows its date and time.
+The **Stems** tab holds stems saved from the [[Stem Splitter]], grouped by song; a set shows its date and time. For each stem you can **play** it and give it **tags**. **Add to project** puts the stems on new tracks in the [[Studio]] (one track per stem). **Export all…** writes every stem as its own file into a folder you choose.
 
 </details>
 

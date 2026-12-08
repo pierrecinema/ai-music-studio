@@ -102,7 +102,15 @@ See [[Keyboard Shortcuts]] for the computer-keyboard keys.
 <details>
 <summary><b>MCP</b> &nbsp;<sub>let AI agents use the app</sub></summary>
 
-Everything to let AI agents (Claude Code and others) use the app: status and address of the MCP server with **Copy**, the ready command for Claude Code, the entry for other MCP clients, the list of tools and safety notes. See [[MCP]]
+Everything to let AI agents (Claude Code and others) use the app through the Model Context Protocol:
+
+- **Status and address** of the MCP server with **Copy**. If the port is taken the next free one is used; the address is also in `%APPDATA%\desktop\server.json`. The server listens only on `127.0.0.1` (this computer).
+- The ready **command for Claude Code** (add it once, then check with `claude mcp list`). So that Claude does not ask for every tool, open `/permissions` in Claude Code → Allow → `mcp__ai-music-studio`. After an app update start a new Claude session so it loads the new tool list.
+- The **entry for other MCP clients**: clients that support HTTP servers take the address, clients with a configuration file take the shown entry.
+- **Show all N tools:** the list covers music (generate music, LoRAs), stems, Audio → MIDI, mastering, system information and the tools of the open project (tracks, instruments, effects, notes, clips, automation, export).
+- **Safety:** the tools read files you give them as paths and change your project. Use the server only with agents you trust; it cannot be reached from other computers.
+
+If the backend runs but the server did not answer, reinstall the backend in *AI Engines*. See [[MCP]].
 
 </details>
 
@@ -123,7 +131,7 @@ Shows the installed version. **Check for updates** looks for a new release (the 
 <details>
 <summary><b>About</b> &nbsp;<sub>version, links, support</sub></summary>
 
-Version, project page on GitHub, report a problem, *Donate with PayPal* and *Buy me a coffee* (Buy Me a Coffee)
+Shows the app **version**, a link to the **project page on GitHub** (a star helps the project) and **Report a problem** (see [[Feedback and Troubleshooting]]). If you like the app you can support it with **Donate with PayPal** or **Buy me a coffee**. Nothing is unlocked by it: every function is free.
 
 </details>
 

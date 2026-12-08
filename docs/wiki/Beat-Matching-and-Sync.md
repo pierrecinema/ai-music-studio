@@ -43,7 +43,15 @@ Synced clips show their grid as white lines on the waveform (every 4th line stro
 <details>
 <summary><b>The beat-matching card</b> &nbsp;<sub>Appears for new audio when AUTO SYNC is off:</sub></summary>
 
-Appears for new audio when AUTO SYNC is off: **Sync to … BPM** (stretch to the project), **Set project to … BPM** (best for the first audio of a project), **Put the first beat on the grid**, **÷2 / ×2**, **Keep as is**, and whether the app should ask every time, sync automatically, or never offer.
+When AUTO SYNC is off, a card appears for newly added audio and offers:
+
+- **Sync to … BPM:** stretches the audio to the project tempo.
+- **Set project to … BPM:** makes the project tempo the tempo of this audio; best for the first audio of a project.
+- **Put the first beat on the grid:** shifts the audio so its beat 1 sits on a bar line.
+- **÷2 / ×2:** corrects a measurement that is half or double the real tempo.
+- **Keep as is:** leaves the audio untouched.
+
+A setting decides whether the app asks every time, syncs automatically, or never offers the card. Everything can be undone with **Ctrl+Z**.
 
 </details>
 

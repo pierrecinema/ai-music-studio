@@ -443,7 +443,9 @@ export function CreateMusic(): React.ReactElement {
   }, [online, loadStatus])
 
   const busy = job?.status === 'queued' || job?.status === 'running'
-  const count = p.songs * p.variations * p.queue
+  const sweepIds = p.loraSweepOn ? p.loraSweep.filter((id) => id === '' || loras.some((l) => l.id === id)) : []
+  const sweep = sweepIds.length > 0
+  const count = p.songs * (sweep ? sweepIds.length : p.variations) * p.queue
   const maxDur = res?.max_duration_s ?? 600
   const chips = useMemo(() => {
     const a = [...GENRES]
@@ -508,6 +510,20 @@ export function CreateMusic(): React.ReactElement {
     try {
       const body = toRequest(p)
       if (mode === 'simple') body.queue = 1          // Songs and Versions are set on the page, the queue is a Studio setting
+      if (sweep) {
+        // one version per ticked LoRA: each its own render with the same seed(s), so the difference is the LoRA alone
+        const seed = p.randomizeSeed ? Math.floor(Math.random() * 2 ** 31) : Number(p.seed) || 0
+        const base = (p.title || '').trim() || p.prompt.split(',')[0].trim().slice(0, 50) || 'Song'
+        const bodies = sweepIds.map((id) => {
+          const l = loras.find((x) => x.id === id)
+          const name = id === '' ? tr('without LoRA') : (l?.name ?? id)
+          return { label: name, body: { ...body, title: `${base} · ${name}`, loras: id === '' ? [] : [{ id, strength: p.selectedLoras[id] ?? 0.75 }],
+            variations: 1, randomize_seed: false, seed } }
+        })
+        setJob({ id: 'sweep', status: 'queued', warnings: [], results: [] })
+        void useMusicJob.getState().startSweep(bodies).catch((e) => setError(String((e as Error).message)))
+        return
+      }
       const { jobId } = await api.music.generate(body)
       setJob({ id: jobId, status: 'queued', warnings: [], results: [] })
       useMusicJob.getState().track(jobId)
@@ -809,8 +825,9 @@ export function CreateMusic(): React.ReactElement {
                 <LabeledStepper label={tr('Queue')} value={p.queue} min={1} max={16} onChange={(v) => set('queue', v)} />
               )}
             </RackRow>
+            <LoraSweepRow p={p} loras={loras} fit={(l) => loraFit(p.engine, l.family).ok} onChange={(on, ids) => setP((s) => ({ ...s, loraSweepOn: on, loraSweep: ids }))} />
             <div style={{ padding: '0 12px 8px', fontSize: 10.5, lineHeight: 1.4, color: 'var(--text-muted)' }}>
-              {count === 1 ? tr('1 take will be made.') : trf('{n} takes will be made: Songs × Versions × Queue.', { n: count })}
+              {count === 1 ? tr('1 take will be made.') : sweep ? trf('{n} takes will be made: Songs × LoRAs × Queue.', { n: count }) : trf('{n} takes will be made: Songs × Versions × Queue.', { n: count })}
             </div>
             {studio && (
               <>
@@ -1098,6 +1115,43 @@ function MiniSeg({ value, onChange, options, title }: {
           fontWeight: value === v ? 700 : 500
         }}>{l}</button>
       ))}
+    </div>
+  )
+}
+
+// One version per LoRA: a drop-down with a tick for every installed LoRA (and "without LoRA"), and the switch that turns it on.
+function LoraSweepRow({ p, loras, fit, onChange }: {
+  p: MusicParams; loras: LoraInfo[]; fit: (l: LoraInfo) => boolean; onChange: (on: boolean, ids: string[]) => void
+}): React.ReactElement {
+  const [open, setOpen] = useState(false)
+  const ids = p.loraSweep
+  const toggle = (id: string): void => onChange(p.loraSweepOn, ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])
+  const n = ids.filter((id) => id === '' || loras.some((l) => l.id === id)).length
+  return (
+    <div style={{ padding: '0 12px 8px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: 'var(--text-secondary)', cursor: 'pointer' }}
+          title={tr('Every ticked LoRA makes its own version of each song, with the same seed, so you hear what the LoRA changes. The versions setting is not used then.')}>
+          <input type="checkbox" checked={p.loraSweepOn} onChange={(e) => onChange(e.target.checked, ids)} />
+          {tr('One version per LoRA')}
+        </label>
+        <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => setOpen((o) => !o)} disabled={!p.loraSweepOn}>
+          {tr('Choose LoRAs')} ({n}) {open ? '▴' : '▾'}
+        </button>
+      </div>
+      {p.loraSweepOn && open && (
+        <div style={{ border: '1px solid var(--border-mid)', borderRadius: 8, padding: 8, display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 220, overflowY: 'auto' }}>
+          <label style={{ display: 'flex', gap: 6, fontSize: 11.5, cursor: 'pointer' }}>
+            <input type="checkbox" checked={ids.includes('')} onChange={() => toggle('')} /> {tr('Without LoRA')}
+          </label>
+          {loras.length === 0 && <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>{tr('No LoRA installed yet.')}</span>}
+          {loras.map((l) => (
+            <label key={l.id} style={{ display: 'flex', gap: 6, fontSize: 11.5, cursor: fit(l) ? 'pointer' : 'default', opacity: fit(l) ? 1 : 0.5 }}>
+              <input type="checkbox" checked={ids.includes(l.id)} disabled={!fit(l)} onChange={() => toggle(l.id)} /> {l.name} <span style={{ color: 'var(--text-muted)' }}>({l.kind})</span>
+            </label>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

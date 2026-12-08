@@ -115,6 +115,8 @@ Style or sound add-ons for ACE-Step:
 
 **Takes** — *Songs × Versions × Queue*: songs are separate plans, versions are further renders of the same plan with the next seeds, the queue repeats the whole batch.
 
+**One version per LoRA** — below Takes: with this box ticked, *Choose LoRAs* opens a list with a tick for every installed LoRA (those that do not fit the model are grey) and *Without LoRA*. Every ticked entry makes its own version of each song, one after the other, all with the same seed, so the only difference you hear is the LoRA. The takes are named *Title · LoRA name*, and the LoRA keeps the strength set in the LoRA section (0.75 if none was set). The *Versions* number is not used while the box is ticked.
+
 **Seed** — Random: every take differs. Fixed: the same seed with the same settings gives a very similar result, handy to compare changes.
 
 **Advanced ▾ — planning model:**

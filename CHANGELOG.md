@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.104
+
+### New
+
+- **Create → One version per LoRA:** below *Takes* there is a new switch and a drop-down with a tick for every installed LoRA (and *Without LoRA*). With the switch on, every ticked LoRA makes its own version of each song, one after the other, all with the same seed, so you hear what each LoRA changes. The takes are named after the LoRA. The *Versions* number is not used while the switch is on.
+
 ## 1.0.103
 
 ### New

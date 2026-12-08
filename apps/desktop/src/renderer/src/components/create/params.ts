@@ -22,6 +22,8 @@ export interface MusicParams {
   sourceStrength: number
   timbreReference: string
   selectedLoras: Record<string, number>
+  loraSweepOn: boolean      // one version per ticked LoRA (each one its own render, same seed)
+  loraSweep: string[]       // the ticked LoRAs ('' = one version without LoRA)
   loraLayers: Record<LayerKey, number>
   think: boolean
   steps: number
@@ -93,6 +95,8 @@ export const DEFAULT_PARAMS: MusicParams = {
   sourceStrength: 0.7,
   timbreReference: '',
   selectedLoras: {},
+  loraSweepOn: false,
+  loraSweep: [],
   loraLayers: { self_attention: 1, cross_attention: 1, mlp: 1, condition: 1, time: 1, input: 1 },
   think: false,
   steps: 40,

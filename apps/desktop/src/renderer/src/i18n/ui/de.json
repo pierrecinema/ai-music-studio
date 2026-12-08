@@ -2533,5 +2533,12 @@
   "Ableton and Cubase layout": "Ableton- und Cubase-Belegung",
   "Report a problem, common questions": "Problem melden, häufige Fragen",
   "Reconnect MIDI devices": "MIDI-Geräte neu verbinden",
-  "Closes and opens every MIDI keyboard again, like unplugging and plugging it in. Use it when a keyboard is listed but plays nothing.": "Schließt und öffnet jedes MIDI-Keyboard neu, wie Aus- und Einstecken. Nutze es, wenn ein Keyboard in der Liste steht, aber nichts spielt."
+  "Closes and opens every MIDI keyboard again, like unplugging and plugging it in. Use it when a keyboard is listed but plays nothing.": "Schließt und öffnet jedes MIDI-Keyboard neu, wie Aus- und Einstecken. Nutze es, wenn ein Keyboard in der Liste steht, aber nichts spielt.",
+  "One version per LoRA": "Eine Version pro LoRA",
+  "Choose LoRAs": "LoRAs wählen",
+  "Without LoRA": "Ohne LoRA",
+  "without LoRA": "ohne LoRA",
+  "No LoRA installed yet.": "Noch kein LoRA installiert.",
+  "Every ticked LoRA makes its own version of each song, with the same seed, so you hear what the LoRA changes. The versions setting is not used then.": "Jedes angekreuzte LoRA macht seine eigene Version jedes Songs, mit demselben Seed, so hörst du, was das LoRA verändert. Die Einstellung Versions gilt dann nicht.",
+  "{n} takes will be made: Songs × LoRAs × Queue.": "{n} Takes werden gemacht: Songs × LoRAs × Queue."
 }

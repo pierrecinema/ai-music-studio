@@ -1726,3 +1726,11 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 1. Einstellungen → MIDI: oben der Knopf **Reconnect MIDI devices**. Klick: der Akai bleibt in der Liste und spielt weiter.
 2. PC neu starten, Akai angeschlossen lassen: nach wenigen Sekunden spielt er in der App ohne Aus- und Einstecken. Falls nicht: Knopf drücken (spielt er danach?).
 3. Meldung an mich: ging es nach dem PC-Start von selbst, nur mit dem Knopf, oder nur mit Aus- und Einstecken?
+
+## 168. Version 1.0.104: Eine Version pro LoRA
+
+1. Create: unter Takes den Haken **One version per LoRA** setzen, dann **Choose LoRAs**: alle installierten LoRAs stehen mit Haken zur Auswahl (nicht passende grau), dazu **Without LoRA**.
+2. Zwei LoRAs und Without LoRA ankreuzen, 1 Song, Create: die Anzeige sagt „3 takes“, es laufen drei Renders nacheinander, die Takes heißen „Titel · LoRA-Name“.
+3. Die drei Versionen haben dasselbe Seed und klingen verschieden (LoRA-Wirkung).
+4. Stop mitten drin: es stoppt, fertige Takes bleiben.
+5. Haken weg: Create arbeitet wie vorher (Versions-Zahl).

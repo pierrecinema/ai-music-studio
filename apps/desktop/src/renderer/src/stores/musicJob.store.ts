@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { api, type MusicJob } from '../lib/api'
+import { api, type MusicJob, type MusicResult } from '../lib/api'
 
 // The running music job lives here, not inside the Create screen, so it keeps going and stays
 // visible when the user opens another view and comes back.
@@ -10,6 +10,7 @@ interface MusicJobState {
   setJob: (j: MusicJob | null) => void
   markHandled: (id: string) => void
   track: (jobId: string) => void
+  startSweep: (bodies: Array<{ body: Record<string, unknown>; label: string }>) => Promise<void>
   cancel: () => Promise<void>
 }
 
@@ -58,6 +59,37 @@ export const useMusicJob = create<MusicJobState>((set, get) => ({
         }
       }
     }, 1500)
+  },
+  // One job after the other (one per LoRA): the shown job collects all finished takes, the status stays "running" in between
+  startSweep: async (bodies) => {
+    if (timer) clearInterval(timer)
+    timer = null
+    let acc: MusicResult[] = []
+    const warnings: string[] = []
+    const per = (b: Record<string, unknown>): number => ((b.songs as number) || 1) * ((b.queue as number) || 1)
+    const totalAll = bodies.reduce((n, b) => n + per(b.body), 0)
+    let last: MusicJob | null = null
+    for (let i = 0; i < bodies.length; i++) {
+      const { jobId } = await api.music.generate(bodies[i].body)
+      set({ job: { id: jobId, status: 'queued', warnings, results: acc, progress: { done: acc.length, total: totalAll } }, error: null })
+      let j: MusicJob | null = null
+      let misses = 0
+      for (;;) {
+        await new Promise((r) => window.setTimeout(r, 1500))
+        try { j = await api.music.job(jobId); misses = 0 } catch { if (++misses > 40) { set({ error: 'The backend does not answer.' }); return } continue }
+        const finished = j.status === 'done' || j.status === 'error' || j.status === 'cancelled'
+        const lastOne = i === bodies.length - 1
+        set({ job: { ...j, status: finished && j.status === 'done' && !lastOne ? 'running' : j.status, warnings: [...warnings, ...j.warnings],
+          results: [...acc, ...j.results], progress: { done: acc.length + (j.progress?.done ?? 0), total: totalAll },
+          stage_text: `${bodies[i].label} (${i + 1}/${bodies.length}): ${j.stage_text ?? ''}` } })
+        if (finished) break
+      }
+      acc = [...acc, ...j!.results]
+      warnings.push(...j!.warnings.filter((w) => !warnings.includes(w)))
+      last = j
+      if (j!.status !== 'done') return
+    }
+    if (last) set({ job: { ...last, results: acc, warnings, progress: { done: acc.length, total: totalAll } } })
   },
   // Cancel button: the backend stops at the next step; finished songs stay in the library
   cancel: async () => {

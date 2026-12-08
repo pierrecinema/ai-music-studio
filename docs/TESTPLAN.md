@@ -1709,3 +1709,8 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 
 1. Mastering öffnen, Fenster breit ziehen: Stereo · Mono-Bass, Sättigung, Dynamischer EQ stehen immer **untereinander**, nie nebeneinander.
 2. Jedes Gerät klappt weiter per Klick auf den Titel zu; ↑ ↓ ⏻ ↺ × funktionieren.
+
+## 165. Version 1.0.101: ein Gelb für die Hardware-Anzeige
+
+1. Look „Hardware rack“: die Balken im linken Menü (GPU, VRAM, RAM, CPU) und „… · CPU“ / „… · GPU“ in der unteren Leiste haben genau das Gelb des Erstellen-Knopfs.
+2. Andere Looks (Dark, Light): die Anzeige nutzt die Hauptfarbe des Knopfs.

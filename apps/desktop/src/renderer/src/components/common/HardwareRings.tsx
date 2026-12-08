@@ -44,7 +44,7 @@ export function HardwareRings({ compact = false }: { compact?: boolean }): React
 // The small display at the bottom of the left menu (above Settings): graphics card name, then GPU, VRAM, RAM and CPU as a thin bar each.
 function Row({ label, value, percent, brand }: { label: string; value: string; percent: number | null; brand?: string | null }): React.ReactElement {
   void brand
-  const bar = percent === null ? null : { color: 'var(--accent)', opacity: 1 }   // one colour for all bars (owner: not so colourful)
+  const bar = percent === null ? null : { color: 'var(--hw-yellow)', opacity: 1 }   // one colour for all bars (owner: not so colourful)
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9.5, lineHeight: 1.2 }}>
@@ -95,7 +95,7 @@ export function HardwareMini(): React.ReactElement {
 // the load itself is shown in the left menu.
 function BrandPart({ text, percent }: { text: string; percent: number | null }): React.ReactElement | null {
   if (!text) return null
-  return <span title={percent === null ? text : `${text}: ${Math.round(percent)}%`} style={{ color: 'var(--accent)' }}>{text}</span>
+  return <span title={percent === null ? text : `${text}: ${Math.round(percent)}%`} style={{ color: 'var(--hw-yellow)' }}>{text}</span>
 }
 
 export function HardwareStatus(): React.ReactElement {

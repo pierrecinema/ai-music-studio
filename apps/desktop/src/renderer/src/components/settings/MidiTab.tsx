@@ -2,7 +2,7 @@
 // per device Notes (play and record) and Control (knobs and buttons drive the app), the mapping of a known device,
 // and MIDI Learn for any control.
 import React, { useEffect, useState } from 'react'
-import { cancelLearn, learn, mappingsOf, settingsOf, startMidiHardware, useMidiHw } from '../../midi/hardware'
+import { cancelLearn, learn, mappingsOf, reconnectMidi, settingsOf, startMidiHardware, useMidiHw } from '../../midi/hardware'
 import { keyLabel, profileFor, type Target } from '../../midi/devices'
 import { tr, trf } from '../../i18n/tr'
 
@@ -56,6 +56,12 @@ export function MidiTab(): React.ReactElement {
           {tr('Keyboards, pad controllers and Launchpads are found by themselves when they are plugged in. Notes: the keys and pads play the selected track (and are recorded). Control: knobs, faders and buttons drive the app. Known devices start with a ready mapping; Learn links any control to anything in the list.')}
         </p>
       </div>
+      {available && (
+        <div>
+          <button className="btn btn-ghost" style={{ fontSize: 12 }} onClick={() => void reconnectMidi()}
+            title={tr('Closes and opens every MIDI keyboard again, like unplugging and plugging it in. Use it when a keyboard is listed but plays nothing.')}>{tr('Reconnect MIDI devices')}</button>
+        </div>
+      )}
       {!available && <div style={{ ...box, color: 'var(--red)', fontSize: 12 }}>{tr('MIDI is not available here.')}</div>}
       {available && !inputs.length && <div style={{ ...box, ...muted }}>{tr('No MIDI device is connected. Plug one in: it appears here at once.')}</div>}
 

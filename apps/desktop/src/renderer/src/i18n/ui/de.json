@@ -2531,5 +2531,7 @@
   "Every tab explained": "Jeder Reiter erklärt",
   "Install, AI engines, uninstall, where files are stored": "Installation, KI-Engines, Deinstallation, Speicherorte",
   "Ableton and Cubase layout": "Ableton- und Cubase-Belegung",
-  "Report a problem, common questions": "Problem melden, häufige Fragen"
+  "Report a problem, common questions": "Problem melden, häufige Fragen",
+  "Reconnect MIDI devices": "MIDI-Geräte neu verbinden",
+  "Closes and opens every MIDI keyboard again, like unplugging and plugging it in. Use it when a keyboard is listed but plays nothing.": "Schließt und öffnet jedes MIDI-Keyboard neu, wie Aus- und Einstecken. Nutze es, wenn ein Keyboard in der Liste steht, aber nichts spielt."
 }

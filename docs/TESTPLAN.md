@@ -1720,3 +1720,9 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 1. Akai MPK mini angeschlossen lassen, App beenden und sofort neu starten, MIDI-Spur wählen: Das Keyboard spielt ohne Aus- und Einstecken (wenn es kurz dauert, bis zu 30 Sekunden warten).
 2. Keyboard bei laufender App aus- und einstecken: es spielt wieder.
 3. Mehrmals App schließen und öffnen: kein Aus- und Einstecken nötig.
+
+## 167. Version 1.0.103: MIDI neu verbinden
+
+1. Einstellungen → MIDI: oben der Knopf **Reconnect MIDI devices**. Klick: der Akai bleibt in der Liste und spielt weiter.
+2. PC neu starten, Akai angeschlossen lassen: nach wenigen Sekunden spielt er in der App ohne Aus- und Einstecken. Falls nicht: Knopf drücken (spielt er danach?).
+3. Meldung an mich: ging es nach dem PC-Start von selbst, nur mit dem Knopf, oder nur mit Aus- und Einstecken?

@@ -3,6 +3,13 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.103
+
+### New
+
+- **Settings → MIDI → Reconnect MIDI devices:** closes and opens every MIDI keyboard again, like unplugging and plugging it in. For the case that a keyboard (for example the Akai MPK mini after starting the PC) is listed but plays nothing while it works in other programs.
+- The app also does this once by itself a few seconds after the start.
+
 ## 1.0.102
 
 ### Fixed

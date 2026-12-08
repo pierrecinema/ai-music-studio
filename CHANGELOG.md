@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.101
+
+### Changed
+
+- **Hardware display and status bar:** the bars in the left menu and the processor / graphics card in the bottom bar now have exactly the yellow of the main button (Create), in the Hardware rack look too. Before they were a darker orange.
+
 ## 1.0.100
 
 ### Changed

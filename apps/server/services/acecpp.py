@@ -680,7 +680,12 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
         srv.dit = None
 
         def synth_wait(s: float) -> None:
-            stage("render", prefix + "making the music, %d s" % s)
+            if state.get("synth_cpu") and not srv.dit:
+                # on the processor the first step of a long song takes many minutes: say so, with the running time, instead of looking frozen
+                stage("render", prefix + "making the music on the processor, %d:%02d running; the first step has not finished yet "
+                      "(a long song takes hours), a time estimate appears after it" % (s // 60, s % 60))
+            else:
+                stage("render", prefix + "making the music, %d s" % s)
             if on_step and srv.dit:
                 on_step(srv.dit[0], srv.dit[1])         # after the stage text: the stage call clears the step
 

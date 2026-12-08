@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.102
+
+### Fixed
+
+- **MIDI keyboard after a restart:** the keyboard (for example the Akai MPK mini) sometimes only worked again after unplugging and plugging it in once. Windows lets only one program use a MIDI input, and right after a restart the old process could still hold it. The app now opens the keyboard on purpose, tries again for about 30 seconds if it is busy, and lets go of it when it closes.
+
 ## 1.0.101
 
 ### Changed

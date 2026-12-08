@@ -30,29 +30,3 @@ def test_remix_limits_the_song_length_by_the_card():
     assert remix_cap_seconds(24) == 600
     assert remix_cap_seconds(0) == 600                    # unknown memory: the engine's own error is shown if it fails
 
-
-def test_long_source_is_cut_into_parts_that_fit():
-    from services.acecpp import remix_parts, split_lyrics
-    assert remix_parts(449, 90) == 6                      # a 7.5 minute song on a 4 GB card
-    assert remix_parts(80, 90) == 1
-    assert remix_parts(449, 600) == 1
-    parts = split_lyrics("[Verse]\na\n\n[Chorus]\nb\n\n[Bridge]\nc\n\n[Outro]\nd", 2)
-    assert len(parts) == 2 and "[Verse]" in parts[0] and "[Outro]" in parts[1]
-
-
-def test_parts_are_joined_with_a_crossfade():
-    import io
-    import wave
-    import numpy as np
-    from services.acecpp import join_wavs
-
-    def wav(n):
-        b = io.BytesIO()
-        with wave.open(b, "wb") as w:
-            w.setnchannels(2); w.setsampwidth(2); w.setframerate(1000)
-            w.writeframes((np.ones((n, 2)) * 1000).astype("<i2").tobytes())
-        return b.getvalue()
-
-    out = join_wavs([wav(5000), wav(5000)], 1.0)
-    with wave.open(io.BytesIO(out)) as w:
-        assert w.getnframes() == 9000                      # 5000 + 5000 - the 1000 shared frames

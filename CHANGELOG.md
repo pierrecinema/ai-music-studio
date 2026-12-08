@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.97
+
+### Changed
+
+- **Create, Remix:** a long source song is no longer cut into parts (1.0.96). The remix is always **one track in one piece**: if the song does not fit the graphics memory, the music model runs on the processor and the main memory instead (much slower, up to hours for a long song, but one continuous result). Cards that can hold the song work as before.
+
 ## 1.0.96
 
 ### Changed

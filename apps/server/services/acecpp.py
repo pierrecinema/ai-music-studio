@@ -491,69 +491,6 @@ def remix_cap_seconds(vram_gb: float) -> float:
     return 600.0
 
 
-REMIX_OVERLAP = 2.0                       # seconds shared by two parts of a long remix (crossfaded)
-
-
-def remix_parts(secs_src: float, cap: float) -> int:
-    """How many pieces a long source song is cut into so that every piece fits the card (1 = in one piece)."""
-    if cap <= 0 or secs_src <= cap * 1.05:
-        return 1
-    return int(-(-secs_src // max(10.0, cap - REMIX_OVERLAP)))
-
-
-def split_lyrics(lyrics: str, parts: int) -> list[str]:
-    """The lyrics sections (blocks separated by empty lines) spread over the pieces by time."""
-    blocks = [b for b in re.split(r"\n\s*\n", lyrics or "") if b.strip()]
-    if not blocks or parts <= 1:
-        return [lyrics or ""] * parts
-    out = []
-    for k in range(parts):
-        a, b = k * len(blocks) // parts, (k + 1) * len(blocks) // parts
-        out.append("\n\n".join(blocks[a:b]))
-    return out
-
-
-def cut_source(src: str, start: float, length: float, dest: str) -> None:
-    """One piece of the source song as WAV (ffmpeg)."""
-    from services.master_export import ffmpeg_exe
-    exe = ffmpeg_exe()
-    if not exe:
-        raise RuntimeError("ffmpeg is needed to cut a long source song into pieces, and could not be found or installed.")
-    r = subprocess.run([exe, "-y", "-v", "error", "-ss", "%.3f" % start, "-t", "%.3f" % length, "-i", src, "-ac", "2", "-ar", "44100", "-c:a", "pcm_s16le", dest],
-                       capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    if r.returncode != 0 or not os.path.isfile(dest):
-        raise RuntimeError("The source song could not be cut: " + (r.stderr or "")[-300:])
-
-
-def join_wavs(parts: list[bytes], overlap: float) -> bytes:
-    """The pieces of a long remix as one WAV, each joined to the one before with a short crossfade."""
-    import io
-    import wave
-    import numpy as np
-    chunks, rate, ch = [], 44100, 2
-    for raw in parts:
-        with wave.open(io.BytesIO(raw)) as w:
-            rate, ch = w.getframerate(), w.getnchannels()
-            chunks.append(np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").reshape(-1, ch).astype(np.float32))
-    n = int(overlap * rate)
-    out = chunks[0]
-    for c in chunks[1:]:
-        k = min(n, len(out), len(c))
-        if k > 0:
-            fade = np.linspace(0, 1, k, dtype=np.float32)[:, None]
-            mixed = out[-k:] * (1 - fade) + c[:k] * fade
-            out = np.concatenate([out[:-k], mixed, c[k:]])
-        else:
-            out = np.concatenate([out, c])
-    buf = io.BytesIO()
-    with wave.open(buf, "wb") as w:
-        w.setnchannels(ch)
-        w.setsampwidth(2)
-        w.setframerate(rate)
-        w.writeframes(np.clip(out, -32768, 32767).astype("<i2").tobytes())
-    return buf.getvalue()
-
-
 def explain(tail: str) -> str:
     """The cause in plain words, from the last lines of the engine program."""
     t = tail.lower()
@@ -599,9 +536,11 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
         vram = gpu_vram_gb()
         cap, secs_src = remix_cap_seconds(vram), float(song.get("source_seconds") or song.get("seconds") or 0)
         if secs_src > cap * 1.05:
-            n_parts = remix_parts(secs_src, cap)
-            msg = ("This song is %d s long; a card with %.0f GB graphics memory takes about %d s at once. The remix is made in %d parts "
-                   "and joined (it takes longer)." % (secs_src, vram, cap, n_parts))
+            # one track in one piece, as the model makes it: the song does not fit this card's memory, so the music model runs on the
+            # processor and the main memory (much slower, but the same result as on a big card)
+            state["synth_cpu"] = True
+            msg = ("This song is %d s long; a card with %.0f GB graphics memory takes about %d s at once. The remix runs on the processor "
+                   "in one piece (it takes much longer, up to hours)." % (secs_src, vram, cap))
             log("[acestep.cpp] " + msg)
             if on_warning:
                 on_warning(msg)
@@ -610,7 +549,7 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
         old = state["srv"]
         if old is not None:
             old.stop()
-        srv = Server(folder, adapters_dir, log=log, extra=["--vae-chunk", str(state["chunk"]), "--vae-overlap", "64"] + (["--no-fa"] if state["no_fa"] else []))
+        srv = Server(folder, adapters_dir, log=log, extra=["--vae-chunk", str(state["chunk"]), "--vae-overlap", "64"] + (["--no-fa"] if state["no_fa"] else []) + (["--device", "CPU"] if state.get("synth_cpu") else []))
         state["srv"] = srv
         proc = srv.start()
         if on_proc:
@@ -745,36 +684,6 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
             if on_step and srv.dit:
                 on_step(srv.dit[0], srv.dit[1])         # after the stage text: the stage call clears the step
 
-        secs_src = float(song.get("source_seconds") or 0)
-        n_parts = remix_parts(secs_src, remix_cap_seconds(gpu_vram_gb())) if source_audio else 1
-        if n_parts > 1:
-            # a long source song on a small card: cut into pieces that fit, remix each, join them with a short crossfade
-            import tempfile
-            seg = secs_src / n_parts
-            lyr = split_lyrics(str(item.get("lyrics") or ""), n_parts)
-            pieces: list[bytes] = []
-            with tempfile.TemporaryDirectory(prefix="ams_remix_") as tmp:
-                for k in range(n_parts):
-                    a = max(0.0, k * seg - (REMIX_OVERLAP / 2 if k else 0))
-                    b = min(secs_src, (k + 1) * seg + (REMIX_OVERLAP / 2 if k < n_parts - 1 else 0))
-                    f = os.path.join(tmp, "part%d.wav" % k)
-                    cut_source(source_audio, a, b - a, f)
-                    part = dict(item, duration=int(round(b - a)))
-                    if "lyrics" in item:
-                        part["lyrics"] = lyr[k]
-                    stage("render", prefix + "remix part %d of %d" % (k + 1, n_parts))
-                    srv.dit = None
-                    pf = {"audio": f}
-                    if files and "ref_audio" in files:
-                        pf["ref_audio"] = f
-                    ct, rw = srv.job("/synth", part, files=pf, cancelled=cancelled,
-                                     on_wait=lambda s, k=k: stage("render", prefix + "remix part %d of %d, %d s" % (k + 1, n_parts, s)))
-                    pieces.append(audio_from_multipart(ct, rw))
-            audio = join_wavs(pieces, REMIX_OVERLAP)
-            os.makedirs(os.path.dirname(os.path.abspath(take["out"])), exist_ok=True)
-            with open(take["out"], "wb") as f:
-                f.write(audio)
-            return secs_src
         ctype, raw = srv.job("/synth", item, files=files, cancelled=cancelled, on_wait=synth_wait)
         audio = audio_from_multipart(ctype, raw)
         os.makedirs(os.path.dirname(os.path.abspath(take["out"])), exist_ok=True)

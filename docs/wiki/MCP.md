@@ -1,5 +1,7 @@
 # MCP: let AI agents use the app
 
+> 📍 **In the app:** reference &nbsp;·&nbsp; [[Home]] &nbsp;·&nbsp; everything on this page, in one place
+
 While the app runs with the AI backend installed, it offers an MCP server (Model Context Protocol) at `http://127.0.0.1:38765/mcp`. If the port is taken, the next free one is used; the current address, copy-ready set-up commands and the tool list are in **Settings → MCP**; the address is also in `%APPDATA%\desktop\server.json`.
 
 Add it to Claude Code once:

@@ -1,6 +1,16 @@
 # Feedback and Troubleshooting
 
-## Report a problem
+> 📍 **In the app:** reference &nbsp;·&nbsp; [[Home]] &nbsp;·&nbsp; **click an option below** for the detailed description
+
+
+
+### Options
+
+<sub>Click a line to open the detailed description.</sub>
+
+<details>
+<summary><b>Report a problem</b> &nbsp;<sub>Bottom right:</sub></summary>
+
 Bottom right: **Feedback**. It collects system data, engine state and the last log lines; the app never sends anything by itself.
 1. Describe what happened, then press **Report on GitHub**: your browser opens a prepared [GitHub issue](https://github.com/pierrecinema/ai-music-studio/issues) with the report filled in. Read it and press **Submit**. The text in the browser is a short version (system, engines, errors of the last 7 days, the end of the backend log); the full report is also in the clipboard (Ctrl+V) in case the text in the browser is cut. You need a free GitHub account.
 2. For hard cases switch on **Detailed log**, reproduce the problem, **Save log as file…** (or copy it) and attach it to the issue together with a screenshot.
@@ -10,7 +20,11 @@ Your Windows user name is removed from file paths in the report.
 ### After a crash
 If the app closed unexpectedly or the window stopped working, the next start asks whether to prepare such a report. Press **Prepare report** (same prepared issue) or **Not now**; **Don't ask again** switches the question off. The installed app only, not the development version.
 
-## Common problems
+</details>
+
+<details>
+<summary><b>Common problems</b> &nbsp;<sub>Problem | Solution |</sub></summary>
+
 | Problem | Solution |
 |---|---|
 | Status bar: *AI backend offline* | [[Settings]] → AI Engines: is Python 3.11/3.12 installed? Run **Install selected**. Right after the start or an update it can say this for a few seconds; Create checks again by itself |
@@ -29,3 +43,5 @@ If the app closed unexpectedly or the window stopped working, the next start ask
 | Settings do not close | ✕ at the top right, **Esc**, or the gear again |
 
 The full German manual: [docs/MANUAL.md](https://github.com/pierrecinema/ai-music-studio/blob/main/docs/MANUAL.md).
+
+</details>

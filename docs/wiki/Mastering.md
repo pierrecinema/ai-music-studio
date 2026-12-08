@@ -1,12 +1,20 @@
 # Mastering ◎
 
+> 📍 **In the app:** left menu → ◎ Mastering &nbsp;·&nbsp; [[Home]] &nbsp;·&nbsp; **click an option below** for the detailed description
+
 A mastering workspace: drop a song in, hear it through a mastering chain, compare it with the original at the same
 loudness, see every measurement before and after, and export it in any format. Everything runs in the app (no
 plugin needed); what you hear while playing is exactly what is written to the file.
 
 ![Mastering: waveform with a marked region, edit bar and meters](https://raw.githubusercontent.com/pierrecinema/ai-music-studio/main/docs/screenshots/mastering-v1.png)
 
-## Open a song
+### Options
+
+<sub>Click a line to open the detailed description.</sub>
+
+<details>
+<summary><b>Open a song</b> &nbsp;<sub>Drag audio files (WAV, MP3, FLAC, OGG, M4A, AIFF) from the Explorer onto the page, or press Open….</sub></summary>
+
 - **Drag** audio files (WAV, MP3, FLAC, OGG, M4A, AIFF) from the Explorer onto the page, or press **Open…**.
 - **Library:** the **Mastering** button on a song. **Create music:** **Mastering** under a result.
   **Studio:** **File → Send song to Mastering** (renders the mix and opens it here).
@@ -14,7 +22,11 @@ plugin needed); what you hear while playing is exactly what is written to the fi
 
 **Big files:** a WAV from 64 MB up is read in pieces with a progress bar. A WAV that is too big for the memory (from about 2 hours 10 minutes at 48 kHz, for example a 3 hour DJ set) stays on the disk, like in Audacity or WaveLab: opening reads it once (waveform and loudness of the whole song), playing streams it through the chain, zooming in loads a finer waveform, and **Export…** masters it 5 minutes at a time and writes the formats from the file (files above 4 GB too; the formats are written by ffmpeg, so a very long song needs it, it is installed on first use). For such a song the *after* values and the assistant look at 8 pieces of one minute spread over the song, and cutting / editing is not available. Other formats (MP3, FLAC…) are decoded in one step and show a moving bar; they must fit into the memory.
 
-## Listen and compare
+</details>
+
+<details>
+<summary><b>Listen and compare</b> &nbsp;<sub>▶ Play / ❚❚ Pause (or Space on this page), ⏮ back to the start.</sub></summary>
+
 - **▶ Play / ❚❚ Pause** (or **Space** on this page), **⏮** back to the start.
 - **After / Before (A/B):** "Before" is the original, "After" the master. The whole page follows: the numbers, the
   waveform, the spectrum and the loudness curve of the side you hear are shown bright, the other side dim. In "Before"
@@ -25,7 +37,11 @@ plugin needed); what you hear while playing is exactly what is written to the fi
 - **Waveform:** follows Before / After (or both, grey and purple), clipping in red. Click to play from there; **drag the white play line (its ▼ grip) or along the time ruler** to move through the song, also while it plays; **drag elsewhere to mark a region**,
   **⟲ Loop** plays it again and again. **Ctrl + wheel** or the slider zooms, also further out than the whole song; the view always reaches past the end of the song (darker), so the end is easy to see and to mark; **⤢** shows the whole song.
 
-## Edit (cut and more)
+</details>
+
+<details>
+<summary><b>Edit (cut and more)</b> &nbsp;<sub>Drag in the waveform to mark a region, then in the Edit bar:</sub></summary>
+
 Drag in the waveform to mark a region, then in the **Edit** bar:
 - **✂ Cut** (Ctrl+X), **Copy** (Ctrl+C), **Paste** at the play position (Ctrl+V), **Delete** (Del), **Crop** (keep only the region), **Silence**.
 - **Fade in / Fade out** over the region with an **S-curve**, **linear** or **logarithmic** shape.
@@ -33,21 +49,36 @@ Drag in the waveform to mark a region, then in the **Edit** bar:
 - **↶ / ↷** (Ctrl+Z / Ctrl+Y) undo and redo; **n steps ▸** lists them. **+ Marker** at the play position (names can be edited, click the time to jump there).
 - The original file is never changed: the steps are applied when you export. They are kept while the app runs.
 
-## VST plugins in the chain
+</details>
+
+<details>
+<summary><b>VST plugins in the chain</b> &nbsp;<sub>VST + VST plugin… (in front of + Add…) lists your VST plugins (from Settings → Plugins).</sub></summary>
+
 **VST + VST plugin…** (in front of **+ Add…**) lists your VST plugins (from [[Settings]] → Plugins). A plugin can sit anywhere in the chain (↑ ↓); **Open the plugin window** shows its own controls, ⏻ switches it on and off without changing the timing. Its settings are kept with the song and used in the export.
 
-## Assistant
+</details>
+
+<details>
+<summary><b>Assistant</b> &nbsp;<sub>✨ Analyse & suggest measures the song:</sub></summary>
 
 ![The assistant: measurements against the genre and its suggestions](https://raw.githubusercontent.com/pierrecinema/ai-music-studio/main/docs/screenshots/mastering-assistant-v1.png)
 
 **✨ Analyse & suggest** measures the song: tone balance in eight bands (sub bass to air), dynamics (crest factor), stereo (bass width, correlation), clipping and silence. It compares the tone balance with a **Style** (Techno / House, Afro House, Trance / EDM, Pop, Hip-hop, Rock, Soul / R&B, Funk, Acoustic, Podcast) or with a **Reference song**, shows the bands (purple: song, green: target) and lists proposals with their reason (e.g. "Low mids +8 dB above Techno: band 1 at 300 Hz −4 dB"). Press **Apply** on a proposal to use just that one, or tick several and press **✓ Apply all ticked** (top right); the loudness target is reached afterwards, the page switches to *After* and a green box lists what was applied. The bars then show the **master** (purple), the original as a grey outline and the target in green. **Analyse the master again** starts a second round on the master; its EQ proposals add to what is set. **↶ Undo suggestions** brings the chain from before back. It works with measurements and rules, without internet, in a few seconds.
 
-## Master gain fader
+</details>
+
+<details>
+<summary><b>Master gain fader</b> &nbsp;<sub>With the AI panel closed, the meters and the fader move to the right edge of the window (their own column):</sub></summary>
+
 With the AI panel closed, the meters and the fader move to the right edge of the window (their own column): goniometer and spectrum, loudness over time, whole song, live, and the master fader at the bottom; with the AI panel open they sit beside the chain. **✦ AI assistant** in the top bar opens the AI panel again.
 
 A big fader like on a mixing desk (right, above the meters) makes the master louder or quieter. It drives the song into the limiter, so it gets louder without clipping; next to it the live true peak, short-term loudness and how much the limiter holds back (orange). Drag, mouse wheel (Shift: fine), arrow keys, −1 / 0 / +1; double-click: 0 dB. It is the same value as *Louder* in the limiter.
 
-## The chain
+</details>
+
+<details>
+<summary><b>The chain</b> &nbsp;<sub>Slots are processed from top to bottom.</sub></summary>
+
 Slots are processed from top to bottom. Every module is a **hardware unit**, in the order of the chain, the equalizer at the top. The big ones (compressor, multiband, Master) take the whole width, the small ones (stereo, saturation, dynamic EQ, VST) sit **two in a row**. A click on a unit's title (or the ▾ arrow) **minimizes** it to its title bar, which still shows its main setting; another click opens it again. Modules that are switched off start minimized. On a unit (and on a tile's light) **⏻** switches it off (bypass), **↑ ↓** moves it, **↺** resets it, **×** removes it; **+ Add…** adds one (also a second EQ or compressor).
 
 The controls are big backlit knobs with a scale and a glowing ring: drag up or down to turn one (**Shift**: fine steps), or use the mouse wheel or the arrow keys; a **double-click** sets it back to its starting value. A name in the accent colour with a dot marks a knob that was moved. The needle display of the compressor and the multiband compressor swings with the gain reduction.
@@ -70,14 +101,22 @@ Each song keeps its own chain: opening it again brings its settings back.
 the ceiling so the song reaches that loudness. **Load preset…** offers built-in starting points; **Save** keeps your
 own chain under a name.
 
-## Meters
+</details>
+
+<details>
+<summary><b>Meters</b> &nbsp;<sub>Whole song, before → after:</sub></summary>
+
 - **Whole song, before → after:** integrated loudness (LUFS, ITU-R BS.1770 / EBU R128), true peak, sample peak,
   loudness range, RMS, crest factor, short-term maximum, clipping; how far the song is from the target.
 - **Live:** momentary and short-term loudness, true peak (with maximum), RMS, integrated since play, gain reduction of
   the limiter, the compressor and each multiband band, stereo correlation.
 - **Goniometer**, **spectrum** (before grey, after purple) and **loudness over time** (before, after, target).
 
-## Export…
+</details>
+
+<details>
+<summary><b>Export…</b> &nbsp;<sub>Formats, several at once:</sub></summary>
+
 - **Formats, several at once:** WAV, AIFF (16 / 24 / 32-bit float), FLAC, ALAC (16 / 24-bit), MP3 (128–320 kbps or
   VBR), AAC, OGG Vorbis, Opus.
 - **Sample rate** 44.1 / 48 / 88.2 / 96 kHz (converted in high quality), **dither** (TPDF) when the bit depth is reduced.
@@ -85,7 +124,10 @@ own chain under a name.
 - **Preset for…** streaming, CD, Bandcamp, hi-res, YouTube, Apple, web. Choose a **folder** and a **file name**.
   Compressed formats use ffmpeg; if it is not on the computer, the app downloads it once.
 
-## Album
+</details>
+
+<details>
+<summary><b>Album</b> &nbsp;<sub>Switch the page from One song to 💿 Album to master an album or EP as a whole.</sub></summary>
 
 ![Album mastering: the songs on one timeline](https://raw.githubusercontent.com/pierrecinema/ai-music-studio/main/docs/screenshots/album-mastering-v1.png)
 
@@ -98,6 +140,12 @@ Switch the page from *One song* to **💿 Album** to master an album or EP as a 
 4. **Pause** (chosen at any transition, 0 to 8 s, the same for the whole album) and **▶ Hear the transition**: the last 8 seconds of a song, the pause and the first 8 seconds of the next. The **album player** shows the album as one timeline: click anywhere to play from there, ⏮ ⏭ jump between songs, the yellow ⇄ marks play a transition; a click on a song's number plays from that song.
 5. **Export the album…**: choose a folder; every song is written as "01 - Title" in the formats of the song export, with album, artist and track number in the tags. *Also the whole album as one file* adds one file of all songs with their pauses.
 
-## Reference match
+</details>
+
+<details>
+<summary><b>Reference match</b> &nbsp;<sub>Reference match (sound like another song) matches loudness, tone balance and stereo width to a song you like</sub></summary>
+
 **Reference match (sound like another song)** matches loudness, tone balance and stereo width to a song you like
 (Matchering, needs *Mastering* in [[Settings]] → AI Engines). The result opens as a new tab and can go through the chain.
+
+</details>

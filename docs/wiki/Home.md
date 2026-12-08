@@ -6,6 +6,24 @@
 
 ![The Studio in the Hardware rack look](https://raw.githubusercontent.com/pierrecinema/ai-music-studio/main/docs/screenshots/studio-pianoroll-v1.png)
 
+## Pick a menu
+
+<sub>The menus of the app, from top to bottom. Click a tile; on every page, click an option for its detailed description.</sub>
+
+|  |  |  |  |  |
+|:-:|:-:|:-:|:-:|:-:|
+| <h2>✨</h2><b>[[Create Music]]</b><br><sub>Songs, loops and stems from a style and lyrics</sub> | <h2>🎵</h2><b>[[Library]]</b><br><sub>Your songs, loops and stems: play, search, tag</sub> | <h2>⊞</h2><b>[[Studio]]</b><br><sub>The arrangement: tracks, clips, automation, plugins</sub> | <h2>🎹</h2><b>[[Piano Roll]]</b><br><sub>Draw, quantize and record MIDI notes</sub> | <h2>🎤</h2><b>[[Vocal Editor]]</b><br><sub>Your melody sung by 39 AI voices</sub> |
+| <h2>🎻</h2><b>[[AI Instruments]]</b><br><sub>Band, orchestra and soloist that play along</sub> | <h2>🎚</h2><b>[[Mixer]]</b><br><sub>Faders, pan, sends and the mix assistant</sub> | <h2>✂</h2><b>[[Stem Splitter]]</b><br><sub>Vocals, drums, bass in their own lanes</sub> | <h2>♪</h2><b>[[Audio to MIDI]]</b><br><sub>A song, melody or drums into MIDI</sub> | <h2>◎</h2><b>[[Mastering]]</b><br><sub>Loudness, EQ, limiter, export in every format</sub> |
+| <h2>💬</h2><b>[[AI Chat]]</b><br><sub>An assistant that can use the app</sub> | <h2>⚙</h2><b>[[Settings]]</b><br><sub>Language, engines, audio, MIDI, looks</sub> | <h2>⌨</h2><b>[[Keyboard Shortcuts]]</b><br><sub>Ableton Live or Cubase layout</sub> | <h2>🧰</h2><b>[[Top Bar]]</b><br><sub>File, transport, BPM, AUTO SYNC</sub> | <h2>🛟</h2><b>[[Feedback and Troubleshooting]]</b><br><sub>Something is not working? Start here</sub> |
+
+Coming later: Karaoke Export, Video Composer and Cloud Rendering (Pro): see [[Coming Soon]]. The tool for AI agents: [[MCP]].
+
+## Start here
+
+1. [[Installation and Setup]]: install the app, then the AI engines (once).
+2. [[Create Music]]: make your first song or loop.
+3. [[Studio]]: arrange it, with [[Beat Matching and Sync]] keeping everything in time.
+
 ## What is in version 1.0
 
 - **Make music:** songs with vocals, instrumentals, a cappella and seamless 1–16 bar loops from a style and lyrics ([[Create Music]]); LoRA styles; your own library ([[Library]]).
@@ -17,34 +35,6 @@
 - **Easy to run:** a setup assistant installs the AI engines, automatic updates, eight languages, three looks, Ableton Live or Cubase shortcuts ([[Installation and Setup]], [[Settings]]).
 
 All changes: [release notes](https://github.com/pierrecinema/ai-music-studio/releases).
-
-## Start here
-
-1. [[Installation and Setup]]: install the app, then the AI engines (once).
-2. [[Create Music]]: make your first song or loop.
-3. [[Studio]]: arrange it, with [[Beat Matching and Sync]] keeping everything in time.
-
-## Every menu, one page each
-
-The menu on the left of the app, from top to bottom:
-
-| Menu | What it is for |
-|---|---|
-| ✨ [[Create Music]] | Songs from a style and lyrics, instrumentals, a cappella, seamless loops (1–16 bars), LoRA styles |
-| 🎵 [[Library]] | Your songs, loops, stems and sample folders: play, search, tag, export, add to the Studio |
-| ⊞ [[Studio]] | The arrangement (DAW): audio and MIDI tracks, clips, loop, markers, tempo, recording, automation, plugins |
-| 🎹 [[Piano Roll]] | Draw, select, move and quantize MIDI notes; keys left or below; record |
-| 🎤 [[Vocal Editor]] | Your melody sung with your lyrics: 39 built-in voices in five styles, or DiffSinger voices (every note exact) |
-| 🎻 [[AI Instruments]] | A stage with composer, drummer, bass player, guitarist, orchestra and AI soloist; sound packs with recorded instruments |
-| 🎚 [[Mixer]] | A card per track: faders, pan, mute, solo, level meters, sends, returns, master loudness and the mix assistant |
-| ✂ [[Stem Splitter]] | Vocals, drums, bass and more, each in its own lane; remix and karaoke export |
-| ♪ [[Audio to MIDI]] | A whole song, melody, bassline or drums into MIDI tracks, with tempo, key and chords |
-| ◎ [[Mastering]] | Master a song or an album: assistant with suggestions per genre, EQ, dynamic EQ, compressor, multiband, saturation, stereo, limiter to a loudness target, cutting and fades, every meter, export in all formats |
-| 🎙 Karaoke Export | [[Coming Soon]] |
-| 🎬 Video Composer | [[Coming Soon]] |
-| 💬 [[AI Chat]] | The assistant panel on the right (reopen it with ✦ AI assistant in the top bar): a music assistant that can use the app: Claude, ChatGPT, Gemini, Grok or free and local with Ollama |
-| ☁ Cloud Rendering (Pro) | [[Coming Soon]] (optional, everything else stays free and local) |
-| ⚙ [[Settings]] | Language, AI keys, AI engines, hardware, models, shortcuts, audio, MIDI, looks, updates, about |
 
 Also: the [[Top Bar]] (File menu, transport, BPM, AUTO SYNC, metronome), [[Keyboard Shortcuts]] (Ableton Live or Cubase layout), [[Feedback and Troubleshooting]] and [[MCP]] (let AI agents use the app).
 

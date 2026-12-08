@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.105
+
+### New
+
+- **Create → One version per LoRA:** every ticked LoRA now has its own **strength slider** (0 to 2, default 0.75) right in the list, so you can push a LoRA harder and hear a bigger difference between the versions.
+
 ## 1.0.104
 
 ### New

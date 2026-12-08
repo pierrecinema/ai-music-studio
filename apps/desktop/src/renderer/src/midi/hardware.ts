@@ -258,11 +258,27 @@ export function startMidiHardware(): Promise<number> {
     }
     refreshPorts()
     launchpadAttach(access)
+    // right after the PC start a keyboard can be listed but silent until it is plugged in again: one fresh connection a few seconds later
+    window.setTimeout(() => { void reconnectMidi() }, 4000)
     // let go of the keyboards when the app closes, so the next start can use them at once
     window.addEventListener('beforeunload', () => { access?.inputs.forEach((p) => { try { void p.close() } catch { /* already closed */ } }) })
     return access.inputs.size
   })()
   return starting
+}
+
+/** closes and opens every MIDI input again, like unplugging and plugging the keyboard (Settings → MIDI, and once shortly after the start) */
+export async function reconnectMidi(): Promise<number> {
+  await startMidiHardware()
+  if (!access) return 0
+  const inputs: MIDIInput[] = []
+  access.inputs.forEach((p) => inputs.push(p))
+  for (const p of inputs) {
+    try { await p.close() } catch { /* was not open */ }
+    hook(p)
+  }
+  refreshPorts()
+  return inputs.length
 }
 
 /** waits for the next control of `device` and links it to `target` (Escape or cancelLearn stops it) */

@@ -94,6 +94,7 @@ Every connected MIDI device is listed with two switches: **Notes** (the device p
 - **Learn**: click an action in the list (play, stop, **record**, **octave down / up**, show / hide **automation**, **record arm**, volume, pan, sends and more), then press the key or move the knob on the device. Any device works; learn stays active until you press a control.
 - **Ctrl+M** (MIDI map): in the studio, press it, then move a knob and it is assigned to the control you are working on. In an **automation lane** (effects and volume, audio and MIDI tracks) the same works by **right-click → Learn a MIDI knob for this lane…**; the lane header then shows “MIDI: move a knob…”.
 - **Octave** of the keyboard can be changed with the octave buttons in the [[Piano Roll]] or with learned keys; held notes end at the same octave.
+- **Reconnect MIDI devices** (top of the tab): closes and opens every keyboard again, like unplugging and plugging it in. Use it if a keyboard is listed but plays nothing; the app also does it once by itself a few seconds after the start.
 - **Launchpad** grid: markers, mute, solo, select and volume.
 See [[Keyboard Shortcuts]] for the computer-keyboard keys.
 

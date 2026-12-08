@@ -71,7 +71,14 @@ Under the tracks (when no Piano Roll or Mixer panel is open below):
 <details>
 <summary><b>Right-click on a track header</b> &nbsp;<sub>Rename track, Duplicate track, Show automation, Put into a new group (Ctrl+G) / Take out of the group / Ungroup, Dele…</sub></summary>
 
-**Rename track**, **Duplicate track**, **Show automation**, **Put into a new group (Ctrl+G)** / **Take out of the group** / **Ungroup**, **Delete track**.
+| Entry | What it does |
+|---|---|
+| **Rename track** | Edit the name in the header. |
+| **Duplicate track** | Makes a copy of the track. |
+| **Show automation** | Opens the automation lanes of this track (volume, pan, effects). |
+| **Put into a new group (Ctrl+G)** | Groups the track; **Take out of the group** and **Ungroup** undo it. |
+| **Delete track** | Removes the track with all its clips (**Ctrl+Z** brings it back). |
+| **Track colour** | The palette or any colour; see *Track colour*. |
 
 </details>
 
@@ -117,7 +124,7 @@ The **Channel** panel on the right (button *Channel*) shows the same effects of 
 <details>
 <summary><b>Track colour</b> &nbsp;<sub>Right-click a track header, or click the colour strip at its left:</sub></summary>
 
-Right-click a track header, or click the colour strip at its left: pick a colour from the palette or any colour.
+Right-click a track header, or click the colour strip at its left: pick a colour from the palette or choose any colour. The colour is used for the strip, the clips' title bars, and the notes of MIDI clips.
 
 </details>
 
@@ -135,7 +142,14 @@ Right-click a track header, or click the colour strip at its left: pick a colour
 <details>
 <summary><b>Warp markers</b> &nbsp;<sub>Right-click → Edit warp markers:</sub></summary>
 
-Right-click → *Edit warp markers*: double-click the waveform to set a marker, drag it onto another beat (the audio between is stretched without changing the pitch), Alt+click deletes it.
+Warp markers let you stretch parts of an audio clip onto other beats without changing the pitch.
+
+- Select the clip and press **WARP** in the clip bar (or right-click → *Edit warp markers*).
+- **Double-click the waveform** to pin a moment of the audio with a marker.
+- **Drag a marker onto another beat:** the audio between the markers is stretched or squeezed, the pitch stays.
+- **Alt+click** a marker deletes it; **Clear N** in the clip bar removes all markers of the clip.
+
+The clip bar also shows *Song tempo* (the measured tempo of the song, correct it with **÷2 / ×2** or by typing if the measurement is half, double or a bit off), **SYNC**, **MASTER**, **Gain** and **Fade in / out**. See [[Beat Matching and Sync]].
 
 </details>
 
@@ -149,7 +163,7 @@ The colour strip on the left (click: colour), the whole track name (double-click
 <details>
 <summary><b>Clips and waveforms</b> &nbsp;<sub>A clip has a title bar in the track colour;</sub></summary>
 
-A clip has a title bar in the track colour; below it the notes (MIDI) or the waveform (audio). The waveform is drawn from the samples themselves, like in Mastering: each column shows the lowest and highest sample of its time, so it stays detailed at every zoom, down to single waves.
+A clip has a title bar in the track colour; below it the notes (MIDI) or the waveform (audio). The waveform is drawn from the samples themselves, like in [[Mastering]]: each column shows the lowest and highest sample of its time, so it stays detailed at every zoom, down to single waves. Select a clip to get the **clip bar**: **Gain** (0–200 %, double-click resets to 0 dB), **Song tempo** with **SYNC** and **MASTER**, **Fade in / Fade out** in seconds and **WARP**. Drag the ends of a clip to trim it, drag the clip to move it (it snaps to the grid).
 
 </details>
 

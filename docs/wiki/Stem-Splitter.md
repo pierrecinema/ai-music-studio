@@ -36,7 +36,7 @@ Install the packages in [[Settings]] → AI Engines. A progress bar shows the pe
 <details>
 <summary><b>The page</b> &nbsp;<sub>The song is drawn as a waveform at the top (drag another song onto the page or press Change song to replace it).</sub></summary>
 
-The song is drawn as a waveform at the top (drag another song onto the page or press **Change song** to replace it). Under it: the model and the stems to extract; the top bar shows the recommended setting and the **✂ Split** button (during the split **✕ Cancel**, with progress and time left).
+The song is drawn as a waveform at the top. To replace it, drag another song onto the page or press **Change song**. Under the waveform you choose the **model** and the **stems to extract**; the top bar shows the recommended setting and the **✂ Split** button. During the split it becomes **✕ Cancel**, with progress and the time left. Afterwards every stem gets its own lane (see *Stem lanes*). The modes and what they need are in the *Modes* table above.
 
 </details>
 
@@ -65,6 +65,6 @@ In the [[Studio]], right-click a song clip → **Split into stems (Demucs)** spl
 <details>
 <summary><b>Into the Studio</b> &nbsp;<sub>All stems into the Studio puts every stem on its own audio track in the Studio, in one group named after the song, fr…</sub></summary>
 
-**All stems into the Studio** puts every stem on its own audio track in the [[Studio]], in one group named after the song, from bar 1, with the levels and mutes of the stem mixer. **→ Studio** in a lane's **⋯** menu puts only that stem on a new track.
+**All stems into the Studio** puts every stem on its own audio track in the [[Studio]], in one group named after the song, from bar 1, with the levels and mutes of the stem mixer. **→ Studio** in a lane's **⋯** menu puts only that stem on a new track. Stems can be sent to [[Mastering]] from the same menu,.
 
 </details>

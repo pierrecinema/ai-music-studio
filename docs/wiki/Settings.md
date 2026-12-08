@@ -129,6 +129,13 @@ Shows the installed version. **Check for updates** looks for a new release (the 
 </details>
 
 <details>
+<summary><b>Help</b> &nbsp;<sub>opens this wiki from inside the app</sub></summary>
+
+The tab after *Updates*. **Open the Help (wiki)** opens this wiki in your web browser. Below it are direct links to the most used pages: [[Studio]], [[Piano Roll]], [[Create Music]], [[Settings]], [[Installation and Setup]], [[Keyboard Shortcuts]] and [[Feedback and Troubleshooting]].
+
+</details>
+
+<details>
 <summary><b>About</b> &nbsp;<sub>version, links, support</sub></summary>
 
 Shows the app **version**, a link to the **project page on GitHub** (a star helps the project) and **Report a problem** (see [[Feedback and Troubleshooting]]). If you like the app you can support it with **Donate with PayPal** or **Buy me a coffee**. Nothing is unlocked by it: every function is free.

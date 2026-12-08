@@ -225,6 +225,9 @@ export function registerIpcHandlers(serverManager: ServerManager): void {
     if (page === 'coffee') { void shell.openExternal(COFFEE_URL); return }
     // Windows blocks the microphone for desktop apps: its privacy page, where it is allowed
     if (page === 'micPrivacy') { if (process.platform === 'win32') void shell.openExternal('ms-settings:privacy-microphone'); return }
+    // the project wiki: its start page or one page of it (Studio, Piano-Roll ...)
+    const wiki = /^wiki(?:\/([\w-]+))?$/.exec(page)
+    if (wiki) { void shell.openExternal('https://github.com/pierrecinema/ai-music-studio/wiki' + (wiki[1] ? '/' + wiki[1] : '')); return }
     const pages: Record<string, string> = {
       home: '', releases: '/releases', issues: '/issues', newIssue: '/issues/new', discussions: '/discussions'
     }

@@ -79,7 +79,7 @@ const api = {
     }
   },
   shell: {
-    openProject: (page: 'home' | 'releases' | 'issues' | 'newIssue' | 'discussions' | 'donate' | 'coffee' | 'micPrivacy') => ipcRenderer.invoke('shell:open-project', page),
+    openProject: (page: string) => ipcRenderer.invoke('shell:open-project', page),
     openPath: (path: string) => ipcRenderer.invoke('shell:open-path', path)
   },
   project: {

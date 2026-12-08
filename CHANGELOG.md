@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.100
+
+### Changed
+
+- **Mastering:** every unit of the chain (stereo, saturation, dynamic EQ, VST) now takes the whole width, one under the other, in every window width. On a wide window the small units used to sit two side by side, which looked like duplicated units.
+
 ## 1.0.99
 
 ### New

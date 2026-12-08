@@ -378,14 +378,8 @@ export function MasterRack({ chain, onChange, target, onTarget, onReachTarget, r
         })
         items.push({ key: 'master', wide: true, node: <MasterPlate chain={chain} onChange={onChange} target={target} onTarget={onTarget} onReachTarget={onReachTarget} reaching={reaching} {...fold('master', chain.limiter.on)} summary={`${chain.louderDb >= 0 ? '+' : ''}${chain.louderDb.toFixed(1)} dB · ${chain.limiter.ceilingDb.toFixed(1)} dBTP · ${t.lufs} LUFS`} /> })
         const out: React.ReactElement[] = []
-        let run: typeof items = []
-        const flush = (): void => {
-          if (!run.length) return
-          out.push(<div key={`r${run[0].key}`} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(460px, 1fr))', gap: 4, alignItems: 'start' }}>{run.map((r) => <div key={r.key}>{r.node}</div>)}</div>)
-          run = []
-        }
-        for (const it of items) { if (it.wide) { flush(); out.push(<div key={it.key}>{it.node}</div>) } else run.push(it) }
-        flush()
+        // one unit under the other, whatever the window width (owner, 08.12.2026): no two units side by side any more
+        for (const it of items) { out.push(<div key={it.key}>{it.node}</div>) }
         return out
       })()}
     </div>

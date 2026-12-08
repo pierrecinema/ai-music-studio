@@ -230,6 +230,16 @@ function refreshPorts(): void {
 function hook(input: MIDIInput): void {
   const name = input.name ?? '?'
   input.onmidimessage = (e: MIDIMessageEvent) => { if (e.data) onMessage(name, e.data) }
+  openWithRetry(input)
+}
+
+/** Windows lets only one program use a MIDI input: right after a restart the old process may still hold it (the keyboard then
+ *  only worked again after unplugging it). So the port is opened on purpose and, if that fails, tried again for a while. */
+function openWithRetry(input: MIDIInput, attempt = 0): void {
+  if (input.state !== 'connected' || input.connection === 'open') return
+  input.open().catch(() => {
+    if (attempt < 20) window.setTimeout(() => openWithRetry(input, attempt + 1), 1500)
+  })
 }
 
 /** connects every MIDI device (once); returns the number of inputs. New devices are taken as they are plugged in. */
@@ -248,6 +258,8 @@ export function startMidiHardware(): Promise<number> {
     }
     refreshPorts()
     launchpadAttach(access)
+    // let go of the keyboards when the app closes, so the next start can use them at once
+    window.addEventListener('beforeunload', () => { access?.inputs.forEach((p) => { try { void p.close() } catch { /* already closed */ } }) })
     return access.inputs.size
   })()
   return starting

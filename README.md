@@ -34,9 +34,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.101: one yellow for the hardware display
+### New in 1.0.102: MIDI keyboard works after a restart
 
-- The hardware bars (left menu) and the processor / graphics card in the bottom bar use the same yellow as the Create button.
+- The MIDI keyboard no longer needs to be unplugged and plugged in again after restarting the app: the app opens it again for about 30 seconds if Windows still holds it, and lets go of it when it closes.
+- Since 1.0.101: the hardware bars (left menu) and the processor / graphics card in the bottom bar use the same yellow as the Create button.
 - Since 1.0.100: **Mastering:** every unit of the chain takes the whole width, one under the other, no matter how wide the window is.
 - Since 1.0.99: **Settings → Help** opens the manual (the wiki) in your browser, with direct links to the main pages.
 - Since 1.0.98: **Create → Remix** on a small graphics card shows the running time and says that the first step of a long song takes long; the estimate appears after the first step.

@@ -1714,3 +1714,9 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 
 1. Look „Hardware rack“: die Balken im linken Menü (GPU, VRAM, RAM, CPU) und „… · CPU“ / „… · GPU“ in der unteren Leiste haben genau das Gelb des Erstellen-Knopfs.
 2. Andere Looks (Dark, Light): die Anzeige nutzt die Hauptfarbe des Knopfs.
+
+## 166. Version 1.0.102: MIDI-Keyboard nach Neustart
+
+1. Akai MPK mini angeschlossen lassen, App beenden und sofort neu starten, MIDI-Spur wählen: Das Keyboard spielt ohne Aus- und Einstecken (wenn es kurz dauert, bis zu 30 Sekunden warten).
+2. Keyboard bei laufender App aus- und einstecken: es spielt wieder.
+3. Mehrmals App schließen und öffnen: kein Aus- und Einstecken nötig.

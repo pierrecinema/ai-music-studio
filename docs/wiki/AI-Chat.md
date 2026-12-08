@@ -1,6 +1,6 @@
 # AI Chat 💬
 
-> 📍 **In the app:** left menu → 💬 AI Chat &nbsp;·&nbsp; [[Home]] &nbsp;·&nbsp; **click an option below** for the detailed description
+> 📍 **In the app:** the assistant panel on the right of every page &nbsp;·&nbsp; [[Home]] &nbsp;·&nbsp; **click an option below** for the detailed description
 
 ![AI Chat](https://raw.githubusercontent.com/pierrecinema/ai-music-studio/main/docs/screenshots/ai-chat-v1.png)
 
@@ -11,49 +11,73 @@ A music assistant for chords, lyrics, song structure, mixing tips and ideas, **t
 
 ### Options
 
-<sub>Click a line to open the detailed description.</sub>
+<sub>Click a line to open the full description.</sub>
 
 <details>
-<summary><b>Ollama</b> &nbsp;<sub>free, runs on your PC, no account | install from ollama.com, run ollama pull llama3.2 once, choos…</sub></summary>
+<summary><b>Ollama</b> &nbsp;<sub>free, on your PC, no account, no key</sub></summary>
 
-free, runs on your PC, no account | install from ollama.com, run `ollama pull llama3.2` once, choose *Ollama* and the same model
+Runs an AI model on your own computer. Nothing is sent to the internet.
+
+1. Install Ollama from ollama.com (Windows installer).
+2. Open a command prompt once and type `ollama pull llama3.2` (about 2 GB).
+3. Keep Ollama running, then in [[Settings]] → AI choose **Ollama** and the same model in the model list.
+
+Answers come slower than from the cloud on a PC without a strong graphics card, and small models know less.
 
 </details>
 
 <details>
-<summary><b>Claude</b> (Anthropic) &nbsp;<sub>your own API key | paste the key, choose the model (or Other model ID…)</sub></summary>
+<summary><b>Claude (Anthropic)</b> &nbsp;<sub>your own API key</sub></summary>
 
-your own API key | paste the key, choose the model (or *Other model ID…*)
-
-</details>
-
-<details>
-<summary><b>ChatGPT</b> (OpenAI) &nbsp;<sub>your own API key | paste the key, choose the model</sub></summary>
-
-your own API key | paste the key, choose the model
+In [[Settings]] → AI choose **Claude**, paste your key (it starts with `sk-ant-`; **Show** / **Hide** lets you check it) and choose the model: Sonnet 5.5, Opus 5.5, Fable 5.1, Haiku 5.5, Sonnet 4.6, Opus 4.5, Sonnet 4.5 or Haiku 4.5. If a model name changes later, choose **Other model ID…** and type the exact ID.
 
 </details>
 
 <details>
-<summary><b>Grok</b> (xAI) &nbsp;<sub>your own API key | paste the key</sub></summary>
+<summary><b>ChatGPT (OpenAI)</b> &nbsp;<sub>your own API key</sub></summary>
 
-your own API key | paste the key
-
-</details>
-
-<details>
-<summary><b>Gemini</b> (Google) &nbsp;<sub>your own key, free tier with limits | key from aistudio.google.com;</sub></summary>
-
-your own key, free tier with limits | key from aistudio.google.com; models Gemini 3.5 Flash / Pro
+Choose **ChatGPT**, paste your OpenAI key (it starts with `sk-`) and pick the model: GPT-4o, GPT-4o mini or GPT-4 Turbo. **Other model ID…** takes any current model name.
 
 </details>
 
 <details>
-<summary><b>Local server</b> &nbsp;<sub>free, on your PC | LM Studio, KoboldCpp or llama.cpp server (also through Vulkan on older AMD car…</sub></summary>
+<summary><b>Grok (xAI)</b> &nbsp;<sub>your own API key</sub></summary>
 
-free, on your PC | LM Studio, KoboldCpp or llama.cpp server (also through Vulkan on older AMD cards); choose its address
+Choose **Grok**, paste your xAI key (it starts with `xai-`) and pick **Grok 4.1 Fast** or **Grok 4.3**. **Other model ID…** takes any other model name.
 
 </details>
 
+<details>
+<summary><b>Gemini (Google)</b> &nbsp;<sub>your own key, free tier with limits</sub></summary>
 
-Each provider remembers its own model. Keys are stored locally in the app's data folder. Without a key everything else in the app works; only the chat needs one (or Ollama).
+Choose **Gemini** and paste a key (it starts with `AIza`). Create the key at aistudio.google.com (**Get API key**). Google offers a free tier with limits per minute and per day. Models: **Gemini 3.5 Flash** (fast, free tier) and **Gemini 3.5 Pro**. If a model name no longer exists, choose **Other model ID** and enter a current one.
+
+</details>
+
+<details>
+<summary><b>Local server</b> &nbsp;<sub>free, on your PC, also on older AMD cards</sub></summary>
+
+Any program that offers an OpenAI-compatible server works. LM Studio and KoboldCpp run models on the graphics card through **Vulkan**, which also works on older AMD cards.
+
+1. Install LM Studio (lmstudio.ai) or KoboldCpp (`koboldcpp.exe`).
+2. Choose **Vulkan** as backend (LM Studio: runtime *Vulkan llama.cpp*; KoboldCpp: preset *Use Vulkan*) and load a small GGUF model.
+3. Start the server (LM Studio: Developer → Start Server; KoboldCpp starts it by itself).
+4. In [[Settings]] → AI choose **Local server** and the address: buttons fill in the usual ones, **LM Studio** `http://127.0.0.1:1234/v1`, **KoboldCpp** `http://127.0.0.1:5001/v1`, **llama.cpp server** `http://127.0.0.1:8080/v1`.
+
+The *model* field is the model loaded in the server; most servers answer with the loaded model whatever name is given.
+
+</details>
+
+<details>
+<summary><b>What the assistant can do</b> &nbsp;<sub>chords, lyrics, ideas and it uses the app</sub></summary>
+
+It answers questions about chords, lyrics, song structure and mixing, and it **uses the app**: ask “make me an afro house track with female vocals” and it starts the music AI with the model chosen in [[Create Music]]. The progress shows in the chat, and the finished song goes to the [[Studio]] with one click (it is in the [[Library]] too). It can also check a job, list LoRAs, split stems, master a track and suggest chords.
+
+</details>
+
+<details>
+<summary><b>Panel and privacy</b> &nbsp;<sub>open, close, keys, where data stays</sub></summary>
+
+The chat is the panel on the right of every page. Close it with **×**; open it again with **✦ AI assistant** in the [[Top Bar]]. Each provider remembers its own model. Keys are stored locally in the app's data folder. Without a key everything else in the app works; only the chat needs one (or Ollama / a local server).
+
+</details>

@@ -102,6 +102,9 @@ export function FeedbackButton(): React.ReactElement {
             <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
               {tr('Describe what you did and what went wrong (or what you wish for). The report adds your system details,\n              the engine status and the last log lines.')} <b>{tr('Nothing is sent automatically')}</b>{tr(': you copy the report and paste it into\n              a GitHub issue or a message.')}
             </div>
+            <div style={{ fontSize: 11.5, lineHeight: 1.5, color: 'var(--orange)', border: '1px solid var(--orange)', borderRadius: 8, padding: '7px 10px' }}>
+              <b>{tr('Careful with advice on GitHub:')}</b> {tr('only the owner (pierrecinema) and the assistant Claude answer in the issues of this project. Spam accounts post fake “fixes” with PowerShell commands. Never run a command from a comment.')}
+            </div>
             <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={5} placeholder={tr('e.g. I pressed Create with 300 seconds and the track was only 30 seconds long.')}
               style={{ width: '100%', resize: 'vertical' }} />
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>

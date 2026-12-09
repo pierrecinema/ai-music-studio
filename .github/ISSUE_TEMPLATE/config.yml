@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Warning - spam in comments
+    url: https://github.com/pierrecinema/ai-music-studio/wiki/Feedback-and-Troubleshooting
+    about: Only pierrecinema and the assistant Claude answer here. Spam accounts post fake fixes with PowerShell commands - never run a command from a comment.

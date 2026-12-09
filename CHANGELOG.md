@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.108
+
+### New
+
+- **Feedback window:** a warning at the top: only the owner (pierrecinema) and the assistant Claude answer in the GitHub issues of this project; spam accounts post fake "fixes" with PowerShell commands, and you should never run a command from a comment. The same warning is on the wiki page *Feedback and Troubleshooting* and on the GitHub page for new issues.
+
 ## 1.0.107
 
 ### Fixed

@@ -2542,5 +2542,7 @@
   "Every ticked LoRA makes its own version of each song, with the same seed, so you hear what the LoRA changes. The versions setting is not used then.": "Jedes angekreuzte LoRA macht seine eigene Version jedes Songs, mit demselben Seed, so hörst du, was das LoRA verändert. Die Einstellung Versions gilt dann nicht.",
   "{n} takes will be made: Songs × LoRAs × Queue.": "{n} Takes werden gemacht: Songs × LoRAs × Queue.",
   "LoRA strength": "LoRA-Stärke",
-  "How strongly this LoRA shapes the sound. Higher = more of its style, a bigger difference between the versions.": "Wie stark dieses LoRA den Klang prägt. Höher = mehr von seinem Stil, ein größerer Unterschied zwischen den Versionen."
+  "How strongly this LoRA shapes the sound. Higher = more of its style, a bigger difference between the versions.": "Wie stark dieses LoRA den Klang prägt. Höher = mehr von seinem Stil, ein größerer Unterschied zwischen den Versionen.",
+  "Careful with advice on GitHub:": "Vorsicht mit Ratschlägen auf GitHub:",
+  "only the owner (pierrecinema) and the assistant Claude answer in the issues of this project. Spam accounts post fake “fixes” with PowerShell commands. Never run a command from a comment.": "In den Issues dieses Projekts antworten nur der Besitzer (pierrecinema) und der Assistent Claude. Spam-Konten posten falsche „Lösungen“ mit PowerShell-Befehlen. Führe nie einen Befehl aus einem Kommentar aus."
 }

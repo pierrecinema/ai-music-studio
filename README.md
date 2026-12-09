@@ -34,9 +34,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.105: LoRA strength per version
+### New in 1.0.106: One version per LoRA goes on after an error
 
-- **Create → One version per LoRA:** each ticked LoRA has its own strength slider in the list (0 to 2, default 0.75): push it harder to hear a bigger difference.
+- If one LoRA fails (for example "device lost" on an old graphics card), the other LoRAs are still made; the notes name the one that failed.
+- Since 1.0.105: **One version per LoRA** has a strength slider per LoRA (0 to 2, default 0.75).
 - Since 1.0.104: **One version per LoRA** (tick any installed LoRAs, every one makes its own version of the song, same seed).
 - Since 1.0.103: **Settings → MIDI → Reconnect MIDI devices** closes and opens your keyboards again, like unplugging and plugging them in; the app also does it once a few seconds after the start.
 - Since 1.0.102: the app opens MIDI keyboards on purpose and tries again if Windows still holds them, and lets go of them when it closes.

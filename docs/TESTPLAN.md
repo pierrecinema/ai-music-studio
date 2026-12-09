@@ -1740,3 +1740,9 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 1. Create → Eine Version pro LoRA → LoRAs wählen: neben jedem angekreuzten LoRA erscheint ein Regler (0 bis 2, Standard 0.75).
 2. Zwei LoRAs, eines auf 0.3, das andere auf 1.5: die Versionen klingen deutlich verschieden.
 3. Regler bei nicht angekreuzten LoRAs fehlt, bei «Ohne LoRA» auch.
+
+## 170. Version 1.0.106: LoRA-Reihe geht nach Fehler weiter
+
+1. Eine Version pro LoRA mit mehreren LoRAs: fällt eines wegen eines Fehlers aus (z. B. device lost), steht sein Name in den Hinweisen, nach einigen Sekunden läuft das nächste LoRA.
+2. Die fertigen Takes bleiben, am Ende steht „Done“, wenn mindestens einer fertig wurde.
+3. Stop bricht weiterhin die ganze Reihe ab.

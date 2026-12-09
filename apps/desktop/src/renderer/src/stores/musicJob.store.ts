@@ -69,6 +69,7 @@ export const useMusicJob = create<MusicJobState>((set, get) => ({
     const per = (b: Record<string, unknown>): number => ((b.songs as number) || 1) * ((b.queue as number) || 1)
     const totalAll = bodies.reduce((n, b) => n + per(b.body), 0)
     let last: MusicJob | null = null
+    const failed: string[] = []
     for (let i = 0; i < bodies.length; i++) {
       const { jobId } = await api.music.generate(bodies[i].body)
       set({ job: { id: jobId, status: 'queued', warnings, results: acc, progress: { done: acc.length, total: totalAll } }, error: null })
@@ -79,7 +80,7 @@ export const useMusicJob = create<MusicJobState>((set, get) => ({
         try { j = await api.music.job(jobId); misses = 0 } catch { if (++misses > 40) { set({ error: 'The backend does not answer.' }); return } continue }
         const finished = j.status === 'done' || j.status === 'error' || j.status === 'cancelled'
         const lastOne = i === bodies.length - 1
-        set({ job: { ...j, status: finished && j.status === 'done' && !lastOne ? 'running' : j.status, warnings: [...warnings, ...j.warnings],
+        set({ job: { ...j, status: finished && (j.status === 'done' || j.status === 'error') && !lastOne ? 'running' : j.status, warnings: [...warnings, ...j.warnings],
           results: [...acc, ...j.results], progress: { done: acc.length + (j.progress?.done ?? 0), total: totalAll },
           stage_text: `${bodies[i].label} (${i + 1}/${bodies.length}): ${j.stage_text ?? ''}` } })
         if (finished) break
@@ -87,9 +88,16 @@ export const useMusicJob = create<MusicJobState>((set, get) => ({
       acc = [...acc, ...j!.results]
       warnings.push(...j!.warnings.filter((w) => !warnings.includes(w)))
       last = j
-      if (j!.status !== 'done') return
+      if (j!.status === 'cancelled') return
+      if (j!.status === 'error') {
+        // one LoRA failed (for example the graphics card lost its driver): say so, give the card a moment and go on with the next LoRA
+        failed.push(bodies[i].label)
+        warnings.push(`${bodies[i].label}: ${j!.error ?? 'failed'}`)
+        if (i === bodies.length - 1 && acc.length === 0) { set({ job: { ...j!, warnings, results: acc } }); return }
+        await new Promise((r) => window.setTimeout(r, 8000))
+      }
     }
-    if (last) set({ job: { ...last, results: acc, warnings, progress: { done: acc.length, total: totalAll } } })
+    if (last) set({ job: { ...last, status: acc.length > 0 || !failed.length ? 'done' : 'error', results: acc, warnings, progress: { done: acc.length, total: totalAll } } })
   },
   // Cancel button: the backend stops at the next step; finished songs stay in the library
   cancel: async () => {

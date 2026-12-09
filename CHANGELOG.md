@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.106
+
+### Fixed
+
+- **Create → One version per LoRA:** if one LoRA fails (for example the graphics card loses its driver on an old card, "device lost"), the run no longer stops: it names the LoRA in the notes, waits a few seconds and goes on with the next one. Finished takes are kept.
+
 ## 1.0.105
 
 ### New

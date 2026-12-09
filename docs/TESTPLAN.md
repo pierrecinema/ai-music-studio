@@ -1752,3 +1752,9 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 1. Ein VST2- und ein VST3-Plugin öffnen: alles wie vorher.
 2. Wenn der Host stoppt: Feedback → Copy log enthält unter «Errors (crash.log)» eine Zeile `[plugin-host] … stopped after … s, code …`.
 3. App normal schließen: kein Eintrag (der Host endet dann mit Code 0).
+
+## 172. Version 1.0.108: Spam-Warnung
+
+1. Unten rechts **Feedback**: oben im Fenster steht in Orange die Warnung (nur pierrecinema und Claude antworten, keine Befehle aus Kommentaren ausführen).
+2. Wiki-Seite «Feedback and Troubleshooting»: Absatz «Warning: spam on GitHub».
+3. GitHub → New issue: oben der Hinweis auf Spam.

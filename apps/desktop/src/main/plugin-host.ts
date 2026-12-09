@@ -9,6 +9,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs'
 import { join, dirname } from 'path'
 import { pluginFolders } from './plugin-folders'
 import { isWindows } from './platform'
+import { logCrash } from './files-ipc'
 
 // two hosts: the 64-bit one for 64-bit plugins and a 32-bit one for 32-bit plugins (ams-plugin-host32.exe)
 export type Arch = 'x64' | 'x86'
@@ -42,18 +43,24 @@ function start(arch: Arch): Promise<{ port: number; token: string }> {
     const p = spawn(exe, [], { env: { ...process.env, AMS_HOST_TOKEN: token }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
     children.set(arch, p)
     let out = ''
+    let errText = ''                                        // the end of what the host wrote, for the error log when it stops
+    const startedAt = Date.now()
     const timer = setTimeout(() => { reject(new Error('The plugin host did not start.')); p.kill() }, 20000)
     p.stdout?.on('data', (d: Buffer) => {
       out += d.toString()
       const m = out.match(/AMS_PLUGIN_HOST_PORT (\d+)/)
       if (m) { clearTimeout(timer); resolve({ port: Number(m[1]), token }) }
     })
-    p.stderr?.on('data', (d: Buffer) => console.log('[plugin-host]', d.toString().trim()))
+    p.stderr?.on('data', (d: Buffer) => { errText = (errText + d.toString()).slice(-4000); console.log('[plugin-host]', d.toString().trim()) })
     p.on('error', (e) => { clearTimeout(timer); reject(e) })
     p.on('exit', (code, signal) => {
       clearTimeout(timer)
       if (children.get(arch) === p) { children.delete(arch); infos.delete(arch) }
       console.log(`[plugin-host ${arch}] exited (${code ?? signal})`)
+      // the host stopped on its own (a crash or a missing system file): write it where Feedback → Copy log finds it
+      if (children.get(arch) !== undefined || code !== 0) {
+        logCrash('plugin-host', `${arch} host ${exe} stopped after ${Math.round((Date.now() - startedAt) / 1000)} s, code ${code ?? 'none'}${code !== null && code !== undefined && code < 0 ? ` (0x${(code >>> 0).toString(16)})` : ''}, signal ${signal ?? 'none'}. Output: ${(out.replace(/AMS_PLUGIN_HOST_PORT \d+/, '') + errText).trim().slice(-3000) || '(none)'}`)
+      }
       for (const w of BrowserWindow.getAllWindows()) w.webContents.send('plugins:host-exit', { code, signal, arch })
       reject(new Error('The plugin host stopped.'))
     })

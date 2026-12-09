@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.109
+
+### Fixed
+
+- **Stem Splitter:** a split that is running is no longer lost when you open another menu and come back. The progress, the chosen song and settings, and the finished result stay where they were; the split keeps running in the background and shows its result when you return.
+
 ## 1.0.108
 
 ### New

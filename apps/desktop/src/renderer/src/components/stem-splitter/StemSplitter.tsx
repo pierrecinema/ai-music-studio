@@ -5,6 +5,7 @@ import { api } from '../../lib/api'
 import type { StemResult } from '../../types'
 import { ExportDialog, parseTags } from '../common/ExportDialog'
 import { useUIStore } from '../../stores/ui.store'
+import { useSplitState, useStemSplit, type StemModel } from '../../stores/stemSplit.store'
 import { StemMixer } from './StemMixer'
 import { StemWave, decodeForPicture } from './StemWave'
 import { tr, trf } from '../../i18n/tr'
@@ -23,21 +24,21 @@ const STEM_COLORS: Record<string, string> = {
 
 export function StemSplitter(): React.ReactElement {
   const { t } = useTranslation()
-  const [file, setFile] = useState<string | null>(null)
-  const [fileName, setFileName] = useState('')
-  const [isProcessing, setIsProcessing] = useState(false)
-  const [progress, setProgress] = useState(0)
-  const [stage, setStage] = useState('')
-  const [elapsed, setElapsed] = useState(0)
-  const jobId = useRef<string | null>(null)                 // the running split, for Cancel
-  const [result, setResult] = useState<StemResult | null>(null)
-  const [model, setModel] = useState<'htdemucs' | 'htdemucs_ft' | 'mdx_extra' | 'htdemucs_6s' | 'mdx_vocals' | 'mdx_4stems'>('htdemucs_ft')
-  const [stems, setStems] = useState<string[]>(['vocals', 'drums', 'bass', 'other'])
-  const [leadBacking, setLeadBacking] = useState(false)
+  const [file, setFile] = useSplitState('file')
+  const [fileName, setFileName] = useSplitState('fileName')
+  const [isProcessing, setIsProcessing] = useSplitState('isProcessing')
+  const [progress, setProgress] = useSplitState('progress')
+  const [stage, setStage] = useSplitState('stage')
+  const [elapsed, setElapsed] = useSplitState('elapsed')
+  // the running split, for Cancel (kept in the store: the screen may be closed and opened again meanwhile)
+  const [result, setResult] = useSplitState('result')
+  const [model, setModel] = useSplitState('model')
+  const [stems, setStems] = useSplitState('stems')
+  const [leadBacking, setLeadBacking] = useSplitState('leadBacking')
   const dropRef = useRef<HTMLDivElement>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [title, setTitle] = useState('')
-  const [tags, setTags] = useState('')
+  const [error, setError] = useSplitState('error')
+  const [title, setTitle] = useSplitState('title')
+  const [tags, setTags] = useSplitState('tags')
   const [saved, setSaved] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
   const [exporting, setExporting] = useState(false)
@@ -92,7 +93,7 @@ export function StemSplitter(): React.ReactElement {
     setStage('Starting'); setElapsed(0)
     try {
       const { job_id } = await api.stems.start({ filePath: file, model, stems, leadBacking: leadBacking && stems.includes('vocals') })
-      jobId.current = job_id
+      useStemSplit.setState({ jobId: job_id })
       for (;;) {                                             // poll the backend once a second
         await new Promise((r) => setTimeout(r, 1000))
         const j = await api.stems.job(job_id)
@@ -104,7 +105,7 @@ export function StemSplitter(): React.ReactElement {
     } catch (err) {
       setError(`Splitting failed: ${(err as Error).message}`)
     } finally {
-      jobId.current = null
+      useStemSplit.setState({ jobId: null })
       setIsProcessing(false)
       setProgress(100)
     }
@@ -118,7 +119,7 @@ export function StemSplitter(): React.ReactElement {
     mdx_vocals: tr('Vocals + Instrumental (fastest)'), mdx_4stems: tr('4 Stems on the graphics card'), htdemucs: tr('Fast'),
     htdemucs_ft: tr('Balanced'), mdx_extra: tr('Quality'), htdemucs_6s: tr('6 Stems')
   }
-  const chooseModel = (m: typeof model): void => {
+  const chooseModel = (m: StemModel): void => {
     setModel(m)
     if (m === 'htdemucs_6s') setStems(['vocals', 'drums', 'bass', 'piano', 'guitar', 'other'])
     if (m === 'mdx_vocals') setStems(['vocals', 'instrumental'])
@@ -141,7 +142,7 @@ export function StemSplitter(): React.ReactElement {
         <span style={{ flex: 1 }} />
         {file && !isProcessing && <button className="btn btn-ghost" onClick={handleBrowse}>{tr('Change song')}</button>}
         {isProcessing
-          ? <button className="btn btn-ghost" title={tr('Stop this split')} onClick={() => { if (jobId.current) void api.stems.cancel(jobId.current).catch(() => undefined) }}>{tr('✕ Cancel')}</button>
+          ? <button className="btn btn-ghost" title={tr('Stop this split')} onClick={() => { const id = useStemSplit.getState().jobId; if (id) void api.stems.cancel(id).catch(() => undefined) }}>{tr('✕ Cancel')}</button>
           : <button className="btn btn-primary" disabled={!file} onClick={handleSplit}>✂ {t('stemSplitter.split')}</button>}
       </div>
 

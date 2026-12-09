@@ -1758,3 +1758,9 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 1. Unten rechts **Feedback**: oben im Fenster steht in Orange die Warnung (nur pierrecinema und Claude antworten, keine Befehle aus Kommentaren ausführen).
 2. Wiki-Seite «Feedback and Troubleshooting»: Absatz «Warning: spam on GitHub».
 3. GitHub → New issue: oben der Hinweis auf Spam.
+
+## 173. Version 1.0.109: Stems bleiben beim Menüwechsel
+
+1. Stem Splitter: Song wählen, Split starten, nach ein paar Sekunden in ein anderes Menü (z. B. Library) wechseln und zurückkehren: Fortschritt, Datei und Einstellungen stehen noch da, der Split läuft weiter.
+2. Wieder zurück, wenn er fertig ist: das Ergebnis (Stems) wird angezeigt.
+3. Cancel nach der Rückkehr stoppt den Split.

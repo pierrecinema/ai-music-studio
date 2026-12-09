@@ -1746,3 +1746,9 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 1. Eine Version pro LoRA mit mehreren LoRAs: fällt eines wegen eines Fehlers aus (z. B. device lost), steht sein Name in den Hinweisen, nach einigen Sekunden läuft das nächste LoRA.
 2. Die fertigen Takes bleiben, am Ende steht „Done“, wenn mindestens einer fertig wurde.
 3. Stop bricht weiterhin die ganze Reihe ab.
+
+## 171. Version 1.0.107: Plugin-Host-Absturz im Log
+
+1. Ein VST2- und ein VST3-Plugin öffnen: alles wie vorher.
+2. Wenn der Host stoppt: Feedback → Copy log enthält unter «Errors (crash.log)» eine Zeile `[plugin-host] … stopped after … s, code …`.
+3. App normal schließen: kein Eintrag (der Host endet dann mit Code 0).

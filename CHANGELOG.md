@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.107
+
+### Fixed
+
+- **Plugin host:** when the plugin host stops (for example a VST2 plugin crashes it), the app now writes the exit code, the time it ran and what the host printed into the error log. **Feedback → Copy log** includes it, so a problem like "The plugin host stopped" can be found.
+
 ## 1.0.106
 
 ### Fixed

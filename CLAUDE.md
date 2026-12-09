@@ -36,6 +36,12 @@ open technical items and how the owner likes to work.
 Redesigns (standing instruction from the owner, 25.11.2026): before a page or function is redesigned, show the owner
 **5 different modern layout proposals** as pictures (mock-ups), then build the one they choose.
 
+## Spam on GitHub (standing instruction from the owner, 9.12.2026)
+
+Spam comments (for example a PowerShell command with `iex` / `irm` that "fixes" a problem) are **deleted at once**, without asking:
+`gh api -X DELETE repos/pierrecinema/ai-music-studio/issues/comments/<id>`. Then warn the user whose issue it is, in one sentence, not to run the command.
+Accounts cannot be blocked from here; tell the owner only if it happens again.
+
 ## Wiki
 
 The GitHub wiki is generated from `docs/wiki` (workflow `Publish wiki` on every push to `main`). When a menu or

@@ -114,8 +114,8 @@ jobs:
         shell: pwsh
         continue-on-error: true
         run: |
-          # the first download that works; the SDK folder is the one that holds common/iasiodrv.h
-          $urls = @('https://www.steinberg.net/asiosdk', 'https://download.steinberg.net/sdk_downloads/asiosdk_2.3.3_2019-06-14.zip')
+          # the pinned 2.3.3 first (the newest SDK at the second address changed the ASIOInt32 type and breaks JUCE); the first download that works; the SDK folder is the one that holds common/iasiodrv.h
+          $urls = @('https://download.steinberg.net/sdk_downloads/asiosdk_2.3.3_2019-06-14.zip', 'https://www.steinberg.net/asiosdk')
           foreach ($u in $urls) {
             try { Invoke-WebRequest -Uri $u -OutFile "$env:RUNNER_TEMP/asiosdk.zip" -MaximumRedirection 5 -UseBasicParsing; Expand-Archive "$env:RUNNER_TEMP/asiosdk.zip" "$env:RUNNER_TEMP/asiosdk" -Force; break } catch { Write-Warning "ASIO SDK not from $u : $_" }
           }

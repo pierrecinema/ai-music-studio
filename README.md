@@ -35,9 +35,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.110: favourite model in Create
+### New in 1.0.111: voice change on RTX 50xx cards
 
-- A **★** next to the **Model** list makes the chosen model your favourite: Create starts with it every time (idea by Skorpionus). Click the star again to remove it.
+- **Voice change and the singer** work on NVIDIA **RTX 50xx** cards now (they failed with "no kernel image is available"). Install the Singer once more under AI engines to get the fixed PyTorch.
+- Since 1.0.110: a **★** next to the **Model** list makes the chosen model your favourite: Create starts with it every time (idea by Skorpionus).
 - Since 1.0.109: **Stem Splitter** keeps running when you switch to another menu and back: progress, settings and result stay.
 - Since 1.0.108: the **Feedback** window and the GitHub page for new issues warn: only pierrecinema and the assistant Claude answer in the issues; spam accounts post fake "fixes" with PowerShell commands, never run a command from a comment.
 - Since 1.0.107: when the plugin host stops, the error log now says why (exit code, what it printed); **Feedback → Copy log** includes it.

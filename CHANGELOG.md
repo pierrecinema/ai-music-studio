@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.111
+
+### Fixed
+
+- **Voice change / Singer on NVIDIA RTX 50xx cards** (RTX 5060, 5070, 5080, 5090): the voice exchange failed with "CUDA error: no kernel image is available for execution on the device", because the singer's environment used a PyTorch build that does not know these cards. They now get PyTorch 2.7 with CUDA 12.8. If you have such a card and already installed the singer: AI engines → Install the **Singer** (or Voice change) once more, it replaces PyTorch in the singer's own environment. Found from the log of Alberto in #332, thank you!
+
 ## 1.0.110
 
 ### New

@@ -34,6 +34,12 @@ const label: React.CSSProperties = {
 const hint: React.CSSProperties = { fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.4 }
 const full: React.CSSProperties = { width: '100%' }
 
+// the star next to the model list: the model that Create starts with every time (idea of Skorpionus, #264)
+const FAV_ENGINE_KEY = 'ams-default-engine'
+function readFavEngine(): string {
+  try { return localStorage.getItem(FAV_ENGINE_KEY) || '' } catch { return '' }
+}
+
 function IconBtn({ title, onClick, children, disabled }: {
   title: string; onClick: () => void; children: React.ReactNode; disabled?: boolean
 }): React.ReactElement {
@@ -328,7 +334,13 @@ function SingerVoiceSelect({ value, onChange }: { value: string; onChange: (v: s
 }
 
 export function CreateMusic(): React.ReactElement {
-  const [p, setP] = useState<MusicParams>(DEFAULT_PARAMS)
+  const [favEngine, setFavEngine] = useState<string>(readFavEngine)
+  const [p, setP] = useState<MusicParams>(() => { const fav = readFavEngine(); return fav ? { ...DEFAULT_PARAMS, engine: fav } : DEFAULT_PARAMS })
+  const toggleFavEngine = (): void => {
+    const next = favEngine === p.engine ? '' : p.engine
+    try { if (next) localStorage.setItem(FAV_ENGINE_KEY, next); else localStorage.removeItem(FAV_ENGINE_KEY) } catch { /* private mode */ }
+    setFavEngine(next)
+  }
   const [mode, setModeRaw] = useState<'simple' | 'studio' | 'loop' | 'remix'>('studio')
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [engine, setEngine] = useState<EngineState | null>(null)
@@ -424,7 +436,10 @@ export function CreateMusic(): React.ReactElement {
       setEngines(r.engines)
       setGpuModels(r.gpu_path ? r.gpu_models : [])
       // first visit on a small PC: start with the model that gives a track in reasonable time
-      if (!localStorage.getItem('ams-engine-chosen') && r.recommended) setP((cur) => (cur.engine === 'ace-step' ? { ...cur, engine: r.recommended } : cur))
+      // a favourite model that is gone or cannot be used here: start with the recommended one instead
+      const fav = readFavEngine()
+      if (fav && !r.engines.some((e) => e.id === fav && e.usable)) setP((cur) => (cur.engine === fav ? { ...cur, engine: r.recommended || 'ace-step' } : cur))
+      else if (!fav && !localStorage.getItem('ams-engine-chosen') && r.recommended) setP((cur) => (cur.engine === 'ace-step' ? { ...cur, engine: r.recommended } : cur))
     }).catch(() => { /* older backend: no picker */ })
   }, [refreshLoras, loadStatus])
 
@@ -673,7 +688,7 @@ export function CreateMusic(): React.ReactElement {
             <Lbl name={tr("Song")} help={hp("Song")} />
             <span style={{ display: 'flex', gap: 6 }}>
               <IconBtn title={tr("Improve the style with AI")} onClick={aiStyle} disabled={aiBusy !== null}>{aiBusy === 'style' ? '…' : '✨'}</IconBtn>
-              <IconBtn title={tr("Reset the form")} onClick={() => setP(DEFAULT_PARAMS)}>↺</IconBtn>
+              <IconBtn title={tr("Reset the form")} onClick={() => setP({ ...DEFAULT_PARAMS, engine: favEngine || DEFAULT_PARAMS.engine })}>↺</IconBtn>
             </span>
           </header>
           <div style={{ padding: '10px 14px 0', display: 'flex', flexDirection: 'column', gap: 8, flexShrink: 0 }}>
@@ -753,13 +768,18 @@ export function CreateMusic(): React.ReactElement {
           <div style={{ overflowY: 'auto', overflowX: 'hidden', flex: 1 }}>
             {engines.length > 0 && (
               <RackRow k={tr("Model")} help={hp("Model")} title={cur ? `${cur.description}${cur.reason ? ` ${cur.reason}` : ''}${cur.license ? ` ${tr('Licence')}: ${cur.license}.` : ''}${!cur.vocals ? ` ${tr('Instrumental only.')}` : ''}` : undefined}>
-                <select value={p.engine} onChange={(e) => { try { localStorage.setItem('ams-engine-chosen', '1') } catch { /* private mode */ } set('engine', e.target.value) }} style={full}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4, width: '100%' }}>
+                <select value={p.engine} onChange={(e) => { try { localStorage.setItem('ams-engine-chosen', '1') } catch { /* private mode */ } set('engine', e.target.value) }} style={{ ...full, flex: 1, minWidth: 0 }}>
                   {engines.map((e) => (
                     <option key={e.id} value={e.id} disabled={!e.usable}>
                       {e.name}{e.recommended ? ` (${tr('recommended for this PC')})` : ''} — {e.kind === 'planned' ? tr('soon') : e.installed === false ? tr('not installed') : e.status === 'ready' ? tr('runs well') : e.status === 'slow' ? tr('slow here') : tr('not enough memory')}
                     </option>
                   ))}
                 </select>
+                <button type="button" onClick={toggleFavEngine} aria-pressed={favEngine === p.engine}
+                  title={favEngine === p.engine ? tr("This is your favourite model: Create starts with it. Click to remove the star.") : tr("Make this model your favourite: Create starts with it every time.")}
+                  style={{ width: 26, height: 26, flexShrink: 0, padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-input)', border: '1px solid var(--border-mid)', borderRadius: 4, fontSize: 15, lineHeight: 1, color: favEngine === p.engine ? '#ff9500' : 'var(--text-muted)' }}>★</button>
+                </div>
               </RackRow>
             )}
             {gpuModels.includes(p.engine) && (

@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.110
+
+### New
+
+- **Create:** a ★ next to the **Model** list makes the chosen model your favourite. Create then starts with it every time, also after a restart and when you come back from another menu. Click the star again to remove it; the ↺ reset button keeps your favourite. If the favourite is not available on this PC (for example not installed), Create starts with the recommended model. Idea and first code by Skorpionus (#264), thank you!
+
 ## 1.0.109
 
 ### Fixed

@@ -578,10 +578,14 @@ async function installSinger(py: PythonCmd | null, torchVariant: string, log: (l
     if (await run(py.cmd, [...py.args, '-m', 'venv', singerDir()], log) !== 0) return { ok: false, error: 'Could not create the singer environment.' }
     await run(singerPython(), ['-m', 'pip', 'install', '--upgrade', 'pip'], log)
   }
-  const index = torchVariant === 'cuda' ? 'https://download.pytorch.org/whl/cu121' : 'https://download.pytorch.org/whl/cpu'
-  log(`Step 2/4: PyTorch 2.2 (${torchVariant === 'cuda' ? 'about 2.5 GB' : 'about 200 MB'})`)
-  log(`The singer uses PyTorch 2.2 (${torchVariant === 'cuda' ? 'NVIDIA graphics card' : 'processor'}).`)
-  if (await run(singerPython(), ['-m', 'pip', 'install', 'torch==2.2.2', 'torchaudio==2.2.2', '--index-url', index], log) !== 0) {
+  // RTX 50xx cards (compute capability 12) have no kernels in the CUDA 12.1 builds of PyTorch 2.2 ("no kernel image is
+  // available for execution on the device"): they get PyTorch 2.7.1 with CUDA 12.8 instead
+  const blackwell = torchVariant === 'cuda' && ((await nvidiaCapability()) ?? 0) >= 10
+  const torchVer = blackwell ? '2.7.1' : '2.2.2'
+  const index = torchVariant === 'cuda' ? (blackwell ? cudaIndexUrl('cu128') : 'https://download.pytorch.org/whl/cu121') : 'https://download.pytorch.org/whl/cpu'
+  log(`Step 2/4: PyTorch ${torchVer.slice(0, 3)} (${torchVariant === 'cuda' ? 'about 2.5 GB' : 'about 200 MB'})`)
+  log(`The singer uses PyTorch ${torchVer.slice(0, 3)} (${torchVariant === 'cuda' ? 'NVIDIA graphics card' : 'processor'}).`)
+  if (await run(singerPython(), ['-m', 'pip', 'install', `torch==${torchVer}`, `torchaudio==${torchVer}`, '--index-url', index], log) !== 0) {
     return { ok: false, error: 'Installing PyTorch for the singer failed (see log).' }
   }
   log('Step 3/4: the singer\'s packages')

@@ -1772,3 +1772,10 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 3. Ein anderes Modell wählen: der Stern ist grau; Klick macht dieses zum Favoriten. Beim Favoriten nochmal klicken: Stern aus, Create startet wieder mit dem empfohlenen Modell.
 4. ↺ (Formular zurücksetzen): das Favorit-Modell bleibt gewählt.
 5. Favorit nicht installiert oder nicht nutzbar: Create startet mit dem empfohlenen Modell.
+
+## 175. Version 1.0.111: Stimmtausch auf RTX-50-Karten
+
+1. (Nur mit NVIDIA RTX 50xx) KI-Engines → Sänger (oder Stimmtausch) erneut installieren: das Log zeigt „PyTorch 2.7“ und lädt cu128.
+2. Stimmtausch auf einem Song ausführen: kein Fehler „no kernel image is available“, das Ergebnis wird erzeugt.
+3. (Andere NVIDIA-Karte) Installation zeigt weiter „PyTorch 2.2“, alles wie bisher.
+

@@ -61,7 +61,7 @@ Make songs and loops with AI on your own PC. Three modes at the top right: **Sim
 
 | Control | What it does |
 |---|---|
-| **Model** | The AI that makes the music. *ACE-Step 1.5 Turbo* is the fast one that also sings; *ACE-Step v1* is the older, larger one; *MusicGen* makes instrumentals only; *DiffRhythm* makes whole songs on NVIDIA cards. The list says which ones run well on this PC. |
+| **Model** | The AI that makes the music. *ACE-Step 1.5 Turbo* is the fast one that also sings; *ACE-Step v1* is the older, larger one; *MusicGen* makes instrumentals only; *DiffRhythm* makes whole songs on NVIDIA cards. The list says which ones run well on this PC. The **★** next to the list makes the chosen model your favourite: Create starts with it every time (click the star again to remove it). |
 | **Compute** | Where the AI runs: **Automatic** (what suits this PC), **graphics card** (faster, where the model can) or **Processor only** (always works, slowest). |
 | **Precision** | How exactly the numbers are calculated. bf16 needs less memory but only RTX 30 cards and newer handle it; older cards use fp32. Auto picks for you. |
 | **Length** | Seconds. Empty: the model decides (about 60 s). Minimum 5 s. |

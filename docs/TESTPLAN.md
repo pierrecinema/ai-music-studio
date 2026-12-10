@@ -1764,3 +1764,11 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 1. Stem Splitter: Song wählen, Split starten, nach ein paar Sekunden in ein anderes Menü (z. B. Library) wechseln und zurückkehren: Fortschritt, Datei und Einstellungen stehen noch da, der Split läuft weiter.
 2. Wieder zurück, wenn er fertig ist: das Ergebnis (Stems) wird angezeigt.
 3. Cancel nach der Rückkehr stoppt den Split.
+
+## 174. Version 1.0.110: Favorit-Modell (Stern) in Create
+
+1. Create: Modell wählen, den Stern ★ neben der Modellliste anklicken: er wird orange. Tooltip sagt, dass es dein Favorit ist.
+2. In ein anderes Menü wechseln und zurück, dann die App neu starten: Create startet mit dem Favoriten.
+3. Ein anderes Modell wählen: der Stern ist grau; Klick macht dieses zum Favoriten. Beim Favoriten nochmal klicken: Stern aus, Create startet wieder mit dem empfohlenen Modell.
+4. ↺ (Formular zurücksetzen): das Favorit-Modell bleibt gewählt.
+5. Favorit nicht installiert oder nicht nutzbar: Create startet mit dem empfohlenen Modell.

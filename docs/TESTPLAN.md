@@ -1779,3 +1779,8 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 2. Stimmtausch auf einem Song ausführen: kein Fehler „no kernel image is available“, das Ergebnis wird erzeugt.
 3. (Andere NVIDIA-Karte) Installation zeigt weiter „PyTorch 2.2“, alles wie bisher.
 
+## 176. Version 1.0.112: Plugin-Absturz zeigt den Schritt im Log
+
+1. Ein normales Plugin laden und öffnen: alles wie vorher.
+2. Feedback → Log kopieren: bei einem Hostabsturz steht unter „Errors (crash.log)“ in „Output:“ zuletzt eine Zeile wie `[host] load <Name> (VST, <Pfad>): prepareToPlay`.
+

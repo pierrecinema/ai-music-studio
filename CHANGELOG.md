@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.114
+
+### Fixed
+
+- **MP3 and fades without ffmpeg installed:** Create showed "ffmpeg not found; kept the raw WAV (no format conversion or fades)" on PCs without their own ffmpeg. The app now uses its own ffmpeg (fetched once, like the mastering export does) for MP3/FLAC output, fades, MP3 in the Library export, training data and the karaoke video. Reported in #354, thank you!
+
 ## 1.0.113
 
 ### New

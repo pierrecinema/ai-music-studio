@@ -113,7 +113,8 @@ def build_dataset(name: str, items: list[dict], shared_tags: str = "") -> dict:
     name = safe_name(name)
     if not items:
         raise ValueError("The dataset has no songs.")
-    ffmpeg = shutil.which("ffmpeg")
+    from services.master_export import ffmpeg_exe
+    ffmpeg = ffmpeg_exe()
     if not ffmpeg:
         raise RuntimeError("ffmpeg was not found. Install it (it converts your songs to mp3 for training).")
     out = TRAIN / "datasets" / name

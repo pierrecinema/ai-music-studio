@@ -151,7 +151,8 @@ async def video(req: VideoRequest):
         raise HTTPException(400, f"File not found: {req.audioPath}")
     if not req.words:
         raise HTTPException(400, "No words given")
-    ffmpeg = shutil.which("ffmpeg")
+    from services.master_export import ffmpeg_exe
+    ffmpeg = ffmpeg_exe()
     if not ffmpeg:
         raise HTTPException(501, "ffmpeg not found on PATH. Install it from ffmpeg.org")
 

@@ -271,7 +271,8 @@ def _decode_to_wav(src: Path, dest: Path) -> None:
         return
     except Exception:
         pass
-    ff = shutil.which("ffmpeg")
+    from services.master_export import ffmpeg_exe
+    ff = ffmpeg_exe()
     if not ff:
         raise RuntimeError(f"Cannot read {src.suffix} files without ffmpeg.")
     import subprocess
@@ -436,7 +437,8 @@ def export_files(items: list[dict], folder: str, fmt: str, sample_rate: int | No
             dest = dest_dir / f"{base} ({n}).{ext}"
             n += 1
         if fmt == "mp3":
-            ffmpeg = shutil.which("ffmpeg")
+            from services.master_export import ffmpeg_exe
+            ffmpeg = ffmpeg_exe()
             if not ffmpeg:
                 raise RuntimeError("MP3 needs ffmpeg, which was not found. Choose WAV, AIFF or FLAC, or install ffmpeg.")
             import subprocess

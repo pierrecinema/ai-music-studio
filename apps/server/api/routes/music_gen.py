@@ -506,7 +506,8 @@ def _finalize_file(wav_path: str, req: GenerateMusicRequest, warnings: list[str]
     wants_fade = req.fade_in > 0 or req.fade_out > 0
     if not wants_convert and not wants_fade:
         return wav_path
-    ffmpeg = shutil.which("ffmpeg")
+    from services.master_export import ffmpeg_exe  # PATH first, else the ffmpeg of imageio-ffmpeg (fetched once)
+    ffmpeg = ffmpeg_exe()
     if not ffmpeg:
         warnings.append("ffmpeg not found: kept the raw WAV (no format conversion or fades).")
         return wav_path

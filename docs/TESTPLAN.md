@@ -1790,3 +1790,9 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 2. „Alle entfernen“ (neben „+ Songs hinzufügen…“): alle Songs sind weg, die Dateien bleiben auf der Platte. Während ein Export läuft, ist der Knopf grau.
 3. Album mastern, danach direkt noch ein Album: es klappt ohne App-Neustart.
 
+## 178. Version 1.0.114: MP3 ohne installiertes ffmpeg
+
+1. (Am besten auf einem PC ohne ffmpeg im PATH) Create: Format MP3 wählen, einen kurzen Song erzeugen: das Ergebnis ist eine .mp3, keine Warnung „ffmpeg not found“ (beim ersten Mal lädt die App kurz ein eigenes ffmpeg).
+2. Create mit Fade-in/Fade-out: der Song hat die Fades.
+3. Library → Export als MP3: funktioniert.
+

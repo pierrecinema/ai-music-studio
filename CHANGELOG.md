@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.112
+
+### Changed
+
+- **Plugin host:** when a plugin takes the host down while it loads or opens (as reported for VST2 plugins in #332), the error log (**Feedback → Copy log**, part *Errors (crash.log)*) now shows how far it got: `creating`, `created`, `buses set`, `prepareToPlay`, `ready`, or `editor … creating`. That tells us which step crashes. No change for plugins that work.
+
 ## 1.0.111
 
 ### Fixed

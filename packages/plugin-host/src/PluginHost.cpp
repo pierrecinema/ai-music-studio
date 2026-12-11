@@ -1,5 +1,6 @@
 #include "PluginHost.h"
 #include <algorithm>
+#include <iostream>
 #include <cmath>
 #if JUCE_WINDOWS
  #include <windows.h>
@@ -219,7 +220,11 @@ juce::var PluginHost::handle (std::shared_ptr<WsConnection>, const juce::var& ms
         double sr = (double) msg.getProperty ("sampleRate", 48000.0);
         int block = (int) msg.getProperty ("blockSize", 2048);
         juce::String err;
+        // stage notes on stderr: when a plugin takes the host down (heap corruption), the app's error log shows how far it got
+        auto stage = [&] (const char* what) { std::cerr << "[host] load " << desc.name.toStdString() << " (" << desc.pluginFormatName.toStdString() << ", " << desc.fileOrIdentifier.toStdString() << "): " << what << std::endl; };
+        stage ("creating");
         auto plugin = formats.createPluginInstance (desc, sr, block, err);
+        stage (plugin == nullptr ? "could not be created" : "created");
         if (plugin == nullptr) return fail (err.isEmpty() ? juce::String ("the plugin could not be loaded") : err);
         // stereo in and out where the plugin allows it
         auto stereo = juce::AudioChannelSet::stereo();
@@ -227,9 +232,12 @@ juce::var PluginHost::handle (std::shared_ptr<WsConnection>, const juce::var& ms
         if (plugin->getBusCount (true) > 0) layout.inputBuses.add (stereo);
         if (plugin->getBusCount (false) > 0) layout.outputBuses.add (stereo);
         if (plugin->checkBusesLayoutSupported (layout)) plugin->setBusesLayout (layout);
+        stage ("buses set");
         plugin->enableAllBuses();
         plugin->setRateAndBufferSizeDetails (sr, block);
+        stage ("prepareToPlay");
         plugin->prepareToPlay (sr, block);
+        stage ("ready");
         auto inst = std::make_shared<PluginInstance>();
         inst->sampleRate = sr; inst->maxBlock = block; inst->desc = desc;
         inst->buffer.setSize (juce::jmax (2, plugin->getTotalNumInputChannels(), plugin->getTotalNumOutputChannels()), block);
@@ -385,6 +393,7 @@ juce::var PluginHost::handle (std::shared_ptr<WsConnection>, const juce::var& ms
         if (inst->window == nullptr)
         {
             if (! inst->plugin->hasEditor()) return fail ("this plugin has no window");
+            std::cerr << "[host] editor of " << inst->desc.name.toStdString() << ": creating" << std::endl;
             auto* ed = inst->plugin->createEditorIfNeeded();
             if (ed == nullptr) return fail ("the plugin window could not be opened");
             auto title = msg.getProperty ("title", inst->plugin->getName()).toString();

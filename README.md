@@ -34,9 +34,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.111: voice change on RTX 50xx cards
+### New in 1.0.112: better plugin crash log
 
-- **Voice change and the singer** work on NVIDIA **RTX 50xx** cards now (they failed with "no kernel image is available"). Install the Singer once more under AI engines to get the fixed PyTorch.
+- The error log now shows how far a plugin got when it takes the plugin host down (**Feedback → Copy log**), to track down the VST2 crash from #332.
+- Since 1.0.111: **voice change and the singer** work on NVIDIA **RTX 50xx** cards (install the Singer once more under AI engines).
 - Since 1.0.110: a **★** next to the **Model** list makes the chosen model your favourite: Create starts with it every time (idea by Skorpionus).
 - Since 1.0.109: **Stem Splitter** keeps running when you switch to another menu and back: progress, settings and result stay.
 - Since 1.0.108: the **Feedback** window and the GitHub page for new issues warn: only pierrecinema and the assistant Claude answer in the issues; spam accounts post fake "fixes" with PowerShell commands, never run a command from a comment.

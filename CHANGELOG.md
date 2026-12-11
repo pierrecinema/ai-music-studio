@@ -3,6 +3,16 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.113
+
+### New
+
+- **Album mastering:** a **Clear all** button next to **+ Add songs…** takes every song off the album at once.
+
+### Fixed
+
+- **Album mastering with long lists** (28 songs and more): the app no longer runs out of memory while it reads the song lengths. Each song is read once at a time, without an extra copy of the file in memory. Reported in #362, thank you!
+
 ## 1.0.112
 
 ### Changed

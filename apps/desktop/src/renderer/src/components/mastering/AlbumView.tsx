@@ -50,8 +50,19 @@ const durCache = new Map<string, number>(Object.entries(loadWaves()).map(([p, e]
 async function durationOf(path: string): Promise<number> {
   const known = durCache.get(path)
   if (known) return known
-  const bytes: Uint8Array = await window.api.fs.readFile(path)
-  const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)]))
+  // one read per song at a time: several callers (list change, play, export) used to read the same big files in parallel
+  const running = durJobs.get(path)
+  if (running) return running
+  const job = durationFromFile(path).finally(() => durJobs.delete(path))
+  durJobs.set(path, job)
+  return job
+}
+const durJobs = new Map<string, Promise<number>>()
+async function durationFromFile(path: string): Promise<number> {
+  // the bytes go straight into the Blob (no second copy: with 28 big songs that exhausted the memory)
+  let bytes: Uint8Array | null = await window.api.fs.readFile(path)
+  const url = URL.createObjectURL(new Blob([bytes as unknown as BlobPart]))
+  bytes = null
   try {
     const d = await new Promise<number>((res, rej) => {
       const a = new Audio(); a.preload = 'metadata'
@@ -137,6 +148,7 @@ export function AlbumView({ target, onTarget, onOpenSong }: { target: string; on
     setAlbum({ songs: next })
   }
   const remove = (i: number): void => setAlbum({ songs: songs.filter((_, k) => k !== i) })
+  const clearAll = (): void => { stop(); setAlbum({ songs: [] }) }
 
   // measure every song: loudness without and with its chain (and its tone with the chain, for evening out)
   const measureAll = async (withChains?: Record<string, Chain>): Promise<{ m: Record<string, Measure>; tones: ReturnType<typeof toneOf>[] }> => {
@@ -375,6 +387,7 @@ export function AlbumView({ target, onTarget, onOpenSong }: { target: string; on
           </select>
           <span style={{ flex: 1 }} />
           <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => void addFiles()}>{tr('+ Add songs…')}</button>
+          {songs.length > 0 && <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={!!busy} title={tr('Take all songs off the album (the files stay where they are)')} onClick={clearAll}>{tr('Clear all')}</button>}
           {files.length > 0 && <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => add(files)}>{tr('+ All open songs')}</button>}
         </div>
         <div style={hint}>{tr('Put the songs of your album or EP here in their order. "Even out the album" makes them equally loud and gently alike in sound; each song keeps its own chain, which you can still change on its page (click the name).')}</div>

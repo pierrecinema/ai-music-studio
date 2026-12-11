@@ -1784,3 +1784,9 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 1. Ein normales Plugin laden und öffnen: alles wie vorher.
 2. Feedback → Log kopieren: bei einem Hostabsturz steht unter „Errors (crash.log)“ in „Output:“ zuletzt eine Zeile wie `[host] load <Name> (VST, <Pfad>): prepareToPlay`.
 
+## 177. Version 1.0.113: Album-Mastering mit langer Liste
+
+1. Mastering → Album: 25 bis 30 lange Songs (WAV) auf einmal hineinziehen: die Liste füllt sich, die App stürzt nicht ab, kein Fehler „Array buffer allocation failed“.
+2. „Alle entfernen“ (neben „+ Songs hinzufügen…“): alle Songs sind weg, die Dateien bleiben auf der Platte. Während ein Export läuft, ist der Knopf grau.
+3. Album mastern, danach direkt noch ein Album: es klappt ohne App-Neustart.
+

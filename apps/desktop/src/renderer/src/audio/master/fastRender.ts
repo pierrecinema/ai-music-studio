@@ -35,10 +35,10 @@ function pick(): Slot | null {
 }
 
 /** The chain applied to a piece of audio; the result has the same length. */
-export async function renderChainFast(buf: AudioBuffer, chain: Chain): Promise<AudioBuffer> {
-  if (!chainIsDirect(chain)) return renderChain(buf, chain)
+export async function renderChainFast(buf: AudioBuffer, chain: Chain, onProgress?: (fraction: number) => void): Promise<AudioBuffer> {
+  if (!chainIsDirect(chain)) return renderChain(buf, chain, onProgress)     // a VST plugin: through the audio graph, with progress
   const slot = pick()
-  if (!slot) return renderChain(buf, chain)
+  if (!slot) return renderChain(buf, chain, onProgress)
   const ch = [buf.getChannelData(0).slice(), buf.getChannelData(Math.min(1, buf.numberOfChannels - 1)).slice()]
   try {
     const out = await new Promise<Float32Array[]>((resolve, reject) => {

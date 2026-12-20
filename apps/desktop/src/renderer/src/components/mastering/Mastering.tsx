@@ -17,6 +17,7 @@ import { MasterEdit } from './MasterEdit'
 import { MasterFader } from './MasterFader'
 import { applyEdits, type EditOp } from '../../audio/master/edit'
 import { tr } from '../../i18n/tr'
+import { chainIsDirect } from '../../audio/master/direct'
 import { renderChainFast } from '../../audio/master/fastRender'
 import { etaText } from '../../audio/wavStream'
 import { chansOf, decodeFile, editsByPath, measureSample, LONG_EXPORT, memorySource, openBigSong, renderBigSong } from './masterFiles'
@@ -158,7 +159,10 @@ export function Mastering(): React.ReactElement {
     const v = ++version.current
     setMeasuring(true)
     try {
-      const m = measureSample(buf)                       // a very long song is measured on 8 pieces, not as a whole
+      // a very long song is measured on 8 pieces, not as a whole; with a VST plugin in the chain (rendered through the plugin
+      // host, much slower) always on 8 pieces of 15 seconds, and "before" is measured on the same pieces
+      const vst = !chainIsDirect(c)
+      const m = vst ? measureSample(buf, 15, true) : measureSample(buf)
       const out = await renderChainFast(m.buf, c)
       if (v !== version.current) return null
       await later()
@@ -168,7 +172,8 @@ export function Mastering(): React.ReactElement {
       if (!bigRef.current) setAfter(out)
       setAAfter(a)
       // A/B: "before" is played at the loudness of "after", so the comparison is about sound, not level
-      if (Number.isFinite(a.integrated) && Number.isFinite(before.integrated)) masterPlayer.setMatch(a.integrated - before.integrated)
+      const ref = vst && m.sampled ? await offloadAnalyze(chansOf(m.buf), m.buf.sampleRate) : before
+      if (Number.isFinite(a.integrated) && Number.isFinite(ref.integrated)) masterPlayer.setMatch(a.integrated - ref.integrated)
       setMeasuring(false)
       return a
     } catch (e) {
@@ -268,8 +273,13 @@ export function Mastering(): React.ReactElement {
         } finally { await window.api.files.removeTemp(tmp) }
         return
       }
+      const t0 = Date.now()
+      const show = (f: number): void => {
+        const el = (Date.now() - t0) / 1000
+        setExporting(`Rendering the master… ${Math.round(f * 100)}%${f > 0.03 ? ` · ${etaText(el * (1 - f) / f)}` : ''}`)
+      }
       setExporting('Rendering the master…')
-      const out = afterFor.current && afterFor.current.chain === chain ? afterFor.current.buf : await renderChainFast(buffer, chain)
+      const out = afterFor.current && afterFor.current.chain === chain ? afterFor.current.buf : await renderChainFast(buffer, chain, show)
       setExporting('Writing the files…')
       tmp = await window.api.files.saveTemp(encodeWavFloat(out), `master-${Date.now()}.wav`)
       const r = await api.mastering.export({

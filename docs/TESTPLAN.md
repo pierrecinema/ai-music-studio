@@ -2009,3 +2009,9 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 1. Ein Projekt mit einem VST-Plugin (Effekt) auf einer Spur exportieren: der Export ist deutlich schneller als in 1.0.149 und klingt wie die Wiedergabe (Plugin hörbar, nichts verschoben).
 2. Ein VST-Instrument (Noten aus dem Piano Roll) exportieren: Töne an der richtigen Stelle, nichts fehlt.
 3. Mastering: ZL Equalizer (oder ein anderes Plugin) in die Kette, exportieren: läuft ohne Fehler, Klang wie die Wiedergabe. Wenn es einen Fehler gibt: Plugin-Name und Fehlertext aufschreiben.
+
+## 214. Version 1.0.151: Mastering mit VST, Fortschritt
+
+1. Ein VST-Plugin (z. B. ZL Compressor) in die Mastering-Kette, Song laden: nach jeder Änderung läuft „measuring…“ deutlich kürzer als vorher (kurze Stücke statt des ganzen Songs).
+2. Exportieren: „Rendering the master… x % · about … min left“ steht und zählt hoch, auch bei einem Song unter 10 Minuten.
+3. Ohne VST-Plugin: Export wie in 1.0.148 (schnell).

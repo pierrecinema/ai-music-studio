@@ -104,9 +104,10 @@ const SAMPLE_PART = 60               // seconds per piece of the measurement sam
 
 /** For very long songs (a DJ set): 8 pieces of 1 minute spread over the song, so the loudness and tone measurements finish in seconds
  *  and fit into memory (copying 3 GB into the audio worker is what made the page stay empty). Short songs are returned as they are. */
-export function measureSample(buf: AudioBuffer): { buf: AudioBuffer; sampled: boolean } {
-  if (buf.duration <= LONG) return { buf, sampled: false }
-  const sr = buf.sampleRate, part = Math.floor(SAMPLE_PART * sr), n = 8
+export function measureSample(buf: AudioBuffer, partSec = SAMPLE_PART, force = false): { buf: AudioBuffer; sampled: boolean } {
+  if (!force && buf.duration <= LONG) return { buf, sampled: false }
+  const sr = buf.sampleRate, part = Math.floor(partSec * sr), n = 8
+  if (part * n >= buf.length) return { buf, sampled: false }
   const out = new AudioBuffer({ numberOfChannels: 2, length: part * n, sampleRate: sr })
   for (let c = 0; c < 2; c++) {
     const src = buf.getChannelData(Math.min(c, buf.numberOfChannels - 1)), dst = out.getChannelData(c)
@@ -150,7 +151,7 @@ export async function renderBigSong(song: PieceSource, chain: Chain, onProgress:
     for (let s = 0, w = 0; w < song.frames; s += PART) { starts.push(s); w += Math.round(PART * sr) }
     const renderPiece = async (s: number): Promise<Float32Array> => {
       const from = Math.max(0, s - PRE), to = Math.min(song.duration, s + PART + POST)
-      const out = await renderChainFast(await song.read(from, to - from), chain)
+      const out = await renderChainFast(await song.read(from, to - from), chain, AHEAD === 1 ? (f) => { onProgress(Math.min(1, (written + f * Math.round(PART * sr)) / song.frames)) } : undefined)
       const a = Math.round((s - from) * sr), n = Math.min(Math.round(PART * sr), song.frames - Math.round(s * sr))
       const L = out.getChannelData(0), R = out.getChannelData(1)
       const f = new Float32Array(n * 2)

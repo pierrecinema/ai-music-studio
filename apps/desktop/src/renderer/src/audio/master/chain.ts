@@ -229,7 +229,7 @@ export async function buildChain(ctx: BaseAudioContext, chain: Chain): Promise<C
 export const chainShape = (c: Chain): string => c.slots.map((s) => `${s.type}:${s.id}`).join('|')
 
 /** Renders a buffer through the chain (offline, same code as live). Returns the processed audio, aligned. */
-export async function renderChain(buf: AudioBuffer, chain: Chain): Promise<AudioBuffer> {
+export async function renderChain(buf: AudioBuffer, chain: Chain, onProgress?: (fraction: number) => void): Promise<AudioBuffer> {
   const sr = buf.sampleRate
   // VST plugins: copies with the current settings for this render (and a longer tail for their delay)
   const vstList = chain.slots.filter((x): x is Extract<Slot, { type: 'vst' }> => x.type === 'vst' && !!x.p.vst).map((x) => ({ id: x.id, vst: x.p.vst! }))
@@ -242,7 +242,7 @@ export async function renderChain(buf: AudioBuffer, chain: Chain): Promise<Audio
   src.connect(nodes.input)
   nodes.output.connect(ctx.destination)
   src.start()
-  if (vst) pumpOffline(ctx, (buf.length + extra) / sr)
+  if (vst) pumpOffline(ctx, (buf.length + extra) / sr, onProgress)
   // The offline render steps through the song on the interface thread, so a whole song holds that thread for its
   // whole length - measured at about 12.5 s for five minutes, with the window standing still and the processor
   // idle otherwise. Suspending every second of rendered audio hands the thread back in between, so the window

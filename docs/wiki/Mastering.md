@@ -20,7 +20,7 @@ plugin needed); what you hear while playing is exactly what is written to the fi
   **Studio:** **File → Send song to Mastering** (renders the mix and opens it here).
 - Open songs are tabs at the top (× closes one, **Close all** closes all of them at once); **Recent…** lists the last 12.
 
-**Speed:** the master is rendered by the same processing code as the live chain, but directly in several worker threads (not through the browser's audio graph), so a long mix takes minutes. A chain with a VST plugin is rendered the slower way.
+**Speed:** the master is rendered by the same processing code as the live chain, but directly in several worker threads (not through the browser's audio graph), so a long mix takes minutes. A chain with a VST plugin is rendered the slower way (through the plugin host), with percent and time left; the automatic *after* measurement then uses 8 short pieces.
 
 **Long mixes:** over 10 minutes **Export…** renders 5 minutes at a time (up to 4 pieces at the same time on a computer with several cores) with percent and time left; also over 10 minutes the *after* values are measured on 8 pieces of one minute spread over the song (playing always uses the whole song), so they appear soon after every change.
 

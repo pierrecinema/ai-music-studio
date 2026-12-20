@@ -545,10 +545,10 @@ export async function releaseVstOffline(ctx: BaseAudioContext): Promise<void> {
 }
 
 /** for an OfflineAudioContext with plugins: pauses every block until the host has answered */
-export function pumpOffline(ctx: OfflineAudioContext, seconds: number): void {
+export function pumpOffline(ctx: OfflineAudioContext, seconds: number, onProgress?: (fraction: number) => void): void {
   const step = VST_OFFLINE_BLOCK / ctx.sampleRate
   for (let t = step; t < seconds; t += step) {
-    ctx.suspend(t).then(async () => { await Promise.all([...offlineClients].map((c) => c.flush())); await ctx.resume() }).catch(() => {})
+    ctx.suspend(t).then(async () => { await Promise.all([...offlineClients].map((c) => c.flush())); onProgress?.(Math.min(1, t / seconds)); await ctx.resume() }).catch(() => {})
   }
 }
 

@@ -13,6 +13,7 @@ const BARS = 96
 
 const card: React.CSSProperties = { background: 'var(--bg-secondary)', border: '1px solid var(--border-mid)', borderRadius: 12, padding: 16 }
 const mmss = (s: number): string => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
+const NO_GPU = 'The sung sample is off on this PC: without an NVIDIA graphics card the voice exchange runs on the processor and takes minutes. Use ▶ Recording to check your voice; a song can still be made in Create (it takes long).'
 const HINTS: Record<string, string> = {
   clipped: 'Too loud: move away from the microphone or turn the input level down, then record it again.',
   quiet: 'Too quiet: speak closer to the microphone or turn the input level up, then record it again.',
@@ -25,6 +26,7 @@ export function MyVoicePage(): React.ReactElement {
   const [voices, setVoices] = useState<MyVoice[]>([])
   const [convert, setConvert] = useState<string | null>(null)
   const [offline, setOffline] = useState(false)
+  const [gpu, setGpu] = useState<boolean | null>(null)         // an NVIDIA card: the voice exchange needs it to be quick (null: not known yet)
   const [adding, setAdding] = useState(false)
   const [playing, setPlaying] = useState<string | null>(null)
   const [testing, setTesting] = useState<{ id: string; text: string } | null>(null)
@@ -34,8 +36,9 @@ export function MyVoicePage(): React.ReactElement {
     api.myvoice.list().then((r) => { setVoices(r.voices); setConvert(r.convert); setOffline(false) }).catch(() => setOffline(true))
   }, [])
   useEffect(() => { refresh() }, [refresh])
+  useEffect(() => { api.system.capabilities().then((c) => setGpu(!!c.machine.cuda)).catch(() => setGpu(null)) }, [])
   // the voice exchange is loaded in the background while the page is open: the sample then starts at once
-  useEffect(() => { if (voices.length > 0 && !convert) void api.myvoice.warmup().catch(() => {}) }, [voices.length > 0, convert])
+  useEffect(() => { if (voices.length > 0 && !convert && gpu) void api.myvoice.warmup().catch(() => {}) }, [voices.length > 0, convert, gpu])
   useEffect(() => () => { void import('../../audio/engine').then((m) => m.stopPreview()) }, [])
 
   const listen = (key: string, file: string | null | undefined): void => {
@@ -115,14 +118,15 @@ export function MyVoicePage(): React.ReactElement {
             </div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => listen(`rec:${v.id}`, v.demo)} title={tr('Hear your recording')}>{playing === `rec:${v.id}` ? '■' : '▶'} {tr('Recording')}</button>
-              <button className="btn btn-primary" style={{ fontSize: 11 }} disabled={!!convert || !!testing} onClick={() => void test(v)}
-                title={convert ? tr(convert) : tr('A short sung sample turned into your voice: to hear what the voice can do')}>
+              <button className="btn btn-primary" style={{ fontSize: 11 }} disabled={!!convert || !!testing || gpu === false} onClick={() => void test(v)}
+                title={convert ? tr(convert) : gpu === false ? tr(NO_GPU) : tr('A short sung sample turned into your voice: to hear what the voice can do')}>
                 {testing?.id === v.id ? '…' : playing === `test:${v.id}` ? '■' : '▶'} {tr('Test sung')}
               </button>
               <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => void exportVoice(v)} title={tr('Save this voice as one file to copy it to another PC')}>⤓ {tr('Export')}</button>
               <button className="btn btn-ghost" style={{ fontSize: 11, color: 'var(--red)' }} onClick={() => void remove(v)} title={tr('Delete this voice')}>×</button>
             </div>
             {testing?.id === v.id && <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{testing.text}</div>}
+            {!convert && gpu === false && <div style={{ fontSize: 11, color: '#eab308' }}>{tr(NO_GPU)}</div>}
             {convert && <div style={{ fontSize: 11, color: '#eab308' }}>{tr('Test sung needs the voice exchange: Settings → AI Engines → Voice exchange (and the Singer).')}</div>}
             <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tr('Use it in Create → Singer.')}</div>
           </div>

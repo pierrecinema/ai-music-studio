@@ -2634,5 +2634,6 @@
  "New name of the voice:": "Neuer Name der Stimme:",
  "Rename this voice": "Diese Stimme umbenennen",
  "Test sung needs the voice exchange: Settings → AI Engines → Voice exchange (and the Singer).": "„Gesungen testen“ braucht den Stimmentausch: Einstellungen → AI Engines → Voice exchange (und den Sänger).",
- "A short sung sample turned into your voice: to hear what the voice can do": "Eine kurze gesungene Hörprobe, in deine Stimme verwandelt: so hörst du, was die Stimme kann"
+ "A short sung sample turned into your voice: to hear what the voice can do": "Eine kurze gesungene Hörprobe, in deine Stimme verwandelt: so hörst du, was die Stimme kann",
+ "The sung sample is off on this PC: without an NVIDIA graphics card the voice exchange runs on the processor and takes minutes. Use ▶ Recording to check your voice; a song can still be made in Create (it takes long).": "Die gesungene Hörprobe ist auf diesem PC aus: ohne NVIDIA-Grafikkarte läuft der Stimmentausch auf dem Prozessor und braucht Minuten. Prüfe deine Stimme mit „▶ Aufnahme“; ein Lied lässt sich in Musik erstellen trotzdem machen (es dauert lange)."
 }

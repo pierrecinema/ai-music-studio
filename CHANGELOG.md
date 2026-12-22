@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.165
+
+- **Voice exchange over Vulkan (experimental):** graphics cards of AMD and Intel can now also do the slow parts of the voice exchange through Vulkan, on Windows and Linux, also older cards. Until now there was only DirectX 12 on Windows.
+- **The app finds the best way by itself:** at the first voice exchange it tries DirectX 12 and Vulkan on your card, compares both with the processor (same result, and really quicker for a whole song) and uses the quickest one. If a graphics driver crashes during the try, the app is not affected.
+- **Nothing to install by hand:** the parts for the graphics card (about 100 MB, once, from the Python package index) are fetched at the first voice exchange. Without internet the processor is used as before.
+
 ## 1.0.164
 
 - **Change the voice of any song in the Library.** Until now this was only possible right after a song was made; with the next song it was gone. Every song in the Library now has the button **🎤 Change the voice**: older songs and files you added, too. The music stays the same, the new song is saved next to the old one.

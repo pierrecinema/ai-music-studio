@@ -18,16 +18,38 @@ def test_pieces_cover_everything_once_and_keep_the_edges_away(n):
     assert done == n
 
 
-def test_no_directml_means_no_graphics_card(monkeypatch):
-    ort = types.ModuleType("onnxruntime")
-    ort.get_available_providers = lambda: ["CPUExecutionProvider"]
-    monkeypatch.setitem(sys.modules, "onnxruntime", ort)
+def test_the_ways_to_a_card(monkeypatch):
     monkeypatch.delenv("AMS_SEEDVC_ORT", raising=False)
-    assert g.provider() is None and g.switch_on("est", "voc", "/nowhere") == ("est", "voc")
-    ort.get_available_providers = lambda: ["DmlExecutionProvider", "CPUExecutionProvider"]
-    assert g.provider()[0] == "DmlExecutionProvider"
+    monkeypatch.setattr(g.sys, "platform", "win32")
+    monkeypatch.setattr(g.sys, "version_info", (3, 11, 9))
+    assert g.ways() == ["directml", "vulkan"]
+    monkeypatch.setattr(g.sys, "version_info", (3, 10, 9))                      # no Vulkan package for it
+    assert g.ways() == ["directml"]
+    monkeypatch.setattr(g.sys, "platform", "darwin")
+    assert g.ways() == [] and g.switch_on("est", "voc", "/nowhere/onnx") == ("est", "voc")
+    monkeypatch.setattr(g.sys, "platform", "win32")
     monkeypatch.setenv("AMS_SEEDVC_ORT", "off")
-    assert g.provider() is None
+    assert g.ways() == []
+
+
+def test_the_parts_are_fetched_once_and_a_failure_waits_for_another_day(tmp_path, monkeypatch):
+    monkeypatch.setattr(g, "ways", lambda: ["directml", "vulkan"])
+    calls = []
+
+    def pip(cmd, **kw):
+        assert kw["stdout"] is not None                                          # never into the answers of the worker
+        to = cmd[cmd.index("--target") + 1]
+        calls.append(to)
+        bad = "vulkan" in to
+        if not bad:
+            import os
+            os.makedirs(to)
+        return types.SimpleNamespace(returncode=int(bad), stdout="no internet")
+    monkeypatch.setattr(g.subprocess, "run", pip)
+    notes = []
+    assert g.fetch(str(tmp_path), notes.append) == ["directml"] and len(calls) == 3
+    assert notes[0].startswith("preparing") and any("no internet" in n for n in notes)
+    assert g.fetch(str(tmp_path), notes.append) == ["directml"] and len(calls) == 3
 
 
 def test_the_processor_goes_on_when_the_card_stops():
@@ -39,43 +61,39 @@ def test_the_processor_goes_on_when_the_card_stops():
     assert d(1, 2, 3, 4, 5, 6) == "processor"
 
 
-class Out(np.ndarray):
-    """as much of a tensor as faster() needs"""
-    def float(self): return self
-    def detach(self): return self
-    def sqrt(self): return np.sqrt(self)
+def _check():
+    c = {"x": np.zeros((2, 4, 256), np.float32), "cpu_dit": np.float64(1.0), "cpu_voc": np.float64(5.0)}        # 10 s at full length
+    return {**c, "out_dit": np.full(50, 1.0), "out_voc": np.full(50, 0.5)}
 
 
-def out(v):
-    return np.full(100, v, np.float32).view(Out)
+def _card(dit=1.0, voc=0.5, dit_time=1.0, voc_time=1.0):
+    return {"dit": np.full(50, dit), "voc": np.full(50, voc), "dit_time": dit_time, "voc_time": voc_time}
 
 
-def test_a_slow_or_wrong_card_is_not_used(monkeypatch):
-    times = {}
-    monkeypatch.setattr(g, "_timed", lambda f, *a: (f(*a), times[f.__name__]))
-
-    def card(v):
-        def run(): return out(v)
-        return types.SimpleNamespace(run=run)
-
-    def cpu(): return out(1.0)
-    times.update(run=0.1, cpu=1.0)
-    assert g.faster("x", card(1.0), cpu, (), print, 0.02)
-    assert not g.faster("x", card(1.1), cpu, (), print, 0.02)                    # another result
-    times.update(run=0.9)
-    assert not g.faster("x", card(1.0), cpu, (), print, 0.02)                    # hardly quicker
-    broken = types.SimpleNamespace(run=lambda: (_ for _ in ()).throw(RuntimeError("no")))
-    assert not g.faster("x", broken, cpu, (), print, 0.02)
+def test_only_a_right_and_quicker_card_is_used():
+    j = lambda **k: (lambda r: (r["diffusion"], r["vocoder"]))(g.judge("vulkan", _card(**k), _check()))          # noqa: E731
+    assert j() == (True, True)
+    assert j(dit=1.1) == (False, True) and j(voc=float("nan")) == (True, False)
+    assert j(dit_time=9.0, voc_time=4.5) == (False, False)
+    assert g.judge("vulkan", {}, _check())["diffusion"] is False                 # the driver crashed at once
+    r = _card()
+    del r["dit_time"], r["voc"], r["voc_time"]
+    r["voc_error"] = "out of memory"
+    assert not g.judge("directml", r, _check())["diffusion"]
 
 
-def test_a_card_that_crashed_the_program_twice_is_left_alone(tmp_path, monkeypatch):
+def test_the_quicker_way_has_the_lower_cost():
+    a, b = g.judge("directml", _card(dit_time=4.0), _check()), g.judge("vulkan", _card(dit_time=2.0, voc_time=2.0), _check())
+    assert b["cost"] < a["cost"] < a["processor"]
+
+
+def test_a_card_that_was_no_use_is_not_tried_again(tmp_path, monkeypatch):
     import json
-    ort = types.ModuleType("onnxruntime")
-    ort.__version__ = "1"
-    monkeypatch.setitem(sys.modules, "onnxruntime", ort)
-    monkeypatch.setitem(sys.modules, "torch", types.ModuleType("torch"))
-    monkeypatch.setattr(g, "provider", lambda: "X")
+    monkeypatch.setattr(g, "fetch", lambda *a: ["vulkan"])
     monkeypatch.setattr(g, "export_diffusion", lambda *a: pytest.fail("not tried again"))
-    (tmp_path / "verdict.json").write_text(json.dumps({"stamp": [g.VERSION, "1", "X"], "tries": 2}))
+    monkeypatch.setitem(sys.modules, "torch", types.ModuleType("torch"))
+    f = tmp_path / "onnx"
+    f.mkdir()
+    (f / "verdict.json").write_text(json.dumps({"stamp": [2, "vulkan " + " ".join(g.PARTS["vulkan"])], "way": "", "diffusion": False, "vocoder": False}))
     notes = []
-    assert g.switch_on("est", "voc", str(tmp_path), notes.append) == ("est", "voc") and "stopped twice" in notes[0]
+    assert g.switch_on("est", "voc", str(f), notes.append) == ("est", "voc") and "not used" in notes[0]

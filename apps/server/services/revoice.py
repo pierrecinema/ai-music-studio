@@ -258,7 +258,8 @@ class Converter:
             if msg.get("note", "").startswith("graphics card: "):
                 self.on_card = "yes" in msg["note"]             # AMD / Intel (services/seedvc_gpu.py): shown in the progress
             if msg.get("note", "").startswith("preparing"):
-                report("Preparing the voice exchange for the graphics card (once, a few minutes)")
+                what = msg["note"].partition("graphics card: ")[2]          # getting its parts, trying Vulkan ...
+                report("Preparing the voice exchange for the graphics card (once, a few minutes)" + (f": {what}" if what else ""))
             if msg.get("error"):
                 raise RuntimeError(msg["error"])
 

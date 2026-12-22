@@ -2113,3 +2113,11 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 2. „Stimmen wählen“ → „Keine“ → nur deine Stimme anhaken → „Ganzes Lied singen“ (oder zuerst „Stimmen anhören“ für 12 Sekunden).
 3. Während es läuft: Steht da, wie weit es ist? Auf eine andere Seite gehen, zurück in die Bibliothek, beim selben Lied wieder „🎤 Stimme tauschen“: Läuft die Anzeige weiter?
 4. Am Ende liegt das neue Lied („Titel - Stimme“) in der Bibliothek, das alte ist unverändert.
+
+## 228. Version 1.0.165: Stimmentausch über Vulkan (AMD/Intel)
+
+1. Update laden, App starten. Nichts neu installieren.
+2. Bibliothek → bei einem Lied „🎤 Stimme tauschen“ → nur deine Stimme → „Ganzes Lied singen“ (am besten dasselbe Lied wie bei 1.0.162).
+3. Beim ersten Mal steht „Preparing the voice exchange for the graphics card“ mit dem Zusatz „trying DirectX 12“ und „trying Vulkan“. Das dauert einige Minuten und kommt nur einmal.
+4. Steht danach am Ende der Fortschrittszeile „graphics card“? Wie lange dauert das Lied (mit 1.0.162: 50 Minuten auf dem Prozessor)?
+5. Aus dem Protokoll die Zeilen mit „[voice exchange]“ schicken: Dort stehen die Zeiten für DirectX 12, Vulkan und Prozessor.

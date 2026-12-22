@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.161
+
+- **Online voice (ElevenLabs), optional.** In **My Voices** there is a new tile **Online voice (ElevenLabs)**: connect your own ElevenLabs account with an API key, pick a voice of that account (for example your cloned voice), and it can be chosen in **Create → Singer** and in **Vocal versions** like your other voices. The vocals are changed by the ElevenLabs Voice Changer in its singing mode, so it needs no graphics card and no installed voice exchange (only the Stem Splitter). **This is a paid service of another company: the vocals of the song are sent to ElevenLabs and cost credits of your account.** The app says so wherever such a voice is chosen. The music, the lyrics and your recordings are not sent. The key is stored only on your PC. Nothing changes for the voices that are computed on your PC. New and not yet tested with many accounts: please tell us how it sounds.
+- **Fixed:** the voice exchange and the recording of My Voice could stop with "No module named 'soxr'" on a PC where only some of the AI engines are installed.
+
 ## 1.0.160
 
 - **My Voice: songs were sung out of key (fixed).** The automatic pitch and the **Pitch** setting of 1.0.158 and 1.0.159 moved the singing by single semitones while the music stayed where it was. Both now move by whole octaves only, so the singing always fits the music. A pitch that was set before is rounded to the octave. Samples and songs made with 1.0.158 or 1.0.159 should be made again.

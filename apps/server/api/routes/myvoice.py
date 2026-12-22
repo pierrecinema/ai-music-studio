@@ -24,6 +24,54 @@ async def list_voices():
     return {"voices": myvoice.own_voices(), "convert": Converter.available(), "folder": str(myvoice.OWN)}
 
 
+class KeyRequest(BaseModel):
+    key: str = ""                   # "" disconnects
+
+
+class OnlineVoiceRequest(BaseModel):
+    voice_id: str
+    name: str
+    gender: str = ""
+
+
+@router.get("/elevenlabs")
+def elevenlabs_state():
+    """is an account connected, and its credits (the key itself is never sent to the screen)"""
+    from services import elevenlabs
+    on = bool(elevenlabs.key())
+    return {"connected": on, "credits": elevenlabs.credits() if on else None}
+
+
+@router.post("/elevenlabs/key")
+def elevenlabs_key(req: KeyRequest):
+    from services import elevenlabs
+    k = req.key.strip()
+    try:
+        voices = elevenlabs.account_voices(k) if k else []      # a wrong key is not stored
+    except RuntimeError as e:
+        raise HTTPException(400, str(e))
+    elevenlabs.set_key(k)
+    return {"connected": bool(k), "voices": voices}
+
+
+@router.get("/elevenlabs/voices")
+def elevenlabs_voices():
+    from services import elevenlabs
+    try:
+        return {"voices": elevenlabs.account_voices()}
+    except RuntimeError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/elevenlabs/add")
+def elevenlabs_add(req: OnlineVoiceRequest):
+    from services import myvoice
+    try:
+        return myvoice.add_online(req.voice_id, req.name, req.gender)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 @router.post("/check")
 async def check(req: CheckRequest):
     """the level of one recording: for the meter and the hint under it (too loud, too quiet, noisy room)"""
@@ -154,12 +202,12 @@ class TestRequest(BaseModel):
 async def test(voice_id: str, req: TestRequest):
     """A sung line of a built-in voice turned into this voice: to hear what the voice can do (a few minutes on a processor)."""
     from services import myvoice, revoice, soulx
-    problem = revoice.Converter.available()
-    if problem:
-        raise HTTPException(503, problem)
     d = myvoice.voice_dir(voice_id)
     if d is None:
         raise HTTPException(404, "No such voice.")
+    problem = revoice.problem_with(voice_id, song=False)
+    if problem:
+        raise HTTPException(503, problem)
     gender = revoice.voice_gender(voice_id)
     pick = next((v for v in soulx.voices() if not v.get("own") and (not gender or v.get("gender") == gender) and v.get("demo")), None)
     if not pick:
@@ -174,12 +222,11 @@ async def test(voice_id: str, req: TestRequest):
             out = os.path.join(tempfile.gettempdir(), f"myvoice-test-{jid}.wav")
             src = os.path.join(tempfile.gettempdir(), f"myvoice-test-{jid}-src.wav")
             data, sr = sf.read(pick["demo"], dtype="float32", always_2d=True)
-            a, b = revoice.pick_excerpt(data, sr, 4.0)          # 4 seconds with the most singing are enough to judge a voice
+            a, b = revoice.pick_excerpt(data, sr, 10.0 if revoice.online_id(voice_id) else 4.0)     # the part with the most singing (4 s: slow on a processor)
             sf.write(src, data[a:b], sr)
             try:
-                revoice.converter.convert(src, str(d / "prompt.wav"), out, max(3, min(32, req.steps)), False,
-                                          lambda t, f=None: job.update(text=t, progress=round(f * 100) if f is not None else 30), lambda: bool(job.get("cancel")),
-                                          revoice.voice_shift(voice_id))
+                revoice.change(voice_id, src, out, max(3, min(32, req.steps)),
+                               lambda t, f=None: job.update(text=t, progress=round(f * 100) if f is not None else 30), lambda: bool(job.get("cancel")))
             finally:
                 try:
                     os.remove(src)

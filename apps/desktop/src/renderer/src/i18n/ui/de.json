@@ -2643,5 +2643,5 @@
  "st": "HT",
  "Sounds squeaky? Go lower (for example −3 to −6). Sounds too deep? Go higher. Then make the sample new (↻).": "Klingt quietschig? Stelle tiefer (zum Beispiel −3 bis −6). Klingt zu tief? Stelle höher. Danach die Hörprobe neu berechnen (↻).",
  "Voice exchange quality": "Qualität des Stimmentauschs",
- "The song is first sung by the model, then turned into the chosen voice. Best uses more steps: the voice is closer, but it takes about 1.6 times longer.": "Das Lied singt zuerst das Modell, dann wird es in die gewählte Stimme umgewandelt. „Beste“ nutzt mehr Schritte: die Stimme ist näher dran, dauert aber etwa 1,6-mal so lange."
+ "The song is first sung by the model, then turned into the chosen voice. Auto: Normal with an NVIDIA card, Fast without one (the processor is slow at this). Fast: 10 steps, Best: 40 steps (about 1.6 times longer than Normal).": "Das Lied singt zuerst das Modell, dann wird es in die gewählte Stimme umgewandelt. Automatisch: Normal mit NVIDIA-Karte, Schnell ohne (der Prozessor ist dafür langsam). Schnell: 10 Schritte, Beste: 40 Schritte (etwa 1,6-mal so lange wie Normal)."
 }

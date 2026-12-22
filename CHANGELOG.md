@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.159
+
+- **A song is not lost when the voice exchange stops.** When a Singer voice is chosen, the music model's own take is now put into the library **before** the voice is changed, with the title "… (before the voice exchange)". If the app stops or crashes during the (long) voice exchange, the song is there and can be sung again with the voice exchange of the Vocal Editor. Before, everything was lost.
+- **Voice exchange on a PC without an NVIDIA card is much quicker.** The new **Voice exchange quality** (Create → Singer) is on **Auto**: with an NVIDIA card 25 steps as before, on the processor only **10 steps** (the Seed-VC authors name 4 to 10 as the fastest setting), about 2.5 times quicker. **Fast** (10), **Normal** (25) and **Best** (40) can be chosen. A 45 second song took close to an hour on an AMD processor: with this, and the cut reference of 1.0.158, it should be several times quicker (not measured yet; the progress text shows the real pace).
+- **The second try is faster.** The separation of the vocals from the music is kept for the song, so singing the same song again does not repeat it.
+
 ## 1.0.158
 
 - **Voice exchange: a real progress.** While a song is sung with another voice (Create → Singer, and Test sung in My Voice), the line now reads for example "Changing the voice: 37 % · part 2 of 4 · step 30 of 80 · about 3 min left", and the progress bar moves. Before it only said "changing the voice".

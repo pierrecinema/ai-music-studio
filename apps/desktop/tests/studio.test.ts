@@ -11,6 +11,7 @@ import type { Project, Track } from '../src/renderer/src/types'
 import { matchesQuery, tagCounts } from '../src/renderer/src/lib/librarySearch'
 import type { LibraryTrack } from '../src/renderer/src/lib/api'
 import { alignStarts, leadBeats, phaseAlign } from '../src/renderer/src/beatmatch/store'
+import { SENTENCES, SING_HINT, sentencesFor, singHintFor } from '../src/renderer/src/components/my-voice/sentences'
 import { stemFile, pianoFocus, deleteBelongsToNotes } from '../src/renderer/src/components/timeline/studioOps'
 import { pickPythonAsset } from '../src/main/macPythonLogic'
 import { useMasteringStore } from '../src/renderer/src/stores/mastering.store'
@@ -1107,6 +1108,13 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
     check('vst offline: 4096-sample blocks come back delayed by exactly the link delay', ok, String(inl.underruns))
   }
 }
+  {
+    // My Voice: the sentences are read in the language of the app, every language has the same number of them
+    const langs = ['en', 'de', 'es', 'fr', 'it', 'pt', 'ru', 'zh']
+    check('my voice: every app language has 8 sentences and a singing hint', langs.every((l) => SENTENCES[l]?.length === 8 && !!SING_HINT[l]))
+    check('my voice: the sentences follow the language, with a region code too', sentencesFor('de')[0].startsWith('Der schnelle') && sentencesFor('de-CH') === SENTENCES.de && singHintFor('fr').includes('aah'))
+    check('my voice: an unknown language falls back to English', sentencesFor('xx') === SENTENCES.en && sentencesFor(undefined) === SENTENCES.en && singHintFor('xx') === SING_HINT.en)
+  }
 console.log(`${passed} passed, ${failed} failed`)
 if (failed) process.exit(1)
 })()

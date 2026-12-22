@@ -1,0 +1,179 @@
+"""My Voice: a voice profile made from the user's own recordings, for the voice exchange (Seed-VC).
+
+Seed-VC needs only a short, clean recording of the target voice (about 10 to 25 seconds). The app asks the user to read
+a few sentences (and, if they like, to sing a few notes), cuts the silence away, joins the clips into one reference file
+(`prompt.wav`) and stores it with a `voice.json` next to the built-in voices of the Vocal Editor:
+
+    <AMS_HOME>/my-voices/<id>/prompt.wav, voice.json
+
+`soulx.voices()` lists them too (marked "own"), so they show up as a singer in Create and can be used by
+`services/revoice.py` like a built-in voice. They cannot sing notes of the Vocal Editor (that needs the transcription
+of the prompt that only the built-in voices have).
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import time
+from pathlib import Path
+
+import numpy as np
+
+HOME = Path(os.environ.get("AMS_HOME", Path.home() / ".ai-music-studio"))
+OWN = Path(os.environ.get("AMS_MY_VOICES", HOME / "my-voices"))
+SR = 44100
+MAX_SPEECH = 25.0          # seconds of speech in the reference (Seed-VC uses about 25 s of it)
+MAX_SUNG = 10.0            # seconds of sung notes (kept in addition, they help for singing)
+MIN_SPEECH = 8.0           # less than this is too little to copy a voice
+GAP = 0.2                  # pause between the clips, in seconds
+
+
+def own_voices() -> list[dict]:
+    """the user's voices: same shape as soulx.voices(), marked own"""
+    out = []
+    if OWN.exists():
+        for d in sorted(OWN.iterdir()):
+            v, p = d / "voice.json", d / "prompt.wav"
+            if v.exists() and p.exists():
+                try:
+                    info = json.load(open(v, encoding="utf-8"))
+                except Exception:  # noqa: BLE001 - a broken file: skip the voice
+                    continue
+                out.append({"id": d.name, **info, "own": True, "demo": str(p), "styles": {}})
+    return out
+
+
+def voice_dir(voice: str) -> Path | None:
+    """the folder of one of the user's voices (None if there is no such voice)"""
+    if not voice or not re.fullmatch(r"[A-Za-z0-9_-]+", voice):
+        return None
+    d = OWN / voice
+    return d if (d / "prompt.wav").exists() else None
+
+
+def _load(path: str) -> np.ndarray:
+    """a recording as mono float32 at SR"""
+    import soundfile as sf
+    data, sr = sf.read(path, dtype="float32", always_2d=True)
+    x = data.mean(1)
+    if sr != SR:
+        import soxr
+        x = soxr.resample(x, sr, SR)
+    return np.asarray(x, dtype=np.float32)
+
+
+def trim(x: np.ndarray, sr: int = SR) -> np.ndarray:
+    """cut the silence at the start and the end (the level of the quiet parts decides what is silence)"""
+    if len(x) < sr // 10:
+        return x
+    win = sr // 50
+    n = len(x) // win
+    e = np.sqrt((x[: n * win].reshape(n, win) ** 2).mean(1)) + 1e-9
+    floor = np.percentile(e, 10)
+    loud = np.where(e > max(floor * 4, e.max() * 0.04))[0]
+    if len(loud) == 0:
+        return x
+    a = max(0, (loud[0] - 3) * win)
+    b = min(len(x), (loud[-1] + 4) * win)
+    return x[a:b]
+
+
+def estimate_gender(x: np.ndarray, sr: int = SR) -> str:
+    """'male' or 'female' from the typical pitch of the voiced parts (below about 165 Hz: male)"""
+    frame, hop = int(sr * 0.04), int(sr * 0.02)
+    lo, hi = int(sr / 400), int(sr / 70)
+    pitches = []
+    for i in range(0, len(x) - frame - hi, hop):
+        f = x[i:i + frame]
+        if np.sqrt(np.mean(f ** 2)) < 0.02:
+            continue
+        f = f - f.mean()
+        ac = np.correlate(f, f, mode="full")[frame - 1:]
+        if ac[0] <= 0:
+            continue
+        seg = ac[lo:hi]
+        k = int(np.argmax(seg)) + lo
+        if ac[k] / ac[0] > 0.45:
+            pitches.append(sr / k)
+    if not pitches:
+        return ""
+    return "male" if float(np.median(pitches)) < 165 else "female"
+
+
+def quality(x: np.ndarray, sr: int = SR) -> dict:
+    """simple checks of one recording for the screen: level (peak, dBFS), clipping and the noise floor"""
+    if len(x) == 0:
+        return {"seconds": 0.0, "peak": -120.0, "clipped": False, "noise": -120.0, "ok": False, "hint": "empty"}
+    peak = float(np.max(np.abs(x)))
+    win = sr // 50
+    n = max(1, len(x) // win)
+    e = np.sqrt((x[: n * win].reshape(n, win) ** 2).mean(1)) + 1e-9
+    noise = 20 * np.log10(float(np.percentile(e, 10)))
+    peak_db = 20 * np.log10(peak + 1e-9)
+    hint = ""
+    if peak >= 0.99:
+        hint = "clipped"            # too loud
+    elif peak_db < -30:
+        hint = "quiet"              # too quiet
+    elif noise > -40:
+        hint = "noisy"              # a loud room
+    return {"seconds": round(len(x) / sr, 2), "peak": round(peak_db, 1), "clipped": peak >= 0.99, "noise": round(float(noise), 1), "ok": not hint, "hint": hint}
+
+
+def _join(clips: list[np.ndarray], limit: float) -> np.ndarray:
+    """the clips one after the other (a short pause between them) until `limit` seconds are reached"""
+    out, total = [], 0.0
+    gap = np.zeros(int(GAP * SR), dtype=np.float32)
+    for c in clips:
+        if total >= limit:
+            break
+        room = int((limit - total) * SR)
+        c = c[:room]
+        out += [c, gap]
+        total += len(c) / SR + GAP
+    return np.concatenate(out) if out else np.zeros(0, dtype=np.float32)
+
+
+def build(name: str, speech: list[str], sung: list[str] | None = None, gender: str = "") -> dict:
+    """Make the voice from the recordings (WAV files). Raises ValueError with a message for the user if there is too little."""
+    import soundfile as sf
+    name = re.sub(r"\s+", " ", name).strip()[:40]
+    if not name:
+        raise ValueError("Give the voice a name.")
+    sp = [trim(_load(p)) for p in speech]
+    sp = [c for c in sp if len(c) > SR * 0.5]
+    total = sum(len(c) for c in sp) / SR
+    if total < MIN_SPEECH:
+        raise ValueError(f"The recordings are too short ({total:.0f} s): read at least {MIN_SPEECH:.0f} seconds, better 30.")
+    sg = [trim(_load(p)) for p in (sung or [])]
+    sg = [c for c in sg if len(c) > SR * 0.5]
+    parts = [_join(sg, MAX_SUNG)] if sg else []
+    parts.append(_join(sp, MAX_SPEECH))
+    ref = np.concatenate(parts)
+    peak = float(np.max(np.abs(ref))) or 1.0
+    ref = ref * (0.9 / peak)                          # the level of the reference is made the same for every voice
+    vid = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "voice"
+    vid = f"my-{vid}"
+    d = OWN / vid
+    n = 2
+    while d.exists():
+        d = OWN / f"my-{re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-') or 'voice'}-{n}"
+        n += 1
+    d.mkdir(parents=True)
+    sf.write(str(d / "prompt.wav"), ref, SR, subtype="PCM_16")
+    g = gender if gender in ("male", "female") else estimate_gender(np.concatenate(sp))
+    info = {"name": name, "singer": name, "gender": g, "kind": "own", "style": "own", "description": "your own voice",
+            "credit": "Own voice, recorded by the user", "own": True, "created": time.strftime("%Y-%m-%d %H:%M"),
+            "seconds": round(len(ref) / SR, 1), "sung": bool(sg)}
+    json.dump(info, open(d / "voice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    return {"id": d.name, **info}
+
+
+def delete(voice: str) -> bool:
+    d = voice_dir(voice)
+    if d is None or d.resolve().parent != OWN.resolve():
+        return False
+    shutil.rmtree(d, ignore_errors=True)
+    return True

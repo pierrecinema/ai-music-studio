@@ -2021,3 +2021,12 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 1. Studio → Export audio (WAV oder MP3): während des Renderns steht „Rendering… x % · about … left“ im Knopf und zählt hoch; danach „MP3 wird geschrieben…“ / „Datei wird geschrieben…“. Auch mit einem VST-Plugin auf einer Spur.
 2. Bei einem Effekt (Effekt-Spur, Channel-Fenster, Effekt-Rack) auf ⧉ klicken: „Kopieren: dieselbe Spur“ legt eine Kopie direkt hinter dem Original an; „Kopieren nach: <Spur>“ legt sie hinten in die Effektkette der anderen Spur. Bei einem VST-Plugin: die Kopie hat dieselben Einstellungen (vorher am Plugin etwas verstellen, dann kopieren).
 3. Auf ⇄ klicken, einen anderen Effekt oder ein anderes Plugin wählen: es kommt eine Rückfrage („… ersetzen? Die Einstellungen … gehen verloren.“). „Abbrechen“ ändert nichts; „OK“ tauscht den Effekt an derselben Stelle der Kette (Ein/Bypass bleibt), ein Plugin öffnet sich sofort.
+
+## 216. Version 1.0.153: Meine Stimme
+
+1. In der Seitenleiste „Meine Stimme“ öffnen: Galerie mit der Kachel „Neue Stimme erstellen“. Ohne installierten Stimmentausch steht ein gelber Hinweis, Aufnehmen geht trotzdem.
+2. „Neue Stimme erstellen“: die Sätze sind in der eingestellten App-Sprache (Einstellungen → Sprache wechseln, die Sätze ändern sich). Mikrofon wählen, roten Knopf drücken, Satz vorlesen, Stopp: Pegelanzeige und Wellenform laufen mit, „Anhören“ spielt die Aufnahme. Absichtlich zu laut / zu leise / mit Lärm aufnehmen: gelber Hinweis darunter, der Punkt oben wird gelb.
+3. Mindestens 4 Sätze aufnehmen (zusammen etwa 12 s oder mehr), optional die gesungenen Töne, Namen eingeben, „Stimme erstellen“: die Stimme erscheint in der Galerie (Dauer, Stimmtyp). „Aufnahme“ spielt sie ab; mit zu wenig Aufnahme kommt eine Meldung statt einer Stimme.
+4. „Gesungen testen“ (nur mit installiertem Stimmentausch, dauert ein paar Minuten): eine gesungene Beispielzeile, in deine Stimme verwandelt, wird abgespielt. Bitte aufschreiben, wie es klingt (Ähnlichkeit, Artefakte), auch mit einer Sprech-Aufnahme ohne gesungene Töne verglichen.
+5. Musik erstellen → Sänger: die eigene Stimme steht in der Gruppe „Meine Stimmen“; ein Lied damit erzeugen: es wird mit der Stimme gesungen. Im Vokal-Editor erscheinen die eigenen Stimmen nicht (sie singen keine Noten).
+6. Stimme löschen (×): Rückfrage, danach ist sie weg, auch aus Musik erstellen.

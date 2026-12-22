@@ -24,7 +24,7 @@ type Args = Record<string, any>   // eslint-disable-line @typescript-eslint/no-e
 
 const KEYS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 const FLATS: Record<string, string> = { Db: 'C#', Eb: 'D#', Gb: 'F#', Ab: 'G#', Bb: 'A#' }
-const VIEWS: View[] = ['audio-to-midi', 'library', 'timeline', 'piano-roll', 'mixer', 'vocal-editor', 'instruments', 'ai-chat', 'stem-splitter', 'video-composer', 'create', 'mastering', 'karaoke', 'settings']
+const VIEWS: View[] = ['audio-to-midi', 'library', 'timeline', 'piano-roll', 'mixer', 'vocal-editor', 'my-voice', 'instruments', 'ai-chat', 'stem-splitter', 'video-composer', 'create', 'mastering', 'karaoke', 'settings']
 const TRACK_TYPES: TrackType[] = ['midi', 'audio', 'vocal', 'instrument', 'group']
 
 const proj = (): ReturnType<typeof useProjectStore.getState>['project'] => useProjectStore.getState().project

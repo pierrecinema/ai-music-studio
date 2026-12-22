@@ -226,7 +226,15 @@ def voices() -> list[dict]:
                 # the same short line in each style, finished recordings (style-pop.ogg ...): heard without computing
                 styles = {st: str(d / f"style-{st}.ogg") for st in STYLES if (d / f"style-{st}.ogg").exists()}
                 out.append({"id": d.name, **info, "demo": str(demo) if demo else None, "styles": styles})
+    from services import myvoice
+    out += myvoice.own_voices()               # the user's own voices (My Voice): they can be used by the voice exchange
     return out
+
+
+def voice_dir(voice: str) -> Path:
+    """the folder of a voice: the user's own one if there is such a voice, else the built-in one"""
+    from services import myvoice
+    return myvoice.voice_dir(voice) or (VOICES / voice)
 
 # ── the worker ───────────────────────────────────────────────────────────────────────────────────────────────
 

@@ -47,10 +47,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.152: export progress, copy and replace effects
+### New in 1.0.153: My Voice
 
-- **Export audio (Studio):** percent and time left while rendering.
-- **⧉ Copy an effect** (with its settings) to the same or another track, and **⇄ replace an effect** with another one (asks first).
+- **My Voice:** read a few sentences (in the app's language) and sing a few notes to make a voice profile of your own voice, then choose it in **Create → Singer**: the song is sung with your voice. Everything stays on your PC.
+- Since 1.0.152: **Export audio (Studio)** shows percent and time left; **⧉ copy an effect** (with its settings) to the same or another track and **⇄ replace an effect** with another one (asks first).
 - Since 1.0.151: **Mastering with a VST plugin in the chain:** percent and time left while rendering, and the *after* measurement uses short pieces so it finishes sooner.
 - Since 1.0.150: **Export and Mastering with VST plugins** use big blocks while rendering: several times faster than before (live playback is unchanged).
 - Since 1.0.149: **Mastering:** a long mix with a VST plugin in the chain is rendered one piece at a time again (several at once disturbed the plugin host).

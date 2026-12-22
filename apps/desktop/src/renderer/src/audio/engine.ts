@@ -1297,7 +1297,7 @@ function sliceBuffer(b: AudioBuffer, from: number, frames: number): AudioBuffer 
   return out
 }
 
-export async function renderMix(opts: { bits: 16 | 24; normalize: boolean; tailSeconds?: number }): Promise<MixResult> {
+export async function renderMix(opts: { bits: 16 | 24; normalize: boolean; tailSeconds?: number }, onProgress?: (fraction: number) => void): Promise<MixResult> {
   const project = useProjectStore.getState().project
   await loadAllFiles(project)
   const sr = exportSampleRate()                                  // Settings → Audio (44.1 kHz unless changed)
@@ -1314,7 +1314,13 @@ export async function renderMix(opts: { bits: 16 | 24; normalize: boolean; tailS
   const vst = projectHasVst(project) && await prepareVstOffline(off, project)
   const start = vst ? Math.max(lead, pluginLead(off, project)) : 0
   scheduleProject(off, out, project, 0, start)
-  if (vst) pumpOffline(off, seconds + start)
+  if (vst) pumpOffline(off, seconds + start, onProgress)
+  else if (onProgress) {
+    // suspending every few seconds of rendered audio hands the thread back, so the percent can be drawn and the window stays alive
+    const total = seconds + start
+    const step = Math.max(1, Math.ceil(total / 100))
+    for (let t = step; t < total - 1e-3; t += step) void off.suspend(t).then(() => { onProgress(Math.min(1, t / total)); void off.resume() })
+  }
   let full: AudioBuffer
   try { full = await off.startRendering() } finally { if (vst) await releaseVstOffline(off) }
   const rendered = start > 0 ? sliceBuffer(full, Math.round(start * sr), Math.ceil(seconds * sr)) : full

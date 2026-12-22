@@ -4,7 +4,7 @@ import React from 'react'
 import { useProjectStore } from '../../stores/project.store'
 import { INSERT_LABEL, INSERT_PARAMS } from '../../audio/fx'
 import { Knob } from '../mastering/MasterRack'
-import { AutomateButton, FxAddSelect, InstrumentSelect, openPlugin, PresetSelect, useAutomatedP } from '../timeline/StudioLanes'
+import { AutomateButton, FxAddSelect, FxCopySelect, FxReplaceSelect, InstrumentSelect, openPlugin, PresetSelect, useAutomatedP } from '../timeline/StudioLanes'
 import type { InsertFx, Track } from '../../types'
 import { tr } from '../../i18n/tr'
 
@@ -80,12 +80,12 @@ export function RackPanel(): React.ReactElement {
         const remove = <button className="btn btn-ghost" style={{ ...small, color: 'var(--red)' }} title={tr('Remove this effect')} onClick={() => updateTrack(t.id, { fx: list.filter((x) => x.id !== f.id) })}>×</button>
         if (f.type === 'vst') {
           return <Module key={f.id} title={f.vst?.name ?? tr('VST plugin')} on={f.on} onToggle={() => set({ on: !f.on })}
-            extra={<><button className="btn btn-ghost" style={small} onClick={() => void openPlugin(f, t.name)}>{tr('Open')}</button>{remove}</>}>
+            extra={<><button className="btn btn-ghost" style={small} onClick={() => void openPlugin(f, t.name)}>{tr('Open')}</button><FxCopySelect track={t} fx={f} /><FxReplaceSelect track={t} fx={f} />{remove}</>}>
             <div style={{ width: '100%', display: 'flex', gap: 4, alignItems: 'center' }}><PresetSelect fx={f} style={{ maxWidth: '100%', width: '100%' }} /><AutomateButton track={t} fx={f} /></div>
           </Module>
         }
         return (
-          <Module key={f.id} title={tr(INSERT_LABEL[f.type])} on={f.on} onToggle={() => set({ on: !f.on })} extra={<><AutomateButton track={t} fx={f} />{remove}</>}>
+          <Module key={f.id} title={tr(INSERT_LABEL[f.type])} on={f.on} onToggle={() => set({ on: !f.on })} extra={<><AutomateButton track={t} fx={f} /><FxCopySelect track={t} fx={f} /><FxReplaceSelect track={t} fx={f} />{remove}</>}>
             <RackKnobs track={t} fx={f} set={set} />
           </Module>
         )

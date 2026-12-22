@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { renderMix, projectEndBeat, beatsToSec } from '../../audio/engine'
 import { useProjectStore } from '../../stores/project.store'
 import { tr, trf } from '../../i18n/tr'
+import { etaText } from '../../audio/wavStream'
 
 export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => void }): React.ReactElement | null {
   const project = useProjectStore((s) => s.project)
@@ -10,6 +11,7 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
   const [kbps, setKbps] = useState(320)
   const [normalize, setNormalize] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [stage, setStage] = useState('')
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
 
   useEffect(() => { if (open) setResult(null) }, [open])
@@ -19,11 +21,18 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
   const label = `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`
 
   const run = async (): Promise<void> => {
-    setBusy(true); setResult(null)
+    setBusy(true); setResult(null); setStage('')
     try {
       const out = await window.api.exporter.saveDialog(`${project.name.replace(/[\\/:*?"<>|]+/g, '_')}.${format}`, format)
       if (!out) { setBusy(false); return }
-      const mix = await renderMix({ bits, normalize })
+      const t0 = Date.now()
+      const show = (f: number): void => {
+        const el = (Date.now() - t0) / 1000
+        setStage(`${tr('Rendering…')} ${Math.round(f * 100)}%${f > 0.03 ? ` · ${etaText(el * (1 - f) / f)}` : ''}`)
+      }
+      show(0)
+      const mix = await renderMix({ bits, normalize }, show)
+      setStage(format === 'mp3' ? tr('Writing the MP3…') : tr('Writing the file…'))
       let note = ''
       if (format === 'wav') {
         await window.api.exporter.write(out, mix.wav)
@@ -44,7 +53,7 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
     } catch (e) {
       setResult({ ok: false, text: (e as Error).message })
     }
-    setBusy(false)
+    setBusy(false); setStage('')
   }
 
   return (
@@ -79,7 +88,7 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
         {result && <div style={{ fontSize: 12, color: result.ok ? 'var(--green)' : 'var(--red)', wordBreak: 'break-word' }}>{result.text}</div>}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button className="btn btn-ghost" onClick={onClose} disabled={busy}>{tr('Close')}</button>
-          <button className="btn btn-primary" onClick={() => void run()} disabled={busy}>{busy ? tr('Rendering…') : tr('Export…')}</button>
+          <button className="btn btn-primary" onClick={() => void run()} disabled={busy}>{busy ? (stage || tr('Rendering…')) : tr('Export…')}</button>
         </div>
       </div>
     </div>

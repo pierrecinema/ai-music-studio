@@ -1,7 +1,7 @@
 // Extra lanes of the Studio: automation (Ableton automation lanes / Cubase automation tracks), the tempo
 // track, take lanes for comping, and the return tracks with their effects.
 import { usePluginsStore } from '../../stores/plugins.store'
-import { isInstrumentLike, onVstChange, type PluginInfo, showVstEditor, vstFailure, vstParams, vstApplyState, vstStateNow, type VstParam } from '../../audio/vst/host'
+import { isInstrumentLike, onVstChange, vstStateOf, type PluginInfo, showVstEditor, vstFailure, vstParams, vstApplyState, vstStateNow, type VstParam } from '../../audio/vst/host'
 import { liveSampleRate, warmInstrument } from '../../audio/engine'
 import { TIMBRES } from '../../audio/synth'
 import React, { useEffect, useRef, useState } from 'react'
@@ -239,6 +239,72 @@ export function FxAddSelect({ track, style, onSet }: { track: Track; style?: Rea
   )
 }
 
+/** "⧉" next to an effect: copies it (with its settings) to the same track or to another track */
+export function FxCopySelect({ track, fx, style }: { track: Track; fx: InsertFx; style?: React.CSSProperties }): React.ReactElement | null {
+  const tracks = useProjectStore((s) => s.project.tracks)
+  if (track.id === '__master__') return null
+  const targets = tracks.filter((t) => t.type !== 'group')
+  const copy = async (toId: string): Promise<void> => {
+    // the plugin's settings as they are now (not only as last saved with the project)
+    const state = fx.vst ? ((await vstStateOf(fx.id)) ?? fx.vst.state) : undefined
+    const dup: InsertFx = { ...fx, id: nanoid(), p: { ...fx.p }, vst: fx.vst ? { ...fx.vst, state } : undefined, paramNames: fx.paramNames ? { ...fx.paramNames } : undefined }
+    const st = useProjectStore.getState()
+    const to = st.project.tracks.find((t) => t.id === toId)
+    if (!to) return
+    const list = to.fx ?? []
+    const at = to.id === track.id ? list.findIndex((x) => x.id === fx.id) + 1 : list.length
+    st.updateTrack(to.id, { fx: [...list.slice(0, at), dup, ...list.slice(at)] })
+  }
+  return (
+    <select value="" style={{ fontSize: 10, width: 22, padding: 0, ...style }} title={tr('Copy this effect with its settings to the same track or to another track')}
+      onChange={(e) => { const v = e.target.value; e.target.value = ''; e.target.blur(); if (v) void copy(v) }}>
+      <option value="">⧉</option>
+      {targets.map((t) => <option key={t.id} value={t.id}>{t.id === track.id ? tr('Copy: same track') : trf('Copy to: {n}', { n: t.name })}</option>)}
+    </select>
+  )
+}
+
+/** "⇄" next to an effect: swaps it for another effect or plugin in the same place of the chain; asks first, because the settings of the old one are lost */
+export function FxReplaceSelect({ track, fx, style }: { track: Track; fx: InsertFx; style?: React.CSSProperties }): React.ReactElement | null {
+  const all = usePluginsStore((s) => s.plugins)
+  const off = usePluginsStore((s) => s.off)
+  if (track.id === '__master__') return null
+  const plugins = all.filter((p) => !isInstrumentLike(p) && !off.includes(p.id))
+  const oldName = fx.type === 'vst' ? fx.vst?.name ?? tr('VST plugin') : tr(INSERT_LABEL[fx.type])
+  const swap = (v: string): void => {
+    let next: InsertFx
+    let newName: string
+    if (v.startsWith('vst:')) {
+      const p = plugins.find((x) => x.id === v.slice(4))
+      if (!p) return
+      next = { id: nanoid(), type: 'vst', on: fx.on, p: {}, vst: { pluginId: p.id, name: p.name, vendor: p.vendor, format: p.format, xml: p.xml, arch: p.arch } }
+      newName = p.name
+    } else {
+      const type = v as InsertType
+      next = { id: nanoid(), type, on: fx.on, p: insertDefaults(type) }
+      newName = tr(INSERT_LABEL[type])
+    }
+    if (!window.confirm(trf('Replace “{old}” with “{new}”? The settings of “{old}” are lost.', { old: oldName, new: newName }))) return
+    const st = useProjectStore.getState()
+    const t = st.project.tracks.find((x) => x.id === track.id)
+    if (!t) return
+    st.updateTrack(t.id, { fx: (t.fx ?? []).map((x) => (x.id === fx.id ? next : x)) })
+    if (next.type === 'vst') void openPlugin(next, track.name)
+  }
+  return (
+    <select value="" style={{ fontSize: 10, width: 22, padding: 0, ...style }} title={tr('Replace this effect with another one (asks first)')}
+      onChange={(e) => { const v = e.target.value; e.target.value = ''; e.target.blur(); if (v) swap(v) }}>
+      <option value="">⇄</option>
+      <optgroup label={tr('Built in')}>
+        {FX_TYPES.filter((t) => t !== fx.type).map((t) => <option key={t} value={t}>{tr(INSERT_LABEL[t])}</option>)}
+      </optgroup>
+      <optgroup label={tr('VST plugins')}>
+        {plugins.filter((p) => !(fx.vst && fx.vst.pluginId === p.id)).map((p) => <option key={p.id} value={`vst:${p.id}`}>{p.name}{p.vendor ? ` (${p.vendor})` : ''} · {p.format}</option>)}
+      </optgroup>
+    </select>
+  )
+}
+
 export function FxHeader({ track }: { track: Track }): React.ReactElement {
   const { updateTrack } = useProjectStore.getState()
   return (
@@ -315,6 +381,7 @@ export function FxLane({ track, onSet, sticky = true }: { track: Track; onSet?: 
           {f.type === 'vst' && <VstControls fx={f} track={track} />}
           <FxParams track={track} fx={f} set={(patch) => set(f.id, patch)} />
           {f.type !== 'vst' && <AutomateButton track={track} fx={f} />}
+          {!onSet && <><FxCopySelect track={track} fx={f} /><FxReplaceSelect track={track} fx={f} /></>}
           <button className="btn btn-ghost" style={{ ...small, padding: '0 3px' }} title={tr('Earlier in the chain')} disabled={i === 0} onClick={() => move(i, -1)}>◀</button>
           <button className="btn btn-ghost" style={{ ...small, padding: '0 3px' }} title={tr('Later in the chain')} disabled={i === list.length - 1} onClick={() => move(i, 1)}>▶</button>
           <button className="btn btn-ghost" style={{ ...small, padding: '0 3px', color: 'var(--red)' }} title={tr('Remove this effect')} onClick={() => updateTrack(track.id, { fx: list.filter((x) => x.id !== f.id) })}>×</button>

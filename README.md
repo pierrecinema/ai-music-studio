@@ -47,9 +47,11 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.151: progress and lighter measuring with VST plugins
+### New in 1.0.152: export progress, copy and replace effects
 
-- **Mastering with a VST plugin in the chain:** percent and time left while rendering, and the *after* measurement uses short pieces so it finishes sooner.
+- **Export audio (Studio):** percent and time left while rendering.
+- **⧉ Copy an effect** (with its settings) to the same or another track, and **⇄ replace an effect** with another one (asks first).
+- Since 1.0.151: **Mastering with a VST plugin in the chain:** percent and time left while rendering, and the *after* measurement uses short pieces so it finishes sooner.
 - Since 1.0.150: **Export and Mastering with VST plugins** use big blocks while rendering: several times faster than before (live playback is unchanged).
 - Since 1.0.149: **Mastering:** a long mix with a VST plugin in the chain is rendered one piece at a time again (several at once disturbed the plugin host).
 - Since 1.0.148: **Mastering:** export, the *after* measurement and the album functions now render the chain directly in several worker threads instead of through the browser's audio graph: a 2 hour mix takes minutes instead of 40 minutes (chains with a VST plugin still use the old way).

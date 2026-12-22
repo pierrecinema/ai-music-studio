@@ -2099,3 +2099,10 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 4. „↻“ noch einmal: Zeit aufschreiben (ohne die einmalige Vorbereitung) und mit vorher vergleichen.
 5. Ein 45-Sekunden-Lied mit deiner Stimme: Zeit aufschreiben (vorher 45 Minuten). Klingt es gleich wie vorher?
 6. Bleibt das Bild stehen, flackert es oder stürzt etwas ab? Bitte aufschreiben. Die App nimmt nach einem Fehler der Karte von selbst wieder den Prozessor.
+
+## 226. Version 1.0.163: Klang nach dem Stimmentausch
+
+1. Musik erstellen, Sänger „Keiner“, ein Lied machen, das dir gefällt (am besten mit Chor oder Doppelungen im Refrain).
+2. Unter dem Take bei „Stimmen wählen“ nur deine Stimme anhaken → „Stimmen anhören“ → „Ganzes Lied singen“.
+3. Beide Lieder mit Kopfhörern vergleichen: Ist der Refrain wieder breit? Ist die Musik gleich laut wie im Original? Klingt der Gesang natürlich im Raum, oder zu hallig? Bitte aufschreiben.
+4. Dasselbe Lied mit einer Stimme aus 1.0.162 (falls noch in der Bibliothek) vergleichen: besser, gleich oder schlechter?

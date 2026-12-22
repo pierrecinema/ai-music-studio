@@ -60,3 +60,33 @@ def test_reference_clip_cuts_a_long_reference(tmp_path, monkeypatch):
     assert out != str(p) and abs(sf.info(out).duration - 15.0) < 0.1
     assert revoice.reference_clip(out, 15.0) == out                           # already short: used as it is
     assert revoice.reference_clip(str(p), 15.0) == out                        # cached
+
+
+def _sung(sr, f, amp=0.3, seconds=4):
+    t = np.arange(sr * seconds) / sr
+    return (amp * np.sin(2 * np.pi * f * t) * (0.6 + 0.4 * np.sin(2 * np.pi * 3 * t))).astype(np.float32)
+
+
+def test_the_new_voice_is_as_wide_as_the_old_one_and_only_where_it_was():
+    sr = 44100
+    a, b = _sung(sr, 440), _sung(sr, 660, 0.12)
+    b[: sr * 2] = 0                                             # narrow first half, wide second half
+    old, new = np.stack([a + b, a - b], 1), _sung(sr, 330)
+    out = mix(np.zeros_like(old), sr, new, sr, old)
+    side, mid = (out[:, 0] - out[:, 1]) / 2, (out[:, 0] + out[:, 1]) / 2
+    level = lambda x: float(np.sqrt(np.mean(x ** 2)))           # noqa: E731
+    late, early = slice(int(sr * 2.7), int(sr * 3.6)), slice(int(sr * 0.3), int(sr * 1.3))
+    assert abs(level(side[late]) / level(b[late]) - 1) < 0.35
+    assert level(side[early]) < 0.1 * level(side[late])
+    assert np.allclose(mid, new * (level(mid) / level(new)), atol=2e-3)      # in mono nothing is added
+
+
+def test_a_loud_note_does_not_make_the_whole_song_quieter():
+    sr = 44100
+    music = np.stack([_sung(sr, 110, 0.5)] * 2, 1)
+    voice = _sung(sr, 440, 0.3)
+    voice[sr * 2: sr * 2 + 2000] *= 4
+    out = mix(music, sr, voice, sr, np.stack([_sung(sr, 440, 0.3)] * 2, 1))
+    assert np.abs(out).max() <= 0.981
+    plain = music[:sr, 0] + voice[:sr] * (np.dot(out[:sr, 0] - music[:sr, 0], voice[:sr]) / np.dot(voice[:sr], voice[:sr]))
+    assert np.allclose(out[:sr, 0], plain, atol=2e-3)           # a second away from the peak nothing changed

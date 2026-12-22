@@ -1,37 +1,113 @@
-"""Seed-VC on a graphics card of AMD or Intel (Windows, DirectX 12), used by seedvc_worker.py when there is no CUDA.
+"""Seed-VC on a graphics card without CUDA (AMD, Intel, also older ones), used by seedvc_worker.py.
 
 The two slow parts of Seed-VC are the diffusion model (runs once per step) and the vocoder BigVGAN (makes the sound). Both are
-converted once to ONNX on this PC (from the installed models, nothing is downloaded) and then run through ONNX Runtime with
-DirectML. Everything else stays on the processor.
+converted once to ONNX on this PC (from the installed models) and then run through ONNX Runtime. Everything else stays on the
+processor. There are two ways to the card, each with its own ONNX Runtime in a folder of its own (they cannot share one):
+  directml   DirectX 12 (Windows)
+  vulkan     Vulkan, through the WebGPU provider (Windows and Linux)
 
-It must never make things worse: the first start compares the card with the processor, for the result and for the time. A card
-that computes something else, is slower or stops with an error is not used, and the song goes on with the processor.
+It must never make things worse: each way is tried once in a process of its own (a driver that crashes takes nothing with it) and
+compared with the processor, for the result and for the time at the length of a real piece of a song. The quickest right one is
+used. A card that computes something else, is slower or stops with an error is not used, and the song goes on with the processor.
 """
 from __future__ import annotations
 
 import gc
+import glob
 import json
 import os
+import subprocess
+import sys
 import time
 
 VERSION = 1                     # a new way to convert: the files are made again
 PIECE, EDGE = 192, 16           # the vocoder works in pieces of 192 frames (2.2 s), 16 of them overlap at each end: little memory
+LONG = 2560                     # the length of a full piece of a song (30 s): the times are compared for this
 BUCKET = 256                    # the diffusion model is prepared for a fixed length (faster on the card), in steps of 256 frames
 
 
-def provider():
-    """the DirectML provider of ONNX Runtime with its options, or None (AMS_SEEDVC_ORT=CPU: for the tests)"""
-    if os.environ.get("AMS_SEEDVC_ORT") == "off":
-        return None
-    try:
-        import onnxruntime as ort
-    except Exception:  # noqa: BLE001 - not installed
-        return None
-    if os.environ.get("AMS_SEEDVC_ORT") == "CPU":
+PARTS = {                       # what each way needs: fetched by the app itself, once (PyPI), without touching the other packages
+    "tools": ["onnx==1.17.0", "protobuf==4.25.8"],
+    "directml": ["onnxruntime-directml==1.23.0"],
+    "vulkan": ["onnxruntime==1.32.0", "onnxruntime-ep-webgpu==0.6.0"],
+}
+HIDDEN = getattr(subprocess, "CREATE_NO_WINDOW", 0)       # no black window on Windows
+NAMES = {"directml": "DirectX 12", "vulkan": "Vulkan", "cpu": "test on the processor"}
+
+
+def ways() -> list[str]:
+    """the ways to a graphics card on this computer (AMS_SEEDVC_ORT: off, or only one of them; CPU: for the tests)"""
+    only = os.environ.get("AMS_SEEDVC_ORT", "").lower()
+    if only == "off":
+        return []
+    if only == "cpu":
+        return ["cpu"]
+    out = []
+    if sys.platform == "win32":
+        out.append("directml")
+    if sys.version_info >= (3, 11) and (sys.platform == "win32" or (sys.platform == "linux" and glob.glob("/dev/dri/renderD*"))):
+        out.append("vulkan")
+    return [w for w in out if only in ("", w)]
+
+
+def fetch(folder: str, note=lambda t: None) -> list[str]:
+    """Gets what is missing for this computer; the ways that are ready. Without internet it is tried again another day."""
+    ready, want = [], ways()
+    if want in ([], ["cpu"]):
+        return want
+    os.makedirs(folder, exist_ok=True)
+    told = False
+    for part in ["tools", *want]:
+        there, mark, failed = os.path.join(folder, part), os.path.join(folder, part + ".txt"), os.path.join(folder, part + ".failed")
+        stamp = " ".join(PARTS[part])
+        try:
+            ok = open(mark, encoding="utf-8").read() == stamp and os.path.isdir(there)
+        except OSError:
+            ok = False
+        if not ok and os.path.exists(failed) and time.time() - os.path.getmtime(failed) < 20 * 3600:
+            continue
+        if not ok:
+            if not told:
+                note("preparing the voice exchange for the graphics card: getting its parts (once, about 100 MB)")
+                told = True
+            import shutil
+            tmp = there + ".part"
+            shutil.rmtree(tmp, ignore_errors=True)
+            try:                                    # stdout belongs to the worker's answers
+                r = subprocess.run([sys.executable, "-m", "pip", "install", "--no-deps", "--only-binary=:all:", "--disable-pip-version-check",
+                                    "--target", tmp, *PARTS[part]], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=1200, creationflags=HIDDEN)
+                if r.returncode:
+                    raise RuntimeError((r.stdout or "").strip()[-300:])
+                shutil.rmtree(there, ignore_errors=True)
+                os.replace(tmp, there)
+                with open(mark, "w", encoding="utf-8") as f:
+                    f.write(stamp)
+                ok = True
+            except Exception as e:  # noqa: BLE001 - no internet, no such package: the processor does it
+                note(f"{part} could not be fetched ({type(e).__name__}: {str(e)[-300:]})")
+                with open(failed, "w", encoding="utf-8") as f:
+                    f.write(str(e))
+        if ok and part != "tools":
+            ready.append(part)
+    return ready
+
+
+def use(way: str, folder: str):
+    """loads the ONNX Runtime of this way (only one per process); what session() needs to know"""
+    if way == "cpu":
         return "CPUExecutionProvider"
-    if "DmlExecutionProvider" not in ort.get_available_providers():
-        return None
-    return ("DmlExecutionProvider", {"device_id": int(os.environ.get("AMS_DML_DEVICE", "0"))})
+    sys.path.insert(0, os.path.join(folder, way))
+    import onnxruntime as ort
+    if way == "directml":
+        if "DmlExecutionProvider" not in ort.get_available_providers():
+            raise RuntimeError("DirectML is not there")
+        return ("DmlExecutionProvider", {"device_id": int(os.environ.get("AMS_DML_DEVICE", "0"))})
+    if "WebGpuExecutionProvider" not in ort.get_available_providers():      # a provider in a library of its own
+        import onnxruntime_ep_webgpu as plugin
+        ort.register_execution_provider_library("webgpu", plugin.get_library_path())
+        if not any(d.ep_name == "WebGpuExecutionProvider" for d in ort.get_ep_devices()):
+            raise RuntimeError("no graphics card for Vulkan was found")
+    return ("WebGpuExecutionProvider", {"dawnBackendType": "Vulkan"})
 
 
 def session(path: str, prov, length: int | None = None):
@@ -42,9 +118,13 @@ def session(path: str, prov, length: int | None = None):
     o.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
     if length:
         o.add_free_dimension_override_by_name("T", length)
-    s = ort.InferenceSession(path, o, providers=[prov, "CPUExecutionProvider"] if prov != "CPUExecutionProvider" else [prov])
-    want = prov[0] if isinstance(prov, tuple) else prov
-    if want not in s.get_providers():
+    name = prov[0] if isinstance(prov, tuple) else prov
+    if name in ort.get_available_providers():
+        s = ort.InferenceSession(path, o, providers=[prov, "CPUExecutionProvider"] if name != "CPUExecutionProvider" else [prov])
+    else:
+        o.add_provider_for_devices([next(d for d in ort.get_ep_devices() if d.ep_name == name)], prov[1])
+        s = ort.InferenceSession(path, sess_options=o)
+    if name not in s.get_providers():
         raise RuntimeError("ONNX Runtime did not take the graphics card")
     s.disable_fallback()
     return s
@@ -217,27 +297,82 @@ class Vocoder:
         return self.slow(mel)
 
 
-# ── switched on by the worker ───────────────────────────────────────────────────────────────────────────────────
+# ── trying the card ─────────────────────────────────────────────────────────────────────────────────────────────
 
-def _timed(f, *a):
-    t = time.perf_counter()
-    y = f(*a)
-    return y, time.perf_counter() - t
+def _feed(est_in: dict, n: int) -> dict:
+    """the check input for n frames, made of the short one (the numbers do not matter, only the size)"""
+    import numpy as np
+    short = est_in["x"].shape[2]
+    k = -(-n // short)
+    return {"x": np.tile(est_in["x"], (1, 1, k))[:, :, :n], "prompt_x": np.tile(est_in["prompt_x"], (1, 1, k))[:, :, :n],
+            "x_lens": np.array([n], np.int64), "t": est_in["t"], "style": est_in["style"], "mu": np.tile(est_in["mu"], (1, k, 1))[:, :n]}
 
 
-def faster(name: str, fast, slow, args, note, limit: float) -> bool:
-    """does the card compute the same as the processor, and quicker? (the first run prepares the card and does not count)"""
+def probe(way: str, parts: str, dit: str, bvg: str, check: str, out: str) -> None:
+    """One way to the card, in a process of its own: what it computes and how long it takes. The first run of each prepares the
+    card and does not count. Written after each part, so that a crash in the second one does not lose the first."""
+    import numpy as np
+    c = dict(np.load(check))
+    res: dict = {}
+
+    def keep(**kw) -> None:
+        res.update(kw)
+        np.savez(out + ".part.npz", **res)
+        os.replace(out + ".part.npz", out)
+
+    def twice(s, feed):
+        s.run(None, feed)
+        t = time.perf_counter()
+        y = s.run(None, feed)[0]
+        return y, time.perf_counter() - t
+    keep(started=1)
     try:
-        fast.run(*args)
-        a, ta = _timed(fast.run, *args)
-        b, tb = _timed(slow, *args)
-        a, b = a.reshape(-1).float(), b.detach().reshape(-1).float()
-        off = float(((a - b) ** 2).mean().sqrt() / ((b ** 2).mean().sqrt() + 1e-9))
-        note(f"{name}: graphics card {ta:.2f} s, processor {tb:.2f} s, difference {off:.4f}")
-        return off < limit and ta < 0.8 * tb
+        prov = use(way, parts)
     except Exception as e:  # noqa: BLE001
-        note(f"{name}: the graphics card cannot be used ({type(e).__name__}: {str(e)[:300]})")
-        return False
+        return keep(dit_error=f"{type(e).__name__}: {str(e)[:300]}", voc_error="")
+    try:
+        s = session(dit, prov, c["x"].shape[2])
+        y, t = twice(s, _feed(c, c["x"].shape[2]))
+        keep(dit=y, dit_short=t)
+        if t < float(c["cpu_dit"]):                     # hopeless otherwise: do not keep the owner waiting for the long one
+            s = None
+            gc.collect()
+            s = session(dit, prov, LONG)
+            y, t = twice(s, _feed(c, LONG))
+            if not np.isfinite(y).all():
+                raise RuntimeError("no usable numbers at the length of a song")
+            keep(dit_time=t)
+        s = None
+        gc.collect()
+    except Exception as e:  # noqa: BLE001
+        keep(dit_error=f"{type(e).__name__}: {str(e)[:300]}")
+    try:
+        y, t = twice(session(bvg, prov), {"mel": c["mel"]})
+        keep(voc=y, voc_time=t)
+    except Exception as e:  # noqa: BLE001
+        keep(voc_error=f"{type(e).__name__}: {str(e)[:300]}")
+
+
+def judge(way: str, r: dict, c: dict, note=lambda t: None) -> dict:
+    """right and quicker? and how long a piece of 30 s takes with it (25 steps; what the card does not do, the processor does)"""
+    import numpy as np
+    cpu_dit, cpu_voc = float(c["cpu_dit"]) * LONG / c["x"].shape[2], float(c["cpu_voc"])      # at least: attention grows faster
+    ok, name = {}, NAMES[way]
+    for key, label, cpu in (("dit", "diffusion", cpu_dit), ("voc", "vocoder", cpu_voc)):
+        ok[label] = False
+        if f"{key}_error" in r:
+            note(f"{name}, {label}: cannot be used ({r[f'{key}_error']})")
+            continue
+        if key not in r:
+            note(f"{name}, {label}: the program stopped (graphics driver?)")
+            continue
+        a, b = np.asarray(r[key], np.float64).reshape(-1), np.asarray(c[f"out_{key}"], np.float64).reshape(-1)
+        off = float(np.sqrt(((a - b) ** 2).mean()) / (np.sqrt((b ** 2).mean()) + 1e-9)) if a.shape == b.shape and np.isfinite(a).all() else 9.0
+        t = float(r[f"{key}_time"]) if f"{key}_time" in r else None
+        note(f"{name}, {label}: " + (f"{t:.2f} s" if t is not None else "too slow or stopped") + f", processor {cpu:.2f} s, difference {off:.4f}")
+        ok[label] = off < 0.02 and t is not None and t < 0.8 * cpu
+    cost = 25 * (float(r["dit_time"]) if ok["diffusion"] else cpu_dit) + 13 * (float(r["voc_time"]) if ok["vocoder"] else cpu_voc)
+    return {"way": way, **ok, "cost": round(cost, 1), "processor": round(25 * cpu_dit + 13 * cpu_voc, 1)}
 
 
 def _check_input(est, n: int = BUCKET):
@@ -248,50 +383,97 @@ def _check_input(est, n: int = BUCKET):
             r(2, n, est.cond_projection.in_features))
 
 
+def _timed(f, *a):
+    t = time.perf_counter()
+    y = f(*a)
+    return y, time.perf_counter() - t
+
+
+def compare(est, voc, folder: str, parts: str, dit: str, bvg: str, ready: list[str], note) -> dict:
+    """tries every way that is there, one after the other: the best one"""
+    import numpy as np
+    import torch
+    with torch.inference_mode():
+        args = _check_input(est)
+        mel = torch.randn(1, voc.h.num_mels, PIECE, generator=torch.Generator().manual_seed(2)) - 5
+        y, t = _timed(est, *args)
+        w, tv = _timed(voc, mel)
+    c = {k: v.numpy() for k, v in zip(("x", "prompt_x", "x_lens", "t", "style", "mu"), args)}
+    c.update(mel=mel.numpy(), out_dit=y.float().numpy(), out_voc=w.float().numpy(), cpu_dit=np.float64(t), cpu_voc=np.float64(tv))
+    check = os.path.join(folder, "check.npz")
+    np.savez(check, **c)
+    found = []
+    for way in ready:
+        note(f"preparing the voice exchange for the graphics card: trying {NAMES[way]}")
+        out = os.path.join(folder, f"probe-{way}.npz")
+        if os.path.exists(out):
+            os.remove(out)
+        try:
+            subprocess.run([sys.executable, "-X", "utf8", os.path.abspath(__file__), "probe", way, parts, dit, bvg, check, out],
+                           stdout=subprocess.DEVNULL, timeout=480, creationflags=HIDDEN)
+        except subprocess.TimeoutExpired:
+            note(f"{NAMES[way]}: stopped after 8 minutes")
+        try:
+            r = dict(np.load(out))
+        except Exception:  # noqa: BLE001 - it did not even start
+            r = {}
+        found.append(judge(way, r, c, note))
+        for f in (out, out + ".part.npz"):
+            if os.path.exists(f):
+                os.remove(f)
+    os.remove(check)
+    good = [f for f in found if f["diffusion"] or f["vocoder"]]
+    return min(good, key=lambda f: f["cost"]) if good else {"way": "", "diffusion": False, "vocoder": False}
+
+
+# ── switched on by the worker ───────────────────────────────────────────────────────────────────────────────────
+
 def switch_on(est, voc, folder: str, note=lambda t: None, always: bool = False):
     """(estimator, vocoder) to use: on the graphics card where it is right and quicker, else the given ones.
-    The verdict is kept, so that a card that cannot do it is not tried at every start."""
-    prov = provider()
-    if prov is None:
+    The verdict is kept, so that the card is not tried at every start."""
+    parts = os.path.join(os.path.dirname(folder), "card")
+    ready = fetch(parts, note)
+    if not ready:
         return est, voc
-    import torch
     os.makedirs(folder, exist_ok=True)
     dit, bvg, verdict = (os.path.join(folder, f) for f in (f"diffusion-{VERSION}.onnx", f"vocoder-{VERSION}.onnx", "verdict.json"))
-    import onnxruntime as ort
-    stamp = [VERSION, ort.__version__, str(prov)]
+    stamp = [2, *(f"{w} {' '.join(PARTS.get(w, []))}" for w in ready)]
     try:
-        old = json.load(open(verdict, encoding="utf-8"))
-        known = old if old.get("stamp") == stamp else None
+        ok = json.load(open(verdict, encoding="utf-8"))
+        if ok.get("stamp") != stamp:
+            ok = None
     except Exception:  # noqa: BLE001 - not tried yet
-        known = None
-    ok = dict(known or {})
+        ok = None
     try:
-        if known and not known.get("done"):                 # the program ended while the card was tried (driver crash?)
-            if known.get("tries", 0) >= 2:
-                note("the graphics card is not used: the program stopped twice while it was tried")
-                return est, voc
-            known = None
-        if not known:
+        if not ok:
             note("preparing the voice exchange for the graphics card (once, a few minutes)")
-            if not os.path.exists(dit):
-                export_diffusion(est, dit)
-            if not os.path.exists(bvg):
-                export_vocoder(voc, bvg)
-            with open(verdict, "w", encoding="utf-8") as f:
-                json.dump({"stamp": stamp, "tries": ok.get("tries", 0) + 1}, f)
-            with torch.inference_mode():
-                a = Diffusion(dit, prov, est, note)
-                ok["diffusion"] = faster("diffusion", a, est, _check_input(est), note, 0.02) or always
-                a.sess = None
-                mel = torch.randn(1, voc.h.num_mels, PIECE + 40, generator=torch.Generator().manual_seed(2)) - 5
-                b = Vocoder(bvg, prov, voc, note)
-                ok["vocoder"] = faster("vocoder", b, voc, (mel,), note, 0.02) or always
-                b.sess = None
-            ok.update(stamp=stamp, done=True)
+            if not os.path.exists(dit) or not os.path.exists(bvg):
+                tools = os.path.join(parts, "tools")
+                if os.path.isdir(tools):
+                    sys.path.insert(0, tools)
+                if not os.path.exists(dit):
+                    export_diffusion(est, dit)
+                if not os.path.exists(bvg):
+                    export_vocoder(voc, bvg)
+            ok = compare(est, voc, folder, parts, dit, bvg, ready, note)
+            if always:
+                ok.update(way=ready[0], diffusion=True, vocoder=True)
+            ok["stamp"] = stamp
             with open(verdict, "w", encoding="utf-8") as f:
                 json.dump(ok, f)
+        if not ok["way"]:
+            note("graphics card: not used, the processor is quicker or the card cannot do it")
+            return est, voc
+        prov = use(ok["way"], parts)
     except Exception as e:  # noqa: BLE001 - conversion failed: the processor does it, as before
         note(f"the graphics card is not used ({type(e).__name__}: {str(e)[:300]})")
         return est, voc
-    note("graphics card: diffusion " + ("yes" if ok.get("diffusion") else "no") + ", vocoder " + ("yes" if ok.get("vocoder") else "no"))
-    return (Diffusion(dit, prov, est, note) if ok.get("diffusion") else est), (Vocoder(bvg, prov, voc, note) if ok.get("vocoder") else voc)
+    note(f"graphics card: diffusion {'yes' if ok['diffusion'] else 'no'}, vocoder {'yes' if ok['vocoder'] else 'no'} ({NAMES[ok['way']]})")
+    return (Diffusion(dit, prov, est, note) if ok["diffusion"] else est), (Vocoder(bvg, prov, voc, note) if ok["vocoder"] else voc)
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "probe":
+        probe(*sys.argv[2:8])
+    elif sys.argv[1] == "fetch":                        # when the voice exchange is installed: nothing to wait for later
+        print("ready: " + (", ".join(fetch(sys.argv[2], lambda t: print(t, flush=True))) or "nothing for this computer"), flush=True)

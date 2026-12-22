@@ -2,6 +2,13 @@
 
 Kept for the next working session (also read by Claude: see CLAUDE.md). State: version 0.98.6, 2026-11-23.
 
+
+## Voice exchange on old AMD cards (state 23.12.2026, night)
+
+- Owner's card: Radeon R9 290, 4 GB; 50 minutes per song on the processor. acestep.cpp runs on it through Vulkan, so the card can compute.
+- 1.0.165: seedvc_gpu.py tries DirectML and Vulkan (onnxruntime-ep-webgpu, `dawnBackendType: Vulkan`; the plain onnxruntime-webgpu for Windows has no Vulkan) in processes of their own. Checked here only on a software Vulkan device (right result for the diffusion model); speed on a real card unknown.
+- If that is not quick enough: **audio.cpp** (github.com/0xShug0/audio.cpp, Apache-2.0, ggml with Vulkan like acestep.cpp, prebuilt for Windows) has Seed-VC singing conversion (`--task svc --family seed_vc --task-route v1_svc`, model audio-cpp/audio.cpp-gguf SeedVC-MLX-GGUF, Q8 3.1 GB). Not tried yet; building it here needs the owner's OK.
+
 ## Where things are
 
 - App releases: every version on GitHub Releases with `latest.yml` (in-app update). Changelog: `CHANGELOG.md`.

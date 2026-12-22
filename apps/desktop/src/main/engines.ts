@@ -648,15 +648,15 @@ async function installSinger(py: PythonCmd | null, torchVariant: string, log: (l
   return { ok: true }
 }
 
-// The voice exchange on a graphics card of AMD or Intel (services/seedvc_gpu.py): ONNX Runtime with DirectML, Windows only.
-// Optional: without it, or if it fails, the voice exchange runs on the processor as before.
-async function addDirectmlToSinger(torchVariant: string, log: (l: string) => void): Promise<void> {
-  if (!isWindows() || torchVariant === 'cuda') return
-  log('Support for graphics cards of AMD and Intel (DirectX 12, about 40 MB)')
-  rmSync(join(seedvcDir(), 'models', 'onnx', 'verdict.json'), { force: true })      // the card is tried again (new driver, new card)
-  // the two onnxruntime packages use the same folder: only the DirectML one may be there
-  await run(singerPython(), ['-m', 'pip', 'uninstall', '-y', 'onnxruntime'], log)
-  if (await run(singerPython(), ['-m', 'pip', 'install', 'numpy<2', 'onnx<1.18', 'onnxruntime-directml<1.24'], log) !== 0) {
+// The voice exchange on a graphics card of AMD or Intel (services/seedvc_gpu.py: DirectX 12 or Vulkan). Its parts lie in a folder
+// of their own; the app also gets them by itself at the first voice exchange. Optional: without them the processor does it.
+async function prepareVoiceCard(torchVariant: string, log: (l: string) => void): Promise<void> {
+  if (torchVariant === 'cuda' || !(isWindows() || process.platform === 'linux')) return
+  log('Support for graphics cards of AMD and Intel (DirectX 12 and Vulkan, about 100 MB)')
+  const m = join(seedvcDir(), 'models')
+  rmSync(join(m, 'onnx', 'verdict.json'), { force: true })      // the card is tried again (new driver, new card)
+  for (const p of ['tools', 'directml', 'vulkan']) rmSync(join(m, 'card', `${p}.failed`), { force: true })
+  if (await run(singerPython(), [join(serverDir(), 'services', 'seedvc_gpu.py'), 'fetch', join(m, 'card')], log) !== 0) {
     log('The graphics card support could not be installed: the voice exchange runs on the processor.')
   }
 }
@@ -672,7 +672,7 @@ async function installVoiceChange(py: PythonCmd | null, torchVariant: string, lo
   if (await run(singerPython(), ['-m', 'pip', 'install', 'munch==4.0.0', 'matplotlib', 'einops'], log) !== 0) {
     return { ok: false, error: 'Installing the voice exchange packages failed (see log).' }
   }
-  await addDirectmlToSinger(torchVariant, log)
+  await prepareVoiceCard(torchVariant, log)
   const d = seedvcDir()
   const repo = join(d, 'repo')
   if (!existsSync(join(repo, 'inference.py'))) {

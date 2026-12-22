@@ -47,9 +47,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.162: voice exchange on AMD and Intel graphics cards (experimental)
+### New in 1.0.163: better sound after the voice exchange
 
-- **Voice exchange (Seed-VC):** on Windows its slow parts can run on a DirectX 12 graphics card of AMD or Intel, offline and free. Settings → AI Engines → tick **Voice exchange** again → **Install selected**. The app only uses the card if it gives the same result and is clearly quicker than the processor.
+- **Voice exchange:** the new voice is as wide as the vocals it replaces (before: mono in the middle), and a loud note no longer makes the whole song quieter.
+- Since 1.0.162: **Voice exchange on AMD and Intel graphics cards (experimental):** on Windows its slow parts can run on a DirectX 12 graphics card of AMD or Intel, offline and free. Settings → AI Engines → tick **Voice exchange** again → **Install selected**. The app only uses the card if it gives the same result and is clearly quicker than the processor.
 - Since 1.0.161: optional online voice. **My Voices → Online voice (ElevenLabs):** connect your own ElevenLabs account and let a song be sung by a voice of that account, on every PC and without a graphics card. Optional and paid by you: the vocals of the song are sent to ElevenLabs. The voices computed on your PC stay as they are.
 - Since 1.0.160: **My Voice:** the automatic pitch and the **Pitch** setting only move by whole octaves; single semitones (1.0.158, 1.0.159) put the singing out of key with the music.
 - Since 1.0.159: with a Singer chosen, the music model's take goes into the library **before** the voice is changed, so a stop during the long voice exchange no longer loses the song.

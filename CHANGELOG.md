@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.163
+
+- **Songs sound better after the voice exchange.** The new voice was put into the middle of the song in mono, so the width and the room of the original vocals (doubles, choirs, reverb) were lost. Now it is as wide as the vocals it replaces, moment by moment: a wide chorus stays wide, a dry verse stays dry. The width is made of the new voice only, the old voice is not mixed in. This goes for every Singer voice, for your own voices and for online voices.
+- **The song is no longer turned down by one loud note.** When the new voice had a peak, the whole song was made quieter. Now only the peak itself is caught.
+- **Tip:** choose a song you like first (Singer: *None*), then change only its voice: under the take, **Choose the voices** → your voice → **Hear the voices** → **Sing the whole song**. With a Singer chosen beforehand the music model makes another song.
+
 ## 1.0.162
 
 - **Voice exchange on AMD and Intel graphics cards (experimental, Windows).** The two slow parts of the voice exchange (Seed-VC) can now run on a DirectX 12 graphics card; before, only NVIDIA cards were used and everything else ran on the processor. It stays offline and free. **To switch it on: Settings → AI Engines, tick Voice exchange again and press Install selected** (about 40 MB; the models are kept). The first voice exchange then prepares its models for the card once (a few minutes, 1.2 GB on the disk) and compares the card with the processor: the card is only used if it computes the same result and is clearly quicker, otherwise everything stays as it was. The progress line then ends with "graphics card". How much quicker it is has not been measured on a real AMD card yet: please tell us your card and the times.

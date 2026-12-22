@@ -2676,5 +2676,15 @@
  "ElevenLabs cannot be reached. Is this PC online?": "ElevenLabs ist nicht erreichbar. Ist dieser PC online?",
  "The online voice needs the Stem Splitter: Settings → AI Engines.": "Die Online-Stimme braucht den Stem-Trenner: Einstellungen → AI-Engines.",
  "The music model makes the song, then its vocals are turned into the voice you chose in Create (Singer). Runs on the processor (about 15 minutes per minute of song) or much faster on an NVIDIA card. New: AMD and Intel cards on Windows (experimental).": "Das Musikmodell macht den Song, danach wird der Gesang in die Stimme umgewandelt, die du in Create gewählt hast (Sänger). Läuft auf dem Prozessor (etwa 15 Minuten pro Minute Song) oder viel schneller auf einer NVIDIA-Karte. Neu: AMD- und Intel-Karten unter Windows (Versuch).",
- "Already installed? Tick it and install it again to add the support for AMD and Intel graphics cards; the models are kept. Uses the singer's environment (installed with it) plus Seed-VC (GPL-3) and its models (about 2.4 GB).": "Schon installiert? Anhaken und noch einmal installieren, um die Unterstützung für AMD- und Intel-Grafikkarten zu ergänzen; die Modelle bleiben erhalten. Nutzt die Umgebung des Sängers (wird mit installiert) plus Seed-VC (GPL-3) und dessen Modelle (etwa 2,4 GB)."
+ "Already installed? Tick it and install it again to add the support for AMD and Intel graphics cards; the models are kept. Uses the singer's environment (installed with it) plus Seed-VC (GPL-3) and its models (about 2.4 GB).": "Schon installiert? Anhaken und noch einmal installieren, um die Unterstützung für AMD- und Intel-Grafikkarten zu ergänzen; die Modelle bleiben erhalten. Nutzt die Umgebung des Sängers (wird mit installiert) plus Seed-VC (GPL-3) und dessen Modelle (etwa 2,4 GB).",
+ "Hear the voices": "Stimmen anhören",
+ "Hear the voices again": "Stimmen noch einmal anhören",
+ "Choose the voices": "Stimmen wählen",
+ "Sing the whole song": "Ganzes Lied singen",
+ "Singing the whole song…": "Singt das ganze Lied…",
+ "saved in the Library": "in der Bibliothek gespeichert",
+ "excerpt": "Ausschnitt",
+ "Make the whole song with this voice. It is saved in the Library.": "Das ganze Lied mit dieser Stimme machen. Es wird in der Bibliothek gespeichert.",
+ "the first clip takes longer (vocal separation)": "der erste Ausschnitt dauert länger (Gesang wird getrennt)",
+ "Sings a short excerpt (about 12 seconds, the part with the most singing) with every voice, one after the other. Play the clips as they appear; the whole song comes with one more click.": "Singt einen kurzen Ausschnitt (etwa 12 Sekunden, die Stelle mit dem meisten Gesang) mit jeder Stimme, eine nach der anderen. Hör die Ausschnitte an, sobald sie erscheinen; das ganze Lied kommt mit einem weiteren Klick."
 }

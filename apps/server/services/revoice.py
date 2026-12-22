@@ -158,18 +158,62 @@ def _rms(x: np.ndarray) -> float:
     return float(np.mean(loud) + 1e-9) if len(loud) else float(np.mean(e) + 1e-9)
 
 
+def _curve(x: np.ndarray, sr: int, seconds: float) -> np.ndarray:
+    """the level of `x` over time, smoothed over `seconds` (one value per sample)"""
+    from scipy.ndimage import uniform_filter1d
+    return np.sqrt(np.maximum(uniform_filter1d(x.astype(np.float64) ** 2, max(1, int(seconds * sr)), mode="nearest"), 0)) + 1e-9
+
+
+def widen(voice: np.ndarray, sr: int, old_vocals: np.ndarray) -> np.ndarray:
+    """A stereo signal (samples, 2) from the one-channel `voice`, as wide as the vocals it replaces at every moment: their doubles,
+    choirs and room are lost in the voice exchange. The width is a short room made of the new voice only (the old voice must not be
+    heard), left and right opposite, so nothing changes for a listener in mono. Dry vocals in the middle stay as they are."""
+    from scipy.signal import fftconvolve
+    mid = np.repeat(voice[:, None], 2, axis=1)
+    if old_vocals.ndim < 2 or old_vocals.shape[1] < 2 or not len(voice):
+        return mid
+    n = len(voice)
+    old = np.zeros((n, 2), np.float32)
+    m = min(n, len(old_vocals))
+    old[:m] = old_vocals[:m, :2]
+    was_side, was_mid = _curve((old[:, 0] - old[:, 1]) / 2, sr, 1.0), _curve((old[:, 0] + old[:, 1]) / 2, sr, 1.0)
+    t = np.arange(int(0.28 * sr)) / sr
+    room = np.random.default_rng(7).standard_normal(len(t)) * np.exp(-t / 0.06) * np.minimum(1.0, t / 0.004)
+    room = np.concatenate([np.zeros(int(0.011 * sr)), room])                 # the first echo comes after 11 ms
+    side = fftconvolve(voice, room)[:n]
+    slow = int(0.0012 * sr)                                                  # no width in the bass: about 130 Hz and below
+    side = side - fftconvolve(side, np.ones(6 * slow) / (6 * slow), mode="same")
+    now = _curve(side, sr, 1.0)
+    want = np.minimum(was_side / was_mid, 0.6) * _curve(voice, sr, 1.0)      # wider than this sounds hollow
+    gain = np.where(was_mid + was_side > 1e-4, np.minimum(want / now, 0.6 * _rms(voice) / _rms(side) * 2), 0.0)
+    side = (side * gain).astype(np.float32)
+    return mid + np.stack([side, -side], 1)
+
+
+def limit(x: np.ndarray, sr: int, top: float = 0.98) -> np.ndarray:
+    """Only the peaks above `top` are turned down, for some milliseconds: the song keeps its loudness (before, one loud note of the
+    new voice made the whole song quieter)."""
+    from scipy.ndimage import minimum_filter1d, uniform_filter1d
+    peak = np.abs(x).max(1)
+    if not len(peak) or float(peak.max()) <= top:
+        return x
+    w = max(3, int(0.006 * sr)) | 1
+    need = np.minimum(1.0, top / np.maximum(peak, 1e-9))
+    gain = uniform_filter1d(minimum_filter1d(need, w, mode="nearest"), w, mode="nearest")      # never above what a peak needs
+    return np.clip(x * gain[:, None], -top, top).astype(np.float32)
+
+
 def mix(music: np.ndarray, sr: int, new_vocals: np.ndarray, vsr: int, old_vocals: np.ndarray) -> np.ndarray:
-    """the new vocals (as loud as the ones they replace, in the middle) on the music"""
+    """the new vocals on the music: as loud and as wide as the ones they replace"""
     if vsr != sr:
         from services.library import resample       # soxr, or scipy where librosa is not installed
         new_vocals = resample(new_vocals, vsr, sr)
-    v = new_vocals if new_vocals.ndim > 1 else new_vocals[:, None]
-    v = np.repeat(v[:, :1], 2, axis=1) * (_rms(old_vocals) / _rms(v))
+    v = new_vocals[:, 0] if new_vocals.ndim > 1 else new_vocals
+    v = widen(v * (_rms(old_vocals) / _rms(v)), sr, old_vocals)
     out = music.copy()
     n = min(len(out), len(v))
     out[:n] += v[:n]
-    peak = float(np.max(np.abs(out))) or 1.0
-    return out * (0.98 / peak) if peak > 0.98 else out
+    return limit(out, sr)
 
 
 def _has_vocals(vocals: np.ndarray, music: np.ndarray) -> bool:

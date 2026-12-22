@@ -13,7 +13,7 @@ Make a voice profile of **your own voice** and let a song be sung with it.
 ## Use it
 
 - **Create → Singer:** your voices are in the group **My voices**. The music model makes the song first, then its vocals are turned into your voice (the voice exchange, Seed-VC; install it in Settings → AI Engines → Voice exchange).
-- **Test sung** on a voice card turns a short sung example line into your voice, so you can hear what the voice can do before you make a whole song (a 4 second sample; the voice exchange is loaded in the background while the page is open).
+- **Test sung** (with an NVIDIA graphics card it is quick; on a processor it is a rough sample and needs some minutes; **Cancel** stops it) on a voice card turns a short sung example line into your voice, so you can hear what the voice can do before you make a whole song (a 4 second sample; the voice exchange is loaded in the background while the page is open).
 - Your voices do not sing notes in the [[Vocal Editor]]; they change the voice of a finished song.
 
 - **Another PC:** **Export** on a voice card saves it as one `.amsvoice` file; copy it over and use **Import a voice file…** there.

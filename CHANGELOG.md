@@ -3,6 +3,10 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.157
+
+- **My Voice: honest about waiting.** Without an NVIDIA graphics card the voice exchange runs on the processor and needs minutes even for a short sample. On such a PC **Test sung** still works, but it is a rough sample (few steps) that takes some minutes, the card says so, and a **Cancel** button stops it. The voice exchange is only loaded in the background on PCs with an NVIDIA card. The sample now uses 20 steps (before 4: that sounded more digital than a song does, which uses 25).
+
 ## 1.0.156
 
 - **My Voice: quick sample.** **Test sung** now turns only a 4 second piece with few steps into your voice and shows the seconds while it works. The voice exchange is loaded in the background as soon as the page is open, so the sample does not wait for it. If the voice exchange is not installed, the card says so (before it was only a tooltip).

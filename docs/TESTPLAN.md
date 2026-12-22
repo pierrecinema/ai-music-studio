@@ -2048,3 +2048,9 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 1. Meine Stimme öffnen (Stimmentausch installiert): nach kurzer Zeit ist das Modell im Hintergrund geladen. Bei einer Stimme „Gesungen testen“ drücken: unter der Karte zählen die Sekunden mit, die Hörprobe (4 Sekunden) soll nach etwa 30 Sekunden oder früher spielen. Wie lange hat es gedauert? Bitte die Zeit aufschreiben (Rechner, Prozessor oder Grafikkarte).
 2. Ohne installierten Stimmentausch: an der Karte steht gelb, was fehlt.
 3. ✎ drücken, einen neuen Namen eingeben: die Karte zeigt ihn sofort; unter Musik erstellen → Sänger steht der neue Name. Ein leerer Name ändert nichts.
+
+
+## 220. Version 1.0.157: Hörprobe auf allen PCs
+
+1. Auf einem PC ohne NVIDIA-Grafikkarte: Meine Stimme → „Gesungen testen“ geht, bei der Karte steht gelb, dass die Probe grob ist und Minuten dauert. Während sie läuft: „Abbrechen“ stoppt sie.
+2. Auf einem PC mit NVIDIA-Karte: „Gesungen testen“ geht; die Hörprobe (4 Sekunden) soll in etwa 30 Sekunden da sein. Zeit aufschreiben.

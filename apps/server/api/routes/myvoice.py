@@ -121,7 +121,7 @@ async def remove(voice_id: str):
 
 
 class TestRequest(BaseModel):
-    steps: int = 4              # a quick sample: few steps, a short piece (a few seconds on a processor)
+    steps: int = 20             # the sample is only offered with an NVIDIA card (quick there): near the 25 steps of a song
 
 
 @router.post("/{voice_id}/test")
@@ -164,6 +164,15 @@ async def test(voice_id: str, req: TestRequest):
 
     threading.Thread(target=work, daemon=True).start()
     return {"jobId": jid}
+
+
+@router.post("/jobs/{jid}/cancel")
+async def job_cancel(jid: str):
+    job = _jobs.get(jid)
+    if not job:
+        raise HTTPException(404, "No such job.")
+    job["cancel"] = True
+    return {"ok": True}
 
 
 @router.get("/jobs/{jid}")

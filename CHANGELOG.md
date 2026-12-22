@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.166
+
+- **Choosing the voices is clear now** (under a finished take and in the Library): nothing is ticked unasked any more. Before, the button sang the song with every voice, one after the other. With exactly one voice of your own, that one is ticked; otherwise you choose first.
+- **Your own voices are at the top** of the list, then online voices, women and men. **only this one** next to a voice ticks just that voice.
+- The buttons say what they do: **Excerpt with (name)** and **Whole song with (name)**. From 5 voices on a note says that it takes long. **All** never ticks online voices, because those cost credits.
+
 ## 1.0.165
 
 - **Voice exchange over Vulkan (experimental):** graphics cards of AMD and Intel can now also do the slow parts of the voice exchange through Vulkan, on Windows and Linux, also older cards. Until now there was only DirectX 12 on Windows.

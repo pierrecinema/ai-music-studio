@@ -2054,3 +2054,14 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 
 1. Auf einem PC ohne NVIDIA-Grafikkarte: Meine Stimme → „Gesungen testen“ geht, bei der Karte steht gelb, dass die Probe grob ist und Minuten dauert. Während sie läuft: „Abbrechen“ stoppt sie.
 2. Auf einem PC mit NVIDIA-Karte: „Gesungen testen“ geht; die Hörprobe (4 Sekunden) soll in etwa 30 Sekunden da sein. Zeit aufschreiben.
+
+## 221. Version 1.0.158: Fortschritt und Tempo des Stimmentauschs
+
+1. Musik erstellen, Sänger = eigene oder eingebaute Stimme, kurzes Lied erzeugen: unter „sings“ steht jetzt „Changing the voice: x % · part a of b · step s of n · about … left“, und die Leiste bewegt sich. Die Prozente steigen gleichmäßig bis kurz vor Schluss.
+2. Dasselbe Lied wie vorher (gleicher Text, gleiche Stimme): wie viel schneller ist die Umwandlung als mit 1.0.157? Bitte beide Zeiten aufschreiben.
+3. Klingt die Stimme gleich gut oder schlechter als vorher (die Referenz ist jetzt auf 15 Sekunden gekürzt)? Bitte aufschreiben.
+4. Meine Stimme → „Gesungen testen“: die Leiste und der Text zählen mit. Danach noch einmal auf „Gesungen testen“: die gespeicherte Probe spielt sofort, es wird nichts neu gerechnet. „↻“ rechnet neu.
+5. Auf der Karte steht „Stimmtyp“ (Männlich / Weiblich). Bei einer männlichen Stimme „Weiblich“ gewählt war falsch: auf „Männlich“ stellen, die Probe wird verworfen, neu rechnen. Klingt es jetzt weniger quietschig?
+6a. Musik erstellen mit Sänger: „Qualität des Stimmentauschs“ auf „Beste (langsamer)“. Klingt die Stimme näher an dir als bei „Normal“? Wie viel länger dauert es? Bitte beide Zeiten aufschreiben.
+6. Klingt die Stimme quietschig: auf der Karte bei „Tonhöhe“ auf „−“ klicken (z. B. −4 HT), „↻“ drücken, anhören. Wird es besser? Welcher Wert klingt am natürlichsten? Bitte aufschreiben. Dasselbe in einem Lied (Musik erstellen → Sänger): die Einstellung gilt auch dort.
+7. Neue Stimme aufnehmen, bei „Gesungene Töne“ etwa 20 Sekunden einfach singen (die Töne müssen nicht stimmen). Dann ein Lied mit dieser Stimme: klingt sie mehr nach dir als vorher? Ist die Tonlage jetzt passend, ohne dass du „Tonhöhe“ verstellen musst? Bitte aufschreiben.

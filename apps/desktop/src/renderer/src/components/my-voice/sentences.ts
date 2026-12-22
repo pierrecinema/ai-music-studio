@@ -92,13 +92,13 @@ export function sentencesFor(lang: string | undefined): string[] {
 
 /** what is sung in the optional step (a few notes, no words needed) */
 export const SING_HINT: Record<string, string> = {
-  en: 'Sing "ah" slowly: a low note, a middle note, a high note, and back down. About 10 seconds.',
-  de: 'Singe „aah“ langsam: ein tiefer Ton, ein mittlerer, ein hoher, und wieder nach unten. Etwa 10 Sekunden.',
-  es: 'Canta «aah» despacio: una nota grave, una media, una aguda y otra vez hacia abajo. Unos 10 segundos.',
-  fr: 'Chante « aah » lentement : une note grave, une moyenne, une aiguë, puis redescends. Environ 10 secondes.',
-  it: 'Canta «aah» lentamente: una nota bassa, una media, una alta e poi di nuovo giù. Circa 10 secondi.',
-  pt: 'Cante «aah» devagar: uma nota grave, uma média, uma aguda e depois desça de novo. Cerca de 10 segundos.',
-  ru: 'Пропой «а-а-а» медленно: низкая нота, средняя, высокая и обратно вниз. Около 10 секунд.',
-  zh: '慢慢地唱“啊”：一个低音、一个中音、一个高音，再唱回低音。大约10秒。',
+  en: 'Sing "ah" slowly: a low note, a middle note, a high note, and back down. About 20 seconds. It does not matter if the notes are right: just sing.',
+  de: 'Singe „aah“ langsam: ein tiefer Ton, ein mittlerer, ein hoher, und wieder nach unten. Etwa 20 Sekunden. Es ist egal, ob die Töne stimmen: einfach singen.',
+  es: 'Canta «aah» despacio: una nota grave, una media, una aguda y otra vez hacia abajo. Unos 20 segundos. No importa si las notas son correctas.',
+  fr: 'Chante « aah » lentement : une note grave, une moyenne, une aiguë, puis redescends. Environ 20 secondes. Peu importe si les notes sont justes.',
+  it: 'Canta «aah» lentamente: una nota bassa, una media, una alta e poi di nuovo giù. Circa 20 secondi. Non importa se le note sono giuste.',
+  pt: 'Cante «aah» devagar: uma nota grave, uma média, uma aguda e depois desça de novo. Cerca de 20 segundos. Não importa se as notas estão certas.',
+  ru: 'Пропой «а-а-а» медленно: низкая нота, средняя, высокая и обратно вниз. Около 20 секунд. Неважно, правильные ли ноты.',
+  zh: '慢慢地唱“啊”：一个低音、一个中音、一个高音，再唱回低音。大约20秒。音准不重要。',
 }
 export const singHintFor = (lang: string | undefined): string => SING_HINT[(lang ?? 'en').toLowerCase().split('-')[0]] ?? SING_HINT.en

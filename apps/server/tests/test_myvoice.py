@@ -116,8 +116,59 @@ def test_rename_changes_the_name_everywhere(home):
         myvoice.rename("nope", "x")
 
 
+def test_gender_can_be_changed_and_drops_the_stored_sample(home):
+    clips = [wav(home, f"s{i}.wav", tone(120, 4.0)) for i in range(4)]
+    v = myvoice.build("Me", clips, gender="female")
+    d = myvoice.OWN / v["id"]
+    (d / "test.wav").write_bytes(b"x")
+    assert myvoice.own_voices()[0]["sample"] == str(d / "test.wav")
+    assert myvoice.set_gender(v["id"], "male")["gender"] == "male"
+    assert not (d / "test.wav").exists() and myvoice.own_voices()[0]["sample"] is None
+    with pytest.raises(ValueError):
+        myvoice.set_gender(v["id"], "other")
+
+
+def test_pitch_shift_is_stored_clamped_and_drops_the_sample(home, monkeypatch):
+    from services import revoice
+    clips = [wav(home, f"s{i}.wav", tone(120, 4.0)) for i in range(4)]
+    v = myvoice.build("Me", clips)
+    d = myvoice.OWN / v["id"]
+    (d / "test.wav").write_bytes(b"x")
+    assert myvoice.set_pitch(v["id"], -4)["shift"] == -4 and not (d / "test.wav").exists()
+    assert revoice.voice_shift(v["id"]) == -4
+    assert myvoice.set_pitch(v["id"], -40)["shift"] == -12 and myvoice.set_pitch(v["id"], 99)["shift"] == 12
+    assert revoice.voice_shift("f1-clear") == 0                                      # a built-in voice has none
+    with pytest.raises(ValueError):
+        myvoice.set_pitch("nope", 1)
+
+
 def test_own_voices_are_in_the_voice_list(home):
     clips = [wav(home, f"s{i}.wav", tone(120, 4.0)) for i in range(4)]
     v = myvoice.build("Me", clips)
     ids = [x["id"] for x in soulx.voices()]
     assert v["id"] in ids and "f1-clear" in ids
+
+
+def test_voice_remembers_its_speaking_pitch_and_the_song_is_brought_to_it(home, monkeypatch):
+    import soundfile as sf
+    from services import revoice
+    clips = [wav(home, f"s{i}.wav", tone(110, 4.0)) for i in range(4)]
+    v = myvoice.build("Me", clips)
+    assert 100 < v["f0"] < 120 and v["sung_seconds"] == 0.0
+    t = np.arange(int(44100 * 4)) / 44100
+    song = home / "song.wav"
+    sf.write(str(song), (0.4 * np.sin(2 * np.pi * 220 * t)).astype("float32"), 44100)
+    assert revoice.auto_shift(str(song), v["id"]) == -12                       # 220 Hz down to about 110 Hz
+    assert revoice.auto_shift(str(song), "f1-clear") == 0                      # a built-in voice: nothing
+
+
+def test_sung_notes_up_to_20_seconds_stay_in_the_reference(home):
+    from services import revoice
+    speech = [wav(home, f"s{i}.wav", tone(120, 5.0)) for i in range(5)]
+    sung = [wav(home, "n.wav", tone(300, 25.0))]
+    v = myvoice.build("Me", speech, sung)
+    assert v["sung_seconds"] == pytest.approx(20.0, abs=0.5)
+    ref = revoice.reference_clip(str(myvoice.OWN / v["id"] / "prompt.wav"), 20.0)
+    import soundfile as sf
+    x, sr = sf.read(ref)
+    assert len(x) / sr == pytest.approx(20.0, abs=0.2) and myvoice.median_f0(x, sr) > 250     # the sung part, not the speech

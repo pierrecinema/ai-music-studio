@@ -25,7 +25,7 @@ HOME = Path(os.environ.get("AMS_HOME", Path.home() / ".ai-music-studio"))
 OWN = Path(os.environ.get("AMS_MY_VOICES", HOME / "my-voices"))
 SR = 44100
 MAX_SPEECH = 25.0          # seconds of speech in the reference (Seed-VC uses about 25 s of it)
-MAX_SUNG = 10.0            # seconds of sung notes (kept in addition, they help for singing)
+MAX_SUNG = 20.0            # seconds of sung notes (kept in addition, they help a lot for singing; the pitch of them does not matter)
 MIN_SPEECH = 8.0           # less than this is too little to copy a voice
 GAP = 0.2                  # pause between the clips, in seconds
 
@@ -41,7 +41,8 @@ def own_voices() -> list[dict]:
                     info = json.load(open(v, encoding="utf-8"))
                 except Exception:  # noqa: BLE001 - a broken file: skip the voice
                     continue
-                out.append({"id": d.name, **info, "own": True, "demo": str(p), "styles": {}})
+                out.append({"id": d.name, **info, "own": True, "demo": str(p), "styles": {},
+                            "sample": str(d / "test.wav") if (d / "test.wav").exists() else None})
     return out
 
 
@@ -80,9 +81,9 @@ def trim(x: np.ndarray, sr: int = SR) -> np.ndarray:
     return x[a:b]
 
 
-def estimate_gender(x: np.ndarray, sr: int = SR) -> str:
-    """'male' or 'female' from the typical pitch of the voiced parts (below about 165 Hz: male)"""
-    frame, hop = int(sr * 0.04), int(sr * 0.02)
+def median_f0(x: np.ndarray, sr: int = SR, every: int = 1) -> float:
+    """typical pitch in Hz of the voiced parts (0.0 if none); `every`: look only at every n-th frame (faster for a long song)"""
+    frame, hop = int(sr * 0.04), int(sr * 0.02) * max(1, every)
     lo, hi = int(sr / 400), int(sr / 70)
     pitches = []
     for i in range(0, len(x) - frame - hi, hop):
@@ -97,9 +98,13 @@ def estimate_gender(x: np.ndarray, sr: int = SR) -> str:
         k = int(np.argmax(seg)) + lo
         if ac[k] / ac[0] > 0.45:
             pitches.append(sr / k)
-    if not pitches:
-        return ""
-    return "male" if float(np.median(pitches)) < 165 else "female"
+    return float(np.median(pitches)) if pitches else 0.0
+
+
+def estimate_gender(x: np.ndarray, sr: int = SR) -> str:
+    """'male' or 'female' from the typical pitch of the voiced parts (below about 165 Hz: male)"""
+    f0 = median_f0(x, sr)
+    return "" if not f0 else "male" if f0 < 165 else "female"
 
 
 def quality(x: np.ndarray, sr: int = SR) -> dict:
@@ -166,7 +171,8 @@ def build(name: str, speech: list[str], sung: list[str] | None = None, gender: s
     g = gender if gender in ("male", "female") else estimate_gender(np.concatenate(sp))
     info = {"name": name, "singer": name, "gender": g, "kind": "own", "style": "own", "description": "your own voice",
             "credit": "Own voice, recorded by the user", "own": True, "created": time.strftime("%Y-%m-%d %H:%M"),
-            "seconds": round(len(ref) / SR, 1), "sung": bool(sg)}
+            "seconds": round(len(ref) / SR, 1), "sung": bool(sg),
+            "sung_seconds": round(len(parts[0]) / SR, 1) if sg else 0.0, "f0": round(median_f0(np.concatenate(sp)), 1)}
     json.dump(info, open(d / "voice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     return {"id": d.name, **info}
 
@@ -205,7 +211,7 @@ def import_voice(path: str) -> dict:
         n += 1
     d.mkdir(parents=True)
     (d / "prompt.wav").write_bytes(raw)
-    keep = {k: info[k] for k in ("gender", "seconds", "sung", "created") if k in info}
+    keep = {k: info[k] for k in ("gender", "seconds", "sung", "sung_seconds", "f0", "shift", "created") if k in info}
     out = {"name": name, "singer": name, "kind": "own", "style": "own", "description": "your own voice", "credit": "Own voice, recorded by the user",
            "own": True, **keep}
     json.dump(out, open(d / "voice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
@@ -223,6 +229,40 @@ def rename(voice: str, name: str) -> dict:
     info = json.load(open(d / "voice.json", encoding="utf-8"))
     info["name"] = info["singer"] = name
     json.dump(info, open(d / "voice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    return {"id": d.name, **info}
+
+
+def set_gender(voice: str, gender: str) -> dict:
+    """the voice type (male / female): the sample and the song are made with a model singer of the same type, so a wrong
+    type gives a squeaky or growling voice. The stored sample is dropped (it was made with the other type)."""
+    d = voice_dir(voice)
+    if d is None:
+        raise ValueError("No such voice.")
+    if gender not in ("male", "female"):
+        raise ValueError("The voice type is male or female.")
+    info = json.load(open(d / "voice.json", encoding="utf-8"))
+    info["gender"] = gender
+    json.dump(info, open(d / "voice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    try:
+        (d / "test.wav").unlink()
+    except OSError:
+        pass
+    return {"id": d.name, **info}
+
+
+def set_pitch(voice: str, shift: int) -> dict:
+    """the pitch shift of the voice in semitones (-12..12): for a voice that sounds squeaky (lower) or too deep (higher).
+    The stored sample is dropped (it was made with the old shift)."""
+    d = voice_dir(voice)
+    if d is None:
+        raise ValueError("No such voice.")
+    info = json.load(open(d / "voice.json", encoding="utf-8"))
+    info["shift"] = max(-12, min(12, int(shift)))
+    json.dump(info, open(d / "voice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    try:
+        (d / "test.wav").unlink()
+    except OSError:
+        pass
     return {"id": d.name, **info}
 
 

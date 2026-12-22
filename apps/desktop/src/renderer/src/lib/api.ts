@@ -9,7 +9,7 @@ export async function baseUrl(): Promise<string> {
   }
 }
 
-export interface MyVoice { id: string; name: string; singer?: string; gender: string; description: string; created?: string; seconds?: number; sung?: boolean; demo?: string; own?: boolean }
+export interface MyVoice { id: string; name: string; singer?: string; gender: string; description: string; created?: string; seconds?: number; sung?: boolean; demo?: string; own?: boolean; sample?: string | null; shift?: number }
 
 export type EngineState = 'checking' | 'ready' | 'missing' | 'broken'
 
@@ -195,6 +195,8 @@ export const api = {
     exportVoice: (id: string, path: string) => post<{ file: string }>(`/myvoice/${encodeURIComponent(id)}/export`, { path }),
     importVoice: (path: string) => post<MyVoice>('/myvoice/import', { path }),
     rename: (id: string, name: string) => post<MyVoice>(`/myvoice/${encodeURIComponent(id)}/rename`, { name }),
+    setPitch: (id: string, shift: number) => post<MyVoice>(`/myvoice/${encodeURIComponent(id)}/pitch`, { shift }),
+    setGender: (id: string, gender: string) => post<MyVoice>(`/myvoice/${encodeURIComponent(id)}/gender`, { gender }),
     warmup: () => post<{ started: boolean }>('/myvoice/warmup', {}),
     test: (id: string, steps = 20) => post<{ jobId: string }>(`/myvoice/${encodeURIComponent(id)}/test`, { steps }),
     cancel: (jobId: string) => post<{ ok: boolean }>(`/myvoice/jobs/${jobId}/cancel`, {}),

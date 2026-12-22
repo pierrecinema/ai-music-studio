@@ -906,6 +906,12 @@ export function CreateMusic(): React.ReactElement {
                         options={[['any', tr('Any')], ['male', tr('Male')], ['female', tr('Female')]]} />
                     </RackRow>
                     <SingerVoiceSelect value={p.singerVoice ?? ''} onChange={(v) => set('singerVoice', v)} more={p.singerVoices ?? []} onMore={(v) => set('singerVoices', v)} />
+                    {(p.singerVoice || (p.singerVoices ?? []).length > 0) && (
+                      <RackRow k={tr("Voice exchange quality")} help={tr("The song is first sung by the model, then turned into the chosen voice. Best uses more steps: the voice is closer, but it takes about 1.6 times longer.")}>
+                        <MiniSeg value={String(p.singerSteps ?? 25)} onChange={(v) => set('singerSteps', Number(v))}
+                          options={[['25', tr('Normal')], ['40', tr('Best (slower)')]]} />
+                      </RackRow>
+                    )}
                   </>
                 )}
               </>

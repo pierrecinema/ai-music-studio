@@ -2636,5 +2636,12 @@
  "Test sung needs the voice exchange: Settings → AI Engines → Voice exchange (and the Singer).": "„Gesungen testen“ braucht den Stimmentausch: Einstellungen → AI Engines → Voice exchange (und den Sänger).",
  "A short sung sample turned into your voice: to hear what the voice can do": "Eine kurze gesungene Hörprobe, in deine Stimme verwandelt: so hörst du, was die Stimme kann",
  "The sung sample is off on this PC: without an NVIDIA graphics card the voice exchange runs on the processor and takes minutes. Use ▶ Recording to check your voice; a song can still be made in Create (it takes long).": "Die gesungene Hörprobe ist auf diesem PC aus: ohne NVIDIA-Grafikkarte läuft der Stimmentausch auf dem Prozessor und braucht Minuten. Prüfe deine Stimme mit „▶ Aufnahme“; ein Lied lässt sich in Musik erstellen trotzdem machen (es dauert lange).",
- "No NVIDIA graphics card: the voice exchange runs on the processor, so the sample is rough (few steps) and takes some minutes. You can keep working meanwhile.": "Keine NVIDIA-Grafikkarte: Der Stimmentausch läuft auf dem Prozessor, die Probe ist deshalb grob (wenige Schritte) und dauert einige Minuten. Du kannst solange weiterarbeiten."
+ "No NVIDIA graphics card: the voice exchange runs on the processor, so the sample is rough (few steps) and takes some minutes. You can keep working meanwhile.": "Keine NVIDIA-Grafikkarte: Der Stimmentausch läuft auf dem Prozessor, die Probe ist deshalb grob (wenige Schritte) und dauert einige Minuten. Du kannst solange weiterarbeiten.",
+ "Make the sample new": "Hörprobe neu berechnen",
+ "The song is first sung by a model singer of this type. A wrong type sounds squeaky or too deep.": "Das Lied singt zuerst ein Modell-Sänger dieses Typs. Ein falscher Typ klingt quietschig oder zu tief.",
+ "Pitch": "Tonhöhe",
+ "st": "HT",
+ "Sounds squeaky? Go lower (for example −3 to −6). Sounds too deep? Go higher. Then make the sample new (↻).": "Klingt quietschig? Stelle tiefer (zum Beispiel −3 bis −6). Klingt zu tief? Stelle höher. Danach die Hörprobe neu berechnen (↻).",
+ "Voice exchange quality": "Qualität des Stimmentauschs",
+ "The song is first sung by the model, then turned into the chosen voice. Best uses more steps: the voice is closer, but it takes about 1.6 times longer.": "Das Lied singt zuerst das Modell, dann wird es in die gewählte Stimme umgewandelt. „Beste“ nutzt mehr Schritte: die Stimme ist näher dran, dauert aber etwa 1,6-mal so lange."
 }

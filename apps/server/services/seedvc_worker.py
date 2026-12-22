@@ -1,7 +1,7 @@
 """Voice exchange worker (Seed-VC, GPL-3): runs in the singer's Python environment and keeps the models loaded.
 
 argv: <Seed-VC code dir> <models dir>. Requests on stdin, one JSON per line:
-  {"source": vocals.wav, "target": the voice's prompt.wav, "out": result.wav, "steps": 25, "auto_f0": bool}
+  {"source": vocals.wav, "target": the voice's prompt.wav, "out": result.wav, "steps": 25, "auto_f0": bool, "shift": semitones}
 Answers on stdout: {"ready": true} once, then {"step": i, "of": n} for every diffusion step, then {"done": true, "file": ...} or
 {"error": ...} per request.
 
@@ -86,7 +86,7 @@ def main() -> None:
         try:
             req = json.loads(line)
             with tempfile.TemporaryDirectory() as tmp:
-                inf.main(argparse.Namespace(**base, source=req["source"], target=req["target"], output=tmp,
+                inf.main(argparse.Namespace(**{**base, "semi_tone_shift": int(req.get("shift", 0))}, source=req["source"], target=req["target"], output=tmp,
                                             diffusion_steps=int(req.get("steps", 25)), auto_f0_adjust=bool(req.get("auto_f0"))))
                 made = glob.glob(os.path.join(tmp, "*.wav"))
                 if not made:

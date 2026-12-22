@@ -2061,4 +2061,5 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 2. Dasselbe Lied wie vorher (gleicher Text, gleiche Stimme): wie viel schneller ist die Umwandlung als mit 1.0.157? Bitte beide Zeiten aufschreiben.
 3. Klingt die Stimme gleich gut oder schlechter als vorher (die Referenz ist jetzt auf 15 Sekunden gekürzt)? Bitte aufschreiben.
 4. Meine Stimme → „Gesungen testen“: die Leiste und der Text zählen mit. Danach noch einmal auf „Gesungen testen“: die gespeicherte Probe spielt sofort, es wird nichts neu gerechnet. „↻“ rechnet neu.
+6. Klingt die Stimme quietschig: auf der Karte bei „Tonhöhe“ auf „−“ klicken (z. B. −4 HT), „↻“ drücken, anhören. Wird es besser? Welcher Wert klingt am natürlichsten? Bitte aufschreiben. Dasselbe in einem Lied (Musik erstellen → Sänger): die Einstellung gilt auch dort.
 5. Auf der Karte steht „Stimmtyp“ (Männlich / Weiblich). Bei einer männlichen Stimme „Weiblich“ gewählt war falsch: auf „Männlich“ stellen, die Probe wird verworfen, neu rechnen. Klingt es jetzt weniger quietschig?

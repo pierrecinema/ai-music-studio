@@ -8,6 +8,7 @@ on its GitHub release page, so every version needs a `## <version>` section here
 - **Voice exchange: a real progress.** While a song is sung with another voice (Create → Singer, and Test sung in My Voice), the line now reads for example "Changing the voice: 37 % · part 2 of 4 · step 30 of 80 · about 3 min left", and the progress bar moves. Before it only said "changing the voice".
 - **Voice exchange: about 3 times faster for songs.** Seed-VC works in windows of 30 seconds and the reference voice takes part of each window: a 25 second reference left only 5 seconds of song per pass. The reference is now cut to the 15 seconds with the most voice (the stored voice stays whole), so a pass handles about 15 seconds of song. The result may sound a little different, tell us if it got worse.
 - **My Voice: the sample is stored.** **Test sung** is computed once and stored with the voice: the next click plays it at once. The new **↻** button makes it new.
+- **My Voice: pitch of the voice.** The pitch of a song comes from the model singer, so a voice can sound squeaky or too deep. The card has a new **Pitch** setting (− / + in semitones, −12 to +12): it is used by the sample and by every song sung with this voice. Squeaky: go lower (try −3 to −6), then press ↻.
 - **My Voice: voice type on the card.** A voice made with the wrong type (male / female) sounded squeaky or too deep, because the model singer has the same type as the voice. The card now has a **Voice type** choice: change it and make the sample again.
 
 ## 1.0.157

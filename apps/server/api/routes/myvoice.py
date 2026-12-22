@@ -81,6 +81,19 @@ async def set_voice_gender(voice_id: str, req: GenderRequest):
         raise HTTPException(400, str(e))
 
 
+class PitchRequest(BaseModel):
+    shift: int
+
+
+@router.post("/{voice_id}/pitch")
+async def set_voice_pitch(voice_id: str, req: PitchRequest):
+    from services import myvoice
+    try:
+        return myvoice.set_pitch(voice_id, req.shift)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 @router.post("/warmup")
 async def warmup():
     """load the voice exchange in the background (while the user records), so that the test does not wait for it"""
@@ -165,7 +178,8 @@ async def test(voice_id: str, req: TestRequest):
             sf.write(src, data[a:b], sr)
             try:
                 revoice.converter.convert(src, str(d / "prompt.wav"), out, max(3, min(32, req.steps)), False,
-                                          lambda t, f=None: job.update(text=t, progress=round(f * 100) if f is not None else 30), lambda: bool(job.get("cancel")))
+                                          lambda t, f=None: job.update(text=t, progress=round(f * 100) if f is not None else 30), lambda: bool(job.get("cancel")),
+                                          revoice.voice_shift(voice_id))
             finally:
                 try:
                     os.remove(src)

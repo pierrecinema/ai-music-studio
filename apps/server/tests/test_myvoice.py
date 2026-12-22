@@ -128,6 +128,20 @@ def test_gender_can_be_changed_and_drops_the_stored_sample(home):
         myvoice.set_gender(v["id"], "other")
 
 
+def test_pitch_shift_is_stored_clamped_and_drops_the_sample(home, monkeypatch):
+    from services import revoice
+    clips = [wav(home, f"s{i}.wav", tone(120, 4.0)) for i in range(4)]
+    v = myvoice.build("Me", clips)
+    d = myvoice.OWN / v["id"]
+    (d / "test.wav").write_bytes(b"x")
+    assert myvoice.set_pitch(v["id"], -4)["shift"] == -4 and not (d / "test.wav").exists()
+    assert revoice.voice_shift(v["id"]) == -4
+    assert myvoice.set_pitch(v["id"], -40)["shift"] == -12 and myvoice.set_pitch(v["id"], 99)["shift"] == 12
+    assert revoice.voice_shift("f1-clear") == 0                                      # a built-in voice has none
+    with pytest.raises(ValueError):
+        myvoice.set_pitch("nope", 1)
+
+
 def test_own_voices_are_in_the_voice_list(home):
     clips = [wav(home, f"s{i}.wav", tone(120, 4.0)) for i in range(4)]
     v = myvoice.build("Me", clips)

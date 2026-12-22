@@ -37,6 +37,15 @@ def voice_name(voice: str) -> str:
     return voice_info(voice).get("singer") or voice
 
 
+def voice_shift(voice: str) -> int:
+    """the pitch shift in semitones that the user set for a voice of My Voice (0 if none): the pitch of the song comes from the
+    model singer, so a voice that sounds squeaky is made lower here"""
+    try:
+        return max(-12, min(12, int(voice_info(voice).get("shift", 0))))
+    except Exception:  # noqa: BLE001
+        return 0
+
+
 def voice_gender(voice: str) -> str:
     """'male' / 'female' / '' of a built-in voice"""
     return voice_info(voice).get("gender", "")
@@ -142,7 +151,7 @@ class Converter:
             if msg.get("error"):
                 raise RuntimeError(msg["error"])
 
-    def convert(self, source: str, target: str, out: str, steps: int, auto_f0: bool, report, cancelled) -> str:
+    def convert(self, source: str, target: str, out: str, steps: int, auto_f0: bool, report, cancelled, shift: int = 0) -> str:
         """`report(text, fraction=None)`: fraction (0..1) is known while the diffusion steps run"""
         import soundfile as sf
         target = reference_clip(target)
@@ -154,7 +163,7 @@ class Converter:
             self._start(report)
             report("Changing the voice")
             chunk, last_step, t0 = 0, 0, time.time()
-            self.proc.stdin.write(json.dumps({"source": source, "target": target, "out": out, "steps": steps, "auto_f0": auto_f0}) + "\n")
+            self.proc.stdin.write(json.dumps({"source": source, "target": target, "out": out, "steps": steps, "auto_f0": auto_f0, "shift": shift}) + "\n")
             self.proc.stdin.flush()
             while True:
                 if cancelled():
@@ -308,7 +317,7 @@ def sing_with(voice: str, vocals: np.ndarray, music: np.ndarray, sr: int, steps:
     with tempfile.TemporaryDirectory() as tmp:
         src, out = os.path.join(tmp, "vocals.wav"), os.path.join(tmp, "new.wav")
         sf.write(src, v, sr)
-        converter.convert(src, str(target), out, steps, False, lambda t, f=None: report(30 + int(62 * f) if f is not None else 30, t), cancelled)
+        converter.convert(src, str(target), out, steps, False, lambda t, f=None: report(30 + int(62 * f) if f is not None else 30, t), cancelled, voice_shift(voice))
         new, vsr = sf.read(out, dtype="float32", always_2d=True)
     return mix(m, sr, new, vsr, v)
 
@@ -331,7 +340,7 @@ def revoice(path: str, voice: str, steps: int = 25, report=lambda p, t: None, ca
         src, out = os.path.join(tmp, "vocals.wav"), os.path.join(tmp, "new.wav")
         sf.write(src, vocals, sr)
         report(30, "Changing the voice (a few minutes)")
-        converter.convert(src, str(target), out, steps, False, lambda t, f=None: report(30 + int(62 * f) if f is not None else 30, t), cancelled)
+        converter.convert(src, str(target), out, steps, False, lambda t, f=None: report(30 + int(62 * f) if f is not None else 30, t), cancelled, voice_shift(voice))
         new, vsr = sf.read(out, dtype="float32", always_2d=True)
         report(95, "Mixing the new voice with the music")
         sf.write(path, mix(music, sr, new, vsr, vocals), sr, subtype="PCM_16")

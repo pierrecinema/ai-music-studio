@@ -57,6 +57,10 @@ export function MyVoicePage(): React.ReactElement {
     try { await api.myvoice.remove(v.id); refresh() } catch (e) { setMsg({ ok: false, text: (e as Error).message }) }
   }
 
+  const setPitch = async (v: MyVoice, shift: number): Promise<void> => {
+    if (shift < -12 || shift > 12) return
+    try { await api.myvoice.setPitch(v.id, shift); refresh() } catch (e) { setMsg({ ok: false, text: (e as Error).message }) }
+  }
   const renameVoice = async (v: MyVoice): Promise<void> => {
     const name = window.prompt(tr('New name of the voice:'), v.name)?.trim()
     if (!name || name === v.name) return
@@ -128,6 +132,13 @@ export function MyVoicePage(): React.ReactElement {
                 <option value="female">{tr('Female voice')}</option>
               </select>
             </label>
+            <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', gap: 6, alignItems: 'center' }}
+              title={tr('Sounds squeaky? Go lower (for example −3 to −6). Sounds too deep? Go higher. Then make the sample new (↻).')}>
+              {tr('Pitch')}
+              <button className="btn btn-ghost" style={{ fontSize: 12, padding: '0 8px' }} onClick={() => void setPitch(v, (v.shift ?? 0) - 1)}>−</button>
+              <b style={{ minWidth: 38, textAlign: 'center', color: 'var(--text-primary)' }}>{(v.shift ?? 0) > 0 ? '+' : ''}{v.shift ?? 0} {tr('st')}</b>
+              <button className="btn btn-ghost" style={{ fontSize: 12, padding: '0 8px' }} onClick={() => void setPitch(v, (v.shift ?? 0) + 1)}>+</button>
+            </div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => listen(`rec:${v.id}`, v.demo)} title={tr('Hear your recording')}>{playing === `rec:${v.id}` ? '■' : '▶'} {tr('Recording')}</button>
               <button className="btn btn-primary" style={{ fontSize: 11 }} disabled={!!convert || !!testing} onClick={() => void test(v)}

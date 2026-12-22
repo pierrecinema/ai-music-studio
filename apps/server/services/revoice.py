@@ -46,6 +46,25 @@ def voice_shift(voice: str) -> int:
         return 0
 
 
+def auto_shift(source: str, voice: str) -> int:
+    """Semitones to bring the song's pitch to the pitch of an own voice (people who do not sing keep their speaking pitch, so
+    the song must come to it): 0 for the built-in voices and when a pitch is unknown. Small differences are left alone."""
+    try:
+        f0v = float(voice_info(voice).get("f0", 0))
+        if not f0v:
+            return 0
+        import soundfile as sf
+        from services import myvoice
+        x, sr = sf.read(source, dtype="float32", always_2d=True)
+        f0s = myvoice.median_f0(x.mean(axis=1), sr, every=4)
+        if not f0s:
+            return 0
+        n = int(round(12 * np.log2(f0v / f0s)))
+        return 0 if abs(n) < 2 else max(-12, min(12, n))
+    except Exception:  # noqa: BLE001
+        return 0
+
+
 def voice_gender(voice: str) -> str:
     """'male' / 'female' / '' of a built-in voice"""
     return voice_info(voice).get("gender", "")
@@ -211,7 +230,7 @@ EXCERPT_SECONDS = 12.0
 PREVIEW_STEPS = 10      # fewer diffusion steps for the listening clips (25 take about 10 minutes per clip on a CPU)
 
 
-REF_SECONDS = 15.0      # Seed-VC rounds the reference and the song into one window of 30 s: a shorter reference leaves more room for
+REF_SECONDS = 20.0      # Seed-VC rounds the reference and the song into one window of 30 s: a shorter reference leaves more room for
                         # the song in every pass (a 25 s reference leaves 5 s, a 15 s one 15 s: about 3 times faster)
 CONTEXT_SECONDS = 30.0
 
@@ -230,6 +249,12 @@ def reference_clip(path: str, seconds: float = REF_SECONDS) -> str:
             return str(out)
         data, sr = sf.read(path, dtype="float32", always_2d=True)
         a, b = pick_excerpt(data, sr, seconds)
+        try:                                              # own voice with sung notes: they are at the start and stay in the reference
+            sung = float(json.load(open(Path(path).parent / "voice.json", encoding="utf-8")).get("sung_seconds", 0))
+        except Exception:  # noqa: BLE001
+            sung = 0.0
+        if sung >= 3:
+            a, b = 0, min(len(data), int(seconds * sr))
         out.parent.mkdir(parents=True, exist_ok=True)
         sf.write(str(out), data[a:b], sr)
         return str(out)
@@ -317,7 +342,7 @@ def sing_with(voice: str, vocals: np.ndarray, music: np.ndarray, sr: int, steps:
     with tempfile.TemporaryDirectory() as tmp:
         src, out = os.path.join(tmp, "vocals.wav"), os.path.join(tmp, "new.wav")
         sf.write(src, v, sr)
-        converter.convert(src, str(target), out, steps, False, lambda t, f=None: report(30 + int(62 * f) if f is not None else 30, t), cancelled, voice_shift(voice))
+        converter.convert(src, str(target), out, steps, False, lambda t, f=None: report(30 + int(62 * f) if f is not None else 30, t), cancelled, max(-12, min(12, voice_shift(voice) + auto_shift(src, voice))))
         new, vsr = sf.read(out, dtype="float32", always_2d=True)
     return mix(m, sr, new, vsr, v)
 
@@ -340,7 +365,7 @@ def revoice(path: str, voice: str, steps: int = 25, report=lambda p, t: None, ca
         src, out = os.path.join(tmp, "vocals.wav"), os.path.join(tmp, "new.wav")
         sf.write(src, vocals, sr)
         report(30, "Changing the voice (a few minutes)")
-        converter.convert(src, str(target), out, steps, False, lambda t, f=None: report(30 + int(62 * f) if f is not None else 30, t), cancelled, voice_shift(voice))
+        converter.convert(src, str(target), out, steps, False, lambda t, f=None: report(30 + int(62 * f) if f is not None else 30, t), cancelled, max(-12, min(12, voice_shift(voice) + auto_shift(src, voice))))
         new, vsr = sf.read(out, dtype="float32", always_2d=True)
         report(95, "Mixing the new voice with the music")
         sf.write(path, mix(music, sr, new, vsr, vocals), sr, subtype="PCM_16")

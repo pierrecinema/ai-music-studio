@@ -37,6 +37,16 @@ def voice_name(voice: str) -> str:
     return voice_info(voice).get("singer") or voice
 
 
+def default_steps() -> int:
+    """diffusion steps when the user left the quality on Auto: 25 on a graphics card with CUDA; on the processor 10 (the Seed-VC
+    authors name 4 to 10 as fastest): every step costs about the same on the processor, so 10 are 2.5 times quicker than 25"""
+    try:
+        from services.hardware_detect import get_profile
+        return 25 if get_profile().torch_device == "cuda" else 10
+    except Exception:  # noqa: BLE001
+        return 25
+
+
 def voice_shift(voice: str) -> int:
     """the pitch shift in semitones that the user set for a voice of My Voice (0 if none): the pitch of the song comes from the
     model singer, so a voice that sounds squeaky is made lower here"""

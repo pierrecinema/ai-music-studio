@@ -2068,6 +2068,7 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 
 ## 222. Version 1.0.159: Lied vor dem Stimmentausch gesichert
 
+0. Qualität des Stimmentauschs auf „Automatisch“ (ohne NVIDIA-Karte 10 Schritte): wie lange braucht ein 45-Sekunden-Lied mit deiner Stimme jetzt? Bitte die Zeit aufschreiben (vorher fast 60 Minuten) und ob die Stimme noch passt. „Normal“ wählen und dasselbe Lied noch einmal: Zeit und Klang vergleichen.
 1. Musik erstellen mit eigenem Sänger. Sobald „sings: changing the voice“ erscheint, steht in der Bibliothek schon ein Lied „… (before the voice exchange)“ mit der Stimme des Musikmodells.
 2. Während des Stimmentauschs die App beenden (oder abbrechen): das Lied „… (before the voice exchange)“ bleibt in der Bibliothek.
 3. Dieses Lied im Stimmeneditor mit der Stimme noch einmal singen lassen: die Trennung von Stimme und Musik wird nicht noch einmal gerechnet (geht schneller los).

@@ -217,7 +217,7 @@ class GenerateMusicRequest(BaseModel):
     compute: str = "auto"                   # auto | gpu | cpu
     precision: str = "auto"                 # auto | bf16 | fp32 (ACE-Step; older graphics cards always fp32)
     singer_voice: str = ""                  # a voice of the Vocal Editor: the song is sung again with it (services/revoice.py)
-    singer_steps: int = Field(25, ge=4, le=60)  # diffusion steps of the voice exchange: 25 normal, 40 best (slower)
+    singer_steps: int = Field(0, ge=0, le=60)   # diffusion steps of the voice exchange: 0 = auto (25 with CUDA, else 10), 10 fast, 25 normal, 40 best
     singer_voices: list[str] = []           # vocal versions: besides the main take, one more take per voice (same music)
     engine: str = "ace-step"                # ace-step | musicgen-small | musicgen-medium | musicgen-large
     ui_settings: dict | None = None         # all settings of Create music: saved with the song, "Open in Create" restores them
@@ -545,7 +545,7 @@ def _revoice(job: dict, wav: str, req: GenerateMusicRequest, label: str, warning
     from services import revoice
     name = revoice.voice_name(req.singer_voice)
     try:
-        revoice.revoice(wav, req.singer_voice, req.singer_steps,
+        revoice.revoice(wav, req.singer_voice, req.singer_steps or revoice.default_steps(),
                         lambda p, t: _stage(job, "finish", f"{label}{name} sings: {t}", int(p * 10), 1000),
                         lambda: bool(job.get("cancel")))
     except Exception as e:  # noqa: BLE001

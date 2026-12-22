@@ -34,6 +34,8 @@ export function MyVoicePage(): React.ReactElement {
     api.myvoice.list().then((r) => { setVoices(r.voices); setConvert(r.convert); setOffline(false) }).catch(() => setOffline(true))
   }, [])
   useEffect(() => { refresh() }, [refresh])
+  // the voice exchange is loaded in the background while the page is open: the sample then starts at once
+  useEffect(() => { if (voices.length > 0 && !convert) void api.myvoice.warmup().catch(() => {}) }, [voices.length > 0, convert])
   useEffect(() => () => { void import('../../audio/engine').then((m) => m.stopPreview()) }, [])
 
   const listen = (key: string, file: string | null | undefined): void => {
@@ -51,6 +53,11 @@ export function MyVoicePage(): React.ReactElement {
     try { await api.myvoice.remove(v.id); refresh() } catch (e) { setMsg({ ok: false, text: (e as Error).message }) }
   }
 
+  const renameVoice = async (v: MyVoice): Promise<void> => {
+    const name = window.prompt(tr('New name of the voice:'), v.name)?.trim()
+    if (!name || name === v.name) return
+    try { await api.myvoice.rename(v.id, name); refresh() } catch (e) { setMsg({ ok: false, text: (e as Error).message }) }
+  }
   const exportVoice = async (v: MyVoice): Promise<void> => {
     setMsg(null)
     const path = await window.api.dialog.saveMyVoice?.(`${v.name}.amsvoice`)
@@ -70,11 +77,12 @@ export function MyVoicePage(): React.ReactElement {
     setMsg(null)
     try {
       const { jobId } = await api.myvoice.test(v.id)
+      const t0 = Date.now()
       setTesting({ id: v.id, text: tr('Starting…') })
       for (;;) {
-        await new Promise((r) => setTimeout(r, 2000))
+        await new Promise((r) => setTimeout(r, 1000))
         const j = await api.myvoice.job(jobId)
-        if (j.status === 'running') { setTesting({ id: v.id, text: tr(j.text) }); continue }
+        if (j.status === 'running') { setTesting({ id: v.id, text: `${tr(j.text)} · ${Math.round((Date.now() - t0) / 1000)} s` }); continue }
         setTesting(null)
         if (j.status === 'done' && j.result) listen(`test:${v.id}`, j.result.file)
         else setMsg({ ok: false, text: j.error ?? tr('The test failed.') })
@@ -98,7 +106,8 @@ export function MyVoicePage(): React.ReactElement {
           <div key={v.id} style={{ ...card, width: 250, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <div style={{ width: 38, height: 38, borderRadius: '50%', background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>🎤</div>
-              <b style={{ fontSize: 14, color: 'var(--text-primary)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={v.name}>{v.name}</b>
+              <b style={{ fontSize: 14, color: 'var(--text-primary)', minWidth: 0, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={v.name}>{v.name}</b>
+              <button className="btn btn-ghost" style={{ fontSize: 12, padding: '2px 7px' }} onClick={() => void renameVoice(v)} title={tr('Rename this voice')}>✎</button>
             </div>
             <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
               {mmss(v.seconds ?? 0)} · {v.gender === 'male' ? tr('Male voice') : v.gender === 'female' ? tr('Female voice') : tr('Voice')}{v.sung ? ` · ${tr('with sung notes')}` : ''}
@@ -107,13 +116,14 @@ export function MyVoicePage(): React.ReactElement {
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => listen(`rec:${v.id}`, v.demo)} title={tr('Hear your recording')}>{playing === `rec:${v.id}` ? '■' : '▶'} {tr('Recording')}</button>
               <button className="btn btn-primary" style={{ fontSize: 11 }} disabled={!!convert || !!testing} onClick={() => void test(v)}
-                title={convert ? tr(convert) : tr('A sung example line turned into your voice: to hear what the voice can do (a few minutes)')}>
+                title={convert ? tr(convert) : tr('A short sung sample turned into your voice: to hear what the voice can do')}>
                 {testing?.id === v.id ? '…' : playing === `test:${v.id}` ? '■' : '▶'} {tr('Test sung')}
               </button>
               <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => void exportVoice(v)} title={tr('Save this voice as one file to copy it to another PC')}>⤓ {tr('Export')}</button>
               <button className="btn btn-ghost" style={{ fontSize: 11, color: 'var(--red)' }} onClick={() => void remove(v)} title={tr('Delete this voice')}>×</button>
             </div>
             {testing?.id === v.id && <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{testing.text}</div>}
+            {convert && <div style={{ fontSize: 11, color: '#eab308' }}>{tr('Test sung needs the voice exchange: Settings → AI Engines → Voice exchange (and the Singer).')}</div>}
             <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tr('Use it in Create → Singer.')}</div>
           </div>
         ))}

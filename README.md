@@ -47,9 +47,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.155: take your voice to another PC
+### New in 1.0.156: My Voice: quick sample, rename
 
-- **My Voice:** **Export** a voice as one file and **import** it on another PC. **Create → Singer** shows a new voice without restarting.
+- **My Voice:** **Test sung** is a short quick sample (the voice exchange is loaded in the background); **✎ rename** every voice.
+- Since 1.0.155: **Export** a voice as one file and **import** it on another PC. **Create → Singer** shows a new voice without restarting.
 - Since 1.0.154: the chosen microphone is listened to before you record: the meter moves and a line says whether it works.
 - Since 1.0.153: **My Voice** (new page): read a few sentences (in the app's language) and sing a few notes to make a voice profile of your own voice, then choose it in **Create → Singer**: the song is sung with your voice. Everything stays on your PC.
 - Since 1.0.152: **Export audio (Studio)** shows percent and time left; **⧉ copy an effect** (with its settings) to the same or another track and **⇄ replace an effect** with another one (asks first).

@@ -2042,3 +2042,9 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 1. Meine Stimme → bei einer Stimme „Exportieren“: eine Datei `.amsvoice` wird gespeichert. Auf dem anderen PC „Stimmen-Datei importieren…“: die Stimme erscheint in der Galerie, „Aufnahme“ spielt sie ab. Dieselbe Datei noch einmal importieren: es entsteht eine zweite Stimme mit Nummer. Eine falsche Datei zeigt eine Meldung.
 2. Eine neue Stimme erstellen, dann ohne Neustart zu Musik erstellen wechseln und das Feld Sänger anklicken: die Stimme steht in der Gruppe „Meine Stimmen“ (ausgegraut, solange der Stimmentausch fehlt).
 3. Mit installiertem Stimmentausch ein Lied mit der eigenen Stimme erzeugen.
+
+## 219. Version 1.0.156: Hörprobe schnell, Stimme umbenennen
+
+1. Meine Stimme öffnen (Stimmentausch installiert): nach kurzer Zeit ist das Modell im Hintergrund geladen. Bei einer Stimme „Gesungen testen“ drücken: unter der Karte zählen die Sekunden mit, die Hörprobe (4 Sekunden) soll nach etwa 30 Sekunden oder früher spielen. Wie lange hat es gedauert? Bitte die Zeit aufschreiben (Rechner, Prozessor oder Grafikkarte).
+2. Ohne installierten Stimmentausch: an der Karte steht gelb, was fehlt.
+3. ✎ drücken, einen neuen Namen eingeben: die Karte zeigt ihn sofort; unter Musik erstellen → Sänger steht der neue Name. Ein leerer Name ändert nichts.

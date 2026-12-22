@@ -41,7 +41,8 @@ def own_voices() -> list[dict]:
                     info = json.load(open(v, encoding="utf-8"))
                 except Exception:  # noqa: BLE001 - a broken file: skip the voice
                     continue
-                out.append({"id": d.name, **info, "own": True, "demo": str(p), "styles": {}})
+                out.append({"id": d.name, **info, "own": True, "demo": str(p), "styles": {},
+                            "sample": str(d / "test.wav") if (d / "test.wav").exists() else None})
     return out
 
 
@@ -223,6 +224,24 @@ def rename(voice: str, name: str) -> dict:
     info = json.load(open(d / "voice.json", encoding="utf-8"))
     info["name"] = info["singer"] = name
     json.dump(info, open(d / "voice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    return {"id": d.name, **info}
+
+
+def set_gender(voice: str, gender: str) -> dict:
+    """the voice type (male / female): the sample and the song are made with a model singer of the same type, so a wrong
+    type gives a squeaky or growling voice. The stored sample is dropped (it was made with the other type)."""
+    d = voice_dir(voice)
+    if d is None:
+        raise ValueError("No such voice.")
+    if gender not in ("male", "female"):
+        raise ValueError("The voice type is male or female.")
+    info = json.load(open(d / "voice.json", encoding="utf-8"))
+    info["gender"] = gender
+    json.dump(info, open(d / "voice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    try:
+        (d / "test.wav").unlink()
+    except OSError:
+        pass
     return {"id": d.name, **info}
 
 

@@ -116,6 +116,18 @@ def test_rename_changes_the_name_everywhere(home):
         myvoice.rename("nope", "x")
 
 
+def test_gender_can_be_changed_and_drops_the_stored_sample(home):
+    clips = [wav(home, f"s{i}.wav", tone(120, 4.0)) for i in range(4)]
+    v = myvoice.build("Me", clips, gender="female")
+    d = myvoice.OWN / v["id"]
+    (d / "test.wav").write_bytes(b"x")
+    assert myvoice.own_voices()[0]["sample"] == str(d / "test.wav")
+    assert myvoice.set_gender(v["id"], "male")["gender"] == "male"
+    assert not (d / "test.wav").exists() and myvoice.own_voices()[0]["sample"] is None
+    with pytest.raises(ValueError):
+        myvoice.set_gender(v["id"], "other")
+
+
 def test_own_voices_are_in_the_voice_list(home):
     clips = [wav(home, f"s{i}.wav", tone(120, 4.0)) for i in range(4)]
     v = myvoice.build("Me", clips)

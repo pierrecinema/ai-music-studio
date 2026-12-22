@@ -68,6 +68,19 @@ async def rename_voice(voice_id: str, req: RenameRequest):
         raise HTTPException(400, str(e))
 
 
+class GenderRequest(BaseModel):
+    gender: str
+
+
+@router.post("/{voice_id}/gender")
+async def set_voice_gender(voice_id: str, req: GenderRequest):
+    from services import myvoice
+    try:
+        return myvoice.set_gender(voice_id, req.gender)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 @router.post("/warmup")
 async def warmup():
     """load the voice exchange in the background (while the user records), so that the test does not wait for it"""
@@ -158,7 +171,10 @@ async def test(voice_id: str, req: TestRequest):
                     os.remove(src)
                 except OSError:
                     pass
-            job.update(status="done", progress=100, text="Done", result={"file": out, "source": pick["demo"]})
+            import shutil
+            keep = str(d / "test.wav")                           # kept: listening again does not compute again
+            shutil.copyfile(out, keep)
+            job.update(status="done", progress=100, text="Done", result={"file": keep, "source": pick["demo"]})
         except Exception as e:  # noqa: BLE001
             job.update(status="cancelled" if str(e) == "Cancelled" else "error", error=str(e))
 

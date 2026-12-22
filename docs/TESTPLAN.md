@@ -2060,4 +2060,5 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 1. Musik erstellen, Sänger = eigene oder eingebaute Stimme, kurzes Lied erzeugen: unter „sings“ steht jetzt „Changing the voice: x % · part a of b · step s of n · about … left“, und die Leiste bewegt sich. Die Prozente steigen gleichmäßig bis kurz vor Schluss.
 2. Dasselbe Lied wie vorher (gleicher Text, gleiche Stimme): wie viel schneller ist die Umwandlung als mit 1.0.157? Bitte beide Zeiten aufschreiben.
 3. Klingt die Stimme gleich gut oder schlechter als vorher (die Referenz ist jetzt auf 15 Sekunden gekürzt)? Bitte aufschreiben.
-4. Meine Stimme → „Gesungen testen“: die Leiste und der Text zählen mit.
+4. Meine Stimme → „Gesungen testen“: die Leiste und der Text zählen mit. Danach noch einmal auf „Gesungen testen“: die gespeicherte Probe spielt sofort, es wird nichts neu gerechnet. „↻“ rechnet neu.
+5. Auf der Karte steht „Stimmtyp“ (Männlich / Weiblich). Bei einer männlichen Stimme „Weiblich“ gewählt war falsch: auf „Männlich“ stellen, die Probe wird verworfen, neu rechnen. Klingt es jetzt weniger quietschig?

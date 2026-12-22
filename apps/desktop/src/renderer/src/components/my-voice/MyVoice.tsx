@@ -77,8 +77,10 @@ export function MyVoicePage(): React.ReactElement {
     catch (e) { setMsg({ ok: false, text: (e as Error).message }) }
   }
 
-  const test = async (v: MyVoice): Promise<void> => {
+  // `again`: make the sample new; otherwise the stored one is played (nothing is computed)
+  const test = async (v: MyVoice, again = false): Promise<void> => {
     setMsg(null)
+    if (v.sample && !again) { listen(`test:${v.id}`, v.sample); return }
     try {
       const { jobId } = await api.myvoice.test(v.id, gpu === false ? 4 : 20)
       setJob(jobId)
@@ -89,7 +91,7 @@ export function MyVoicePage(): React.ReactElement {
         const j = await api.myvoice.job(jobId)
         if (j.status === 'running') { setTesting({ id: v.id, text: `${tr(j.text)} · ${Math.round((Date.now() - t0) / 1000)} s` }); continue }
         setTesting(null); setJob(null)
-        if (j.status === 'done' && j.result) listen(`test:${v.id}`, j.result.file)
+        if (j.status === 'done' && j.result) { refresh(); listen(`test:${v.id}`, j.result.file) }
         else setMsg({ ok: false, text: j.error ?? tr('The test failed.') })
         break
       }
@@ -115,9 +117,17 @@ export function MyVoicePage(): React.ReactElement {
               <button className="btn btn-ghost" style={{ fontSize: 12, padding: '2px 7px' }} onClick={() => void renameVoice(v)} title={tr('Rename this voice')}>✎</button>
             </div>
             <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
-              {mmss(v.seconds ?? 0)} · {v.gender === 'male' ? tr('Male voice') : v.gender === 'female' ? tr('Female voice') : tr('Voice')}{v.sung ? ` · ${tr('with sung notes')}` : ''}
+              {mmss(v.seconds ?? 0)}{v.sung ? ` · ${tr('with sung notes')}` : ''}
               {v.created ? <><br />{tr('Made')} {v.created}</> : null}
             </div>
+            <label style={{ fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', gap: 6, alignItems: 'center' }} title={tr('The song is first sung by a model singer of this type. A wrong type sounds squeaky or too deep.')}>{tr('Voice type')}
+              <select value={v.gender === 'male' || v.gender === 'female' ? v.gender : ''} style={{ fontSize: 11.5 }}
+                onChange={(e) => void api.myvoice.setGender(v.id, e.target.value).then(refresh).catch((er: Error) => setMsg({ ok: false, text: er.message }))}>
+                {v.gender !== 'male' && v.gender !== 'female' && <option value="">–</option>}
+                <option value="male">{tr('Male voice')}</option>
+                <option value="female">{tr('Female voice')}</option>
+              </select>
+            </label>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => listen(`rec:${v.id}`, v.demo)} title={tr('Hear your recording')}>{playing === `rec:${v.id}` ? '■' : '▶'} {tr('Recording')}</button>
               <button className="btn btn-primary" style={{ fontSize: 11 }} disabled={!!convert || !!testing} onClick={() => void test(v)}
@@ -125,6 +135,7 @@ export function MyVoicePage(): React.ReactElement {
                 {testing?.id === v.id ? '…' : playing === `test:${v.id}` ? '■' : '▶'} {tr('Test sung')}
               </button>
               <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => void exportVoice(v)} title={tr('Save this voice as one file to copy it to another PC')}>⤓ {tr('Export')}</button>
+              {v.sample && <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={!!convert || !!testing} onClick={() => void test(v, true)} title={tr('Make the sample new')}>↻</button>}
               <button className="btn btn-ghost" style={{ fontSize: 11, color: 'var(--red)' }} onClick={() => void remove(v)} title={tr('Delete this voice')}>×</button>
             </div>
             {testing?.id === v.id && <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', gap: 8, alignItems: 'center' }}>{testing.text}{job && <button className="btn btn-ghost" style={{ fontSize: 10.5 }} onClick={() => void api.myvoice.cancel(job)}>{tr('Cancel')}</button>}</div>}

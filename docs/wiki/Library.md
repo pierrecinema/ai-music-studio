@@ -26,6 +26,7 @@ Songs and loops from [[Create Music]] and files you added. Each song shows its f
 | **Add to project** | puts it into the [[Studio]], always on a **new audio track** (at bar 1, or at the playhead) |
 | **Mastering** | opens the song in [[Mastering]] |
 | **Stem Splitter** | opens the song in the [[Stem Splitter]], ready to split |
+| **🎤 Change the voice** | sings the song with another voice, for example your own ([[My Voice]]); the music stays the same. Tick the voices under **Choose the voices**, then **Hear the voices** (an excerpt of about 12 seconds each) or, with one voice ticked, **Sing the whole song** at once. You see how far it is, and it runs on when you go to another page. The new song is saved here next to the old one. Works for every song with vocals, also for older ones and files you added. Needs the Voice exchange (Settings → AI Engines) |
 | **Export…** | saves a copy as WAV 16/24/32 bit, AIFF, FLAC or MP3 in a folder you choose |
 | **Show file** / **Open folder** | opens Windows Explorer there |
 | **Start on beat 1** / **Restore original** | cuts the lead-in of an older song so it starts on beat 1; the original is kept and can be restored |

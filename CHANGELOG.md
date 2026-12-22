@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.164
+
+- **Change the voice of any song in the Library.** Until now this was only possible right after a song was made; with the next song it was gone. Every song in the Library now has the button **🎤 Change the voice**: older songs and files you added, too. The music stays the same, the new song is saved next to the old one.
+- **Sing the whole song at once:** with one voice ticked, the whole song can be started without an excerpt first.
+- **Progress for the whole song:** you see how far the voice exchange is, and you can stop it. It runs on when you go to another page and is still shown when you come back.
+
 ## 1.0.163
 
 - **Songs sound better after the voice exchange.** The new voice was put into the middle of the song in mono, so the width and the room of the original vocals (doubles, choirs, reverb) were lost. Now it is as wide as the vocals it replaces, moment by moment: a wide chorus stays wide, a dry verse stays dry. The width is made of the new voice only, the old voice is not mixed in. This goes for every Singer voice, for your own voices and for online voices.

@@ -121,7 +121,7 @@ async def remove(voice_id: str):
 
 
 class TestRequest(BaseModel):
-    steps: int = 4              # a quick sample: few steps, a short piece (a few seconds on a processor)
+    steps: int = 20             # the sample is only offered with an NVIDIA card (quick there): near the 25 steps of a song
 
 
 @router.post("/{voice_id}/test")

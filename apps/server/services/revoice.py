@@ -28,7 +28,7 @@ SERVER = Path(__file__).resolve().parents[1]
 
 def voice_info(voice: str) -> dict:
     try:
-        return json.load(open(soulx.VOICES / voice / "voice.json", encoding="utf-8"))
+        return json.load(open(soulx.voice_dir(voice) / "voice.json", encoding="utf-8"))
     except Exception:
         return {}
 
@@ -238,7 +238,7 @@ def sing_with(voice: str, vocals: np.ndarray, music: np.ndarray, sr: int, steps:
     problem = Converter.available()
     if problem:
         raise RuntimeError(problem)
-    target = soulx.VOICES / voice / "prompt.wav"
+    target = soulx.voice_dir(voice) / "prompt.wav"
     if not target.exists():
         raise RuntimeError(f'There is no voice "{voice}" in the Vocal Editor.')
     a, b = excerpt if excerpt else (0, len(vocals))
@@ -257,7 +257,7 @@ def revoice(path: str, voice: str, steps: int = 25, report=lambda p, t: None, ca
     problem = Converter.available()
     if problem:
         raise RuntimeError(problem)
-    target = soulx.VOICES / voice / "prompt.wav"
+    target = soulx.voice_dir(voice) / "prompt.wav"
     if not target.exists():
         raise RuntimeError(f'There is no voice "{voice}" in the Vocal Editor.')
     report(5, "Separating the vocals from the music")

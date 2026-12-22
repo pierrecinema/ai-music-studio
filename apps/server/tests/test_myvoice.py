@@ -1,0 +1,93 @@
+import numpy as np
+import pytest
+import soundfile as sf
+
+from services import myvoice, soulx
+
+SR = 44100
+
+
+def tone(f0: float, seconds: float, lead: float = 0.0, amp: float = 0.4) -> np.ndarray:
+    """a voiced sound (a tone with overtones) with `lead` seconds of silence before and after"""
+    t = np.arange(int(seconds * SR)) / SR
+    x = sum(amp / k * np.sin(2 * np.pi * f0 * k * t) for k in (1, 2, 3))
+    pad = np.zeros(int(lead * SR))
+    return np.concatenate([pad, x, pad]).astype(np.float32)
+
+
+@pytest.fixture()
+def home(tmp_path, monkeypatch):
+    monkeypatch.setattr(myvoice, "OWN", tmp_path / "my-voices")
+    return tmp_path
+
+
+def wav(tmp_path, name, x, sr=SR):
+    p = str(tmp_path / name)
+    sf.write(p, x, sr)
+    return p
+
+
+def test_trim_cuts_the_silence_at_both_ends():
+    x = tone(200, 1.0, lead=1.0)
+    y = myvoice.trim(x)
+    assert 1.0 <= len(y) / SR < 1.3
+
+
+def test_gender_from_pitch():
+    assert myvoice.estimate_gender(tone(110, 2.0)) == "male"
+    assert myvoice.estimate_gender(tone(240, 2.0)) == "female"
+    assert myvoice.estimate_gender(np.zeros(SR, np.float32)) == ""
+
+
+def test_quality_hints():
+    assert myvoice.quality(tone(150, 1.0, lead=0.5, amp=0.4))["ok"]
+    assert myvoice.quality(np.clip(tone(150, 1.0, amp=3.0), -1, 1))["hint"] == "clipped"
+    assert myvoice.quality(tone(150, 1.0, lead=0.5, amp=0.001))["hint"] == "quiet"
+    noisy = (np.random.default_rng(1).normal(0, 0.2, SR)).astype(np.float32)
+    assert myvoice.quality(noisy)["hint"] == "noisy"
+
+
+def test_build_makes_a_voice_that_is_listed(home):
+    clips = [wav(home, f"s{i}.wav", tone(120, 4.0, lead=0.5)) for i in range(4)]       # 16 s of speech
+    v = myvoice.build("My Voice", clips)
+    assert v["id"] == "my-my-voice" and v["own"] and v["gender"] == "male"
+    ref, sr = sf.read(str(myvoice.OWN / v["id"] / "prompt.wav"))
+    assert sr == SR and 14 < len(ref) / sr <= 25.5
+    assert abs(np.max(np.abs(ref)) - 0.9) < 0.01
+    assert [x["id"] for x in myvoice.own_voices()] == [v["id"]]
+    assert myvoice.voice_dir(v["id"]) == myvoice.OWN / v["id"]
+    assert soulx.voice_dir(v["id"]) == myvoice.OWN / v["id"]
+    assert soulx.voice_dir("f1-clear") == soulx.VOICES / "f1-clear"                      # a built-in voice is left alone
+
+
+def test_build_keeps_at_most_25_seconds_of_speech_and_adds_sung_notes(home):
+    clips = [wav(home, f"s{i}.wav", tone(220, 10.0)) for i in range(6)]                 # 60 s
+    sung = [wav(home, "n.wav", tone(330, 6.0))]
+    v = myvoice.build("Lead", clips, sung, gender="female")
+    ref, sr = sf.read(str(myvoice.OWN / v["id"] / "prompt.wav"))
+    assert len(ref) / sr <= 25 + 10 + 1 and v["sung"] and v["gender"] == "female"
+
+
+def test_build_refuses_too_little_and_no_name(home):
+    short = [wav(home, "a.wav", tone(120, 2.0))]
+    with pytest.raises(ValueError, match="too short"):
+        myvoice.build("X", short)
+    with pytest.raises(ValueError, match="name"):
+        myvoice.build("  ", short)
+
+
+def test_same_name_twice_gets_a_new_folder_and_delete_works(home):
+    clips = [wav(home, f"s{i}.wav", tone(120, 4.0)) for i in range(4)]
+    a = myvoice.build("Me", clips)
+    b = myvoice.build("Me", clips)
+    assert a["id"] != b["id"]
+    assert myvoice.delete(a["id"]) and not myvoice.delete(a["id"])
+    assert not myvoice.delete("../etc") and not myvoice.delete("f1-clear")
+    assert [x["id"] for x in myvoice.own_voices()] == [b["id"]]
+
+
+def test_own_voices_are_in_the_voice_list(home):
+    clips = [wav(home, f"s{i}.wav", tone(120, 4.0)) for i in range(4)]
+    v = myvoice.build("Me", clips)
+    ids = [x["id"] for x in soulx.voices()]
+    assert v["id"] in ids and "f1-clear" in ids

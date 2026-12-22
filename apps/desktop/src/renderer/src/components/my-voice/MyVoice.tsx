@@ -1,0 +1,252 @@
+// My Voice: record your own voice (read a few sentences, optionally sing a few notes) and use it as a singer for the
+// voice exchange (Create → Singer, Seed-VC). Layout: the gallery of the voices on top, the recording below (mock-up E + B).
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { api, type MyVoice } from '../../lib/api'
+import { tr, trf } from '../../i18n/tr'
+import { inputDevices, startRecording, type Recorder } from './recorder'
+import { sentencesFor, singHintFor } from './sentences'
+
+interface Take { path: string; seconds: number; hint: string; url: string }
+const MIN_TAKES = 4                      // sentences needed before the voice can be made (about 20 s)
+const BARS = 96
+
+const card: React.CSSProperties = { background: 'var(--bg-secondary)', border: '1px solid var(--border-mid)', borderRadius: 12, padding: 16 }
+const mmss = (s: number): string => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
+const HINTS: Record<string, string> = {
+  clipped: 'Too loud: move away from the microphone or turn the input level down, then record it again.',
+  quiet: 'Too quiet: speak closer to the microphone or turn the input level up, then record it again.',
+  noisy: 'The room is loud: close the window, switch off fans and music, then record it again.',
+}
+
+export function MyVoicePage(): React.ReactElement {
+  const { i18n } = useTranslation()
+  const sentences = sentencesFor(i18n.language)
+  const [voices, setVoices] = useState<MyVoice[]>([])
+  const [convert, setConvert] = useState<string | null>(null)
+  const [offline, setOffline] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [playing, setPlaying] = useState<string | null>(null)
+  const [testing, setTesting] = useState<{ id: string; text: string } | null>(null)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+
+  const refresh = useCallback(() => {
+    api.myvoice.list().then((r) => { setVoices(r.voices); setConvert(r.convert); setOffline(false) }).catch(() => setOffline(true))
+  }, [])
+  useEffect(() => { refresh() }, [refresh])
+  useEffect(() => () => { void import('../../audio/engine').then((m) => m.stopPreview()) }, [])
+
+  const listen = (key: string, file: string | null | undefined): void => {
+    void import('../../audio/engine').then(async (m) => {
+      if (playing === key || !file) { m.stopPreview(); setPlaying(null); return }
+      setPlaying(key)
+      const r = await m.previewSample(file)
+      if (!r) { setPlaying(null); return }
+      void r.ended.then(() => setPlaying((cur) => (cur === key ? null : cur)))
+    })
+  }
+
+  const remove = async (v: MyVoice): Promise<void> => {
+    if (!window.confirm(trf('Delete the voice “{n}”? Its recording is removed from this PC.', { n: v.name }))) return
+    try { await api.myvoice.remove(v.id); refresh() } catch (e) { setMsg({ ok: false, text: (e as Error).message }) }
+  }
+
+  const test = async (v: MyVoice): Promise<void> => {
+    setMsg(null)
+    try {
+      const { jobId } = await api.myvoice.test(v.id)
+      setTesting({ id: v.id, text: tr('Starting…') })
+      for (;;) {
+        await new Promise((r) => setTimeout(r, 2000))
+        const j = await api.myvoice.job(jobId)
+        if (j.status === 'running') { setTesting({ id: v.id, text: tr(j.text) }); continue }
+        setTesting(null)
+        if (j.status === 'done' && j.result) listen(`test:${v.id}`, j.result.file)
+        else setMsg({ ok: false, text: j.error ?? tr('The test failed.') })
+        break
+      }
+    } catch (e) { setTesting(null); setMsg({ ok: false, text: (e as Error).message }) }
+  }
+
+  return (
+    <div style={{ height: '100%', overflowY: 'auto', padding: '20px 26px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
+        <h1 style={{ fontSize: 20, fontWeight: 800, color: 'var(--text-primary)', margin: 0, flex: 1 }}>{tr('My Voices')}</h1>
+        <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{tr('Only your own voice, or a voice you have the permission to use.')}</span>
+      </div>
+      {offline && <div style={{ fontSize: 12, color: 'var(--red)' }}>{tr('The program is still starting. Try again in a moment.')}</div>}
+      {convert && <div style={{ fontSize: 12, color: '#eab308' }}>{tr(convert)} {tr('You can record your voice now; it can be used as soon as the voice exchange is installed.')}</div>}
+      {msg && <div style={{ fontSize: 12, color: msg.ok ? 'var(--green)' : 'var(--red)', wordBreak: 'break-word' }}>{msg.text}</div>}
+
+      <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+        {voices.map((v) => (
+          <div key={v.id} style={{ ...card, width: 250, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div style={{ width: 38, height: 38, borderRadius: '50%', background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>🎤</div>
+              <b style={{ fontSize: 14, color: 'var(--text-primary)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={v.name}>{v.name}</b>
+            </div>
+            <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
+              {mmss(v.seconds ?? 0)} · {v.gender === 'male' ? tr('Male voice') : v.gender === 'female' ? tr('Female voice') : tr('Voice')}{v.sung ? ` · ${tr('with sung notes')}` : ''}
+              {v.created ? <><br />{tr('Made')} {v.created}</> : null}
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => listen(`rec:${v.id}`, v.demo)} title={tr('Hear your recording')}>{playing === `rec:${v.id}` ? '■' : '▶'} {tr('Recording')}</button>
+              <button className="btn btn-primary" style={{ fontSize: 11 }} disabled={!!convert || !!testing} onClick={() => void test(v)}
+                title={convert ? tr(convert) : tr('A sung example line turned into your voice: to hear what the voice can do (a few minutes)')}>
+                {testing?.id === v.id ? '…' : playing === `test:${v.id}` ? '■' : '▶'} {tr('Test sung')}
+              </button>
+              <button className="btn btn-ghost" style={{ fontSize: 11, color: 'var(--red)' }} onClick={() => void remove(v)} title={tr('Delete this voice')}>×</button>
+            </div>
+            {testing?.id === v.id && <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{testing.text}</div>}
+            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tr('Use it in Create → Singer.')}</div>
+          </div>
+        ))}
+        <button onClick={() => setAdding((a) => !a)}
+          style={{ ...card, width: 250, height: 150, borderStyle: 'dashed', color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, background: adding ? 'var(--accent-dim)' : 'var(--bg-secondary)' }}>
+          <span style={{ fontSize: 32, lineHeight: 1 }}>＋</span>{tr('Make a new voice')}
+        </button>
+      </div>
+
+      {adding && <Recording sentences={sentences} lang={i18n.language} onDone={(v) => { setAdding(false); refresh(); setMsg({ ok: true, text: trf('The voice “{n}” is ready. Choose it in Create → Singer, or press Test sung to hear it.', { n: v.name }) }) }} onCancel={() => setAdding(false)} />}
+    </div>
+  )
+}
+
+// ── the recording ─────────────────────────────────────────────────────────────────────────────────────────────
+
+function Recording({ sentences, lang, onDone, onCancel }: { sentences: string[]; lang: string; onDone: (v: MyVoice) => void; onCancel: () => void }): React.ReactElement {
+  const [name, setName] = useState(() => tr('My voice'))
+  const [gender, setGender] = useState('')
+  const [devices, setDevices] = useState<Array<{ id: string; label: string }>>([])
+  const [device, setDevice] = useState('')
+  const [step, setStep] = useState(0)                                   // 0..n-1 sentences, n = the optional notes
+  const [takes, setTakes] = useState<Record<number, Take>>({})
+  const [recording, setRecording] = useState(false)
+  const [bars, setBars] = useState<number[]>(() => new Array(BARS).fill(0))
+  const [level, setLevel] = useState(0)
+  const [secs, setSecs] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const rec = useRef<Recorder | null>(null)
+  const t0 = useRef(0)
+  const audio = useRef<HTMLAudioElement | null>(null)
+  const n = sentences.length
+  const isSing = step === n
+  const take = takes[step]
+
+  useEffect(() => { void inputDevices().then(setDevices) }, [])
+  useEffect(() => () => { rec.current?.cancel(); audio.current?.pause() }, [])
+  useEffect(() => {
+    if (!recording) return
+    const id = setInterval(() => setSecs((Date.now() - t0.current) / 1000), 200)
+    return () => clearInterval(id)
+  }, [recording])
+
+  const start = async (): Promise<void> => {
+    setError('')
+    try {
+      setBars(new Array(BARS).fill(0)); setSecs(0)
+      rec.current = await startRecording(device, (p) => { setLevel(p); setBars((b) => [...b.slice(1), p]) })
+      t0.current = Date.now()
+      setRecording(true)
+      void inputDevices().then(setDevices)                             // now the names are known
+    } catch (e) { setError(trf('The microphone could not be opened: {m}', { m: (e as Error).message })) }
+  }
+  const stop = async (): Promise<void> => {
+    const r = rec.current
+    if (!r) return
+    rec.current = null
+    setRecording(false); setLevel(0); setBusy(true)
+    try {
+      const out = await r.stop()
+      if (out.seconds < 0.8) { setError(tr('That was too short: record it again.')); return }
+      const path = await window.api.files.saveTemp(out.wav, `my-voice-${Date.now()}.wav`)
+      let hint = ''
+      try { hint = (await api.myvoice.check(path)).hint } catch { /* the check is only a help */ }
+      const url = URL.createObjectURL(new Blob([out.wav as BlobPart], { type: 'audio/wav' }))
+      setTakes((t) => { if (t[step]) URL.revokeObjectURL(t[step].url); return { ...t, [step]: { path, seconds: out.seconds, hint, url } } })
+    } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
+  }
+  const play = (): void => {
+    if (!take) return
+    audio.current?.pause()
+    audio.current = new Audio(take.url)
+    void audio.current.play()
+  }
+
+  const done = sentences.map((_, i) => takes[i]).filter(Boolean) as Take[]
+  const total = done.reduce((s, t) => s + t.seconds, 0)
+  const ready = done.length >= MIN_TAKES && total >= 12 && !recording && !busy && name.trim().length > 0
+
+  const create = async (): Promise<void> => {
+    setBusy(true); setError('')
+    try {
+      const v = await api.myvoice.create({ name: name.trim(), speech: done.map((t) => t.path), sung: takes[n] ? [takes[n].path] : [], gender })
+      onDone(v)
+    } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
+  }
+
+  return (
+    <div style={{ ...card, display: 'flex', gap: 22, flexWrap: 'wrap' }}>
+      <div style={{ flex: '1 1 480px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <h2 style={{ fontSize: 15, fontWeight: 800, color: 'var(--text-primary)', margin: 0, flex: 1 }}>{tr('New voice: read the sentences')}</h2>
+          <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{isSing ? tr('Optional: a few notes') : trf('Sentence {a} of {b}', { a: step + 1, b: n })}</span>
+        </div>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          {Array.from({ length: n + 1 }, (_, i) => (
+            <button key={i} onClick={() => !recording && setStep(i)} title={i === n ? tr('A few sung notes (optional)') : sentences[i]}
+              style={{ width: i === step ? 22 : 12, height: 12, borderRadius: 6, border: '1px solid var(--border-mid)', cursor: 'pointer', padding: 0,
+                background: takes[i] ? (takes[i].hint ? '#eab308' : 'var(--green)') : i === step ? 'var(--accent)' : 'var(--bg-tertiary)' }} />
+          ))}
+        </div>
+        <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{isSing ? tr('Sing a few notes. It helps a lot for singing, but you can skip it.') : tr('Read this sentence aloud in your normal voice:')}</div>
+        <div style={{ fontSize: 26, lineHeight: 1.3, fontWeight: 600, color: 'var(--text-primary)', minHeight: 70 }}>{isSing ? singHintFor(lang) : sentences[step]}</div>
+        <div style={{ height: 64, borderRadius: 8, background: 'var(--bg-tertiary)', display: 'flex', alignItems: 'center', gap: 2, padding: '0 10px', overflow: 'hidden' }}>
+          {bars.map((b, i) => <i key={i} style={{ width: 3, flexShrink: 0, borderRadius: 2, background: b > 0.95 ? 'var(--red)' : 'var(--accent-light)', height: Math.max(3, Math.min(54, b * 120)) }} />)}
+        </div>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <button onClick={() => void (recording ? stop() : start())} disabled={busy} title={recording ? tr('Stop') : tr('Record')}
+            style={{ width: 52, height: 52, borderRadius: '50%', border: '4px solid rgba(255,255,255,.25)', background: 'var(--red)', color: '#fff', fontSize: 18, cursor: 'pointer' }}>{recording ? '■' : '●'}</button>
+          <span style={{ fontSize: 12, color: recording ? 'var(--red)' : 'var(--text-secondary)', minWidth: 80 }}>{recording ? `${tr('Recording')} ${secs.toFixed(1)} s` : take ? `${take.seconds.toFixed(1)} s` : tr('Press the red button')}</span>
+          <button className="btn btn-ghost" disabled={!take || recording} onClick={play}>▶ {tr('Listen')}</button>
+          <span style={{ flex: 1 }} />
+          <button className="btn btn-ghost" disabled={step === 0 || recording} onClick={() => setStep(step - 1)}>←</button>
+          <button className="btn btn-primary" disabled={isSing || recording} onClick={() => setStep(step + 1)}>{step === n - 1 ? tr('Sing a few notes →') : tr('Next sentence →')}</button>
+        </div>
+        {take?.hint && <div style={{ fontSize: 12, color: '#eab308' }}>{tr(HINTS[take.hint] ?? '')}</div>}
+        {error && <div style={{ fontSize: 12, color: 'var(--red)', wordBreak: 'break-word' }}>{error}</div>}
+      </div>
+
+      <div style={{ flex: '0 0 250px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 4 }}>{tr('Microphone')}
+          <select value={device} onChange={(e) => setDevice(e.target.value)} disabled={recording}>
+            <option value="">{tr('Default input (Settings → Audio)')}</option>
+            {devices.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
+          </select>
+        </label>
+        <div style={{ height: 10, borderRadius: 5, background: 'var(--bg-tertiary)', overflow: 'hidden' }} title={tr('Level')}>
+          <div style={{ height: '100%', width: `${Math.min(100, level * 100)}%`, background: 'linear-gradient(90deg, var(--green), #eab308 80%, var(--red))', transition: 'width .08s' }} />
+        </div>
+        <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{tr('Quiet room, the microphone about a hand away, and the level in the green part.')}</div>
+        <hr style={{ border: 0, borderTop: '1px solid var(--border-mid)', width: '100%' }} />
+        <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 4 }}>{tr('Name of the voice')}
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
+        </label>
+        <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 4 }}>{tr('Voice type')}
+          <select value={gender} onChange={(e) => setGender(e.target.value)} title={tr('The music model sings the song with a voice of the same type first, so that the change stays natural.')}>
+            <option value="">{tr('Find out from the recording')}</option>
+            <option value="female">{tr('Female voice')}</option>
+            <option value="male">{tr('Male voice')}</option>
+          </select>
+        </label>
+        <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{trf('{a} sentences recorded · {s} s', { a: done.length, s: Math.round(total) })}<br />{trf('At least {m} sentences; about 30 seconds is best.', { m: MIN_TAKES })}</div>
+        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tr('The recordings stay on your PC. Please record only your own voice, or a voice you have the permission to use.')}</div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn btn-ghost" disabled={recording || busy} onClick={onCancel}>{tr('Cancel')}</button>
+          <button className="btn btn-primary" style={{ flex: 1 }} disabled={!ready} onClick={() => void create()}>{busy ? tr('Working…') : tr('Make the voice')}</button>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -9,6 +9,8 @@ export async function baseUrl(): Promise<string> {
   }
 }
 
+export interface MyVoice { id: string; name: string; singer?: string; gender: string; description: string; created?: string; seconds?: number; sung?: boolean; demo?: string; own?: boolean }
+
 export type EngineState = 'checking' | 'ready' | 'missing' | 'broken'
 
 export interface Resources {
@@ -184,6 +186,15 @@ export const api = {
   },
 
   // DiffSinger voices sing a melody with lyrics (apps/server/api/routes/singer.py)
+  // the user's own voices for the voice exchange (apps/server/api/routes/myvoice.py)
+  myvoice: {
+    list: () => get<{ voices: MyVoice[]; convert: string | null; folder: string }>('/myvoice'),
+    check: (file: string) => post<{ seconds: number; peak: number; clipped: boolean; noise: number; ok: boolean; hint: string }>('/myvoice/check', { file }),
+    create: (body: { name: string; speech: string[]; sung?: string[]; gender?: string }) => post<MyVoice>('/myvoice', body),
+    remove: (id: string) => send<{ deleted: string }>('DELETE', `/myvoice/${encodeURIComponent(id)}`),
+    test: (id: string, steps = 10) => post<{ jobId: string }>(`/myvoice/${encodeURIComponent(id)}/test`, { steps }),
+    job: (id: string) => get<{ status: string; progress: number; text: string; error: string | null; result: { file: string; source: string } | null }>(`/myvoice/jobs/${id}`),
+  },
   singer: {
     voices: () => get<{ voices: SingerVoice[]; folder: string; vocalsFolder: string; vocoders: string[]; vocoderLicence: string }>('/singer/voices'),
     importVoice: (path: string) => post<{ imported: Array<{ kind: string; id?: string; name?: string }> }>('/singer/voices/import', { path }),
@@ -192,7 +203,7 @@ export const api = {
     lyrics: (text: string, count: number, lang: string) => post<{ lyrics: string[] }>('/singer/lyrics', { text, count, lang }),
     render: (body: { voice: string; notes: Array<{ pitch: number; start: number; end: number; lyric: string }>; lang?: string; steps?: number; vibrato?: number; speaker?: string; name?: string }) =>
       post<{ jobId: string }>('/singer/render', body),
-    builtin: () => get<{ voices: Array<{ id: string; name: string; description: string; style: string; gender: string; credit: string; demo: string | null }>; problem: string | null }>('/singer/builtin'),
+    builtin: () => get<{ voices: Array<{ id: string; name: string; description: string; style: string; gender: string; credit: string; demo: string | null; own?: boolean }>; problem: string | null; convert?: string | null }>('/singer/builtin'),
     examples: () => get<{ rap: Array<{ file: string; name: string; voice: string; bpm: number; language?: string }> }>('/singer/examples'),
     builtinRender: (body: { voice: string; notes: Array<{ pitch: number; start: number; end: number; lyric: string }>; lang?: string; rap?: boolean; style?: string; steps?: number; name?: string }) =>
       post<{ jobId: string }>('/singer/builtin/render', body),

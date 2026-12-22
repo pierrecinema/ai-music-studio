@@ -1,0 +1,116 @@
+"""My Voice: the user's own voices for the voice exchange (services/myvoice.py)."""
+import os
+import tempfile
+import threading
+import time
+import uuid
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+
+router = APIRouter()
+_jobs: dict[str, dict] = {}
+
+
+class CheckRequest(BaseModel):
+    file: str                       # a WAV recorded by the app
+
+
+@router.get("")
+async def list_voices():
+    from services import myvoice
+    from services.revoice import Converter
+    # convert: why the voice exchange (Seed-VC) cannot be used yet (None: it can)
+    return {"voices": myvoice.own_voices(), "convert": Converter.available(), "folder": str(myvoice.OWN)}
+
+
+@router.post("/check")
+async def check(req: CheckRequest):
+    """the level of one recording: for the meter and the hint under it (too loud, too quiet, noisy room)"""
+    from services import myvoice
+    if not os.path.isfile(req.file):
+        raise HTTPException(404, "The recording is not there.")
+    try:
+        return myvoice.quality(myvoice._load(req.file))
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(400, f"The recording could not be read: {e}")
+
+
+class BuildRequest(BaseModel):
+    name: str
+    speech: list[str]               # WAV files, the sentences read
+    sung: list[str] = []            # WAV files, a few sung notes (optional)
+    gender: str = ""                # male / female / "" (found out from the recording)
+
+
+@router.post("")
+async def create(req: BuildRequest):
+    from services import myvoice
+    for p in [*req.speech, *req.sung]:
+        if not os.path.isfile(p):
+            raise HTTPException(404, "A recording is not there any more: record it again.")
+    try:
+        return myvoice.build(req.name, req.speech, req.sung, req.gender)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.delete("/{voice_id}")
+async def remove(voice_id: str):
+    from services import myvoice
+    if not myvoice.delete(voice_id):
+        raise HTTPException(404, "No such voice.")
+    return {"deleted": voice_id}
+
+
+class TestRequest(BaseModel):
+    steps: int = 10
+
+
+@router.post("/{voice_id}/test")
+async def test(voice_id: str, req: TestRequest):
+    """A sung line of a built-in voice turned into this voice: to hear what the voice can do (a few minutes on a processor)."""
+    from services import myvoice, revoice, soulx
+    problem = revoice.Converter.available()
+    if problem:
+        raise HTTPException(503, problem)
+    d = myvoice.voice_dir(voice_id)
+    if d is None:
+        raise HTTPException(404, "No such voice.")
+    gender = revoice.voice_gender(voice_id)
+    pick = next((v for v in soulx.voices() if not v.get("own") and (not gender or v.get("gender") == gender) and v.get("demo")), None)
+    if not pick:
+        raise HTTPException(404, "There is no example voice to turn.")
+    jid = uuid.uuid4().hex[:10]
+    job = {"id": jid, "status": "running", "progress": 0, "text": "Starting", "error": None, "result": None, "started": time.time()}
+    _jobs[jid] = job
+
+    def work():
+        try:
+            import soundfile as sf
+            out = os.path.join(tempfile.gettempdir(), f"myvoice-test-{jid}.wav")
+            src = os.path.join(tempfile.gettempdir(), f"myvoice-test-{jid}-src.wav")
+            data, sr = sf.read(pick["demo"], dtype="float32", always_2d=True)
+            sf.write(src, data[: int(sr * 12)], sr)             # the first 12 seconds are enough to judge a voice
+            try:
+                revoice.converter.convert(src, str(d / "prompt.wav"), out, max(4, min(32, req.steps)), False,
+                                          lambda t: job.update(text=t, progress=30), lambda: bool(job.get("cancel")))
+            finally:
+                try:
+                    os.remove(src)
+                except OSError:
+                    pass
+            job.update(status="done", progress=100, text="Done", result={"file": out, "source": pick["demo"]})
+        except Exception as e:  # noqa: BLE001
+            job.update(status="cancelled" if str(e) == "Cancelled" else "error", error=str(e))
+
+    threading.Thread(target=work, daemon=True).start()
+    return {"jobId": jid}
+
+
+@router.get("/jobs/{jid}")
+async def job_state(jid: str):
+    job = _jobs.get(jid)
+    if not job:
+        raise HTTPException(404, "No such job.")
+    return job

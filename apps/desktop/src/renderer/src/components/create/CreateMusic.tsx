@@ -311,7 +311,7 @@ function ProgressPanel({ job }: { job: MusicJob }): React.ReactElement {
 
 // A voice of the Vocal Editor for the whole song (its own compact list, apart from Male / Female): the music model
 // makes the song, then the built-in singer sings it again with this voice (services/revoice.py)
-interface SingerVoice { id: string; name: string; singer?: string; gender: string; description: string }
+interface SingerVoice { id: string; name: string; singer?: string; gender: string; description: string; own?: boolean }
 function SingerVoiceSelect({ value, onChange, more, onMore }: { value: string; onChange: (v: string) => void; more: string[]; onMore: (v: string[]) => void }): React.ReactElement | null {
   const [list, setList] = useState<{ voices: SingerVoice[]; convert?: string | null } | null>(null)
   useEffect(() => { api.singer.builtin().then((b) => setList(b as { voices: SingerVoice[]; convert?: string | null })).catch(() => setList(null)) }, [])
@@ -325,9 +325,14 @@ function SingerVoiceSelect({ value, onChange, more, onMore }: { value: string; o
       <select value={value} onChange={(e) => onChange(e.target.value)} disabled={!!missing && !value} style={{ width: '100%' }}
         title={missing ? tr(missing) : tr('The music model makes the song with a singer of the same sex, then its vocals are turned into this voice (a few minutes more per song)')}>
         <option value="">{missing ? tr('Not installed: Settings → AI Engines → Voice exchange') : tr('None: the music model sings')}</option>
+        {list.voices.some((v) => v.own) && (
+          <optgroup label={tr('My voices')}>
+            {list.voices.filter((v) => v.own).map((v) => <option key={v.id} value={v.id} disabled={!!missing}>{v.name}</option>)}
+          </optgroup>
+        )}
         {groups.map(([g, name]) => (
           <optgroup key={g} label={name}>
-            {list.voices.filter((v) => v.gender === g).map((v) => <option key={v.id} value={v.id} disabled={!!missing}>{label(v)}</option>)}
+            {list.voices.filter((v) => v.gender === g && !v.own).map((v) => <option key={v.id} value={v.id} disabled={!!missing}>{label(v)}</option>)}
           </optgroup>
         ))}
       </select>

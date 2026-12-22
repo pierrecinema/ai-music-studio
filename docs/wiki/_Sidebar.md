@@ -12,6 +12,7 @@
 - [[Beat Matching and Sync]]
 - [[Piano Roll]]
 - [[Vocal Editor]]
+- [[My Voice]]
 - [[Mixer]]
 - [[Stem Splitter]]
 - [[Audio to MIDI]]

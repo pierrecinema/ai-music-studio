@@ -30,7 +30,9 @@ const stopJob = (): void => {
   useVocalJob.setState({ busy: { text: tr('Stopping…'), pct: useVocalJob.getState().busy?.pct ?? 0 } })
 }
 
-interface BuiltinVoice { id: string; name: string; singer?: string; styles?: Record<string, string>; description: string; style: string; gender: string; kind?: string; credit: string; demo: string | null }
+/** the user's own voices (My Voice) cannot sing notes: they only change the voice of a finished song (Create) */
+const ownOut = <V extends { own?: boolean }>(b: { voices: V[]; problem: string | null }): { voices: V[]; problem: string | null } => ({ ...b, voices: b.voices.filter((v) => !v.own) })
+interface BuiltinVoice { own?: boolean; id: string; name: string; singer?: string; styles?: Record<string, string>; description: string; style: string; gender: string; kind?: string; credit: string; demo: string | null }
 
 // how the built-in voices sing: the way of singing is shaped in the backend (services/soulx.py STYLES), the sound
 // of the new vocal track here (its effects); rap is performed by the AI singer (ACE-Step), which really raps
@@ -133,7 +135,7 @@ export function VocalEditor(): React.ReactElement {
   // before, a backend that was still starting looked like a missing singer.
   const [offline, setOffline] = useState(false)
   const loadBuiltin = (): void => {
-    api.singer.builtin().then((b) => { setBuiltin(b); setOffline(false) }).catch(() => {
+    api.singer.builtin().then((b) => { setBuiltin(ownOut(b)); setOffline(false) }).catch(() => {
       setOffline(true)
       setTimeout(() => { if (alive.current) loadBuiltin() }, 3000)
     })
@@ -164,7 +166,7 @@ export function VocalEditor(): React.ReactElement {
       if (!r.ok) setError(r.error ?? tr('It did not work.'))
       for (let i = 0; i < 60; i++) {                       // the backend restarts: wait until it answers again
         await new Promise((res) => setTimeout(res, 2000))
-        try { const b = await api.singer.builtin(); setBuiltin(b); break } catch { /* not up yet */ }
+        try { const b = await api.singer.builtin(); setBuiltin(ownOut(b)); break } catch { /* not up yet */ }
       }
     } catch (e) { setError((e as Error).message) }
     off?.(); setBusy(null)

@@ -55,6 +55,37 @@ async def create(req: BuildRequest):
         raise HTTPException(400, str(e))
 
 
+class RenameRequest(BaseModel):
+    name: str
+
+
+@router.post("/{voice_id}/rename")
+async def rename_voice(voice_id: str, req: RenameRequest):
+    from services import myvoice
+    try:
+        return myvoice.rename(voice_id, req.name)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/warmup")
+async def warmup():
+    """load the voice exchange in the background (while the user records), so that the test does not wait for it"""
+    from services import revoice
+    if revoice.Converter.available():
+        return {"started": False}
+
+    def work():
+        try:
+            with revoice.converter.lock:
+                revoice.converter._start(lambda t: None)
+        except Exception as e:  # noqa: BLE001 - the test shows the real error
+            print(f"[myvoice] warm-up: {e}", flush=True)
+
+    threading.Thread(target=work, daemon=True).start()
+    return {"started": True}
+
+
 class PathRequest(BaseModel):
     path: str
 
@@ -90,7 +121,7 @@ async def remove(voice_id: str):
 
 
 class TestRequest(BaseModel):
-    steps: int = 10
+    steps: int = 4              # a quick sample: few steps, a short piece (a few seconds on a processor)
 
 
 @router.post("/{voice_id}/test")
@@ -117,9 +148,10 @@ async def test(voice_id: str, req: TestRequest):
             out = os.path.join(tempfile.gettempdir(), f"myvoice-test-{jid}.wav")
             src = os.path.join(tempfile.gettempdir(), f"myvoice-test-{jid}-src.wav")
             data, sr = sf.read(pick["demo"], dtype="float32", always_2d=True)
-            sf.write(src, data[: int(sr * 12)], sr)             # the first 12 seconds are enough to judge a voice
+            a, b = revoice.pick_excerpt(data, sr, 4.0)          # 4 seconds with the most singing are enough to judge a voice
+            sf.write(src, data[a:b], sr)
             try:
-                revoice.converter.convert(src, str(d / "prompt.wav"), out, max(4, min(32, req.steps)), False,
+                revoice.converter.convert(src, str(d / "prompt.wav"), out, max(3, min(32, req.steps)), False,
                                           lambda t: job.update(text=t, progress=30), lambda: bool(job.get("cancel")))
             finally:
                 try:

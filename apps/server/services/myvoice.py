@@ -212,6 +212,20 @@ def import_voice(path: str) -> dict:
     return {"id": d.name, **out}
 
 
+def rename(voice: str, name: str) -> dict:
+    """give one of the user's voices a new name (what is shown in the gallery and in Create → Singer)"""
+    d = voice_dir(voice)
+    name = re.sub(r"\s+", " ", name).strip()[:40]
+    if d is None:
+        raise ValueError("No such voice.")
+    if not name:
+        raise ValueError("Give the voice a name.")
+    info = json.load(open(d / "voice.json", encoding="utf-8"))
+    info["name"] = info["singer"] = name
+    json.dump(info, open(d / "voice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    return {"id": d.name, **info}
+
+
 def delete(voice: str) -> bool:
     d = voice_dir(voice)
     if d is None or d.resolve().parent != OWN.resolve():

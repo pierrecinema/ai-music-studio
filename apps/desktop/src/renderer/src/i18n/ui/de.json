@@ -2630,5 +2630,9 @@
  "The voice “{n}” was imported.": "Die Stimme „{n}“ wurde importiert.",
  "Save this voice as one file to copy it to another PC": "Diese Stimme als eine Datei speichern, um sie auf einen anderen PC zu kopieren",
  "Read a voice file (.amsvoice) made on another PC": "Eine Stimmen-Datei (.amsvoice) von einem anderen PC einlesen",
- "Import a voice file…": "Stimmen-Datei importieren…"
+ "Import a voice file…": "Stimmen-Datei importieren…",
+ "New name of the voice:": "Neuer Name der Stimme:",
+ "Rename this voice": "Diese Stimme umbenennen",
+ "Test sung needs the voice exchange: Settings → AI Engines → Voice exchange (and the Singer).": "„Gesungen testen“ braucht den Stimmentausch: Einstellungen → AI Engines → Voice exchange (und den Sänger).",
+ "A short sung sample turned into your voice: to hear what the voice can do": "Eine kurze gesungene Hörprobe, in deine Stimme verwandelt: so hörst du, was die Stimme kann"
 }

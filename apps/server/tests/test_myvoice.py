@@ -104,6 +104,18 @@ def test_export_and_import_move_a_voice_to_another_pc(home, tmp_path, monkeypatc
         myvoice.export_voice("nope", f)
 
 
+def test_rename_changes_the_name_everywhere(home):
+    clips = [wav(home, f"s{i}.wav", tone(120, 4.0)) for i in range(4)]
+    v = myvoice.build("Me", clips)
+    r = myvoice.rename(v["id"], "  Lead   singer ")
+    assert r["name"] == "Lead singer" and r["singer"] == "Lead singer" and r["id"] == v["id"]
+    assert myvoice.own_voices()[0]["name"] == "Lead singer"
+    with pytest.raises(ValueError):
+        myvoice.rename(v["id"], "  ")
+    with pytest.raises(ValueError):
+        myvoice.rename("nope", "x")
+
+
 def test_own_voices_are_in_the_voice_list(home):
     clips = [wav(home, f"s{i}.wav", tone(120, 4.0)) for i in range(4)]
     v = myvoice.build("Me", clips)

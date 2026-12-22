@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.156
+
+- **My Voice: quick sample.** **Test sung** now turns only a 4 second piece with few steps into your voice and shows the seconds while it works. The voice exchange is loaded in the background as soon as the page is open, so the sample does not wait for it. If the voice exchange is not installed, the card says so (before it was only a tooltip).
+- **My Voice: rename a voice.** The new **✎** button on every voice card gives it your own name; the name is also shown in Create → Singer.
+
 ## 1.0.155
 
 - **My Voice: take a voice to another PC.** Every voice card has an **Export** button that saves the voice as one file (`.amsvoice`); **Import a voice file…** reads it on the other PC. The voice keeps its name and type.

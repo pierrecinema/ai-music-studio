@@ -27,6 +27,7 @@ def say(**kw) -> None:
 
 def main() -> None:
     repo, models = sys.argv[1], sys.argv[2]
+    here = os.path.dirname(os.path.abspath(__file__))
     try:
         sys.path.insert(0, repo)
         os.chdir(repo)
@@ -75,7 +76,24 @@ def main() -> None:
             yaml.safe_dump(cfg, f)
         base = dict(f0_condition=True, checkpoint=dit, config=cfg_path, fp16=cuda, length_adjust=1.0,
                     inference_cfg_rate=0.7, semi_tone_shift=0)
-        loaded = inf.load_models(argparse.Namespace(**base))
+        loaded = list(inf.load_models(argparse.Namespace(**base)))
+        if not cuda:                                        # a graphics card of AMD or Intel: only where it is right and quicker
+            try:
+                import importlib.util
+                spec = importlib.util.spec_from_file_location("seedvc_gpu", os.path.join(here, "seedvc_gpu.py"))
+                gpu = importlib.util.module_from_spec(spec); spec.loader.exec_module(gpu)
+
+                def note(t):
+                    print(f"[voice exchange] {t}", file=sys.stderr, flush=True)
+                    say(note=t)
+                cfm = loaded[0].cfm
+                est, loaded[3] = gpu.switch_on(cfm.estimator, loaded[3], os.path.join(models, "onnx"), note,
+                                               always=os.environ.get("AMS_SEEDVC_ORT") == "CPU")
+                if est is not cfm.estimator:
+                    del cfm._modules["estimator"]           # a plain object in the place of the PyTorch model
+                    cfm.__dict__["estimator"] = est
+            except Exception as e:  # noqa: BLE001 - the processor does it, as before
+                print(f"[voice exchange] the graphics card is not used: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
         inf.load_models = lambda _args: loaded              # main() loads the models each time: keep them
     except Exception as e:  # noqa: BLE001
         traceback.print_exc(file=sys.stderr)

@@ -251,13 +251,13 @@ def set_gender(voice: str, gender: str) -> dict:
 
 
 def set_pitch(voice: str, shift: int) -> dict:
-    """the pitch shift of the voice in semitones (-12..12): for a voice that sounds squeaky (lower) or too deep (higher).
+    """the octave of the voice (-12, 0, 12 semitones): for a voice that sounds far too high (lower) or too deep (higher).
     The stored sample is dropped (it was made with the old shift)."""
     d = voice_dir(voice)
     if d is None:
         raise ValueError("No such voice.")
     info = json.load(open(d / "voice.json", encoding="utf-8"))
-    info["shift"] = max(-12, min(12, int(shift)))
+    info["shift"] = max(-12, min(12, 12 * round(int(shift) / 12)))       # whole octaves: anything else is out of key with the music
     json.dump(info, open(d / "voice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     try:
         (d / "test.wav").unlink()

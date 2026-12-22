@@ -3,6 +3,10 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.160
+
+- **My Voice: songs were sung out of key (fixed).** The automatic pitch and the **Pitch** setting of 1.0.158 and 1.0.159 moved the singing by single semitones while the music stayed where it was. Both now move by whole octaves only, so the singing always fits the music. A pitch that was set before is rounded to the octave. Samples and songs made with 1.0.158 or 1.0.159 should be made again.
+
 ## 1.0.159
 
 - **A song is not lost when the voice exchange stops.** When a Singer voice is chosen, the music model's own take is now put into the library **before** the voice is changed, with the title "… (before the voice exchange)". If the app stops or crashes during the (long) voice exchange, the song is there and can be sung again with the voice exchange of the Vocal Editor. Before, everything was lost.

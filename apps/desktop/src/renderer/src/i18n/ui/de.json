@@ -2641,7 +2641,7 @@
  "The song is first sung by a model singer of this type. A wrong type sounds squeaky or too deep.": "Das Lied singt zuerst ein Modell-Sänger dieses Typs. Ein falscher Typ klingt quietschig oder zu tief.",
  "Pitch": "Tonhöhe",
  "st": "HT",
- "Sounds squeaky? Go lower (for example −3 to −6). Sounds too deep? Go higher. Then make the sample new (↻).": "Klingt quietschig? Stelle tiefer (zum Beispiel −3 bis −6). Klingt zu tief? Stelle höher. Danach die Hörprobe neu berechnen (↻).",
+ "Moves the singing by a whole octave (12 semitones): smaller steps would be out of key with the music. For a voice that sounds far too high or too deep. Then make the sample new (↻).": "Verschiebt den Gesang um eine ganze Oktave (12 Halbtöne): kleinere Schritte wären schief zur Musik. Für eine Stimme, die viel zu hoch oder zu tief klingt. Danach die Hörprobe neu berechnen (↻).",
  "Voice exchange quality": "Qualität des Stimmentauschs",
  "The song is first sung by the model, then turned into the chosen voice. Auto: Normal with an NVIDIA card, Fast without one (the processor is slow at this). Fast: 10 steps, Best: 40 steps (about 1.6 times longer than Normal).": "Das Lied singt zuerst das Modell, dann wird es in die gewählte Stimme umgewandelt. Automatisch: Normal mit NVIDIA-Karte, Schnell ohne (der Prozessor ist dafür langsam). Schnell: 10 Schritte, Beste: 40 Schritte (etwa 1,6-mal so lange wie Normal)."
 }

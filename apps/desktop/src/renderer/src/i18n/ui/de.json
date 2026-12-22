@@ -2622,5 +2622,8 @@
  "{a} sentences recorded · {s} s": "{a} Sätze aufgenommen · {s} s",
  "Too loud: move away from the microphone or turn the input level down, then record it again.": "Zu laut: geh weiter vom Mikrofon weg oder drehe den Eingangspegel herunter und nimm es noch einmal auf.",
  "Too quiet: speak closer to the microphone or turn the input level up, then record it again.": "Zu leise: sprich näher am Mikrofon oder drehe den Eingangspegel hoch und nimm es noch einmal auf.",
- "The room is loud: close the window, switch off fans and music, then record it again.": "Der Raum ist laut: schließe das Fenster, schalte Lüfter und Musik aus und nimm es noch einmal auf."
+ "The room is loud: close the window, switch off fans and music, then record it again.": "Der Raum ist laut: schließe das Fenster, schalte Lüfter und Musik aus und nimm es noch einmal auf.",
+ "The microphone works: speak and watch the meter.": "Das Mikrofon funktioniert: sprich und beobachte den Pegel.",
+ "Opening the microphone…": "Mikrofon wird geöffnet…",
+ "No signal yet: speak, check that the microphone is not muted, or choose another one.": "Noch kein Signal: sprich, prüfe ob das Mikrofon stummgeschaltet ist, oder wähle ein anderes."
 }

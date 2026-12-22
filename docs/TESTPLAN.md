@@ -2015,3 +2015,9 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 1. Ein VST-Plugin (z. B. ZL Compressor) in die Mastering-Kette, Song laden: nach jeder Änderung läuft „measuring…“ deutlich kürzer als vorher (kurze Stücke statt des ganzen Songs).
 2. Exportieren: „Rendering the master… x % · about … min left“ steht und zählt hoch, auch bei einem Song unter 10 Minuten.
 3. Ohne VST-Plugin: Export wie in 1.0.148 (schnell).
+
+## 215. Version 1.0.152: Export-Fortschritt, Effekt kopieren und ersetzen
+
+1. Studio → Export audio (WAV oder MP3): während des Renderns steht „Rendering… x % · about … left“ im Knopf und zählt hoch; danach „MP3 wird geschrieben…“ / „Datei wird geschrieben…“. Auch mit einem VST-Plugin auf einer Spur.
+2. Bei einem Effekt (Effekt-Spur, Channel-Fenster, Effekt-Rack) auf ⧉ klicken: „Kopieren: dieselbe Spur“ legt eine Kopie direkt hinter dem Original an; „Kopieren nach: <Spur>“ legt sie hinten in die Effektkette der anderen Spur. Bei einem VST-Plugin: die Kopie hat dieselben Einstellungen (vorher am Plugin etwas verstellen, dann kopieren).
+3. Auf ⇄ klicken, einen anderen Effekt oder ein anderes Plugin wählen: es kommt eine Rückfrage („… ersetzen? Die Einstellungen … gehen verloren.“). „Abbrechen“ ändert nichts; „OK“ tauscht den Effekt an derselben Stelle der Kette (Ein/Bypass bleibt), ein Plugin öffnet sich sofort.

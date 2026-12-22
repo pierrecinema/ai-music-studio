@@ -4,7 +4,7 @@ import React from 'react'
 import { useProjectStore } from '../../stores/project.store'
 import { AUTO_LABEL, hasAutomation } from '../../audio/automation'
 import type { AutoParam, InsertFx } from '../../types'
-import { AutomateButton, FxAddSelect, InstrumentSelect, MiniMeter, openPlugin, PresetSelect } from './StudioLanes'
+import { AutomateButton, FxAddSelect, FxCopySelect, FxReplaceSelect, InstrumentSelect, MiniMeter, openPlugin, PresetSelect } from './StudioLanes'
 import { INSERT_LABEL } from '../../audio/fx'
 import { openLanes } from './studioLayout'
 import { tr, trf } from '../../i18n/tr'
@@ -176,6 +176,7 @@ export function ChannelTab({ onClose }: { onClose: () => void }): React.ReactEle
                     {f.type === 'vst'
                       ? <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 5px' }} title={tr('Open the plugin window')} onClick={() => void openPlugin(f, t.name)}>{tr('Open')}</button>
                       : <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 5px' }} title={tr('Show the settings in the effects lane under the track')} onClick={() => updateTrack(t.id, { showFx: true })}>{tr('Edit')}</button>}
+                    <FxCopySelect track={t} fx={f} /><FxReplaceSelect track={t} fx={f} />
                     <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 3px' }} disabled={i === 0} title={tr('Earlier in the chain')} onClick={() => move(-1)}>▲</button>
                     <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 3px' }} disabled={i === list.length - 1} title={tr('Later in the chain')} onClick={() => move(1)}>▼</button>
                     <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 3px', color: 'var(--red)' }} title={tr('Remove this effect')} onClick={() => updateTrack(t.id, { fx: list.filter((x) => x.id !== f.id) })}>×</button>

@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.152
+
+- **Export audio (Studio) shows progress.** The export dialog now shows percent and time left while the song is rendered (with or without VST plugins), then "Writing the MP3…" / "Writing the file…", so you can see that it is working. (Wish from issue #428.)
+- **Copy an effect to another track.** The new **⧉** button next to every effect (in the effects lane, the Channel panel and the effect rack) copies it, with its current settings, to the same track (right behind the original) or to any other track. Works for the built-in effects and for VST plugins. (Wish from issue #428.)
+- **Replace an effect directly.** The new **⇄** button swaps an effect for another built-in effect or VST plugin at the same place in the chain, with the same on / bypass state. It asks first, because the settings of the old effect are lost. (Wish from issue #428.)
+
 ## 1.0.151
 
 - **Mastering with VST plugins: progress and a lighter measurement.** Rendering a master that has a VST plugin in the chain now shows percent and time left (for every song length), like the long-mix export does, so you can see that it is working. The automatic *after* measurement after every change of the chain no longer sends the whole song (or 8 minutes) through the plugin: with a VST plugin it measures 8 pieces of 15 seconds, so "measuring…" finishes much sooner and the plugin host is not busy for minutes after every click. (Reported in issue #428.)

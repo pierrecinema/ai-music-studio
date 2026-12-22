@@ -13,7 +13,7 @@ const BARS = 96
 
 const card: React.CSSProperties = { background: 'var(--bg-secondary)', border: '1px solid var(--border-mid)', borderRadius: 12, padding: 16 }
 const mmss = (s: number): string => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
-const NO_GPU = 'The sung sample is off on this PC: without an NVIDIA graphics card the voice exchange runs on the processor and takes minutes. Use ▶ Recording to check your voice; a song can still be made in Create (it takes long).'
+const SLOW_PC = 'No NVIDIA graphics card: the voice exchange runs on the processor, so the sample is rough (few steps) and takes some minutes. You can keep working meanwhile.'
 const HINTS: Record<string, string> = {
   clipped: 'Too loud: move away from the microphone or turn the input level down, then record it again.',
   quiet: 'Too quiet: speak closer to the microphone or turn the input level up, then record it again.',
@@ -30,6 +30,7 @@ export function MyVoicePage(): React.ReactElement {
   const [adding, setAdding] = useState(false)
   const [playing, setPlaying] = useState<string | null>(null)
   const [testing, setTesting] = useState<{ id: string; text: string } | null>(null)
+  const [job, setJob] = useState<string | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
   const refresh = useCallback(() => {
@@ -79,14 +80,15 @@ export function MyVoicePage(): React.ReactElement {
   const test = async (v: MyVoice): Promise<void> => {
     setMsg(null)
     try {
-      const { jobId } = await api.myvoice.test(v.id)
+      const { jobId } = await api.myvoice.test(v.id, gpu === false ? 4 : 20)
+      setJob(jobId)
       const t0 = Date.now()
       setTesting({ id: v.id, text: tr('Starting…') })
       for (;;) {
         await new Promise((r) => setTimeout(r, 1000))
         const j = await api.myvoice.job(jobId)
         if (j.status === 'running') { setTesting({ id: v.id, text: `${tr(j.text)} · ${Math.round((Date.now() - t0) / 1000)} s` }); continue }
-        setTesting(null)
+        setTesting(null); setJob(null)
         if (j.status === 'done' && j.result) listen(`test:${v.id}`, j.result.file)
         else setMsg({ ok: false, text: j.error ?? tr('The test failed.') })
         break
@@ -118,15 +120,15 @@ export function MyVoicePage(): React.ReactElement {
             </div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => listen(`rec:${v.id}`, v.demo)} title={tr('Hear your recording')}>{playing === `rec:${v.id}` ? '■' : '▶'} {tr('Recording')}</button>
-              <button className="btn btn-primary" style={{ fontSize: 11 }} disabled={!!convert || !!testing || gpu === false} onClick={() => void test(v)}
-                title={convert ? tr(convert) : gpu === false ? tr(NO_GPU) : tr('A short sung sample turned into your voice: to hear what the voice can do')}>
+              <button className="btn btn-primary" style={{ fontSize: 11 }} disabled={!!convert || !!testing} onClick={() => void test(v)}
+                title={convert ? tr(convert) : gpu === false ? tr(SLOW_PC) : tr('A short sung sample turned into your voice: to hear what the voice can do')}>
                 {testing?.id === v.id ? '…' : playing === `test:${v.id}` ? '■' : '▶'} {tr('Test sung')}
               </button>
               <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => void exportVoice(v)} title={tr('Save this voice as one file to copy it to another PC')}>⤓ {tr('Export')}</button>
               <button className="btn btn-ghost" style={{ fontSize: 11, color: 'var(--red)' }} onClick={() => void remove(v)} title={tr('Delete this voice')}>×</button>
             </div>
-            {testing?.id === v.id && <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{testing.text}</div>}
-            {!convert && gpu === false && <div style={{ fontSize: 11, color: '#eab308' }}>{tr(NO_GPU)}</div>}
+            {testing?.id === v.id && <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', gap: 8, alignItems: 'center' }}>{testing.text}{job && <button className="btn btn-ghost" style={{ fontSize: 10.5 }} onClick={() => void api.myvoice.cancel(job)}>{tr('Cancel')}</button>}</div>}
+            {!convert && gpu === false && !testing && <div style={{ fontSize: 11, color: '#eab308' }}>{tr(SLOW_PC)}</div>}
             {convert && <div style={{ fontSize: 11, color: '#eab308' }}>{tr('Test sung needs the voice exchange: Settings → AI Engines → Voice exchange (and the Singer).')}</div>}
             <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tr('Use it in Create → Singer.')}</div>
           </div>

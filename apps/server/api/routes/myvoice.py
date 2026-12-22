@@ -166,6 +166,15 @@ async def test(voice_id: str, req: TestRequest):
     return {"jobId": jid}
 
 
+@router.post("/jobs/{jid}/cancel")
+async def job_cancel(jid: str):
+    job = _jobs.get(jid)
+    if not job:
+        raise HTTPException(404, "No such job.")
+    job["cancel"] = True
+    return {"ok": True}
+
+
 @router.get("/jobs/{jid}")
 async def job_state(jid: str):
     job = _jobs.get(jid)

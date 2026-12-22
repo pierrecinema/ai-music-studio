@@ -5,7 +5,7 @@ on its GitHub release page, so every version needs a `## <version>` section here
 
 ## 1.0.157
 
-- **My Voice: no endless waiting.** Without an NVIDIA graphics card the voice exchange runs on the processor and needs minutes even for a short sample. On such a PC the **Test sung** button is now switched off and the card says why (and does not load the voice exchange in the background). **▶ Recording** still lets you check your voice. A song can still be made in Create → Singer, it just takes long. The sample now uses 20 steps (before 4: that sounded more digital than a song does, which uses 25).
+- **My Voice: honest about waiting.** Without an NVIDIA graphics card the voice exchange runs on the processor and needs minutes even for a short sample. On such a PC **Test sung** still works, but it is a rough sample (few steps) that takes some minutes, the card says so, and a **Cancel** button stops it. The voice exchange is only loaded in the background on PCs with an NVIDIA card. The sample now uses 20 steps (before 4: that sounded more digital than a song does, which uses 25).
 
 ## 1.0.156
 

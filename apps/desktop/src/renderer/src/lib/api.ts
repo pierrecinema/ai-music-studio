@@ -197,6 +197,7 @@ export const api = {
     rename: (id: string, name: string) => post<MyVoice>(`/myvoice/${encodeURIComponent(id)}/rename`, { name }),
     warmup: () => post<{ started: boolean }>('/myvoice/warmup', {}),
     test: (id: string, steps = 20) => post<{ jobId: string }>(`/myvoice/${encodeURIComponent(id)}/test`, { steps }),
+    cancel: (jobId: string) => post<{ ok: boolean }>(`/myvoice/jobs/${jobId}/cancel`, {}),
     job: (id: string) => get<{ status: string; progress: number; text: string; error: string | null; result: { file: string; source: string } | null }>(`/myvoice/jobs/${id}`),
   },
   singer: {

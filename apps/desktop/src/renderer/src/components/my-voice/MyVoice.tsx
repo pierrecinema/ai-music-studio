@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type MyVoice } from '../../lib/api'
 import { tr, trf } from '../../i18n/tr'
-import { inputDevices, startRecording, type Recorder } from './recorder'
+import { inputDevices, startMonitor, startRecording, type Recorder } from './recorder'
 import { sentencesFor, singHintFor } from './sentences'
 
 interface Take { path: string; seconds: number; hint: string; url: string }
@@ -127,6 +127,8 @@ function Recording({ sentences, lang, onDone, onCancel }: { sentences: string[];
   const [secs, setSecs] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [mic, setMic] = useState<'opening' | 'ok' | 'silent' | 'error'>('opening')   // the microphone check before recording
+  const [micError, setMicError] = useState('')
   const rec = useRef<Recorder | null>(null)
   const t0 = useRef(0)
   const audio = useRef<HTMLAudioElement | null>(null)
@@ -141,6 +143,20 @@ function Recording({ sentences, lang, onDone, onCancel }: { sentences: string[];
     const id = setInterval(() => setSecs((Date.now() - t0.current) / 1000), 200)
     return () => clearInterval(id)
   }, [recording])
+
+  // while nothing is recorded, the chosen microphone is listened to: the meter moves, so you see that it works
+  useEffect(() => {
+    if (recording) return
+    let stop: (() => void) | null = null, dead = false, heard = false
+    setMic('opening'); setMicError('')
+    const timer = setTimeout(() => { if (!heard && !dead) setMic('silent') }, 3000)
+    startMonitor(device, (p) => {
+      setLevel(p)
+      if (p > 0.01 && !heard) { heard = true; setMic('ok') }
+    }).then((s) => { if (dead) s(); else { stop = s; void inputDevices().then(setDevices) } })
+      .catch((e: Error) => { if (!dead) { setMic('error'); setMicError(e.message) } })
+    return () => { dead = true; clearTimeout(timer); stop?.(); setLevel(0) }
+  }, [device, recording])
 
   const start = async (): Promise<void> => {
     setError('')
@@ -227,6 +243,10 @@ function Recording({ sentences, lang, onDone, onCancel }: { sentences: string[];
         </label>
         <div style={{ height: 10, borderRadius: 5, background: 'var(--bg-tertiary)', overflow: 'hidden' }} title={tr('Level')}>
           <div style={{ height: '100%', width: `${Math.min(100, level * 100)}%`, background: 'linear-gradient(90deg, var(--green), #eab308 80%, var(--red))', transition: 'width .08s' }} />
+        </div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: mic === 'ok' ? 'var(--green)' : mic === 'opening' ? 'var(--text-muted)' : '#eab308' }}>
+          {recording ? '' : mic === 'ok' ? `● ${tr('The microphone works: speak and watch the meter.')}` : mic === 'opening' ? tr('Opening the microphone…')
+            : mic === 'silent' ? tr('No signal yet: speak, check that the microphone is not muted, or choose another one.') : trf('The microphone could not be opened: {m}', { m: micError })}
         </div>
         <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{tr('Quiet room, the microphone about a hand away, and the level in the green part.')}</div>
         <hr style={{ border: 0, borderTop: '1px solid var(--border-mid)', width: '100%' }} />

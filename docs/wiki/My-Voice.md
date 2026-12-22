@@ -5,7 +5,7 @@ Make a voice profile of **your own voice** and let a song be sung with it.
 ## Make a voice
 
 1. Open **My Voice** in the sidebar and press **Make a new voice**.
-2. Choose your microphone. Record in a quiet room, the microphone about a hand away, and keep the level meter in the green part.
+2. Choose your microphone. Record in a quiet room, the microphone about a hand away, and keep the level meter in the green part. The app listens to the chosen microphone at once: the meter moves and a line says whether the microphone works.
 3. Read each sentence aloud (press the red button, read, press again). The sentences are in the **language of the app**. **Listen** plays the take; the app warns you when a take is too loud, too quiet or noisy, and you can record it again.
 4. Read at least 4 sentences (about 30 seconds is best). Optional: sing a few notes ("aah" low, middle, high); this helps for singing.
 5. Give the voice a name (and its type, or let the app find it out) and press **Make the voice**.

@@ -48,3 +48,20 @@ export async function inputDevices(): Promise<Array<{ id: string; label: string 
     return all.filter((d) => d.kind === 'audioinput' && d.deviceId !== 'communications').map((d, i) => ({ id: d.deviceId, label: d.label || `Microphone ${i + 1}` }))
   } catch { return [] }
 }
+
+/** listens to the microphone for the level meter only (nothing is recorded); returns the function that stops it */
+export async function startMonitor(deviceId: string | undefined, onLevel: (peak: number) => void): Promise<() => void> {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { ...inputConstraints(deviceId || undefined), channelCount: { ideal: 1 } } })
+  const ctx = new AudioContext()
+  const src = ctx.createMediaStreamSource(stream)
+  const an = ctx.createAnalyser(); an.fftSize = 2048
+  src.connect(an)                                   // the analyser is not connected to the output: nothing is played
+  const buf = new Float32Array(an.fftSize)
+  const id = setInterval(() => {
+    an.getFloatTimeDomainData(buf)
+    let m = 0
+    for (let i = 0; i < buf.length; i++) { const a = Math.abs(buf[i]); if (a > m) m = a }
+    onLevel(m)
+  }, 60)
+  return () => { clearInterval(id); try { src.disconnect() } catch { /* gone */ } stream.getTracks().forEach((t) => t.stop()); void ctx.close().catch(() => {}) }
+}

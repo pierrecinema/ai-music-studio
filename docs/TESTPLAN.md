@@ -2030,3 +2030,9 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 4. „Gesungen testen“ (nur mit installiertem Stimmentausch, dauert ein paar Minuten): eine gesungene Beispielzeile, in deine Stimme verwandelt, wird abgespielt. Bitte aufschreiben, wie es klingt (Ähnlichkeit, Artefakte), auch mit einer Sprech-Aufnahme ohne gesungene Töne verglichen.
 5. Musik erstellen → Sänger: die eigene Stimme steht in der Gruppe „Meine Stimmen“; ein Lied damit erzeugen: es wird mit der Stimme gesungen. Im Vokal-Editor erscheinen die eigenen Stimmen nicht (sie singen keine Noten).
 6. Stimme löschen (×): Rückfrage, danach ist sie weg, auch aus Musik erstellen.
+
+## 217. Version 1.0.154: Mikrofon-Prüfung in „Meine Stimme“
+
+1. „Neue Stimme erstellen“ öffnen: der Pegelbalken bewegt sich beim Sprechen, darunter steht grün „Das Mikrofon funktioniert“.
+2. Ein anderes Mikrofon wählen: die Prüfung startet neu. Ein stummgeschaltetes Mikrofon oder ein Eingang ohne Signal: nach 3 Sekunden steht gelb „Noch kein Signal…“.
+3. Aufnehmen und stoppen: danach läuft die Prüfung wieder.

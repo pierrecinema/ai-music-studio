@@ -3,6 +3,10 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.154
+
+- **My Voice: microphone check.** As soon as you open the recording view, the app listens to the chosen microphone: the level meter moves and a line tells you "The microphone works", or "No signal yet" if nothing arrives after 3 seconds (muted or wrong microphone). Choose another microphone and the check starts again.
+
 ## 1.0.153
 
 - **New page "My Voice": clone your own voice.** Read a few sentences into your microphone (the sentences are in the language of the app), optionally sing a few notes, and the app makes a voice profile from them. The new page has a gallery of your voices (hear the recording, **Test sung**, delete) and a recording booth with one big sentence at a time, a live level meter and waveform, a microphone choice and checks for too loud, too quiet and noisy rooms. Your voices appear in **Create → Singer** (group "My voices"): the finished song is sung again with your voice (voice exchange, Seed-VC). Everything stays on your PC. Please use only your own voice or a voice you have the permission to use. Note: this is a first version; how well it sings depends on your recording, tell us how it sounds.

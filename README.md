@@ -47,9 +47,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.158: voice exchange progress and speed
+### New in 1.0.159: a song is kept before the voice exchange
 
-- **Voice exchange** (a song sung with another voice) shows percent, part, step and time left, and is about 3 times faster for songs. **My Voice:** the sample is stored, and the voice type can be changed on the card.
+- With a Singer chosen, the music model's take goes into the library **before** the voice is changed, so a stop during the long voice exchange no longer loses the song.
+- Since 1.0.158: voice exchange progress (percent, part, step, time left), faster songs, **Best** quality, more sung notes and an automatic pitch. **Voice exchange** (a song sung with another voice) shows percent, part, step and time left, and is about 3 times faster for songs. **My Voice:** the sample is stored, and the voice type can be changed on the card.
 - Since 1.0.157: - **My Voice:** **Test sung** on PCs without an NVIDIA graphics card is a rough sample that takes some minutes (with a note and a Cancel button).
 - Since 1.0.156: a quick 4 second sample (voice exchange loaded in the background) and **✎ rename** for every voice.
 - Since 1.0.155: **Export** a voice as one file and **import** it on another PC. **Create → Singer** shows a new voice without restarting.

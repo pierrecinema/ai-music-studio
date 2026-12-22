@@ -357,7 +357,7 @@ def revoice(path: str, voice: str, steps: int = 25, report=lambda p, t: None, ca
     if not target.exists():
         raise RuntimeError(f'There is no voice "{voice}" in the Vocal Editor.')
     report(5, "Separating the vocals from the music")
-    vocals, music, sr = separate(path)
+    vocals, music, sr = separate_cached(path)             # kept: a second try with the same song does not separate again
     if not _has_vocals(vocals, music):
         raise RuntimeError("The song has no vocals to sing with another voice.")
     t0 = time.time()

@@ -2065,3 +2065,9 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 6a. Musik erstellen mit Sänger: „Qualität des Stimmentauschs“ auf „Beste (langsamer)“. Klingt die Stimme näher an dir als bei „Normal“? Wie viel länger dauert es? Bitte beide Zeiten aufschreiben.
 6. Klingt die Stimme quietschig: auf der Karte bei „Tonhöhe“ auf „−“ klicken (z. B. −4 HT), „↻“ drücken, anhören. Wird es besser? Welcher Wert klingt am natürlichsten? Bitte aufschreiben. Dasselbe in einem Lied (Musik erstellen → Sänger): die Einstellung gilt auch dort.
 7. Neue Stimme aufnehmen, bei „Gesungene Töne“ etwa 20 Sekunden einfach singen (die Töne müssen nicht stimmen). Dann ein Lied mit dieser Stimme: klingt sie mehr nach dir als vorher? Ist die Tonlage jetzt passend, ohne dass du „Tonhöhe“ verstellen musst? Bitte aufschreiben.
+
+## 222. Version 1.0.159: Lied vor dem Stimmentausch gesichert
+
+1. Musik erstellen mit eigenem Sänger. Sobald „sings: changing the voice“ erscheint, steht in der Bibliothek schon ein Lied „… (before the voice exchange)“ mit der Stimme des Musikmodells.
+2. Während des Stimmentauschs die App beenden (oder abbrechen): das Lied „… (before the voice exchange)“ bleibt in der Bibliothek.
+3. Dieses Lied im Stimmeneditor mit der Stimme noch einmal singen lassen: die Trennung von Stimme und Musik wird nicht noch einmal gerechnet (geht schneller los).

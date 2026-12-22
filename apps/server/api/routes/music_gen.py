@@ -518,6 +518,27 @@ def _vocal_versions(job: dict, req: GenerateMusicRequest, copies: dict[str, str]
                 pass
 
 
+def _keep_music_take(job: dict, req: GenerateMusicRequest, wav: str, seed: int, secs: float, engine: str) -> None:
+    """The music model's own take goes into the library BEFORE the voice is changed: the voice exchange can take an hour on a
+    PC without an NVIDIA card, and if the app stops meanwhile the song is not lost (it can be sung again with the voice
+    exchange of the Vocal Editor). Not in the results of the job: those are the finished takes."""
+    import shutil
+    raw = f"{wav}.music.wav"
+    try:
+        base = (req.title or "").strip() or (req.prompt or "").split(",")[0].strip()[:60] or "Untitled"
+        r2 = req.model_copy(update={"title": f"{base} (before the voice exchange)", "songs": 1, "variations": 1, "queue": 1})
+        shutil.copyfile(wav, raw)
+        final = _finalize(raw, r2, [])
+        _keep(final, r2, seed, secs, engine)
+    except Exception as e:  # noqa: BLE001 - only a safety copy
+        print(f"[music_gen] the music take could not be kept: {e}", flush=True)
+    finally:
+        try:
+            os.remove(raw)
+        except OSError:
+            pass
+
+
 def _revoice(job: dict, wav: str, req: GenerateMusicRequest, label: str, warnings: list[str]) -> str:
     """The song sung with a voice of the Vocal Editor (its vocals turned into that voice, services/revoice.py).
     If that fails, the song stays as the model sang it."""
@@ -987,6 +1008,7 @@ def _run_dr_job(job_id: str, req: GenerateMusicRequest) -> None:
                         on_step=lambda d, t: _stage(job, "render", f"{label}composing the song", d, t),
                         on_proc=lambda pr: _procs.__setitem__(job_id, pr))
                     if req.singer_voice and not req.instrumental and pipe is not None and not req.preview:
+                        _keep_music_take(job, req, wav, 0, secs, "diffrhythm")
                         wav = _revoice(job, wav, req, label, warnings)
                     _stage(job, "finish", f"{label}saving and converting")
                     final = _finalize(wav, req, warnings if i == 0 else [])
@@ -1284,6 +1306,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
                 extra = _vocal_voices(req)
                 raw_copies = _copy_for_voices(wav, extra)           # the music model's own take, before its voice is changed
                 if req.singer_voice and not req.instrumental and not req.preview:
+                    _keep_music_take(job, req, wav, seeds[i], secs, req.engine if cpp else "ace-step-1.5")
                     _revoice(job, wav, req, label(i), warnings)
                 final = _finalize(wav, req, warnings if i == 0 else [])
                 results.append({"seed": seeds[i], "duration": round(secs, 1), **_keep(final, req, seeds[i], secs, req.engine if cpp else "ace-step-1.5")})

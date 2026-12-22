@@ -12,16 +12,39 @@ Make a voice profile of **your own voice** and let a song be sung with it.
 
 ## Use it
 
-- **Create → Singer:** your voices are in the group **My voices**. The music model makes the song first, then its vocals are turned into your voice (the voice exchange, Seed-VC; install it in Settings → AI Engines → Voice exchange).
-- **Test sung** (with an NVIDIA graphics card it is quick; on a processor it is a rough sample and needs some minutes; **Cancel** stops it) on a voice card turns a short sung example line into your voice, so you can hear what the voice can do before you make a whole song (a 4 second sample; the voice exchange is loaded in the background while the page is open).
+- **Create → Singer:** your voices are in the group **My voices**. The music model makes the song first, then its vocals are turned into your voice (the voice exchange, Seed-VC; install it in Settings → AI Engines → Voice exchange). The line under the song shows the percent, the part, the step and the time left. The model's own take is put into the library first ("… (before the voice exchange)"), so nothing is lost if you stop.
+- **Voice exchange quality** (Create, with a Singer chosen): **Auto** takes Normal with an NVIDIA card and Fast without one. **Fast** 10, **Normal** 25, **Best** 40 steps: more steps take longer and come closer to the voice.
+- **Test sung** on a voice card turns a 4 second sung example into your voice. It is quick with an NVIDIA graphics card and takes some minutes on a processor (**Cancel** stops it). The sample is stored: the next click plays it at once, **↻** makes it new.
+- **Voice type** (male / female): the song is first sung by a model singer of this type. A wrong type sounds squeaky or too deep.
+- **Pitch − / +** moves the singing by a whole octave, for a voice that sounds far too high or too deep.
+- **Rename:** the **✎** button on a card gives the voice your own name.
+- **Another PC:** **Export** on a voice card saves it as one `.amsvoice` file; copy it over and use **Import a voice file…** there.
 - Your voices do not sing notes in the [[Vocal Editor]]; they change the voice of a finished song.
 
-- **Another PC:** **Export** on a voice card saves it as one `.amsvoice` file; copy it over and use **Import a voice file…** there.
+## Online voice (ElevenLabs), optional
 
-- **Rename:** the **✎** button on a card gives the voice your own name.
+A paid service of another company, with your own account. It is quick on every PC, also without a graphics card.
+
+**What is sent:** when a song is sung by an online voice, its **vocals** go over the internet to ElevenLabs and cost **credits of your account**. The music, the lyrics and the recordings of My Voice are not sent. The privacy rules and prices of ElevenLabs apply.
+
+1. Make your voice in your ElevenLabs account (elevenlabs.io) and create an API key there. The key needs the permissions **Voices** (read) and **Voice Changer**; **User** (read) only shows your credits in the app.
+2. **My Voices → Online voice (ElevenLabs):** paste the key and press **Connect**. The key is stored only on this PC.
+3. Choose a voice of your account and press **Add**. It becomes a card with ☁.
+4. **Test sung** sends a 10 second example. Then choose the voice in **Create → Singer → Online voices**.
+
+The Stem Splitter must be installed (it separates the vocals from the music on your PC). **Disconnect** removes the key from this PC. **×** on the card only takes the voice off the list; it stays in your ElevenLabs account.
+
+| Message | What to do |
+|---|---|
+| ElevenLabs does not accept the key | Check the key on elevenlabs.io, or make a new one |
+| The key lacks a permission | Allow Voices (read) and Voice Changer for the key |
+| Credits are used up, or the plan does not include this | Look at your plan on elevenlabs.io |
+| It takes the vocals for a protected song | ElevenLabs refuses such vocals; use a voice computed on your PC |
+
+If ElevenLabs cannot be reached, the song keeps the voice of the music model.
 
 ## Good to know
 
-- Everything stays on your PC. Delete a voice with **×** (the app asks first).
+- Everything stays on your PC, except when you choose an online voice (see above). Delete a voice with **×** (the app asks first).
 - Please use only your own voice or a voice you have the permission to use.
 - How close the result is depends on your recording. Tell us how it sounds.

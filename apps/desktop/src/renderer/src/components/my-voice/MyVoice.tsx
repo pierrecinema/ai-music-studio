@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type MyVoice } from '../../lib/api'
 import { tr, trf } from '../../i18n/tr'
+import { OnlineVoice } from './OnlineVoice'
 import { inputDevices, startMonitor, startRecording, type Recorder } from './recorder'
 import { sentencesFor, singHintFor } from './sentences'
 
@@ -30,6 +31,7 @@ export function MyVoicePage(): React.ReactElement {
   const [offline, setOffline] = useState(false)
   const [gpu, setGpu] = useState<boolean | null>(null)         // an NVIDIA card: the voice exchange needs it to be quick (null: not known yet)
   const [adding, setAdding] = useState(false)
+  const [online, setOnline] = useState(false)                  // the panel of the online voice (ElevenLabs)
   const [playing, setPlaying] = useState<string | null>(null)
   const [testing, setTesting] = useState<{ id: string; text: string } | null>(null)
   const [job, setJob] = useState<string | null>(null)
@@ -40,9 +42,12 @@ export function MyVoicePage(): React.ReactElement {
   }, [])
   useEffect(() => { refresh() }, [refresh])
   useEffect(() => { api.system.capabilities().then((c) => setGpu(!!c.machine.cuda)).catch(() => setGpu(null)) }, [])
+  const local = voices.some((v) => !v.online)
   // the voice exchange is loaded in the background while the page is open: the sample then starts at once
-  useEffect(() => { if (voices.length > 0 && !convert && gpu) void api.myvoice.warmup().catch(() => {}) }, [voices.length > 0, convert, gpu])
+  useEffect(() => { if (local && !convert && gpu) void api.myvoice.warmup().catch(() => {}) }, [local, convert, gpu])
   useEffect(() => () => { void import('../../audio/engine').then((m) => m.stopPreview()) }, [])
+
+  const blocked = (v: MyVoice): boolean => !v.online && !!convert       // an online voice does not need the voice exchange
 
   const listen = (key: string, file: string | null | undefined): void => {
     void import('../../audio/engine').then(async (m) => {
@@ -55,7 +60,7 @@ export function MyVoicePage(): React.ReactElement {
   }
 
   const remove = async (v: MyVoice): Promise<void> => {
-    if (!window.confirm(trf('Delete the voice “{n}”? Its recording is removed from this PC.', { n: v.name }))) return
+    if (!window.confirm(trf(v.online ? 'Remove the online voice “{n}” from this list? It stays in your ElevenLabs account.' : 'Delete the voice “{n}”? Its recording is removed from this PC.', { n: v.name }))) return
     try { await api.myvoice.remove(v.id); refresh() } catch (e) { setMsg({ ok: false, text: (e as Error).message }) }
   }
 
@@ -123,7 +128,7 @@ export function MyVoicePage(): React.ReactElement {
               <button className="btn btn-ghost" style={{ fontSize: 12, padding: '2px 7px' }} onClick={() => void renameVoice(v)} title={tr('Rename this voice')}>✎</button>
             </div>
             <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
-              {mmss(v.seconds ?? 0)}{v.sung ? ` · ${tr('with sung notes')}` : ''}
+              {v.online ? '☁ ElevenLabs' : mmss(v.seconds ?? 0)}{v.sung ? ` · ${tr('with sung notes')}` : ''}
               {v.created ? <><br />{tr('Made')} {v.created}</> : null}
             </div>
             <label style={{ fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', gap: 6, alignItems: 'center' }} title={tr('The song is first sung by a model singer of this type. A wrong type sounds squeaky or too deep.')}>{tr('Voice type')}
@@ -142,18 +147,19 @@ export function MyVoicePage(): React.ReactElement {
               <button className="btn btn-ghost" style={{ fontSize: 12, padding: '0 8px' }} onClick={() => void setPitch(v, octave(v) + 12)}>+</button>
             </div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => listen(`rec:${v.id}`, v.demo)} title={tr('Hear your recording')}>{playing === `rec:${v.id}` ? '■' : '▶'} {tr('Recording')}</button>
-              <button className="btn btn-primary" style={{ fontSize: 11 }} disabled={!!convert || !!testing} onClick={() => void test(v)}
-                title={convert ? tr(convert) : gpu === false ? tr(SLOW_PC) : tr('A short sung sample turned into your voice: to hear what the voice can do')}>
+              {!v.online && <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => listen(`rec:${v.id}`, v.demo)} title={tr('Hear your recording')}>{playing === `rec:${v.id}` ? '■' : '▶'} {tr('Recording')}</button>}
+              <button className="btn btn-primary" style={{ fontSize: 11 }} disabled={blocked(v) || !!testing} onClick={() => void test(v)}
+                title={v.online ? tr('Sends a 10 second sung example to ElevenLabs (costs a few credits). The result is stored: listening again is free.') : convert ? tr(convert) : gpu === false ? tr(SLOW_PC) : tr('A short sung sample turned into your voice: to hear what the voice can do')}>
                 {testing?.id === v.id ? '…' : playing === `test:${v.id}` ? '■' : '▶'} {tr('Test sung')}
               </button>
-              <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => void exportVoice(v)} title={tr('Save this voice as one file to copy it to another PC')}>⤓ {tr('Export')}</button>
-              {v.sample && <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={!!convert || !!testing} onClick={() => void test(v, true)} title={tr('Make the sample new')}>↻</button>}
+              {!v.online && <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => void exportVoice(v)} title={tr('Save this voice as one file to copy it to another PC')}>⤓ {tr('Export')}</button>}
+              {v.sample && <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={blocked(v) || !!testing} onClick={() => void test(v, true)} title={tr('Make the sample new')}>↻</button>}
               <button className="btn btn-ghost" style={{ fontSize: 11, color: 'var(--red)' }} onClick={() => void remove(v)} title={tr('Delete this voice')}>×</button>
             </div>
             {testing?.id === v.id && <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', gap: 8, alignItems: 'center' }}>{testing.text}{job && <button className="btn btn-ghost" style={{ fontSize: 10.5 }} onClick={() => void api.myvoice.cancel(job)}>{tr('Cancel')}</button>}</div>}
-            {!convert && gpu === false && !testing && <div style={{ fontSize: 11, color: '#eab308' }}>{tr(SLOW_PC)}</div>}
-            {convert && <div style={{ fontSize: 11, color: '#eab308' }}>{tr('Test sung needs the voice exchange: Settings → AI Engines → Voice exchange (and the Singer).')}</div>}
+            {!v.online && !convert && gpu === false && !testing && <div style={{ fontSize: 11, color: '#eab308' }}>{tr(SLOW_PC)}</div>}
+            {v.online && <div style={{ fontSize: 11, color: '#eab308' }}>{tr('Online: the vocals of the song are sent to ElevenLabs and cost credits of your account.')}</div>}
+            {blocked(v) && <div style={{ fontSize: 11, color: '#eab308' }}>{tr('Test sung needs the voice exchange: Settings → AI Engines → Voice exchange (and the Singer).')}</div>}
             <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tr('Use it in Create → Singer.')}</div>
           </div>
         ))}
@@ -165,7 +171,13 @@ export function MyVoicePage(): React.ReactElement {
           title={tr('Read a voice file (.amsvoice) made on another PC')}>
           <span style={{ fontSize: 26, lineHeight: 1 }}>⤒</span>{tr('Import a voice file…')}
         </button>
+        <button onClick={() => setOnline((o) => !o)} style={{ ...card, width: 150, height: 150, color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, background: online ? 'var(--accent-dim)' : 'var(--bg-secondary)' }}
+          title={tr('Optional: use a voice of your own ElevenLabs account. Quick on every PC, but online and paid.')}>
+          <span style={{ fontSize: 26, lineHeight: 1 }}>☁</span>{tr('Online voice (ElevenLabs)')}
+        </button>
       </div>
+
+      {online && <OnlineVoice added={voices.flatMap((v) => (v.online_id ? [v.online_id] : []))} onAdded={(v) => { refresh(); setMsg({ ok: true, text: trf('The online voice “{n}” was added. Choose it in Create → Singer, or press Test sung to hear it.', { n: v.name }) }) }} />}
 
       {adding && <Recording sentences={sentences} lang={i18n.language} onDone={(v) => { setAdding(false); refresh(); setMsg({ ok: true, text: trf('The voice “{n}” is ready. Choose it in Create → Singer, or press Test sung to hear it.', { n: v.name }) }) }} onCancel={() => setAdding(false)} />}
     </div>

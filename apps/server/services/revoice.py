@@ -33,6 +33,35 @@ def voice_info(voice: str) -> dict:
         return {}
 
 
+def online_id(voice: str) -> str:
+    """the ElevenLabs voice of an online voice, "" for a voice that is computed on this PC"""
+    i = voice_info(voice)
+    return str(i.get("online_id", "")) if i.get("online") == "elevenlabs" else ""
+
+
+def problem_with(voice: str, song: bool = True) -> str | None:
+    """why a song (or, song=False, plain vocals) cannot be turned into this voice now (None: it can)"""
+    if online_id(voice):
+        from services import elevenlabs
+        if not elevenlabs.key():
+            return elevenlabs.NO_KEY
+        import importlib.util
+        return None if not song or importlib.util.find_spec("demucs") else "The online voice needs the Stem Splitter: Settings → AI Engines."
+    if not (soulx.voice_dir(voice) / "prompt.wav").exists():
+        return f'There is no voice "{voice}" in the Vocal Editor.'
+    return Converter.available()
+
+
+def change(voice: str, source: str, out: str, steps: int, report, cancelled) -> str:
+    """the vocals in `source` sung by `voice`: at ElevenLabs for an online voice, else with Seed-VC on this PC"""
+    el = online_id(voice)
+    if el:
+        from services import elevenlabs
+        return elevenlabs.convert(source, el, out, report, cancelled, voice_shift(voice))
+    return converter.convert(source, str(soulx.voice_dir(voice) / "prompt.wav"), out, steps, False, report, cancelled,
+                             max(-12, min(12, voice_shift(voice) + auto_shift(source, voice))))
+
+
 def voice_name(voice: str) -> str:
     return voice_info(voice).get("singer") or voice
 
@@ -132,8 +161,8 @@ def _rms(x: np.ndarray) -> float:
 def mix(music: np.ndarray, sr: int, new_vocals: np.ndarray, vsr: int, old_vocals: np.ndarray) -> np.ndarray:
     """the new vocals (as loud as the ones they replace, in the middle) on the music"""
     if vsr != sr:
-        import soxr
-        new_vocals = soxr.resample(new_vocals, vsr, sr)
+        from services.library import resample       # soxr, or scipy where librosa is not installed
+        new_vocals = resample(new_vocals, vsr, sr)
     v = new_vocals if new_vocals.ndim > 1 else new_vocals[:, None]
     v = np.repeat(v[:, :1], 2, axis=1) * (_rms(old_vocals) / _rms(v))
     out = music.copy()
@@ -345,18 +374,15 @@ def sing_with(voice: str, vocals: np.ndarray, music: np.ndarray, sr: int, steps:
               report=lambda p, t: None, cancelled=lambda: False) -> np.ndarray:
     """The music with the vocals turned into `voice` (the whole song, or only the excerpt): (samples, 2) at rate `sr`."""
     import soundfile as sf
-    problem = Converter.available()
+    problem = problem_with(voice)
     if problem:
         raise RuntimeError(problem)
-    target = soulx.voice_dir(voice) / "prompt.wav"
-    if not target.exists():
-        raise RuntimeError(f'There is no voice "{voice}" in the Vocal Editor.')
     a, b = excerpt if excerpt else (0, len(vocals))
     v, m = vocals[a:b], music[a:b]
     with tempfile.TemporaryDirectory() as tmp:
         src, out = os.path.join(tmp, "vocals.wav"), os.path.join(tmp, "new.wav")
         sf.write(src, v, sr)
-        converter.convert(src, str(target), out, steps, False, lambda t, f=None: report(30 + int(62 * f) if f is not None else 30, t), cancelled, max(-12, min(12, voice_shift(voice) + auto_shift(src, voice))))
+        change(voice, src, out, steps, lambda t, f=None: report(30 + int(62 * f) if f is not None else 30, t), cancelled)
         new, vsr = sf.read(out, dtype="float32", always_2d=True)
     return mix(m, sr, new, vsr, v)
 
@@ -364,12 +390,9 @@ def sing_with(voice: str, vocals: np.ndarray, music: np.ndarray, sr: int, steps:
 def revoice(path: str, voice: str, steps: int = 25, report=lambda p, t: None, cancelled=lambda: False) -> None:
     """Turn the vocals of the song at `path` into the built-in voice `voice` (the file is replaced)."""
     import soundfile as sf
-    problem = Converter.available()
+    problem = problem_with(voice)
     if problem:
         raise RuntimeError(problem)
-    target = soulx.voice_dir(voice) / "prompt.wav"
-    if not target.exists():
-        raise RuntimeError(f'There is no voice "{voice}" in the Vocal Editor.')
     report(5, "Separating the vocals from the music")
     vocals, music, sr = separate_cached(path)             # kept: a second try with the same song does not separate again
     if not _has_vocals(vocals, music):
@@ -378,8 +401,8 @@ def revoice(path: str, voice: str, steps: int = 25, report=lambda p, t: None, ca
     with tempfile.TemporaryDirectory() as tmp:
         src, out = os.path.join(tmp, "vocals.wav"), os.path.join(tmp, "new.wav")
         sf.write(src, vocals, sr)
-        report(30, "Changing the voice (a few minutes)")
-        converter.convert(src, str(target), out, steps, False, lambda t, f=None: report(30 + int(62 * f) if f is not None else 30, t), cancelled, max(-12, min(12, voice_shift(voice) + auto_shift(src, voice))))
+        report(30, "Changing the voice")
+        change(voice, src, out, steps, lambda t, f=None: report(30 + int(62 * f) if f is not None else 30, t), cancelled)
         new, vsr = sf.read(out, dtype="float32", always_2d=True)
         report(95, "Mixing the new voice with the music")
         sf.write(path, mix(music, sr, new, vsr, vocals), sr, subtype="PCM_16")

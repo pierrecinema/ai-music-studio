@@ -2077,3 +2077,16 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 
 1. Meine Stimme: „Tonhöhe“ springt mit − / + nur noch um ganze Oktaven (−12, 0, +12). Ein alter Wert wie −4 steht jetzt auf 0.
 2. Hörprobe mit ↻ neu berechnen, dann ein Lied mit der eigenen Stimme: der Gesang passt in der Tonart zur Musik.
+
+## 224. Version 1.0.161: Online-Stimme (ElevenLabs)
+
+Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schlüssel (Rechte: Voices lesen, Voice Changer; User lesen nur für die Guthaben-Anzeige). Den Schlüssel nur in der App eingeben, nie in einen Chat.
+
+1. Meine Stimmen → Kachel „Online-Stimme (ElevenLabs)“: der Hinweis, was gesendet wird und dass es Guthaben kostet, steht da. Einen falschen Schlüssel eingeben → „Verbinden“: verständliche Meldung, nichts wird gespeichert.
+2. Den richtigen Schlüssel eingeben → „Verbinden“: „Verbunden.“ und das Guthaben erscheinen, in der Liste stehen deine eigenen Stimmen oben.
+3. Deine Stimme wählen → „Hinzufügen“: eine neue Karte mit „☁ ElevenLabs“. „Gesungen testen“ (10 Sekunden): wie lange dauert es, wie viel Guthaben kostet es (↻ in der Online-Kachel), klingt es nach dir? Bitte aufschreiben.
+4. Noch einmal „Gesungen testen“: spielt sofort, kostet nichts.
+5. Musik erstellen → Sänger → Gruppe „Online-Stimmen (ElevenLabs)“: der gelbe Hinweis steht da, „Qualität des Stimmentauschs“ ist weg. Ein 45-Sekunden-Lied erzeugen: Zeit, Guthaben und Klang aufschreiben. Sitzt der Gesang im Takt und in der Tonart?
+6. Dasselbe Lied mit deiner Stimme vom PC: welche klingt mehr nach dir?
+7. Internet aus, Lied mit der Online-Stimme: das Lied bleibt mit der Stimme des Musikmodells erhalten, eine Meldung sagt warum.
+8. „Trennen“: der Schlüssel ist weg. Die Karte bleibt, ein Test meldet „Verbinde zuerst dein ElevenLabs-Konto“.

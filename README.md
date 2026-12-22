@@ -47,9 +47,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.160: own voice sings in key
+### New in 1.0.161: online voice (ElevenLabs), optional
 
-- **My Voice:** the automatic pitch and the **Pitch** setting only move by whole octaves; single semitones (1.0.158, 1.0.159) put the singing out of key with the music.
+- **My Voices → Online voice (ElevenLabs):** connect your own ElevenLabs account and let a song be sung by a voice of that account, on every PC and without a graphics card. Optional and paid by you: the vocals of the song are sent to ElevenLabs. The voices computed on your PC stay as they are.
+- Since 1.0.160: **My Voice:** the automatic pitch and the **Pitch** setting only move by whole octaves; single semitones (1.0.158, 1.0.159) put the singing out of key with the music.
 - Since 1.0.159: with a Singer chosen, the music model's take goes into the library **before** the voice is changed, so a stop during the long voice exchange no longer loses the song.
 - Since 1.0.158: voice exchange progress (percent, part, step, time left), faster songs, **Best** quality, more sung notes and an automatic pitch. **Voice exchange** (a song sung with another voice) shows percent, part, step and time left, and is about 3 times faster for songs. **My Voice:** the sample is stored, and the voice type can be changed on the card.
 - Since 1.0.157: - **My Voice:** **Test sung** on PCs without an NVIDIA graphics card is a rough sample that takes some minutes (with a note and a Cancel button).
@@ -466,6 +467,7 @@ The Windows installer is **not code-signed yet**, so Windows SmartScreen warns o
 This program does not send any data on its own except where the user turns a feature on:
 - **Update check:** asks GitHub for the latest release (no personal data).
 - **AI engines and models:** downloads packages from PyPI and model files from Hugging Face when you install them in *Settings → AI Engines / Models*.
+- **Online voice (ElevenLabs):** only if you connect your own ElevenLabs account and choose such a voice, the vocals of that song are sent to ElevenLabs. The voices computed on your PC send nothing.
 - **AI chat:** sends your chat messages to Anthropic (Claude), OpenAI (ChatGPT) or xAI (Grok) only if you enter your own API key in *Settings → AI*. With Ollama the chat stays on your PC.
 - **Feedback / logs:** reports and detailed logs are only copied or saved on your PC; nothing is uploaded automatically.
 

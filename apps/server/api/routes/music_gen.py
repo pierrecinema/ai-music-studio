@@ -1659,15 +1659,16 @@ def _run_revoice(job_id: str, req: RevoiceRequest, voices: list[str]) -> None:
 async def revoice_take(req: RevoiceRequest):
     """Sing a finished song with other voices: preview (an excerpt per voice, to listen through) or full (saved)."""
     from services import revoice, soulx
-    problem = revoice.Converter.available()
-    if problem:
-        raise HTTPException(400, problem)
     if not os.path.isfile(req.audio_file):
         raise HTTPException(404, "The song file is not there any more.")
     ids = [v["id"] for v in soulx.voices()]
-    voices = [v for v in req.voices if v in ids] if req.voices else list(ids)
+    # "every voice" never means an online voice: those cost credits and send the vocals away, so only when chosen
+    voices = [v for v in req.voices if v in ids] if req.voices else [v for v in ids if not revoice.online_id(v)]
     if not voices:
         raise HTTPException(400, "No such voice.")
+    problems = [revoice.problem_with(v) for v in voices]
+    if all(problems):
+        raise HTTPException(400, problems[0])
     if req.mode == "full":
         voices = voices[:1]
     job_id = uuid.uuid4().hex[:10]

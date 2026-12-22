@@ -36,12 +36,14 @@ def own_voices() -> list[dict]:
     if OWN.exists():
         for d in sorted(OWN.iterdir()):
             v, p = d / "voice.json", d / "prompt.wav"
-            if v.exists() and p.exists():
+            if v.exists():
                 try:
                     info = json.load(open(v, encoding="utf-8"))
                 except Exception:  # noqa: BLE001 - a broken file: skip the voice
                     continue
-                out.append({"id": d.name, **info, "own": True, "demo": str(p), "styles": {},
+                if not p.exists() and not info.get("online"):
+                    continue
+                out.append({"id": d.name, **info, "own": True, "demo": str(p) if p.exists() else None, "styles": {},
                             "sample": str(d / "test.wav") if (d / "test.wav").exists() else None})
     return out
 
@@ -51,7 +53,7 @@ def voice_dir(voice: str) -> Path | None:
     if not voice or not re.fullmatch(r"[A-Za-z0-9_-]+", voice):
         return None
     d = OWN / voice
-    return d if (d / "prompt.wav").exists() else None
+    return d if (d / "prompt.wav").exists() or (voice.startswith("el-") and (d / "voice.json").exists()) else None
 
 
 def _load(path: str) -> np.ndarray:
@@ -60,8 +62,8 @@ def _load(path: str) -> np.ndarray:
     data, sr = sf.read(path, dtype="float32", always_2d=True)
     x = data.mean(1)
     if sr != SR:
-        import soxr
-        x = soxr.resample(x, sr, SR)
+        from services.library import resample       # soxr, or scipy where librosa is not installed
+        x = resample(x, sr, SR)
     return np.asarray(x, dtype=np.float32)
 
 
@@ -183,6 +185,8 @@ def export_voice(voice: str, path: str) -> str:
     d = voice_dir(voice)
     if d is None:
         raise ValueError("No such voice.")
+    if not (d / "prompt.wav").exists():
+        raise ValueError("An online voice has no recording to export: connect it on the other PC too.")
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(d / "prompt.wav", "prompt.wav")
         z.write(d / "voice.json", "voice.json")
@@ -216,6 +220,20 @@ def import_voice(path: str) -> dict:
            "own": True, **keep}
     json.dump(out, open(d / "voice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     return {"id": d.name, **out}
+
+
+def add_online(voice_id: str, name: str, gender: str = "") -> dict:
+    """a voice of the user's ElevenLabs account as one of the own voices: no recording here, only its number"""
+    if not re.fullmatch(r"[A-Za-z0-9]+", voice_id or ""):
+        raise ValueError("No such voice.")
+    name = re.sub(r"\s+", " ", name).strip()[:40] or "ElevenLabs"
+    d = OWN / f"el-{voice_id}"
+    d.mkdir(parents=True, exist_ok=True)
+    info = {"name": name, "singer": name, "gender": gender if gender in ("male", "female") else "", "kind": "own", "style": "own",
+            "description": "online voice (ElevenLabs)", "credit": "Voice of the user's ElevenLabs account", "own": True,
+            "online": "elevenlabs", "online_id": voice_id, "created": time.strftime("%Y-%m-%d %H:%M")}
+    json.dump(info, open(d / "voice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    return {"id": d.name, **info}
 
 
 def rename(voice: str, name: str) -> dict:

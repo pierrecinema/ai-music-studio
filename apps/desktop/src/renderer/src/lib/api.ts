@@ -9,7 +9,9 @@ export async function baseUrl(): Promise<string> {
   }
 }
 
-export interface MyVoice { id: string; name: string; singer?: string; gender: string; description: string; created?: string; seconds?: number; sung?: boolean; demo?: string; own?: boolean; sample?: string | null; shift?: number }
+export interface MyVoice { id: string; name: string; singer?: string; gender: string; description: string; created?: string; seconds?: number; sung?: boolean; demo?: string; own?: boolean; sample?: string | null; shift?: number; online?: string; online_id?: string }
+/** a voice of the user's ElevenLabs account */
+export interface AccountVoice { voice_id: string; name: string; category: string; gender: string }
 
 export type EngineState = 'checking' | 'ready' | 'missing' | 'broken'
 
@@ -198,6 +200,11 @@ export const api = {
     setPitch: (id: string, shift: number) => post<MyVoice>(`/myvoice/${encodeURIComponent(id)}/pitch`, { shift }),
     setGender: (id: string, gender: string) => post<MyVoice>(`/myvoice/${encodeURIComponent(id)}/gender`, { gender }),
     warmup: () => post<{ started: boolean }>('/myvoice/warmup', {}),
+    // the online way (ElevenLabs, the user's own account): the key is stored by the server and never comes back
+    online: () => get<{ connected: boolean; credits: { used: number; limit: number } | null }>('/myvoice/elevenlabs'),
+    onlineKey: (key: string) => post<{ connected: boolean; voices: AccountVoice[] }>('/myvoice/elevenlabs/key', { key }),
+    onlineVoices: () => get<{ voices: AccountVoice[] }>('/myvoice/elevenlabs/voices'),
+    onlineAdd: (v: AccountVoice) => post<MyVoice>('/myvoice/elevenlabs/add', { voice_id: v.voice_id, name: v.name, gender: v.gender }),
     test: (id: string, steps = 20) => post<{ jobId: string }>(`/myvoice/${encodeURIComponent(id)}/test`, { steps }),
     cancel: (jobId: string) => post<{ ok: boolean }>(`/myvoice/jobs/${jobId}/cancel`, {}),
     job: (id: string) => get<{ status: string; progress: number; text: string; error: string | null; result: { file: string; source: string } | null }>(`/myvoice/jobs/${id}`),

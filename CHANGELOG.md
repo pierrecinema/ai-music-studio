@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.158
+
+- **Voice exchange: a real progress.** While a song is sung with another voice (Create → Singer, and Test sung in My Voice), the line now reads for example "Changing the voice: 37 % · part 2 of 4 · step 30 of 80 · about 3 min left", and the progress bar moves. Before it only said "changing the voice".
+- **Voice exchange: about 3 times faster for songs.** Seed-VC works in windows of 30 seconds and the reference voice takes part of each window: a 25 second reference left only 5 seconds of song per pass. The reference is now cut to the 15 seconds with the most voice (the stored voice stays whole), so a pass handles about 15 seconds of song. The result may sound a little different, tell us if it got worse.
+
 ## 1.0.157
 
 - **My Voice: honest about waiting.** Without an NVIDIA graphics card the voice exchange runs on the processor and needs minutes even for a short sample. On such a PC **Test sung** still works, but it is a rough sample (few steps) that takes some minutes, the card says so, and a **Cancel** button stops it. The voice exchange is only loaded in the background on PCs with an NVIDIA card. The sample now uses 20 steps (before 4: that sounded more digital than a song does, which uses 25).

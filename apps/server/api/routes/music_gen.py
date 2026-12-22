@@ -524,7 +524,7 @@ def _revoice(job: dict, wav: str, req: GenerateMusicRequest, label: str, warning
     name = revoice.voice_name(req.singer_voice)
     try:
         revoice.revoice(wav, req.singer_voice, 25,
-                        lambda p, t: _stage(job, "finish", f"{label}{name} sings: {t}"),
+                        lambda p, t: _stage(job, "finish", f"{label}{name} sings: {t}", int(p * 10), 1000),
                         lambda: bool(job.get("cancel")))
     except Exception as e:  # noqa: BLE001
         warnings.append(f"The song could not be sung by {name}: {e} The song keeps the voice of the music model.")

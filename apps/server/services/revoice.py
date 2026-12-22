@@ -143,9 +143,17 @@ class Converter:
                 raise RuntimeError(msg["error"])
 
     def convert(self, source: str, target: str, out: str, steps: int, auto_f0: bool, report, cancelled) -> str:
+        """`report(text, fraction=None)`: fraction (0..1) is known while the diffusion steps run"""
+        import soundfile as sf
+        target = reference_clip(target)
+        try:
+            chunks = chunk_count(sf.info(source).duration, sf.info(target).duration)
+        except Exception:  # noqa: BLE001
+            chunks = 1
         with self.lock:
             self._start(report)
             report("Changing the voice")
+            chunk, last_step, t0 = 0, 0, time.time()
             self.proc.stdin.write(json.dumps({"source": source, "target": target, "out": out, "steps": steps, "auto_f0": auto_f0}) + "\n")
             self.proc.stdin.flush()
             while True:
@@ -157,6 +165,15 @@ class Converter:
                     self.proc = None
                     raise RuntimeError("The voice exchange stopped (see the log).")
                 msg = _json(line)
+                if "step" in msg:
+                    if msg["step"] <= last_step:
+                        chunk += 1                          # the steps start again: the next piece of the song
+                    elif chunk == 0:
+                        chunk = 1
+                    last_step = msg["step"]
+                    text, frac = progress_text(chunk, chunks, msg["step"], msg.get("of", 1), time.time() - t0)
+                    report(text, frac)
+                    continue
                 if msg.get("done"):
                     return msg["file"]
                 if msg.get("error"):
@@ -183,6 +200,51 @@ converter = Converter()
 CACHE = Path(os.environ.get("AMS_HOME", Path.home() / ".ai-music-studio")) / "revoice_cache"
 EXCERPT_SECONDS = 12.0
 PREVIEW_STEPS = 10      # fewer diffusion steps for the listening clips (25 take about 10 minutes per clip on a CPU)
+
+
+REF_SECONDS = 15.0      # Seed-VC rounds the reference and the song into one window of 30 s: a shorter reference leaves more room for
+                        # the song in every pass (a 25 s reference leaves 5 s, a 15 s one 15 s: about 3 times faster)
+CONTEXT_SECONDS = 30.0
+
+
+def reference_clip(path: str, seconds: float = REF_SECONDS) -> str:
+    """The voice's reference, cut to the `seconds` with the most voice (a shorter file is used as it is). Cached."""
+    import hashlib
+    import soundfile as sf
+    try:
+        info = sf.info(path)
+        if info.duration <= seconds + 0.5:
+            return path
+        st = os.stat(path)
+        out = CACHE / "refs" / (hashlib.sha1(f"{os.path.abspath(path)}|{st.st_size}|{int(st.st_mtime)}|{seconds}".encode()).hexdigest()[:16] + ".wav")
+        if out.exists():
+            return str(out)
+        data, sr = sf.read(path, dtype="float32", always_2d=True)
+        a, b = pick_excerpt(data, sr, seconds)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        sf.write(str(out), data[a:b], sr)
+        return str(out)
+    except Exception:  # noqa: BLE001 - the whole reference is fine too
+        return path
+
+
+def chunk_count(source_seconds: float, ref_seconds: float) -> int:
+    """how many passes Seed-VC needs: every pass handles what is left of 30 s after the reference (at most 25 s of it is used)"""
+    window = max(1.0, CONTEXT_SECONDS - min(ref_seconds, 25.0))
+    return max(1, int(np.ceil(source_seconds / window)))
+
+
+def progress_text(chunk: int, chunks: int, step: int, of: int, elapsed: float) -> tuple[str, float]:
+    """(text for the screen, fraction 0..0.99) while the voice is changed: percent and, once there is a basis, the time left"""
+    chunk, chunks, of = max(1, chunk), max(1, chunks), max(1, of)
+    frac = min(0.99, ((chunk - 1) + step / of) / chunks)
+    done = min(chunks * of, (chunk - 1) * of + step)
+    # what is done, which part of the song, and which step of all of them
+    text = f"Changing the voice: {int(frac * 100)} % · part {min(chunk, chunks)} of {chunks} · step {done} of {chunks * of}"
+    if frac >= 0.04 and elapsed > 5:
+        left = elapsed / frac * (1 - frac)
+        text += f" · about {max(1, round(left / 60))} min left" if left >= 90 else f" · about {int(round(left / 10) * 10) or 10} s left"
+    return text, frac
 
 
 def separate_cached(path: str) -> tuple[np.ndarray, np.ndarray, int]:
@@ -246,7 +308,7 @@ def sing_with(voice: str, vocals: np.ndarray, music: np.ndarray, sr: int, steps:
     with tempfile.TemporaryDirectory() as tmp:
         src, out = os.path.join(tmp, "vocals.wav"), os.path.join(tmp, "new.wav")
         sf.write(src, v, sr)
-        converter.convert(src, str(target), out, steps, False, lambda t: report(30, t), cancelled)
+        converter.convert(src, str(target), out, steps, False, lambda t, f=None: report(30 + int(62 * f) if f is not None else 30, t), cancelled)
         new, vsr = sf.read(out, dtype="float32", always_2d=True)
     return mix(m, sr, new, vsr, v)
 
@@ -269,7 +331,7 @@ def revoice(path: str, voice: str, steps: int = 25, report=lambda p, t: None, ca
         src, out = os.path.join(tmp, "vocals.wav"), os.path.join(tmp, "new.wav")
         sf.write(src, vocals, sr)
         report(30, "Changing the voice (a few minutes)")
-        converter.convert(src, str(target), out, steps, False, lambda t: report(30, t), cancelled)
+        converter.convert(src, str(target), out, steps, False, lambda t, f=None: report(30 + int(62 * f) if f is not None else 30, t), cancelled)
         new, vsr = sf.read(out, dtype="float32", always_2d=True)
         report(95, "Mixing the new voice with the music")
         sf.write(path, mix(music, sr, new, vsr, vocals), sr, subtype="PCM_16")

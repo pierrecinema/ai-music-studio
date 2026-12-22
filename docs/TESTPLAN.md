@@ -2054,3 +2054,10 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 
 1. Auf einem PC ohne NVIDIA-Grafikkarte: Meine Stimme → „Gesungen testen“ geht, bei der Karte steht gelb, dass die Probe grob ist und Minuten dauert. Während sie läuft: „Abbrechen“ stoppt sie.
 2. Auf einem PC mit NVIDIA-Karte: „Gesungen testen“ geht; die Hörprobe (4 Sekunden) soll in etwa 30 Sekunden da sein. Zeit aufschreiben.
+
+## 221. Version 1.0.158: Fortschritt und Tempo des Stimmentauschs
+
+1. Musik erstellen, Sänger = eigene oder eingebaute Stimme, kurzes Lied erzeugen: unter „sings“ steht jetzt „Changing the voice: x % · part a of b · step s of n · about … left“, und die Leiste bewegt sich. Die Prozente steigen gleichmäßig bis kurz vor Schluss.
+2. Dasselbe Lied wie vorher (gleicher Text, gleiche Stimme): wie viel schneller ist die Umwandlung als mit 1.0.157? Bitte beide Zeiten aufschreiben.
+3. Klingt die Stimme gleich gut oder schlechter als vorher (die Referenz ist jetzt auf 15 Sekunden gekürzt)? Bitte aufschreiben.
+4. Meine Stimme → „Gesungen testen“: die Leiste und der Text zählen mit.

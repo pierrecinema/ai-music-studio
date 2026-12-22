@@ -152,7 +152,7 @@ async def test(voice_id: str, req: TestRequest):
             sf.write(src, data[a:b], sr)
             try:
                 revoice.converter.convert(src, str(d / "prompt.wav"), out, max(3, min(32, req.steps)), False,
-                                          lambda t: job.update(text=t, progress=30), lambda: bool(job.get("cancel")))
+                                          lambda t, f=None: job.update(text=t, progress=round(f * 100) if f is not None else 30), lambda: bool(job.get("cancel")))
             finally:
                 try:
                     os.remove(src)

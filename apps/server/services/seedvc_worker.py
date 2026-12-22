@@ -2,7 +2,8 @@
 
 argv: <Seed-VC code dir> <models dir>. Requests on stdin, one JSON per line:
   {"source": vocals.wav, "target": the voice's prompt.wav, "out": result.wav, "steps": 25, "auto_f0": bool}
-Answers on stdout: {"ready": true} once, then {"done": true, "file": ...} or {"error": ...} per request.
+Answers on stdout: {"ready": true} once, then {"step": i, "of": n} for every diffusion step, then {"done": true, "file": ...} or
+{"error": ...} per request.
 
 Seed-VC's own inference script is used as it is; only where it finds its files is changed: the models are plain files in
 the models dir (no Hugging Face cache, whose symbolic links Windows refuses without admin rights).
@@ -46,6 +47,14 @@ def main() -> None:
                 return orig(cls, *a, **k)
             WhisperModel.from_pretrained = classmethod(fp32)
         import inference as inf
+        import modules.flow_matching as fm
+
+        def counted(items):                                # every diffusion step is reported: the app shows a real progress
+            items = list(items)
+            for i, x in enumerate(items, 1):
+                say(step=i, of=len(items))
+                yield x
+        fm.tqdm = counted
 
         files = {
             ("lj1995/VoiceConversionWebUI", "rmvpe.pt"): os.path.join(models, "rmvpe", "rmvpe.pt"),

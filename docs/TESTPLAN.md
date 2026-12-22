@@ -2090,3 +2090,12 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 6. Dasselbe Lied mit deiner Stimme vom PC: welche klingt mehr nach dir?
 7. Internet aus, Lied mit der Online-Stimme: das Lied bleibt mit der Stimme des Musikmodells erhalten, eine Meldung sagt warum.
 8. „Trennen“: der Schlüssel ist weg. Die Karte bleibt, ein Test meldet „Verbinde zuerst dein ElevenLabs-Konto“.
+
+## 225. Version 1.0.162: Stimmentausch auf der AMD-Karte (Versuch)
+
+1. Einstellungen → AI-Engines: „Voice exchange“ (Stimmentausch) noch einmal anhaken → „Ausgewählte installieren“. Im Protokoll steht „Support for graphics cards of AMD and Intel“. Die Modelle werden nicht neu geladen. Danach die App neu starten.
+2. Meine Stimmen → eine eigene Stimme → „↻“ (Probe neu). Beim ersten Mal steht „Preparing the voice exchange for the graphics card (once, a few minutes)“. Wie lange dauert das? Bitte aufschreiben.
+3. Danach läuft der Fortschritt. Steht am Ende der Zeile „graphics card“? Ja: die Karte wird benutzt. Nein: die Karte war nicht schneller, rechnete anders oder ging nicht, dann bitte das Protokoll schicken (Zeilen mit „[voice exchange]“, dort stehen die gemessenen Zeiten von Karte und Prozessor).
+4. „↻“ noch einmal: Zeit aufschreiben (ohne die einmalige Vorbereitung) und mit vorher vergleichen.
+5. Ein 45-Sekunden-Lied mit deiner Stimme: Zeit aufschreiben (vorher 45 Minuten). Klingt es gleich wie vorher?
+6. Bleibt das Bild stehen, flackert es oder stürzt etwas ab? Bitte aufschreiben. Die App nimmt nach einem Fehler der Karte von selbst wieder den Prozessor.

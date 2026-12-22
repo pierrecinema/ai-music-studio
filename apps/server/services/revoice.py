@@ -184,6 +184,7 @@ class Converter:
     def __init__(self):
         self.proc: subprocess.Popen | None = None
         self.lock = threading.Lock()
+        self.on_card = False
 
     @staticmethod
     def available() -> str | None:
@@ -210,6 +211,10 @@ class Converter:
             msg = _json(line)
             if msg.get("ready"):
                 return
+            if msg.get("note", "").startswith("graphics card: "):
+                self.on_card = "yes" in msg["note"]             # AMD / Intel (services/seedvc_gpu.py): shown in the progress
+            if msg.get("note", "").startswith("preparing"):
+                report("Preparing the voice exchange for the graphics card (once, a few minutes)")
             if msg.get("error"):
                 raise RuntimeError(msg["error"])
 
@@ -243,8 +248,10 @@ class Converter:
                         chunk = 1
                     last_step = msg["step"]
                     text, frac = progress_text(chunk, chunks, msg["step"], msg.get("of", 1), time.time() - t0)
-                    report(text, frac)
+                    report(text + (" · graphics card" if self.on_card else ""), frac)
                     continue
+                if "stopped" in msg.get("note", ""):
+                    self.on_card = False                        # out of memory or a driver reset: the processor goes on
                 if msg.get("done"):
                     return msg["file"]
                 if msg.get("error"):

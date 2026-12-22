@@ -3,6 +3,10 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.162
+
+- **Voice exchange on AMD and Intel graphics cards (experimental, Windows).** The two slow parts of the voice exchange (Seed-VC) can now run on a DirectX 12 graphics card; before, only NVIDIA cards were used and everything else ran on the processor. It stays offline and free. **To switch it on: Settings → AI Engines, tick Voice exchange again and press Install selected** (about 40 MB; the models are kept). The first voice exchange then prepares its models for the card once (a few minutes, 1.2 GB on the disk) and compares the card with the processor: the card is only used if it computes the same result and is clearly quicker, otherwise everything stays as it was. The progress line then ends with "graphics card". How much quicker it is has not been measured on a real AMD card yet: please tell us your card and the times.
+
 ## 1.0.161
 
 - **Online voice (ElevenLabs), optional.** In **My Voices** there is a new tile **Online voice (ElevenLabs)**: connect your own ElevenLabs account with an API key, pick a voice of that account (for example your cloned voice), and it can be chosen in **Create → Singer** and in **Vocal versions** like your other voices. The vocals are changed by the ElevenLabs Voice Changer in its singing mode, so it needs no graphics card and no installed voice exchange (only the Stem Splitter). **This is a paid service of another company: the vocals of the song are sent to ElevenLabs and cost credits of your account.** The app says so wherever such a voice is chosen. The music, the lyrics and your recordings are not sent. The key is stored only on your PC. Nothing changes for the voices that are computed on your PC. New and not yet tested with many accounts: please tell us how it sounds.

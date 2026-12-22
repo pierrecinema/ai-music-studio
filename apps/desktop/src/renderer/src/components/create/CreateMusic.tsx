@@ -314,7 +314,9 @@ function ProgressPanel({ job }: { job: MusicJob }): React.ReactElement {
 interface SingerVoice { id: string; name: string; singer?: string; gender: string; description: string; own?: boolean }
 function SingerVoiceSelect({ value, onChange, more, onMore }: { value: string; onChange: (v: string) => void; more: string[]; onMore: (v: string[]) => void }): React.ReactElement | null {
   const [list, setList] = useState<{ voices: SingerVoice[]; convert?: string | null } | null>(null)
-  useEffect(() => { api.singer.builtin().then((b) => setList(b as { voices: SingerVoice[]; convert?: string | null })).catch(() => setList(null)) }, [])
+  const reload = (): void => { api.singer.builtin().then((b) => setList(b as { voices: SingerVoice[]; convert?: string | null })).catch(() => setList(null)) }
+  // a voice made in My Voice meanwhile shows up: the list is read again when the program window is entered or the field is opened
+  useEffect(() => { reload(); window.addEventListener('focus', reload); return () => window.removeEventListener('focus', reload) }, [])
   if (!list || !list.voices.length) return null
   const missing = list.convert ?? null                   // the voice exchange is not installed
   const label = (v: SingerVoice): string => `${v.singer ?? v.name}${v.id.endsWith('-2') ? ' 2' : ''} · ${v.description}`
@@ -322,7 +324,7 @@ function SingerVoiceSelect({ value, onChange, more, onMore }: { value: string; o
   return (
     <>
     <RackRow k={tr('Singer')}>
-      <select value={value} onChange={(e) => onChange(e.target.value)} disabled={!!missing && !value} style={{ width: '100%' }}
+      <select value={value} onChange={(e) => onChange(e.target.value)} onMouseDown={reload} disabled={!!missing && !value} style={{ width: '100%' }}
         title={missing ? tr(missing) : tr('The music model makes the song with a singer of the same sex, then its vocals are turned into this voice (a few minutes more per song)')}>
         <option value="">{missing ? tr('Not installed: Settings → AI Engines → Voice exchange') : tr('None: the music model sings')}</option>
         {list.voices.some((v) => v.own) && (

@@ -2036,3 +2036,9 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 1. „Neue Stimme erstellen“ öffnen: der Pegelbalken bewegt sich beim Sprechen, darunter steht grün „Das Mikrofon funktioniert“.
 2. Ein anderes Mikrofon wählen: die Prüfung startet neu. Ein stummgeschaltetes Mikrofon oder ein Eingang ohne Signal: nach 3 Sekunden steht gelb „Noch kein Signal…“.
 3. Aufnehmen und stoppen: danach läuft die Prüfung wieder.
+
+## 218. Version 1.0.155: Stimme auf einen anderen PC, Sänger-Liste
+
+1. Meine Stimme → bei einer Stimme „Exportieren“: eine Datei `.amsvoice` wird gespeichert. Auf dem anderen PC „Stimmen-Datei importieren…“: die Stimme erscheint in der Galerie, „Aufnahme“ spielt sie ab. Dieselbe Datei noch einmal importieren: es entsteht eine zweite Stimme mit Nummer. Eine falsche Datei zeigt eine Meldung.
+2. Eine neue Stimme erstellen, dann ohne Neustart zu Musik erstellen wechseln und das Feld Sänger anklicken: die Stimme steht in der Gruppe „Meine Stimmen“ (ausgegraut, solange der Stimmentausch fehlt).
+3. Mit installiertem Stimmentausch ein Lied mit der eigenen Stimme erzeugen.

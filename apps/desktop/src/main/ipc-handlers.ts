@@ -249,6 +249,19 @@ export function registerIpcHandlers(serverManager: ServerManager): void {
     return result.filePaths[0] ?? null
   })
 
+  // My Voice: a voice as one file (.amsvoice) to take to another PC
+  ipcMain.handle('dialog:open-myvoice', async (e) => {
+    const result = await openDialog(e, { title: 'Choose a voice file (.amsvoice)', filters: [{ name: 'AI Music Studio voice', extensions: ['amsvoice'] }], properties: ['openFile'] })
+    return result.filePaths[0] ?? null
+  })
+  ipcMain.handle('dialog:save-myvoice', async (e, defaultName: string) => {
+    const w = BrowserWindow.fromWebContents(e.sender)
+    const options = { defaultPath: defaultName, filters: [{ name: 'AI Music Studio voice', extensions: ['amsvoice'] }] }
+    const r = w ? await dialog.showSaveDialog(w, options) : await dialog.showSaveDialog(options)
+    if (!r.filePath) return null
+    return r.filePath.toLowerCase().endsWith('.amsvoice') ? r.filePath : `${r.filePath}.amsvoice`
+  })
+
   // a folder to export into (stems, loops: one file each)
   ipcMain.handle('dialog:pick-folder', async (e, title?: string) => {
     const result = await openDialog(e, { title: title || 'Choose a folder', properties: ['openDirectory', 'createDirectory'] })

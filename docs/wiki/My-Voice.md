@@ -16,6 +16,8 @@ Make a voice profile of **your own voice** and let a song be sung with it.
 - **Test sung** on a voice card turns a short sung example line into your voice, so you can hear what the voice can do before you make a whole song (a few minutes on a processor).
 - Your voices do not sing notes in the [[Vocal Editor]]; they change the voice of a finished song.
 
+- **Another PC:** **Export** on a voice card saves it as one `.amsvoice` file; copy it over and use **Import a voice file…** there.
+
 ## Good to know
 
 - Everything stays on your PC. Delete a voice with **×** (the app asks first).

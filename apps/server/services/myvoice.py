@@ -171,6 +171,47 @@ def build(name: str, speech: list[str], sung: list[str] | None = None, gender: s
     return {"id": d.name, **info}
 
 
+def export_voice(voice: str, path: str) -> str:
+    """the voice as one file (a zip with prompt.wav and voice.json) to copy to another PC"""
+    import zipfile
+    d = voice_dir(voice)
+    if d is None:
+        raise ValueError("No such voice.")
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        z.write(d / "prompt.wav", "prompt.wav")
+        z.write(d / "voice.json", "voice.json")
+    return path
+
+
+def import_voice(path: str) -> dict:
+    """a voice file made by export_voice(): it becomes a new voice (the name gets a number if it is taken)"""
+    import io
+    import zipfile
+    import soundfile as sf
+    try:
+        z = zipfile.ZipFile(path)
+        info = json.loads(z.read("voice.json").decode("utf-8"))
+        raw = z.read("prompt.wav")
+        sf.info(io.BytesIO(raw))
+    except Exception:  # noqa: BLE001
+        raise ValueError("This is not a voice file of AI Music Studio.")
+    if len(raw) > 60 * 1024 * 1024 or not isinstance(info, dict):
+        raise ValueError("This is not a voice file of AI Music Studio.")
+    name = re.sub(r"\s+", " ", str(info.get("name", "")).strip())[:40] or "Voice"
+    base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "voice"
+    d, n = OWN / f"my-{base}", 2
+    while d.exists():
+        d = OWN / f"my-{base}-{n}"
+        n += 1
+    d.mkdir(parents=True)
+    (d / "prompt.wav").write_bytes(raw)
+    keep = {k: info[k] for k in ("gender", "seconds", "sung", "created") if k in info}
+    out = {"name": name, "singer": name, "kind": "own", "style": "own", "description": "your own voice", "credit": "Own voice, recorded by the user",
+           "own": True, **keep}
+    json.dump(out, open(d / "voice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    return {"id": d.name, **out}
+
+
 def delete(voice: str) -> bool:
     d = voice_dir(voice)
     if d is None or d.resolve().parent != OWN.resolve():

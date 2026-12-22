@@ -192,6 +192,8 @@ export const api = {
     check: (file: string) => post<{ seconds: number; peak: number; clipped: boolean; noise: number; ok: boolean; hint: string }>('/myvoice/check', { file }),
     create: (body: { name: string; speech: string[]; sung?: string[]; gender?: string }) => post<MyVoice>('/myvoice', body),
     remove: (id: string) => send<{ deleted: string }>('DELETE', `/myvoice/${encodeURIComponent(id)}`),
+    exportVoice: (id: string, path: string) => post<{ file: string }>(`/myvoice/${encodeURIComponent(id)}/export`, { path }),
+    importVoice: (path: string) => post<MyVoice>('/myvoice/import', { path }),
     test: (id: string, steps = 10) => post<{ jobId: string }>(`/myvoice/${encodeURIComponent(id)}/test`, { steps }),
     job: (id: string) => get<{ status: string; progress: number; text: string; error: string | null; result: { file: string; source: string } | null }>(`/myvoice/jobs/${id}`),
   },

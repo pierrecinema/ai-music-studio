@@ -13,6 +13,8 @@ const BARS = 96
 
 const card: React.CSSProperties = { background: 'var(--bg-secondary)', border: '1px solid var(--border-mid)', borderRadius: 12, padding: 16 }
 const mmss = (s: number): string => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
+// the singing is only moved by whole octaves (a value from 1.0.158 is rounded)
+const octave = (v: MyVoice): number => Math.round((v.shift ?? 0) / 12) * 12 || 0
 const SLOW_PC = 'No NVIDIA graphics card: the voice exchange runs on the processor, so the sample is rough (few steps) and takes some minutes. You can keep working meanwhile.'
 const HINTS: Record<string, string> = {
   clipped: 'Too loud: move away from the microphone or turn the input level down, then record it again.',
@@ -133,11 +135,11 @@ export function MyVoicePage(): React.ReactElement {
               </select>
             </label>
             <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', gap: 6, alignItems: 'center' }}
-              title={tr('Sounds squeaky? Go lower (for example −3 to −6). Sounds too deep? Go higher. Then make the sample new (↻).')}>
+              title={tr('Moves the singing by a whole octave (12 semitones): smaller steps would be out of key with the music. For a voice that sounds far too high or too deep. Then make the sample new (↻).')}>
               {tr('Pitch')}
-              <button className="btn btn-ghost" style={{ fontSize: 12, padding: '0 8px' }} onClick={() => void setPitch(v, (v.shift ?? 0) - 1)}>−</button>
-              <b style={{ minWidth: 38, textAlign: 'center', color: 'var(--text-primary)' }}>{(v.shift ?? 0) > 0 ? '+' : ''}{v.shift ?? 0} {tr('st')}</b>
-              <button className="btn btn-ghost" style={{ fontSize: 12, padding: '0 8px' }} onClick={() => void setPitch(v, (v.shift ?? 0) + 1)}>+</button>
+              <button className="btn btn-ghost" style={{ fontSize: 12, padding: '0 8px' }} onClick={() => void setPitch(v, octave(v) - 12)}>−</button>
+              <b style={{ minWidth: 38, textAlign: 'center', color: 'var(--text-primary)' }}>{octave(v) > 0 ? '+' : ''}{octave(v)} {tr('st')}</b>
+              <button className="btn btn-ghost" style={{ fontSize: 12, padding: '0 8px' }} onClick={() => void setPitch(v, octave(v) + 12)}>+</button>
             </div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => listen(`rec:${v.id}`, v.demo)} title={tr('Hear your recording')}>{playing === `rec:${v.id}` ? '■' : '▶'} {tr('Recording')}</button>

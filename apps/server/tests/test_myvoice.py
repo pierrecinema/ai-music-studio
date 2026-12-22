@@ -134,8 +134,9 @@ def test_pitch_shift_is_stored_clamped_and_drops_the_sample(home, monkeypatch):
     v = myvoice.build("Me", clips)
     d = myvoice.OWN / v["id"]
     (d / "test.wav").write_bytes(b"x")
-    assert myvoice.set_pitch(v["id"], -4)["shift"] == -4 and not (d / "test.wav").exists()
-    assert revoice.voice_shift(v["id"]) == -4
+    assert myvoice.set_pitch(v["id"], -12)["shift"] == -12 and not (d / "test.wav").exists()
+    assert revoice.voice_shift(v["id"]) == -12
+    assert myvoice.set_pitch(v["id"], -4)["shift"] == 0                              # never out of key with the music
     assert myvoice.set_pitch(v["id"], -40)["shift"] == -12 and myvoice.set_pitch(v["id"], 99)["shift"] == 12
     assert revoice.voice_shift("f1-clear") == 0                                      # a built-in voice has none
     with pytest.raises(ValueError):
@@ -157,9 +158,10 @@ def test_voice_remembers_its_speaking_pitch_and_the_song_is_brought_to_it(home, 
     assert 100 < v["f0"] < 120 and v["sung_seconds"] == 0.0
     t = np.arange(int(44100 * 4)) / 44100
     song = home / "song.wav"
-    sf.write(str(song), (0.4 * np.sin(2 * np.pi * 220 * t)).astype("float32"), 44100)
-    assert revoice.auto_shift(str(song), v["id"]) == -12                       # 220 Hz down to about 110 Hz
-    assert revoice.auto_shift(str(song), "f1-clear") == 0                      # a built-in voice: nothing
+    for hz, want in ((147, 0), (185, 0), (220, 0), (350, -12), (60 * 1.25, 12)):       # only whole octaves: the music is not moved
+        sf.write(str(song), (0.4 * np.sin(2 * np.pi * hz * t)).astype("float32"), 44100)
+        assert revoice.auto_shift(str(song), v["id"]) == want, hz
+        assert revoice.auto_shift(str(song), "f1-clear") == 0                          # a built-in voice: nothing
 
 
 def test_sung_notes_up_to_20_seconds_stay_in_the_reference(home):

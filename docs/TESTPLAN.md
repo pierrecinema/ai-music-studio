@@ -2072,3 +2072,8 @@ Mit Mikrofon oder Audio-Interface und MIDI-Keyboard.
 1. Musik erstellen mit eigenem Sänger. Sobald „sings: changing the voice“ erscheint, steht in der Bibliothek schon ein Lied „… (before the voice exchange)“ mit der Stimme des Musikmodells.
 2. Während des Stimmentauschs die App beenden (oder abbrechen): das Lied „… (before the voice exchange)“ bleibt in der Bibliothek.
 3. Dieses Lied im Stimmeneditor mit der Stimme noch einmal singen lassen: die Trennung von Stimme und Musik wird nicht noch einmal gerechnet (geht schneller los).
+
+## 223. Version 1.0.160: eigene Stimme singt nicht mehr schief
+
+1. Meine Stimme: „Tonhöhe“ springt mit − / + nur noch um ganze Oktaven (−12, 0, +12). Ein alter Wert wie −4 steht jetzt auf 0.
+2. Hörprobe mit ↻ neu berechnen, dann ein Lied mit der eigenen Stimme: der Gesang passt in der Tonart zur Musik.

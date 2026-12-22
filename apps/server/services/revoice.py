@@ -48,17 +48,21 @@ def default_steps() -> int:
 
 
 def voice_shift(voice: str) -> int:
-    """the pitch shift in semitones that the user set for a voice of My Voice (0 if none): the pitch of the song comes from the
-    model singer, so a voice that sounds squeaky is made lower here"""
+    """the octave (-12, 0 or 12 semitones) that the user set for a voice of My Voice. Only whole octaves: the vocals are moved and
+    the music is not, so any other step puts the singing out of key (a value stored by 1.0.158 is rounded to the octave)"""
     try:
-        return max(-12, min(12, int(voice_info(voice).get("shift", 0))))
+        return max(-12, min(12, 12 * round(int(voice_info(voice).get("shift", 0)) / 12)))
     except Exception:  # noqa: BLE001
         return 0
 
 
+SING_ABOVE_SPEECH = 7       # semitones, a cautious value: a wrong octave is worse than a high voice
+
+
 def auto_shift(source: str, voice: str) -> int:
-    """Semitones to bring the song's pitch to the pitch of an own voice (people who do not sing keep their speaking pitch, so
-    the song must come to it): 0 for the built-in voices and when a pitch is unknown. Small differences are left alone."""
+    """The octave that brings the song near the range of an own voice: 0 for the built-in voices and when a pitch is unknown.
+    Only whole octaves, or the vocals would be out of key with the music. People sing about SING_ABOVE_SPEECH semitones higher
+    than they speak, so a singer that much above the speaking pitch is right already."""
     try:
         f0v = float(voice_info(voice).get("f0", 0))
         if not f0v:
@@ -69,8 +73,8 @@ def auto_shift(source: str, voice: str) -> int:
         f0s = myvoice.median_f0(x.mean(axis=1), sr, every=4)
         if not f0s:
             return 0
-        n = int(round(12 * np.log2(f0v / f0s)))
-        return 0 if abs(n) < 2 else max(-12, min(12, n))
+        n = 12 * np.log2(f0v / f0s) + SING_ABOVE_SPEECH
+        return max(-12, min(12, 12 * int(round(n / 12))))
     except Exception:  # noqa: BLE001
         return 0
 

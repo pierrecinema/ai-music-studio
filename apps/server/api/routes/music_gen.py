@@ -1621,15 +1621,20 @@ def _run_revoice(job_id: str, req: RevoiceRequest, voices: list[str]) -> None:
                     meta = next((t for t in library.list_tracks() if t.get("id") == req.library_id), {})
                 except Exception:  # noqa: BLE001
                     meta = {}
-            base = (req.title or meta.get("title") or Path(req.audio_file).stem).strip()
+            base = (req.title or meta.get("title") or Path(req.audio_file).stem).replace(" (before the voice exchange)", "").strip()
             import soundfile as sf
             for n, v in enumerate(voices):
                 if job.get("cancel"):
                     break
                 name = revoice.voice_name(v)
-                job.update(stage="render", stage_text=f"{name} sings ({n + 1} of {len(voices)})", updated=time.time())
+                head = f"{name} sings" + (f" ({n + 1} of {len(voices)})" if len(voices) > 1 else "")
+                job.update(stage="render", stage_text=head, updated=time.time())
+
+                def report(_p: int, text: str, head: str = head) -> None:      # how far it is: this can take long without an NVIDIA card
+                    job.update(stage_text=f"{head}: {text}" if text else head, updated=time.time())
+
                 try:
-                    mixed = revoice.sing_with(v, vocals, music, sr, min(req.steps, revoice.PREVIEW_STEPS) if req.mode == "preview" else req.steps, excerpt, lambda p, t: None, lambda: bool(job.get("cancel")))
+                    mixed = revoice.sing_with(v, vocals, music, sr, min(req.steps, revoice.PREVIEW_STEPS) if req.mode == "preview" else req.steps, excerpt, report, lambda: bool(job.get("cancel")))
                 except Exception as e:  # noqa: BLE001 - the other voices are still tried
                     if job.get("cancel"):
                         break

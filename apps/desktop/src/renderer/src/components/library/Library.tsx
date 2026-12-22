@@ -10,6 +10,7 @@ import { useUIStore } from '../../stores/ui.store'
 import { WaveformSeek } from '../common/WaveformSeek'
 import { importAudioFiles } from '../timeline/Timeline'
 import { SamplesTab } from './SamplesTab'
+import { VoiceAudition } from '../create/VoiceAudition'
 import { seedAnalysis } from '../../beatmatch/store'
 import { ExportDialog, parseTags } from '../common/ExportDialog'
 import { matchesQuery, tagCounts, type SearchScope } from '../../lib/librarySearch'
@@ -42,6 +43,7 @@ export function Library(): React.ReactElement {
   const setTab = useUIStore((s) => s.setLibraryTab)
   const [editTags, setEditTags] = useState<string | null>(null)
   const [details, setDetails] = useState<string | null>(null)        // the track whose prompt and lyrics are shown
+  const [voicesOf, setVoicesOf] = useState<string | null>(null)      // the song whose voice is being changed
   const [copied, setCopied] = useState<string | null>(null)
   const [exporting, setExporting] = useState<{ title: string; items: Array<{ path: string; name: string }> } | null>(null)
   const [aligning, setAligning] = useState<string | null>(null)       // a track id, or 'all'
@@ -283,6 +285,10 @@ export function Library(): React.ReactElement {
           <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={!t.exists} onClick={() => void toProject(t)}>{tr('Add to project')}</button>
           <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={!t.exists} title={tr('Open this song in Mastering')} onClick={() => sendToMastering(t.path, t.title)}>{tr('Mastering')}</button>
           <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={!t.exists} title={tr('Split this song into vocals, drums, bass and more')} onClick={() => sendToStemSplitter(t.path, t.title)}>{tr('Stem Splitter')}</button>
+          {t.source !== 'stem' && (
+            <button className={`btn ${voicesOf === t.id ? 'btn-primary' : 'btn-ghost'}`} style={{ fontSize: 11 }} disabled={!t.exists}
+              title={tr('Sing this song with another voice, for example your own: the music stays the same')} onClick={() => setVoicesOf(voicesOf === t.id ? null : t.id)}>🎤 {tr('Change the voice')}</button>
+          )}
           <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={!t.exists} title={tr('Turn this song into MIDI tracks (Audio → MIDI)')} onClick={() => sendToAudioToMidi(t.path)}>{tr('→ MIDI')}</button>
           <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={!t.exists} title={tr('Save a copy as WAV, AIFF, FLAC or MP3')}
             onClick={() => setExporting({ title: `"${t.title}"`, items: [{ path: t.path, name: t.title }] })}>{tr('Export…')}</button>
@@ -296,6 +302,7 @@ export function Library(): React.ReactElement {
             <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => setConfirmId(t.id)}>{tr('Delete')}</button>
           )}
         </div>
+        {voicesOf === t.id && t.exists && <div style={{ marginLeft: 42 }}><VoiceAudition path={t.path} libraryId={t.id} title={t.title} /></div>}
         {details === t.id && (
           // the prompt and lyrics the song was made with: to read, copy, or make a new song from them
           <div style={{ marginLeft: 50, display: 'grid', gridTemplateColumns: t.lyrics ? '1fr 1fr' : '1fr', gap: 10 }}>

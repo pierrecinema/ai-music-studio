@@ -2106,3 +2106,10 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 2. Unter dem Take bei „Stimmen wählen“ nur deine Stimme anhaken → „Stimmen anhören“ → „Ganzes Lied singen“.
 3. Beide Lieder mit Kopfhörern vergleichen: Ist der Refrain wieder breit? Ist die Musik gleich laut wie im Original? Klingt der Gesang natürlich im Raum, oder zu hallig? Bitte aufschreiben.
 4. Dasselbe Lied mit einer Stimme aus 1.0.162 (falls noch in der Bibliothek) vergleichen: besser, gleich oder schlechter?
+
+## 227. Version 1.0.164: Stimme tauschen in der Bibliothek
+
+1. Bibliothek öffnen, bei einem älteren Lied „🎤 Stimme tauschen“ drücken.
+2. „Stimmen wählen“ → „Keine“ → nur deine Stimme anhaken → „Ganzes Lied singen“ (oder zuerst „Stimmen anhören“ für 12 Sekunden).
+3. Während es läuft: Steht da, wie weit es ist? Auf eine andere Seite gehen, zurück in die Bibliothek, beim selben Lied wieder „🎤 Stimme tauschen“: Läuft die Anzeige weiter?
+4. Am Ende liegt das neue Lied („Titel - Stimme“) in der Bibliothek, das alte ist unverändert.

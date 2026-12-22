@@ -1,13 +1,21 @@
-// Under a finished take: "Hear all voices" sings an excerpt (about 12 s, the part with the most singing) of the song with
+// Under a finished take and in the Library (for every song kept there): "Hear the voices" sings an excerpt (about 12 s, the part with the most singing) of the song with
 // every voice of the Vocal Editor, one after the other; the clips appear as they are ready and can be played right away.
-// "Sing the whole song" on a clip makes the full song with that voice (saved in the Library).
+// "Sing the whole song" makes the full song with that voice (saved in the Library). The jobs run on in the backend when the page
+// is left: they are remembered per song, so everything is there again when it is opened the next time.
 import React, { useEffect, useRef, useState } from 'react'
 import { api, type MusicJob, type MusicResult } from '../../lib/api'
 import { tr } from '../../i18n/tr'
 import { TakeRow } from './TakeRow'
 
 type Clip = MusicResult & { voice?: string; voice_name?: string; preview?: boolean }
-type Full = { state: 'working' | 'done' | 'error'; clip?: Clip; msg?: string }
+type Full = { state: 'working' | 'done' | 'error'; clip?: Clip; msg?: string; text?: string }
+type Memory = { jobId: string | null; startedAt: number; marks: number[]; full: Record<string, string> }      // full: voice -> job
+const memory = new Map<string, Memory>()
+const remembered = (path: string): Memory => {
+  let m = memory.get(path)
+  if (!m) { m = { jobId: null, startedAt: 0, marks: [], full: {} }; memory.set(path, m) }
+  return m
+}
 
 type SingerVoice = { id: string; name: string; singer?: string; description: string; gender: string }
 const KEY = 'ams-audition-voices'
@@ -20,7 +28,8 @@ const voiceLabel = (v: SingerVoice): string => `${v.singer ?? v.name}${v.id.ends
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
 export function VoiceAudition({ path, libraryId, title }: { path: string; libraryId?: string | null; title: string }): React.ReactElement {
-  const [jobId, setJobId] = useState<string | null>(null)
+  const mem = useRef(remembered(path)).current
+  const [jobId, setJobId] = useState<string | null>(mem.jobId)
   const [job, setJob] = useState<MusicJob | null>(null)
   const [error, setError] = useState('')
   const [full, setFull] = useState<Record<string, Full>>({})
@@ -29,8 +38,8 @@ export function VoiceAudition({ path, libraryId, title }: { path: string; librar
   const alive = useRef(true)
   // time display: when the job started, and when each clip was finished (the first clip also holds the one-time vocal separation)
   const [now, setNow] = useState(Date.now())
-  const startedAt = useRef(0)
-  const marks = useRef<number[]>([])
+  const startedAt = useRef(mem.startedAt)
+  const marks = useRef<number[]>(mem.marks)
   useEffect(() => { api.singer.builtin().then((b) => setVoices((b.voices ?? []) as SingerVoice[])).catch(() => setVoices([])) }, [])
   const ids = voices.map((v) => v.id)
   const picked = chosen === null ? ids : chosen.filter((x) => ids.includes(x))
@@ -38,7 +47,11 @@ export function VoiceAudition({ path, libraryId, title }: { path: string; librar
     setChosen(next)
     try { localStorage.setItem(KEY, JSON.stringify(next)) } catch { /* the choice is just not remembered */ }
   }
-  useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
+  useEffect(() => {
+    alive.current = true
+    for (const [v, id] of Object.entries(mem.full)) void followFull(v, id)      // whole songs started before the page was left
+    return () => { alive.current = false }
+  }, [])
 
   // follow the audition job
   useEffect(() => {
@@ -60,32 +73,39 @@ export function VoiceAudition({ path, libraryId, title }: { path: string; librar
 
   const start = async (): Promise<void> => {
     setError(''); setJob(null)
-    startedAt.current = Date.now(); marks.current = []
+    startedAt.current = mem.startedAt = Date.now(); marks.current = mem.marks = []
     try {
       const r = await api.music.revoice({ audio_file: path, mode: 'preview', voices: picked.length === ids.length ? [] : picked, title, library_id: libraryId ?? null })
-      setJobId(r.jobId)
+      mem.jobId = r.jobId; setJobId(r.jobId)
     } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
   }
 
   const stop = async (): Promise<void> => { if (jobId) await api.music.cancel(jobId).catch(() => undefined) }
 
-  const singFull = async (c: Clip): Promise<void> => {
-    const v = c.voice ?? ''
+  const followFull = async (v: string, id: string): Promise<void> => {
+    setFull((f) => ({ ...f, [v]: { state: 'working' } }))
+    for (;;) {
+      const j = await api.music.job(id).catch(() => null)
+      if (!alive.current) return
+      if (j?.status === 'done' && j.results[0]) { setFull((f) => ({ ...f, [v]: { state: 'done', clip: j.results[0] as Clip } })); return }
+      if (j && (j.status === 'error' || j.status === 'cancelled' || j.status === 'done')) {
+        delete mem.full[v]
+        setFull((f) => ({ ...f, [v]: { state: 'error', msg: j.error || j.warnings?.[0] || j.stage_text || '' } })); return
+      }
+      if (j) setFull((f) => ({ ...f, [v]: { state: 'working', text: j.stage_text } }))
+      await sleep(3000)
+      if (!alive.current) return
+    }
+  }
+  const singFull = async (v: string): Promise<void> => {
     setFull((f) => ({ ...f, [v]: { state: 'working' } }))
     try {
       const r = await api.music.revoice({ audio_file: path, voices: [v], mode: 'full', title, library_id: libraryId ?? null })
-      for (;;) {
-        await sleep(4000)
-        if (!alive.current) return
-        const j = await api.music.job(r.jobId).catch(() => null)
-        if (!j) continue
-        if (j.status === 'done' && j.results[0]) { setFull((f) => ({ ...f, [v]: { state: 'done', clip: j.results[0] as Clip } })); return }
-        if (j.status === 'error' || j.status === 'cancelled' || (j.status === 'done' && !j.results[0])) {
-          setFull((f) => ({ ...f, [v]: { state: 'error', msg: j.error || j.warnings?.[0] || j.stage_text || '' } })); return
-        }
-      }
+      mem.full[v] = r.jobId
+      if (alive.current) void followFull(v, r.jobId)
     } catch (e) { setFull((f) => ({ ...f, [v]: { state: 'error', msg: e instanceof Error ? e.message : String(e) } })) }
   }
+  const stopFull = async (v: string): Promise<void> => { if (mem.full[v]) await api.music.cancel(mem.full[v]).catch(() => undefined) }
 
   const done = job?.progress?.done ?? 0
   useEffect(() => { while (marks.current.length < done) marks.current.push(Date.now()) }, [done])
@@ -110,6 +130,27 @@ export function VoiceAudition({ path, libraryId, title }: { path: string; librar
   }
   const running = job ? job.status === 'queued' || job.status === 'running' : !!jobId
   const clips = (job?.results ?? []) as Clip[]
+  // the whole song with one voice: under its excerpt, or on its own when it was started without one
+  const fullRows = (v: string): React.ReactElement | null => {
+    const f = full[v]
+    if (!f) return null
+    return (
+      <>
+        {f.state === 'working' && (
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '2px 8px', color: 'var(--text-muted)' }}>
+            <span>{f.text || tr('Singing the whole song…')}</span>
+            <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => void stopFull(v)}>■ {tr('Stop')}</button>
+          </div>
+        )}
+        {f.state === 'error' && <div style={{ color: 'var(--red)', padding: '2px 8px' }}>{f.msg}</div>}
+        {f.state === 'done' && f.clip && (
+          <TakeRow path={f.clip.audio_file} name={<span>✓ {f.clip.title ?? ''}</span>} meta={tr('saved in the Library')}
+            actions={<button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => window.api.shell.openPath(f.clip!.audio_file)}>⋯</button>} />
+        )}
+      </>
+    )
+  }
+  const only = picked.length === 1 ? picked[0] : ''
   return (
     <div style={{ margin: '2px 0 6px 8px', fontSize: 11 }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -118,6 +159,10 @@ export function VoiceAudition({ path, libraryId, title }: { path: string; librar
             title={tr('Sings a short excerpt (about 12 seconds, the part with the most singing) with every voice, one after the other. Play the clips as they appear; the whole song comes with one more click.')}>
             🎤 {tr(jobId ? 'Hear the voices again' : 'Hear the voices')}{voices.length > 0 ? ` (${picked.length === ids.length ? tr('all') + ' ' : ''}${picked.length})` : ''}
           </button>
+        )}
+        {!running && only && !clips.some((c) => c.voice === only) && (
+          <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={full[only]?.state === 'working'} onClick={() => void singFull(only)}
+            title={tr('Make the whole song with this voice. It is saved in the Library.')}>🎤 {tr('Sing the whole song')}</button>
         )}
         {running && (
           <>
@@ -154,19 +199,16 @@ export function VoiceAudition({ path, libraryId, title }: { path: string; librar
           <div key={c.audio_file}>
             <TakeRow path={c.audio_file} name={<span>🎤 {c.voice_name ?? c.voice}</span>} meta={tr('excerpt')}
               actions={
-                <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={f?.state === 'working'} onClick={() => void singFull(c)}
+                <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={f?.state === 'working'} onClick={() => void singFull(c.voice ?? '')}
                   title={tr('Make the whole song with this voice. It is saved in the Library.')}>
                   {f?.state === 'working' ? tr('Singing the whole song…') : `🎤 ${tr('Sing the whole song')}`}
                 </button>
               } />
-            {f?.state === 'error' && <div style={{ color: 'var(--red)', padding: '2px 8px' }}>{f.msg}</div>}
-            {f?.state === 'done' && f.clip && (
-              <TakeRow path={f.clip.audio_file} name={<span>✓ {f.clip.title ?? ''}</span>} meta={tr('saved in the Library')}
-                actions={<button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => window.api.shell.openPath(f.clip!.audio_file)}>⋯</button>} />
-            )}
+            {fullRows(c.voice ?? '')}
           </div>
         )
       })}
+      {Object.keys(full).filter((v) => !clips.some((c) => c.voice === v)).map((v) => <div key={v}>{fullRows(v)}</div>)}
       {job?.warnings?.length ? <div style={{ color: 'var(--text-muted)', padding: '2px 8px' }}>{job.warnings.join(' · ')}</div> : null}
     </div>
   )

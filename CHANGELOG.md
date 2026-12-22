@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.167
+
+- **Better voice on AMD and Intel graphics cards:** with the quality on *Auto*, and for the excerpts, the voice was always made with the fast setting (10 steps) unless there was an NVIDIA card. Where a graphics card does the voice exchange, it is now 25 steps, as with NVIDIA.
+- **Voice exchange quality** (Fast, Normal, Best) can also be chosen when you change the voice of a finished song or of a song in the Library.
+- **Stricter check of the graphics card:** its result is now also compared with the processor at the full length of a song piece, not only for a short one. The card is checked once more after this update (a few minutes at the first voice exchange).
+
 ## 1.0.166
 
 - **Choosing the voices is clear now** (under a finished take and in the Library): nothing is ticked unasked any more. Before, the button sang the song with every voice, one after the other. With exactly one voice of your own, that one is ticked; otherwise you choose first.

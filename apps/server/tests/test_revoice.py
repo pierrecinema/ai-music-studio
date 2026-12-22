@@ -90,3 +90,16 @@ def test_a_loud_note_does_not_make_the_whole_song_quieter():
     assert np.abs(out).max() <= 0.981
     plain = music[:sr, 0] + voice[:sr] * (np.dot(out[:sr, 0] - music[:sr, 0], voice[:sr]) / np.dot(voice[:sr], voice[:sr]))
     assert np.allclose(out[:sr, 0], plain, atol=2e-3)           # a second away from the peak nothing changed
+
+
+def test_a_card_that_passed_the_check_gets_the_better_quality(tmp_path, monkeypatch):
+    import json
+    from services import hardware_detect, revoice
+    monkeypatch.setattr(hardware_detect, "get_profile", lambda: type("P", (), {"torch_device": "cpu"}))
+    monkeypatch.setenv("AMS_SEEDVC_DIR", str(tmp_path))
+    assert (revoice.default_steps(), revoice.preview_steps()) == (10, 10)
+    f = tmp_path / "models" / "onnx"
+    f.mkdir(parents=True)
+    for v, steps in (({"diffusion": True, "cost": 40}, 25), ({"diffusion": True, "cost": 500}, 10), ({"diffusion": False, "cost": 40}, 10)):
+        (f / "verdict.json").write_text(json.dumps(v))
+        assert (revoice.default_steps(), revoice.preview_steps()) == (steps, steps)

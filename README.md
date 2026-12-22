@@ -47,9 +47,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.166: choosing the voices
+### New in 1.0.167: better voice on AMD and Intel graphics cards
 
-- **Change the voice:** your own voices are at the top, **only this one** ticks a single voice, the buttons name the voice, and nothing is sung with all voices unasked any more.
+- **Voice exchange quality:** 25 steps instead of 10 on *Auto* and for the excerpts where a graphics card does it; the quality can also be chosen for finished songs. The check of the card is stricter.
+- Since 1.0.166: **Change the voice:** your own voices are at the top, **only this one** ticks a single voice, the buttons name the voice, and nothing is sung with all voices unasked any more.
 - Since 1.0.165: **Voice exchange over Vulkan (experimental)** on AMD and Intel graphics cards, also older ones: the slow parts of the voice exchange can run through Vulkan (Windows, Linux) or DirectX 12 (Windows). The app tries both by itself and only uses the card if it gives the same result and is clearly quicker than the processor.
 - Since 1.0.164: **🎤 Change the voice** at every song in the Library, also for older songs and files you added; with progress.
 - Since 1.0.163: **Better sound after the voice exchange:** the new voice is as wide as the vocals it replaces (before: mono in the middle), and a loud note no longer makes the whole song quieter.

@@ -4,7 +4,7 @@
 // is left: they are remembered per song, so everything is there again when it is opened the next time.
 import React, { useEffect, useRef, useState } from 'react'
 import { api, type MusicJob, type MusicResult } from '../../lib/api'
-import { tr } from '../../i18n/tr'
+import { tr, trf } from '../../i18n/tr'
 import { TakeRow } from './TakeRow'
 
 type Clip = MusicResult & { voice?: string; voice_name?: string; preview?: boolean }
@@ -17,9 +17,10 @@ const remembered = (path: string): Memory => {
   return m
 }
 
-type SingerVoice = { id: string; name: string; singer?: string; description: string; gender: string }
-const KEY = 'ams-audition-voices'
-/** the voices ticked last time (null = never chosen: all of them) */
+type SingerVoice = { id: string; name: string; singer?: string; description: string; gender: string; own?: boolean; online?: string }
+const KEY = 'ams-audition-voices-2'
+const MANY = 5            // from here on a note says that it takes long
+/** the voices ticked last time (null = never chosen) */
 function savedChoice(): string[] | null {
   try { const v = JSON.parse(localStorage.getItem(KEY) ?? 'null'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : null } catch { return null }
 }
@@ -34,7 +35,8 @@ export function VoiceAudition({ path, libraryId, title }: { path: string; librar
   const [error, setError] = useState('')
   const [full, setFull] = useState<Record<string, Full>>({})
   const [voices, setVoices] = useState<SingerVoice[]>([])
-  const [chosen, setChosen] = useState<string[] | null>(savedChoice)    // null = all voices
+  const [chosen, setChosen] = useState<string[] | null>(savedChoice)    // null = not chosen yet
+  const [open, setOpen] = useState(savedChoice() === null)             // the list is open until a voice was chosen once
   const alive = useRef(true)
   // time display: when the job started, and when each clip was finished (the first clip also holds the one-time vocal separation)
   const [now, setNow] = useState(Date.now())
@@ -42,7 +44,16 @@ export function VoiceAudition({ path, libraryId, title }: { path: string; librar
   const marks = useRef<number[]>(mem.marks)
   useEffect(() => { api.singer.builtin().then((b) => setVoices((b.voices ?? []) as SingerVoice[])).catch(() => setVoices([])) }, [])
   const ids = voices.map((v) => v.id)
-  const picked = chosen === null ? ids : chosen.filter((x) => ids.includes(x))
+  // never all voices unasked: before the first choice only the own voice, if there is exactly one, else none
+  const mine = voices.filter((v) => v.own && !v.online).map((v) => v.id)
+  const picked = chosen === null ? (mine.length === 1 ? mine : []) : chosen.filter((x) => ids.includes(x))
+  const groups: Array<[string, SingerVoice[]]> = [
+    ['My voices', voices.filter((v) => v.own && !v.online)],
+    ['Online voices (ElevenLabs)', voices.filter((v) => v.online)],
+    ['Women', voices.filter((v) => !v.own && v.gender === 'female')],
+    ['Men', voices.filter((v) => !v.own && v.gender !== 'female')]
+  ]
+  const nameOf = (id: string): string => { const v = voices.find((x) => x.id === id); return v ? v.singer ?? v.name : id }
   const choose = (next: string[]): void => {
     setChosen(next)
     try { localStorage.setItem(KEY, JSON.stringify(next)) } catch { /* the choice is just not remembered */ }
@@ -75,7 +86,7 @@ export function VoiceAudition({ path, libraryId, title }: { path: string; librar
     setError(''); setJob(null)
     startedAt.current = mem.startedAt = Date.now(); marks.current = mem.marks = []
     try {
-      const r = await api.music.revoice({ audio_file: path, mode: 'preview', voices: picked.length === ids.length ? [] : picked, title, library_id: libraryId ?? null })
+      const r = await api.music.revoice({ audio_file: path, mode: 'preview', voices: picked, title, library_id: libraryId ?? null })
       mem.jobId = r.jobId; setJobId(r.jobId)
     } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
   }
@@ -155,14 +166,14 @@ export function VoiceAudition({ path, libraryId, title }: { path: string; librar
     <div style={{ margin: '2px 0 6px 8px', fontSize: 11 }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         {!running && (
-          <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => void start()} disabled={voices.length > 0 && picked.length === 0}
-            title={tr('Sings a short excerpt (about 12 seconds, the part with the most singing) with every voice, one after the other. Play the clips as they appear; the whole song comes with one more click.')}>
-            🎤 {tr(jobId ? 'Hear the voices again' : 'Hear the voices')}{voices.length > 0 ? ` (${picked.length === ids.length ? tr('all') + ' ' : ''}${picked.length})` : ''}
+          <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => void start()} disabled={picked.length === 0}
+            title={tr('Sings a short excerpt (about 12 seconds, the part with the most singing) with every ticked voice, one after the other. Play the clips as they appear; the whole song comes with one more click.')}>
+            🎤 {picked.length === 0 ? tr('Choose a voice first') : `${tr('Excerpt with')} ${picked.length === 1 ? nameOf(picked[0]) : `${picked.length} ${tr('voices')}`}`}
           </button>
         )}
         {!running && only && !clips.some((c) => c.voice === only) && (
           <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={full[only]?.state === 'working'} onClick={() => void singFull(only)}
-            title={tr('Make the whole song with this voice. It is saved in the Library.')}>🎤 {tr('Sing the whole song')}</button>
+            title={tr('Make the whole song with this voice. It is saved in the Library.')}>🎤 {tr('Whole song with')} {nameOf(only)}</button>
         )}
         {running && (
           <>
@@ -173,22 +184,31 @@ export function VoiceAudition({ path, libraryId, title }: { path: string; librar
         {job?.status === 'error' && <span style={{ color: 'var(--red)' }}>{job.error}</span>}
         {error && <span style={{ color: 'var(--red)' }}>{error}</span>}
       </div>
+      {!running && picked.length >= MANY && <div style={{ color: 'var(--yellow)', padding: '2px 0' }}>{trf('{n} voices are sung one after the other: without an NVIDIA card this can take long.', { n: picked.length })}</div>}
       {!running && voices.length > 0 && (
-        <details style={{ margin: '4px 0' }}>
+        <details style={{ margin: '4px 0' }} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
           <summary style={{ cursor: 'pointer' }}>{tr('Choose the voices')}: {picked.length} {tr('of')} {voices.length}</summary>
           <div style={{ display: 'flex', gap: 6, margin: '4px 0', flexWrap: 'wrap' }}>
-            <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => choose(ids)}>{tr('All')}</button>
             <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => choose([])}>{tr('None')}</button>
-            <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => choose(voices.filter((v) => v.gender === 'female').map((v) => v.id))}>{tr('Women')}</button>
-            <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => choose(voices.filter((v) => v.gender === 'male').map((v) => v.id))}>{tr('Men')}</button>
+            <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => choose(voices.filter((v) => !v.online).map((v) => v.id))}>{tr('All')}</button>
           </div>
-          <div style={{ maxHeight: 220, overflowY: 'auto', display: 'grid', gap: 2 }}>
-            {voices.map((v) => (
-              <label key={v.id} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <input type="checkbox" checked={picked.includes(v.id)}
-                  onChange={(e) => choose(e.target.checked ? [...picked, v.id] : picked.filter((x) => x !== v.id))} />
-                {voiceLabel(v)}
-              </label>
+          <div style={{ maxHeight: 260, overflowY: 'auto', display: 'grid', gap: 2 }}>
+            {groups.filter(([, list]) => list.length > 0).map(([label, list]) => (
+              <React.Fragment key={label}>
+                <b style={{ color: 'var(--text-muted)', marginTop: 4 }}>{tr(label)}</b>
+                {list.map((v) => (
+                  <div key={v.id} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <label style={{ display: 'flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}>
+                      <input type="checkbox" checked={picked.includes(v.id)}
+                        onChange={(e) => choose(e.target.checked ? [...picked, v.id] : picked.filter((x) => x !== v.id))} />
+                      {voiceLabel(v)}
+                    </label>
+                    {!(picked.length === 1 && picked[0] === v.id) && (
+                      <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 7px' }} title={tr('Tick only this voice')} onClick={() => choose([v.id])}>{tr('only this one')}</button>
+                    )}
+                  </div>
+                ))}
+              </React.Fragment>
             ))}
           </div>
         </details>

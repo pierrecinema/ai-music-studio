@@ -2688,5 +2688,13 @@
  "the first clip takes longer (vocal separation)": "der erste Ausschnitt dauert länger (Gesang wird getrennt)",
  "Sings a short excerpt (about 12 seconds, the part with the most singing) with every voice, one after the other. Play the clips as they appear; the whole song comes with one more click.": "Singt einen kurzen Ausschnitt (etwa 12 Sekunden, die Stelle mit dem meisten Gesang) mit jeder Stimme, eine nach der anderen. Hör die Ausschnitte an, sobald sie erscheinen; das ganze Lied kommt mit einem weiteren Klick.",
  "Change the voice": "Stimme tauschen",
- "Sing this song with another voice, for example your own: the music stays the same": "Dieses Lied mit einer anderen Stimme singen, zum Beispiel deiner eigenen: Die Musik bleibt gleich"
+ "Sing this song with another voice, for example your own: the music stays the same": "Dieses Lied mit einer anderen Stimme singen, zum Beispiel deiner eigenen: Die Musik bleibt gleich",
+ "Choose a voice first": "Zuerst eine Stimme wählen",
+ "Excerpt with": "Ausschnitt mit",
+ "Whole song with": "Ganzes Lied mit",
+ "voices": "Stimmen",
+ "only this one": "nur diese",
+ "Tick only this voice": "Nur diese Stimme anhaken",
+ "{n} voices are sung one after the other: without an NVIDIA card this can take long.": "{n} Stimmen werden nacheinander gesungen: Ohne NVIDIA-Karte kann das lange dauern.",
+ "Sings a short excerpt (about 12 seconds, the part with the most singing) with every ticked voice, one after the other. Play the clips as they appear; the whole song comes with one more click.": "Singt einen kurzen Ausschnitt (etwa 12 Sekunden, die Stelle mit dem meisten Gesang) mit jeder angehakten Stimme, eine nach der anderen. Hör die Ausschnitte an, sobald sie erscheinen; das ganze Lied kommt mit einem weiteren Klick."
 }

@@ -51,6 +51,21 @@ export function MyVoicePage(): React.ReactElement {
     try { await api.myvoice.remove(v.id); refresh() } catch (e) { setMsg({ ok: false, text: (e as Error).message }) }
   }
 
+  const exportVoice = async (v: MyVoice): Promise<void> => {
+    setMsg(null)
+    const path = await window.api.dialog.saveMyVoice?.(`${v.name}.amsvoice`)
+    if (!path) return
+    try { await api.myvoice.exportVoice(v.id, path); setMsg({ ok: true, text: trf('Saved: {p}. Copy this file to the other PC and import it there.', { p: path }) }) }
+    catch (e) { setMsg({ ok: false, text: (e as Error).message }) }
+  }
+  const importVoice = async (): Promise<void> => {
+    setMsg(null)
+    const path = await window.api.dialog.openMyVoice?.()
+    if (!path) return
+    try { const v = await api.myvoice.importVoice(path); refresh(); setMsg({ ok: true, text: trf('The voice “{n}” was imported.', { n: v.name }) }) }
+    catch (e) { setMsg({ ok: false, text: (e as Error).message }) }
+  }
+
   const test = async (v: MyVoice): Promise<void> => {
     setMsg(null)
     try {
@@ -95,6 +110,7 @@ export function MyVoicePage(): React.ReactElement {
                 title={convert ? tr(convert) : tr('A sung example line turned into your voice: to hear what the voice can do (a few minutes)')}>
                 {testing?.id === v.id ? '…' : playing === `test:${v.id}` ? '■' : '▶'} {tr('Test sung')}
               </button>
+              <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => void exportVoice(v)} title={tr('Save this voice as one file to copy it to another PC')}>⤓ {tr('Export')}</button>
               <button className="btn btn-ghost" style={{ fontSize: 11, color: 'var(--red)' }} onClick={() => void remove(v)} title={tr('Delete this voice')}>×</button>
             </div>
             {testing?.id === v.id && <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{testing.text}</div>}
@@ -104,6 +120,10 @@ export function MyVoicePage(): React.ReactElement {
         <button onClick={() => setAdding((a) => !a)}
           style={{ ...card, width: 250, height: 150, borderStyle: 'dashed', color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, background: adding ? 'var(--accent-dim)' : 'var(--bg-secondary)' }}>
           <span style={{ fontSize: 32, lineHeight: 1 }}>＋</span>{tr('Make a new voice')}
+        </button>
+        <button onClick={() => void importVoice()} style={{ ...card, width: 150, height: 150, color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+          title={tr('Read a voice file (.amsvoice) made on another PC')}>
+          <span style={{ fontSize: 26, lineHeight: 1 }}>⤒</span>{tr('Import a voice file…')}
         </button>
       </div>
 

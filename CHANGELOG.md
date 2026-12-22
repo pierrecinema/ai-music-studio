@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.155
+
+- **My Voice: take a voice to another PC.** Every voice card has an **Export** button that saves the voice as one file (`.amsvoice`); **Import a voice file…** reads it on the other PC. The voice keeps its name and type.
+- **Create → Singer:** the list of voices is read again when you click the field or come back to the program window, so a voice you just made in My Voice shows up without restarting. (The field stays grey until the voice exchange is installed: Settings → AI Engines → Voice exchange.)
+
 ## 1.0.154
 
 - **My Voice: microphone check.** As soon as you open the recording view, the app listens to the chosen microphone: the level meter moves and a line tells you "The microphone works", or "No signal yet" if nothing arrives after 3 seconds (muted or wrong microphone). Choose another microphone and the check starts again.

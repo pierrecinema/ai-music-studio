@@ -86,6 +86,24 @@ def test_same_name_twice_gets_a_new_folder_and_delete_works(home):
     assert [x["id"] for x in myvoice.own_voices()] == [b["id"]]
 
 
+def test_export_and_import_move_a_voice_to_another_pc(home, tmp_path, monkeypatch):
+    clips = [wav(home, f"s{i}.wav", tone(120, 4.0)) for i in range(4)]
+    v = myvoice.build("Me", clips, gender="male")
+    f = str(tmp_path / "me.amsvoice")
+    myvoice.export_voice(v["id"], f)
+    monkeypatch.setattr(myvoice, "OWN", tmp_path / "other-pc")          # the other computer
+    w = myvoice.import_voice(f)
+    assert w["id"] == "my-me" and w["gender"] == "male" and w["own"]
+    assert (myvoice.OWN / w["id"] / "prompt.wav").read_bytes() == (tmp_path / "my-voices" / v["id"] / "prompt.wav").read_bytes()
+    assert myvoice.import_voice(f)["id"] == "my-me-2"                    # a taken name gets a number
+    bad = tmp_path / "x.amsvoice"
+    bad.write_bytes(b"nope")
+    with pytest.raises(ValueError, match="not a voice file"):
+        myvoice.import_voice(str(bad))
+    with pytest.raises(ValueError):
+        myvoice.export_voice("nope", f)
+
+
 def test_own_voices_are_in_the_voice_list(home):
     clips = [wav(home, f"s{i}.wav", tone(120, 4.0)) for i in range(4)]
     v = myvoice.build("Me", clips)

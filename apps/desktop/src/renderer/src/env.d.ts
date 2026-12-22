@@ -104,6 +104,8 @@ declare global {
         openImage: () => Promise<string | null>
         pickFolder: (title?: string) => Promise<string | null>
         openVoicebank?: () => Promise<string | null>
+        openMyVoice?: () => Promise<string | null>
+        saveMyVoice?: (name: string) => Promise<string | null>
         save: (name: string) => Promise<string | null>
       }
       fs: { readFile: (path: string) => Promise<Uint8Array>; size: (path: string) => Promise<number>; readRange: (path: string, start: number, length: number) => Promise<Uint8Array> }

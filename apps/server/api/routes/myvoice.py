@@ -55,6 +55,32 @@ async def create(req: BuildRequest):
         raise HTTPException(400, str(e))
 
 
+class PathRequest(BaseModel):
+    path: str
+
+
+@router.post("/import")
+async def import_file(req: PathRequest):
+    from services import myvoice
+    if not os.path.isfile(req.path):
+        raise HTTPException(404, "The file is not there.")
+    try:
+        return myvoice.import_voice(req.path)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/{voice_id}/export")
+async def export_file(voice_id: str, req: PathRequest):
+    from services import myvoice
+    try:
+        return {"file": myvoice.export_voice(voice_id, req.path)}
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+    except OSError as e:
+        raise HTTPException(400, f"The file could not be written: {e}")
+
+
 @router.delete("/{voice_id}")
 async def remove(voice_id: str):
     from services import myvoice

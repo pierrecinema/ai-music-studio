@@ -2625,5 +2625,10 @@
  "The room is loud: close the window, switch off fans and music, then record it again.": "Der Raum ist laut: schließe das Fenster, schalte Lüfter und Musik aus und nimm es noch einmal auf.",
  "The microphone works: speak and watch the meter.": "Das Mikrofon funktioniert: sprich und beobachte den Pegel.",
  "Opening the microphone…": "Mikrofon wird geöffnet…",
- "No signal yet: speak, check that the microphone is not muted, or choose another one.": "Noch kein Signal: sprich, prüfe ob das Mikrofon stummgeschaltet ist, oder wähle ein anderes."
+ "No signal yet: speak, check that the microphone is not muted, or choose another one.": "Noch kein Signal: sprich, prüfe ob das Mikrofon stummgeschaltet ist, oder wähle ein anderes.",
+ "Saved: {p}. Copy this file to the other PC and import it there.": "Gespeichert: {p}. Kopiere diese Datei auf den anderen PC und importiere sie dort.",
+ "The voice “{n}” was imported.": "Die Stimme „{n}“ wurde importiert.",
+ "Save this voice as one file to copy it to another PC": "Diese Stimme als eine Datei speichern, um sie auf einen anderen PC zu kopieren",
+ "Read a voice file (.amsvoice) made on another PC": "Eine Stimmen-Datei (.amsvoice) von einem anderen PC einlesen",
+ "Import a voice file…": "Stimmen-Datei importieren…"
 }

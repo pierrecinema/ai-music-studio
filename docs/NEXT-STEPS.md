@@ -3,6 +3,14 @@
 Kept for the next working session (also read by Claude: see CLAUDE.md). State: version 0.98.6, 2026-11-23.
 
 
+## Order (owner, 23.12.2026)
+
+1. **Now: singing with your own voice.** 1.0.173 has the voice training; the owner tests it on the Radeon R9 290 (time, sound). Then version 1.1 with its two videos.
+2. **First step after the voice: the mastering analysis without autopilot** (issue #428, told gntaxxl-cpu there on 23.12.2026: after 1.1, no fixed date). It only shows what is wrong and where; the user corrects just that spot. In steps:
+   - a list of the problem spots with timestamps, a click jumps to the spot; show the owner 5 layout proposals first;
+   - checks in the order gntaxxl-cpu named: frequency balance per band, low end and mono stability, then the technical checks (inter-sample peaks, clicks, transients, phase of the upper bands);
+   - masking between separate tracks later, in the Studio. They mostly analyse finished stereo mixes.
+
 ## Voice exchange on old AMD cards (state 23.12.2026, night)
 
 - Owner's card: Radeon R9 290, 4 GB; 50 minutes per song on the processor. acestep.cpp runs on it through Vulkan, so the card can compute.

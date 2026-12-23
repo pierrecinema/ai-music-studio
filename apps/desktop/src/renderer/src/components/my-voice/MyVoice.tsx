@@ -162,7 +162,7 @@ export function MyVoicePage(): React.ReactElement {
             </div>
             <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
               {v.online ? '☁ ElevenLabs' : mmss(v.seconds ?? 0)}{v.sung ? ` · ${tr('with sung notes')}` : ''}
-              {v.trained ? <b style={{ color: 'var(--green)' }}> · ✓ {tr('trained')}</b> : null}
+              {v.trained ? <b style={{ color: 'var(--green)', whiteSpace: 'nowrap' }}> ✓ {tr('trained')}</b> : null}
               {v.created ? <><br />{tr('Made')} {v.created}</> : null}
             </div>
             <label style={{ fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', gap: 6, alignItems: 'center' }} title={tr('The song is first sung by a model singer of this type. A wrong type sounds squeaky or too deep.')}>{tr('Voice type')}
@@ -181,7 +181,7 @@ export function MyVoicePage(): React.ReactElement {
               <button className="btn btn-ghost" style={{ fontSize: 12, padding: '0 8px' }} onClick={() => void setPitch(v, octave(v) + 12)}>+</button>
             </div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {!v.online && <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => listen(`rec:${v.id}`, v.demo)} title={tr('Hear your recording')}>{playing === `rec:${v.id}` ? '■' : '▶'} {tr('Recording')}</button>}
+              {!v.online && <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => listen(`rec:${v.id}`, v.demo)} title={tr('Hear your recording')}>{playing === `rec:${v.id}` ? '■' : '▶'} {tr('My recording')}</button>}
               <button className="btn btn-primary" style={{ fontSize: 11 }} disabled={blocked(v) || !!testing || !!training} onClick={() => void test(v)}
                 title={v.online ? tr('Sends a 10 second sung example to ElevenLabs (costs a few credits). The result is stored: listening again is free.') : convert ? tr(convert) : gpu === false ? tr(SLOW_PC) : tr('A short sung sample turned into your voice: to hear what the voice can do')}>
                 {testing?.id === v.id ? '…' : playing === `test:${v.id}` ? '■' : '▶'} {tr('Test sung')}

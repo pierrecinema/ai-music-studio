@@ -2483,5 +2483,6 @@
  "Listening to your recording": "Écoute votre enregistrement",
  "Loading the models": "Chargement des modèles",
  "Waiting for the voice exchange": "Attend l’échange de voix",
- "The training stopped (see the log): perhaps the memory of this PC was full. Close other programs and try again.": "L’entraînement s’est arrêté (voir le journal) : la mémoire était peut-être pleine. Fermez d’autres programmes et réessayez."
+ "The training stopped (see the log): perhaps the memory of this PC was full. Close other programs and try again.": "L’entraînement s’est arrêté (voir le journal) : la mémoire était peut-être pleine. Fermez d’autres programmes et réessayez.",
+ "My recording": "Mon enregistrement"
 }

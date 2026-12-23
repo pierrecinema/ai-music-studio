@@ -52,7 +52,11 @@ def main() -> None:
     import inference as inf
     files = {("lj1995/VoiceConversionWebUI", "rmvpe.pt"): os.path.join(models, "rmvpe", "rmvpe.pt"),
              ("funasr/campplus", "campplus_cn_common.bin"): os.path.join(models, "campplus", "campplus_cn_common.bin")}
-    inf.load_custom_model_from_hf = lambda r, m="pytorch_model.bin", c=None: files[(r, m)] if c is None else (files[(r, m)], None)
+
+    def local(repo_id, model_filename="pytorch_model.bin", config_filename=None):
+        p = files[(repo_id, model_filename)]
+        return p if config_filename is None else (p, None)
+    inf.load_custom_model_from_hf = local
     cfg = yaml.safe_load(open(os.path.join(models, "dit", "config_dit_mel_seed_uvit_whisper_base_f0_44k.yml"), encoding="utf-8"))
     cfg["model_params"]["vocoder"]["name"] = os.path.join(models, "bigvgan")
     cfg["model_params"]["speech_tokenizer"]["name"] = os.path.join(models, "whisper-small")

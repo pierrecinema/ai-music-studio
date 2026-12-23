@@ -2483,5 +2483,6 @@
  "Listening to your recording": "正在聆听你的录音",
  "Loading the models": "正在加载模型",
  "Waiting for the voice exchange": "正在等待声音转换",
- "The training stopped (see the log): perhaps the memory of this PC was full. Close other programs and try again.": "训练已停止（见日志）：可能是内存不足。请关闭其他程序后重试。"
+ "The training stopped (see the log): perhaps the memory of this PC was full. Close other programs and try again.": "训练已停止（见日志）：可能是内存不足。请关闭其他程序后重试。",
+ "My recording": "我的录音"
 }

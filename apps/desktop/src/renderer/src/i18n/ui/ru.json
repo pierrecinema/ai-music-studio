@@ -2500,5 +2500,6 @@
  "Listening to your recording": "Слушает вашу запись",
  "Loading the models": "Загружает модели",
  "Waiting for the voice exchange": "Ожидает замену голоса",
- "The training stopped (see the log): perhaps the memory of this PC was full. Close other programs and try again.": "Обучение остановилось (см. журнал): возможно, не хватило памяти. Закройте другие программы и попробуйте снова."
+ "The training stopped (see the log): perhaps the memory of this PC was full. Close other programs and try again.": "Обучение остановилось (см. журнал): возможно, не хватило памяти. Закройте другие программы и попробуйте снова.",
+ "My recording": "Моя запись"
 }

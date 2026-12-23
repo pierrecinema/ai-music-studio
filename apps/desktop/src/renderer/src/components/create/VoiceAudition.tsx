@@ -28,7 +28,7 @@ const voiceLabel = (v: SingerVoice): string => `${v.singer ?? v.name}${v.id.ends
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
-export function VoiceAudition({ path, libraryId, title }: { path: string; libraryId?: string | null; title: string }): React.ReactElement {
+export function VoiceAudition({ path, libraryId, title, folded }: { path: string; libraryId?: string | null; title: string; folded?: boolean }): React.ReactElement {
   const mem = useRef(remembered(path)).current
   const [jobId, setJobId] = useState<string | null>(mem.jobId)
   const [job, setJob] = useState<MusicJob | null>(null)
@@ -36,7 +36,9 @@ export function VoiceAudition({ path, libraryId, title }: { path: string; librar
   const [full, setFull] = useState<Record<string, Full>>({})
   const [voices, setVoices] = useState<SingerVoice[]>([])
   const [chosen, setChosen] = useState<string[] | null>(savedChoice)    // null = not chosen yet
-  const [open, setOpen] = useState(savedChoice() === null)             // the list is open until a voice was chosen once
+  const [open, setOpen] = useState<boolean | null>(null)               // the list of voices; null = open only while none is ticked
+  // `folded`: under a new take there is only one small button, unless voices of this song are being made or were made already
+  const [shown, setShown] = useState(!folded || !!mem.jobId || Object.keys(mem.full).length > 0)
   const [steps, setSteps] = useState<number>(() => { try { return Number(localStorage.getItem('ams-audition-steps')) || 25 } catch { return 25 } })
   const alive = useRef(true)
   // time display: when the job started, and when each clip was finished (the first clip also holds the one-time vocal separation)
@@ -163,9 +165,15 @@ export function VoiceAudition({ path, libraryId, title }: { path: string; librar
     )
   }
   const only = picked.length === 1 ? picked[0] : ''
+  const toggle = folded && !running && (
+    <button className="btn btn-ghost" style={{ fontSize: 11 }} aria-expanded={shown} onClick={() => setShown(!shown)}
+      title={tr('Let the song be sung by your own or another voice')}>🎤 {tr('Change the voice')} {shown ? '▴' : '▾'}</button>
+  )
+  if (!shown) return <div style={{ margin: '2px 0 6px 8px' }}>{toggle}</div>
   return (
     <div style={{ margin: '2px 0 6px 8px', fontSize: 11 }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        {toggle}
         {!running && (
           <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => void start()} disabled={picked.length === 0}
             title={tr('Sings a short excerpt (about 12 seconds, the part with the most singing) with every ticked voice, one after the other. Play the clips as they appear; the whole song comes with one more click.')}>
@@ -195,8 +203,8 @@ export function VoiceAudition({ path, libraryId, title }: { path: string; librar
       </div>
       {!running && picked.length >= MANY && <div style={{ color: 'var(--yellow)', padding: '2px 0' }}>{trf('{n} voices are sung one after the other: without an NVIDIA card this can take long.', { n: picked.length })}</div>}
       {!running && voices.length > 0 && (
-        <details style={{ margin: '4px 0' }} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-          <summary style={{ cursor: 'pointer' }}>{tr('Choose the voices')}: {picked.length} {tr('of')} {voices.length}</summary>
+        <details style={{ margin: '4px 0' }} open={open ?? picked.length === 0}>
+          <summary style={{ cursor: 'pointer' }} onClick={(e) => { e.preventDefault(); setOpen(!(open ?? picked.length === 0)) }}>{tr('Choose the voices')}: {picked.length} {tr('of')} {voices.length}</summary>
           <div style={{ display: 'flex', gap: 6, margin: '4px 0', flexWrap: 'wrap' }}>
             <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => choose([])}>{tr('None')}</button>
             <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => choose(voices.filter((v) => !v.online).map((v) => v.id))}>{tr('All')}</button>

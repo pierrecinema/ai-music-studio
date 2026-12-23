@@ -1318,7 +1318,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
             try:
                 generate_ace15(
                     song, wavs[0], more=[{"seed": seeds[i], "out": wavs[i]} for i in range(1, total)], on_done=done,
-                    on_stage=lambda st, tx: _stage(job, st, f"{label(current['i'])}{tx}"),
+                    on_stage=lambda st, tx: _stage(job, st, tx if tx.startswith("Song ") else f"{label(current['i'])}{tx}"),
                     on_step=lambda d, t: _stage(job, "render", job.get("stage_text") or f"{label(current['i'])}composing the song", d, t),
                     on_proc=lambda pr: _procs.__setitem__(job_id, pr),
                     on_warning=lambda w: None if w in warnings else warnings.append(w))

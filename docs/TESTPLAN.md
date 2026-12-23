@@ -2160,3 +2160,9 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 1. Musik erstellen, ACE-Step 1.5 XL Turbo (fast), 1 Song, Sänger = eigene Stimme, 45 Sekunden.
 2. Beim Stimmentausch steht am Ende der Zeile „graphics card“. Der Tausch dauert etwa so lange wie „Ganzes Lied mit …“ aus der Bibliothek.
 3. Das Gleiche mit 2 Songs: Auch der zweite Song wird fertig.
+
+## 235. Version 1.0.172: Hänger der Karte, passender Sänger
+
+1. Stimme tauschen, ganzes Lied: Die Zeile beginnt mit „Graphics card“.
+2. Bleibt der Prozentwert stehen, erscheint nach etwa 2,5 Minuten „trying once more“, und der Tausch beginnt neu.
+3. Mit der eigenen Stimme als Sänger erstellen: Der Sänger der Version „(before the voice exchange)“ liegt etwa in der eigenen Stimmlage.

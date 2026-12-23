@@ -11,6 +11,7 @@ repeated failures are remembered: then it is not used until the voice exchange i
 from __future__ import annotations
 
 import os
+import queue
 import re
 import shutil
 import subprocess
@@ -98,6 +99,10 @@ def hint() -> str:
         return ""
 
 
+STALL_STEP = 150.0          # seconds without a sign of life between two steps (a slow card needs about 15 for one)
+STALL_OTHER = 420.0         # ... while the models load, between two parts and for the sound at the end
+
+
 def command(steps: int, auto_f0: bool, shift: int) -> list[str]:
     """only relative names: the program cannot open every path with an umlaut in it"""
     return ["--task", "svc", "--family", "seed_vc", "--task-route", "v1_svc", "--model", f"models/cpp/{MODEL}", "--backend",
@@ -114,7 +119,6 @@ def convert(source: str, target: str, out: str, steps: int, auto_f0: bool, step,
     work = Path(tempfile.mkdtemp(prefix="run-", dir=root / "cpp"))
     here = f"cpp/{work.name}/"
     cmd = [f"{here}{a}" if a in ("in.wav", "ref.wav", "out.wav") else a for a in command(steps, auto_f0, shift)]
-    ended = threading.Event()
     lines: list[str] = []
     proc = None
     try:
@@ -125,23 +129,44 @@ def convert(source: str, target: str, out: str, steps: int, auto_f0: bool, step,
         proc = subprocess.Popen([str(_exe()), *cmd], cwd=str(root), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 text=True, encoding="utf-8", errors="replace", creationflags=HIDDEN)
 
-        def watch() -> None:
-            while not ended.wait(0.5):
-                if cancelled():
-                    proc.kill()
-                    return
-        threading.Thread(target=watch, daemon=True).start()
-        for line in proc.stdout:
+        said: queue.Queue = queue.Queue()
+
+        def read() -> None:
+            for text in proc.stdout:
+                said.put(text)
+            said.put(None)
+        threading.Thread(target=read, daemon=True).start()
+        other = STALL_OTHER + 3 * _seconds(source)         # a long song needs longer for its sound at the end
+        at, count = "0", 0
+        _log(f"started on the graphics card, {steps} steps, {_seconds(source):.0f} s of singing")
+        limit, last = other, time.monotonic()
+        while True:
+            if cancelled():
+                proc.kill()
+                break
+            try:
+                line = said.get(timeout=0.5)
+            except queue.Empty:
+                if time.monotonic() - last > limit:     # a stuck driver: the program would wait for the card for ever
+                    _log(f"stuck at step {at}; it said: " + " | ".join(lines[-6:]))
+                    raise RuntimeError(f"no progress on the graphics card for {limit:.0f} s") from None
+                continue
+            if line is None:
+                break
+            last = time.monotonic()
             m = STEP.match(line)
             if m:
                 step(int(m[1]), int(m[2]))
+                count += 1
+                at = f"{m[1]} of {m[2]} ({count} in all)"
+                limit = STALL_STEP if int(m[1]) < int(m[2]) else other
             elif line.strip():
                 lines.append(line.strip()[:300])
-        code = proc.wait()
-        ended.set()
         if cancelled():
+            _log(f"cancelled at step {at}, last sign of the program {time.monotonic() - last:.0f} s ago; it said: " + " | ".join(lines[-6:]))
             _set(marks, before)
             raise RuntimeError("Cancelled")
+        code = proc.wait()
         if code or not (work / "out.wav").is_file():
             print("[voice exchange] audio.cpp: " + " | ".join(lines[-12:]), file=sys.stderr, flush=True)
             raise RuntimeError(f"audio.cpp ended with {code}: {lines[-1] if lines else 'no message'}")
@@ -149,11 +174,30 @@ def convert(source: str, target: str, out: str, steps: int, auto_f0: bool, step,
         _set(marks, 0)
         return out
     finally:
-        ended.set()
         if proc and proc.poll() is None:
             proc.kill()
-            proc.wait()
+            try:
+                proc.wait(15)
+            except subprocess.TimeoutExpired:           # Windows cannot end it while the driver holds it
+                pass
         shutil.rmtree(work, ignore_errors=True)
+
+
+def _log(text: str) -> None:
+    print("[voice exchange] " + text, file=sys.stderr, flush=True)
+
+
+def _seconds(path: str) -> float:
+    try:
+        import soundfile as sf
+        return float(sf.info(path).duration)
+    except Exception:  # noqa: BLE001
+        return 0.0
+
+
+def forgive() -> None:
+    """the first try of a song does not count: a song that fails twice is one failure"""
+    _set(_marks(), max(0, failures() - 1))
 
 
 def _set(marks: Path, n: int) -> None:

@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.172
+
+- **Voice exchange on AMD cards no longer hangs for ever:** when the graphics card stops answering, the app notices it after about two and a half minutes, starts the program again and tries once more. If that fails too, the processor goes on.
+- **A singer near your voice:** with an own voice as Singer, the music model is asked for a deep, low or high singer when your voice is one (from your speaking pitch), so that less has to be changed.
+- The progress line starts with "Graphics card" while the card does the voice exchange, so that it is not cut off.
+
 ## 1.0.171
 
 - **Create with your own voice on graphics cards with little memory:** the fast music engine kept its last model on the card while the voice was changed. With 4 GB there was then too little room, and the slow processor could take over. The engine now gives the card free before the voice exchange starts.

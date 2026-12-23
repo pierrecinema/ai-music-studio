@@ -443,7 +443,11 @@ def _compose_prompt(req: GenerateMusicRequest) -> str:
         parts.append(f"{req.time_signature} time")
     if not req.instrumental:
         if req.voice in ("male", "female"):
-            parts.append(f"{req.voice} vocals")
+            word = ""
+            if req.singer_voice:                 # an own voice: a singer of about the same height
+                from services.revoice import voice_words
+                word = voice_words(req.singer_voice)
+            parts.append(f"{word} {req.voice} vocals".strip())
         elif req.lyrics.strip() and not _VOCAL_WORDS.search(", ".join(parts)):
             # Without a vocal tag ACE-Step often renders lyrics as an instrumental: ask for the voice explicitly.
             parts.append("vocals")

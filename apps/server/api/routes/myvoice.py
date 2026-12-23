@@ -243,6 +243,40 @@ async def test(voice_id: str, req: TestRequest):
     return {"jobId": jid}
 
 
+@router.post("/{voice_id}/train")
+async def train(voice_id: str):
+    """teach the voice exchange this voice (services/voicetrain.py): some minutes, once per voice"""
+    from services import myvoice, revoice, voicetrain
+    d = myvoice.voice_dir(voice_id)
+    if d is None or not (d / "prompt.wav").exists():
+        raise HTTPException(404, "No such voice.")
+    problem = revoice.Converter.available()
+    if problem:
+        raise HTTPException(503, problem)
+    if any(j.get("train") and j["status"] == "running" for j in _jobs.values()):
+        raise HTTPException(409, "A voice is being trained already.")
+    jid = uuid.uuid4().hex[:10]
+    job = {"id": jid, "status": "running", "progress": 0, "text": "Starting", "error": None, "result": None, "started": time.time(), "train": voice_id}
+    _jobs[jid] = job
+
+    def work():
+        try:
+            f = voicetrain.train(str(d / "prompt.wav"), lambda p, t, rest=None: job.update(progress=round(p * 100), text=t, left=rest), lambda: bool(job.get("cancel")))
+            (d / "test.wav").unlink(missing_ok=True)             # the sample was made without the training
+            job.update(status="done", progress=100, text="Done", result={"file": f, "source": ""})
+        except Exception as e:  # noqa: BLE001
+            job.update(status="cancelled" if str(e) == "Cancelled" else "error", error=str(e))
+
+    threading.Thread(target=work, daemon=True).start()
+    return {"jobId": jid}
+
+
+@router.get("/training")
+async def training():
+    """the training that is running (the page was left and opened again)"""
+    return {"job": next((j for j in _jobs.values() if j.get("train") and j["status"] == "running"), None)}
+
+
 @router.post("/jobs/{jid}/cancel")
 async def job_cancel(jid: str):
     job = _jobs.get(jid)

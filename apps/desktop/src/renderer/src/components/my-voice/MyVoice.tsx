@@ -35,6 +35,7 @@ export function MyVoicePage(): React.ReactElement {
   const [playing, setPlaying] = useState<string | null>(null)
   const [testing, setTesting] = useState<{ id: string; text: string } | null>(null)
   const [job, setJob] = useState<string | null>(null)
+  const [training, setTraining] = useState<{ id: string; job: string; text: string; progress: number } | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
   const refresh = useCallback(() => {
@@ -46,6 +47,38 @@ export function MyVoicePage(): React.ReactElement {
   // the voice exchange is loaded in the background while the page is open: the sample then starts at once
   useEffect(() => { if (local && !convert && gpu) void api.myvoice.warmup().catch(() => {}) }, [local, convert, gpu])
   useEffect(() => () => { void import('../../audio/engine').then((m) => m.stopPreview()) }, [])
+
+  // the training runs in the engine: it goes on when this page is left, and the page finds it again
+  const watching = useRef<string | null>(null)
+  const follow = useCallback(async (id: string, jobId: string): Promise<void> => {
+    if (watching.current === jobId) return
+    watching.current = jobId
+    setTraining({ id, job: jobId, text: tr('Starting…'), progress: 0 })
+    try {
+      while (watching.current === jobId) {
+        const j = await api.myvoice.job(jobId)
+        if (watching.current !== jobId) return
+        if (j.status !== 'running') {
+          setTraining(null); refresh()
+          if (j.status === 'done') setMsg({ ok: true, text: tr('The voice is trained. Press Test sung to hear it, or make a song with it.') })
+          else if (j.status !== 'cancelled') setMsg({ ok: false, text: tr(j.error ?? 'The training failed.') })
+          break
+        }
+        const rest = j.left == null ? '' : ` · ${j.left > 45 ? trf('about {n} min left', { n: Math.max(1, Math.round(j.left / 60)) }) : tr('less than a minute left')}`
+        setTraining({ id, job: jobId, text: `${tr(j.text)}${rest}`, progress: j.progress })
+        await new Promise((r) => setTimeout(r, 1000))
+      }
+    } catch (e) { setTraining(null); setMsg({ ok: false, text: (e as Error).message }) }
+    if (watching.current === jobId) watching.current = null
+  }, [refresh])
+  useEffect(() => {
+    api.myvoice.training().then(({ job: j }) => { if (j) void follow(j.train, j.id) }).catch(() => {})
+    return () => { watching.current = null }
+  }, [follow])
+  const train = async (v: MyVoice): Promise<void> => {
+    setMsg(null)
+    try { const { jobId } = await api.myvoice.train(v.id); void follow(v.id, jobId) } catch (e) { setMsg({ ok: false, text: (e as Error).message }) }
+  }
 
   const blocked = (v: MyVoice): boolean => !v.online && !!convert       // an online voice does not need the voice exchange
 
@@ -129,6 +162,7 @@ export function MyVoicePage(): React.ReactElement {
             </div>
             <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
               {v.online ? '☁ ElevenLabs' : mmss(v.seconds ?? 0)}{v.sung ? ` · ${tr('with sung notes')}` : ''}
+              {v.trained ? <b style={{ color: 'var(--green)' }}> · ✓ {tr('trained')}</b> : null}
               {v.created ? <><br />{tr('Made')} {v.created}</> : null}
             </div>
             <label style={{ fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', gap: 6, alignItems: 'center' }} title={tr('The song is first sung by a model singer of this type. A wrong type sounds squeaky or too deep.')}>{tr('Voice type')}
@@ -148,14 +182,21 @@ export function MyVoicePage(): React.ReactElement {
             </div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {!v.online && <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => listen(`rec:${v.id}`, v.demo)} title={tr('Hear your recording')}>{playing === `rec:${v.id}` ? '■' : '▶'} {tr('Recording')}</button>}
-              <button className="btn btn-primary" style={{ fontSize: 11 }} disabled={blocked(v) || !!testing} onClick={() => void test(v)}
+              <button className="btn btn-primary" style={{ fontSize: 11 }} disabled={blocked(v) || !!testing || !!training} onClick={() => void test(v)}
                 title={v.online ? tr('Sends a 10 second sung example to ElevenLabs (costs a few credits). The result is stored: listening again is free.') : convert ? tr(convert) : gpu === false ? tr(SLOW_PC) : tr('A short sung sample turned into your voice: to hear what the voice can do')}>
                 {testing?.id === v.id ? '…' : playing === `test:${v.id}` ? '■' : '▶'} {tr('Test sung')}
               </button>
+              {!v.online && <button className={v.trained ? 'btn btn-ghost' : 'btn btn-primary'} style={{ fontSize: 11 }} disabled={blocked(v) || !!testing || !!training} onClick={() => void train(v)}
+                title={tr('The voice exchange learns your voice from your recording: it then sounds much more like you. Once per voice, a few minutes, on this PC. No new recording is needed.')}>🎓 {v.trained ? tr('Train again') : tr('Train the voice')}</button>}
               {!v.online && <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => void exportVoice(v)} title={tr('Save this voice as one file to copy it to another PC')}>⤓ {tr('Export')}</button>}
-              {v.sample && <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={blocked(v) || !!testing} onClick={() => void test(v, true)} title={tr('Make the sample new')}>↻</button>}
-              <button className="btn btn-ghost" style={{ fontSize: 11, color: 'var(--red)' }} onClick={() => void remove(v)} title={tr('Delete this voice')}>×</button>
+              {v.sample && <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={blocked(v) || !!testing || !!training} onClick={() => void test(v, true)} title={tr('Make the sample new')}>↻</button>}
+              <button className="btn btn-ghost" style={{ fontSize: 11, color: 'var(--red)' }} disabled={training?.id === v.id} onClick={() => void remove(v)} title={tr('Delete this voice')}>×</button>
             </div>
+            {training?.id === v.id && <div style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 5 }}>
+              <div style={{ height: 6, borderRadius: 3, background: 'var(--bg-tertiary)', overflow: 'hidden' }}><div style={{ height: '100%', width: `${training.progress}%`, background: 'var(--accent)', transition: 'width .5s' }} /></div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><span style={{ flex: 1 }}>{training.progress} % · {training.text}</span>
+                <button className="btn btn-ghost" style={{ fontSize: 10.5 }} onClick={() => void api.myvoice.cancel(training.job)}>{tr('Cancel')}</button></div>
+            </div>}
             {testing?.id === v.id && <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', gap: 8, alignItems: 'center' }}>{testing.text}{job && <button className="btn btn-ghost" style={{ fontSize: 10.5 }} onClick={() => void api.myvoice.cancel(job)}>{tr('Cancel')}</button>}</div>}
             {!v.online && !convert && gpu === false && !testing && <div style={{ fontSize: 11, color: '#eab308' }}>{tr(SLOW_PC)}</div>}
             {v.online && <div style={{ fontSize: 11, color: '#eab308' }}>{tr('Online: the vocals of the song are sent to ElevenLabs and cost credits of your account.')}</div>}
@@ -179,7 +220,11 @@ export function MyVoicePage(): React.ReactElement {
 
       {online && <OnlineVoice added={voices.flatMap((v) => (v.online_id ? [v.online_id] : []))} onAdded={(v) => { refresh(); setMsg({ ok: true, text: trf('The online voice “{n}” was added. Choose it in Create → Singer, or press Test sung to hear it.', { n: v.name }) }) }} />}
 
-      {adding && <Recording sentences={sentences} lang={i18n.language} onDone={(v) => { setAdding(false); refresh(); setMsg({ ok: true, text: trf('The voice “{n}” is ready. Choose it in Create → Singer, or press Test sung to hear it.', { n: v.name }) }) }} onCancel={() => setAdding(false)} />}
+      {adding && <Recording sentences={sentences} lang={i18n.language} onDone={(v) => {
+        setAdding(false); refresh()
+        if (!convert && !training) void train(v)                  // the new voice is trained at once
+        else setMsg({ ok: true, text: trf('The voice “{n}” is ready. Choose it in Create → Singer, or press Test sung to hear it.', { n: v.name }) })
+      }} onCancel={() => setAdding(false)} />}
     </div>
   )
 }

@@ -2166,3 +2166,12 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 1. Stimme tauschen, ganzes Lied: Die Zeile beginnt mit „Graphics card“.
 2. Bleibt der Prozentwert stehen, erscheint nach etwa 2,5 Minuten „trying once more“, und der Tausch beginnt neu.
 3. Mit der eigenen Stimme als Sänger erstellen: Der Sänger der Version „(before the voice exchange)“ liegt etwa in der eigenen Stimmlage.
+
+## 236. Version 1.0.173: Stimme trainieren
+
+1. Meine Stimmen: auf der Karte der vorhandenen Stimme „Stimme trainieren“ drücken. Balken, Prozent und Restzeit laufen. Zeit aufschreiben (Ziel: unter 10 Minuten).
+2. Danach steht „✓ trainiert“ auf der Karte.
+3. Ein Lied in der Bibliothek mit dieser Stimme tauschen (gleicher Ausschnitt wie vorher): Es klingt mehr nach dir. Die Zeile beginnt mit „Graphics card“.
+4. Danach mit einer anderen, nicht trainierten Stimme tauschen: Sie klingt wie bisher.
+5. Neue Stimme mit den Sätzen und dem La-la aufnehmen: Das Training startet nach „Stimme erstellen“ von selbst. „Abbrechen“ stoppt es, die Stimme bleibt benutzbar.
+6. Stimme exportieren und auf dem anderen PC importieren: Dort steht sofort „✓ trainiert“.

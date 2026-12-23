@@ -1,7 +1,8 @@
 """Voice exchange worker (Seed-VC, GPL-3): runs in the singer's Python environment and keeps the models loaded.
 
 argv: <Seed-VC code dir> <models dir>. Requests on stdin, one JSON per line:
-  {"source": vocals.wav, "target": the voice's prompt.wav, "out": result.wav, "steps": 25, "auto_f0": bool, "shift": semitones}
+  {"source": vocals.wav, "target": the voice's prompt.wav, "out": result.wav, "steps": 25, "auto_f0": bool, "shift": semitones,
+   "trained": trained.npz or null}
 Answers on stdout: {"ready": true} once, then {"step": i, "of": n} for every diffusion step, then {"done": true, "file": ...} or
 {"error": ...} per request.
 
@@ -77,6 +78,7 @@ def main() -> None:
         base = dict(f0_condition=True, checkpoint=dit, config=cfg_path, fp16=cuda, length_adjust=1.0,
                     inference_cfg_rate=0.7, semi_tone_shift=0)
         loaded = list(inf.load_models(argparse.Namespace(**base)))
+        model_est, card_est = loaded[0].cfm.estimator, None
         if not cuda:                                        # a graphics card of AMD or Intel: only where it is right and quicker
             try:
                 import importlib.util
@@ -91,7 +93,7 @@ def main() -> None:
                                                always=os.environ.get("AMS_SEEDVC_ORT") == "CPU")
                 if est is not cfm.estimator:
                     del cfm._modules["estimator"]           # a plain object in the place of the PyTorch model
-                    cfm.__dict__["estimator"] = est
+                    cfm.__dict__["estimator"] = card_est = est
             except Exception as e:  # noqa: BLE001 - the processor does it, as before
                 print(f"[voice exchange] the graphics card is not used: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
         inf.load_models = lambda _args: loaded              # main() loads the models each time: keep them
@@ -99,10 +101,41 @@ def main() -> None:
         traceback.print_exc(file=sys.stderr)
         say(error=f"The voice exchange could not start: {type(e).__name__}: {e}")
         return
+    weights, worn = {}, [None]                               # the model's own weights of the trained layers, and whose training is in
+
+    def wear(path) -> None:
+        """the training of a voice (services/voicetrain.py) is added to the model, or taken out again (None)"""
+        key = (path, os.path.getmtime(path)) if path else None
+        if key == worn[0]:
+            return
+        import numpy as np
+        est = model_est
+        if card_est is not None:                            # the copy for the graphics card has fixed weights: a trained voice
+            cfm = loaded[0].cfm                             # is computed by the PyTorch model
+            cfm._modules.pop("estimator", None)
+            cfm.__dict__.pop("estimator", None)
+            if path:
+                cfm._modules["estimator"] = model_est
+            else:
+                cfm.__dict__["estimator"] = card_est
+        with torch.no_grad():
+            for n, w in weights.items():
+                est.get_submodule(n).weight.copy_(w)
+            worn[0] = None
+            if path:
+                with np.load(path, allow_pickle=False) as z:
+                    for n in {k[:-2] for k in z.files}:
+                        w = est.get_submodule(n).weight
+                        weights.setdefault(n, w.detach().clone())
+                        a, b = (torch.from_numpy(z[f"{n}.{m}"].astype(np.float32)).to(w.device) for m in ("A", "B"))
+                        w.add_((b @ a).to(w.dtype))
+        worn[0] = key
+
     say(ready=True)
     for line in sys.stdin:
         try:
             req = json.loads(line)
+            wear(req.get("trained"))
             with tempfile.TemporaryDirectory() as tmp:
                 inf.main(argparse.Namespace(**{**base, "semi_tone_shift": int(req.get("shift", 0))}, source=req["source"], target=req["target"], output=tmp,
                                             diffusion_steps=int(req.get("steps", 25)), auto_f0_adjust=bool(req.get("auto_f0"))))

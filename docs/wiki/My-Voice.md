@@ -9,6 +9,18 @@ Make a voice profile of **your own voice** and let a song be sung with it.
 3. Read each sentence aloud (press the red button, read, press again). The sentences are in the **language of the app**. **Listen** plays the take; the app warns you when a take is too loud, too quiet or noisy, and you can record it again.
 4. Read at least 4 sentences (about 30 seconds is best). Optional: sing a few notes ("aah" low, middle, high); this helps for singing.
 5. Give the voice a name (and its type, or let the app find it out) and press **Make the voice**.
+6. If the voice exchange is installed, the **training** starts by itself (see below).
+
+## Train the voice
+
+The voice exchange learns your voice from the sentences and notes you recorded. The result then sounds more like you than without the training.
+
+- A new voice is trained at once. For a voice you made earlier press **🎓 Train the voice** on its card: **no new recording is needed**.
+- It is done **once per voice**, on your PC; nothing is uploaded. The card shows the percent and the time left. The learning itself stops after 5 to 6 minutes at the latest: a slow PC makes fewer steps instead of taking longer. Loading the models and listening to the recording come on top.
+- You can leave the page meanwhile. **Cancel** stops it; the voice then stays as it was. Songs that need the voice exchange wait until the training is over.
+- A trained voice shows **✓ trained** and is used everywhere by itself: *Test sung*, Create → Singer and 🎤 Change the voice, with NVIDIA and AMD cards and on the processor.
+- **Export** takes the training along, so that the other PC does not have to do it again.
+- The training needs about 4 GB of free memory: close big programs if it stops.
 
 ## Use it
 

@@ -30,6 +30,7 @@ export function MyVoicePage(): React.ReactElement {
   const [convert, setConvert] = useState<string | null>(null)
   const [offline, setOffline] = useState(false)
   const [gpu, setGpu] = useState<boolean | null>(null)         // an NVIDIA card: the voice exchange needs it to be quick (null: not known yet)
+  const [quick, setQuick] = useState(true)                     // a card (also AMD over Vulkan) does the voice exchange
   const [adding, setAdding] = useState(false)
   const [online, setOnline] = useState(false)                  // the panel of the online voice (ElevenLabs)
   const [playing, setPlaying] = useState<string | null>(null)
@@ -39,7 +40,7 @@ export function MyVoicePage(): React.ReactElement {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
   const refresh = useCallback(() => {
-    api.myvoice.list().then((r) => { setVoices(r.voices); setConvert(r.convert); setOffline(false) }).catch(() => setOffline(true))
+    api.myvoice.list().then((r) => { setVoices(r.voices); setConvert(r.convert); setQuick(r.quick !== false); setOffline(false) }).catch(() => setOffline(true))
   }, [])
   useEffect(() => { refresh() }, [refresh])
   useEffect(() => { api.system.capabilities().then((c) => setGpu(!!c.machine.cuda)).catch(() => setGpu(null)) }, [])
@@ -126,7 +127,7 @@ export function MyVoicePage(): React.ReactElement {
     setMsg(null)
     if (v.sample && !again) { listen(`test:${v.id}`, v.sample); return }
     try {
-      const { jobId } = await api.myvoice.test(v.id, gpu === false ? 4 : 20)
+      const { jobId } = await api.myvoice.test(v.id, quick ? 20 : 4)
       setJob(jobId)
       const t0 = Date.now()
       setTesting({ id: v.id, text: tr('Starting…') })
@@ -183,7 +184,7 @@ export function MyVoicePage(): React.ReactElement {
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {!v.online && <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => listen(`rec:${v.id}`, v.demo)} title={tr('Hear your recording')}>{playing === `rec:${v.id}` ? '■' : '▶'} {tr('My recording')}</button>}
               <button className="btn btn-primary" style={{ fontSize: 11 }} disabled={blocked(v) || !!testing || !!training} onClick={() => void test(v)}
-                title={v.online ? tr('Sends a 10 second sung example to ElevenLabs (costs a few credits). The result is stored: listening again is free.') : convert ? tr(convert) : gpu === false ? tr(SLOW_PC) : tr('A short sung sample turned into your voice: to hear what the voice can do')}>
+                title={v.online ? tr('Sends a 10 second sung example to ElevenLabs (costs a few credits). The result is stored: listening again is free.') : convert ? tr(convert) : !quick ? tr(SLOW_PC) : tr('A short sung sample turned into your voice: to hear what the voice can do')}>
                 {testing?.id === v.id ? '…' : playing === `test:${v.id}` ? '■' : '▶'} {tr('Test sung')}
               </button>
               {!v.online && <button className={v.trained ? 'btn btn-ghost' : 'btn btn-primary'} style={{ fontSize: 11 }} disabled={blocked(v) || !!testing || !!training} onClick={() => void train(v)}
@@ -198,7 +199,7 @@ export function MyVoicePage(): React.ReactElement {
                 <button className="btn btn-ghost" style={{ fontSize: 10.5 }} onClick={() => void api.myvoice.cancel(training.job)}>{tr('Cancel')}</button></div>
             </div>}
             {testing?.id === v.id && <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', gap: 8, alignItems: 'center' }}>{testing.text}{job && <button className="btn btn-ghost" style={{ fontSize: 10.5 }} onClick={() => void api.myvoice.cancel(job)}>{tr('Cancel')}</button>}</div>}
-            {!v.online && !convert && gpu === false && !testing && <div style={{ fontSize: 11, color: '#eab308' }}>{tr(SLOW_PC)}</div>}
+            {!v.online && !convert && !quick && !testing && !training && <div style={{ fontSize: 11, color: '#eab308' }}>{tr(SLOW_PC)}</div>}
             {v.online && <div style={{ fontSize: 11, color: '#eab308' }}>{tr('Online: the vocals of the song are sent to ElevenLabs and cost credits of your account.')}</div>}
             {blocked(v) && <div style={{ fontSize: 11, color: '#eab308' }}>{tr('Test sung needs the voice exchange: Settings → AI Engines → Voice exchange (and the Singer).')}</div>}
             <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tr('Use it in Create → Singer.')}</div>

@@ -19,9 +19,10 @@ class CheckRequest(BaseModel):
 @router.get("")
 async def list_voices():
     from services import myvoice
-    from services.revoice import Converter
+    from services.revoice import Converter, quick_card
     # convert: why the voice exchange (Seed-VC) cannot be used yet (None: it can)
-    return {"voices": myvoice.own_voices(), "convert": Converter.available(), "folder": str(myvoice.OWN)}
+    # quick: a graphics card (NVIDIA, or AMD over Vulkan) does the voice exchange
+    return {"voices": myvoice.own_voices(), "convert": Converter.available(), "quick": quick_card(), "folder": str(myvoice.OWN)}
 
 
 class KeyRequest(BaseModel):

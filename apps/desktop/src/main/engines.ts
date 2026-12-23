@@ -655,7 +655,10 @@ async function prepareVoiceCard(torchVariant: string, log: (l: string) => void):
   log('Support for graphics cards of AMD and Intel (DirectX 12 and Vulkan, about 100 MB)')
   const m = join(seedvcDir(), 'models')
   rmSync(join(m, 'onnx', 'verdict.json'), { force: true })      // the card is tried again (new driver, new card)
-  for (const p of ['tools', 'directml', 'vulkan']) rmSync(join(m, 'card', `${p}.failed`), { force: true })
+  for (const p of ['tools', 'directml', 'vulkan']) {
+    rmSync(join(m, 'card', `${p}.failed`), { force: true })
+    rmSync(join(m, 'onnx', `trying-${p}.txt`), { force: true })
+  }
   if (await run(singerPython(), [join(serverDir(), 'services', 'seedvc_gpu.py'), 'fetch', join(m, 'card')], log) !== 0) {
     log('The graphics card support could not be installed: the voice exchange runs on the processor.')
   }

@@ -2134,3 +2134,9 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 1. Bibliothek → „🎤 Stimme tauschen“ → deine Stimme → Qualität „Normal“ → „Ganzes Lied mit …“. Beim ersten Mal prüft die App die Karte neu (ein paar Minuten).
 2. Dasselbe Lied noch einmal mit „Beste“. Klingt das mehr nach dir? Zeiten aufschreiben.
 3. Steht am Ende der Fortschrittszeile „graphics card“? Aus dem Protokoll die Zeilen mit „[voice exchange]“ schicken.
+
+## 231. Version 1.0.168: Kartenprüfung kurz und ohne Absturz
+
+1. Nach dem Update ein Lied in der Bibliothek mit deiner Stimme tauschen („Ausschnitt mit …“). In der Zeile steht „trying DirectX 12 (at most 3 minutes)“, Vulkan soll nicht erscheinen.
+2. Nach wenigen Minuten beginnen die Schritte, am Ende der Zeile steht „graphics card“. Keine Meldung vom Grafiktreiber.
+3. Zweiter Ausschnitt: ohne Vorbereitung. Zeit aufschreiben.

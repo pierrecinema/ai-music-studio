@@ -374,16 +374,22 @@ class Converter:
                     at["t0"] = time.time()                  # loading does not count for the time left
             text, frac = progress_text(at["chunk"], chunks, i, of, time.time() - at.get("t0", t0))
             report("Graphics card · " + text, frac)       # in front: the status bar cuts long lines
-        try:
-            done = voicecpp.convert(source, target, out, steps, auto_f0, step, cancelled, shift)
-            print(f"[voice exchange] graphics card (Vulkan): {time.time() - t0:.0f} s, {steps} steps, {chunks} parts", file=sys.stderr, flush=True)
-            return done
-        except Exception as e:  # noqa: BLE001 - driver reset, out of memory ...
-            if cancelled():
-                raise RuntimeError("Cancelled") from None
-            print(f"[voice exchange] the graphics card failed, the processor does it: {e}", file=sys.stderr, flush=True)
-            report("The graphics card failed, the processor goes on (slower)")
-            return None
+        for attempt in (1, 2):                              # a stuck or restarted driver often works again with a fresh program
+            at.clear()
+            at["chunk"], t0 = 0, time.time()
+            try:
+                done = voicecpp.convert(source, target, out, steps, auto_f0, step, cancelled, shift)
+                print(f"[voice exchange] graphics card (Vulkan): {time.time() - t0:.0f} s, {steps} steps, {chunks} parts", file=sys.stderr, flush=True)
+                return done
+            except Exception as e:  # noqa: BLE001 - driver reset, out of memory ...
+                if cancelled():
+                    raise RuntimeError("Cancelled") from None
+                print(f"[voice exchange] the graphics card failed (try {attempt} of 2, at part {at['chunk']}): {e}", file=sys.stderr, flush=True)
+                if attempt == 1:
+                    voicecpp.forgive()
+                    report("The graphics card stopped answering, trying once more")
+        report("The graphics card failed, the processor goes on (slower)")
+        return None
 
     def stop(self) -> None:
         if self.proc and self.proc.poll() is None:

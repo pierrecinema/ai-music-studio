@@ -79,6 +79,25 @@ def test_cancel_is_no_failure(card):
     assert v.failures() == 0 and v.ready()
 
 
+def test_a_stuck_card_is_noticed(card, monkeypatch):
+    _, program, go = card
+    monkeypatch.setattr(v, "STALL_STEP", 1.0)
+    program('echo "[STEP] 1 2"; exec sleep 60\n')
+    with pytest.raises(RuntimeError, match="no progress"):
+        go()
+    assert v.failures() == 1
+
+
+def test_a_stuck_card_gets_a_second_try(card, monkeypatch):
+    d, program, _ = card
+    monkeypatch.setattr(v, "STALL_STEP", 1.0)
+    program('echo "[STEP] 1 2"\nif [ ! -f once ]; then touch once; exec sleep 60; fi\necho "[STEP] 2 2"; cp "$in" "$out"\n')
+    monkeypatch.setattr(revoice, "reference_clip", lambda t: t)
+    texts = []
+    revoice.Converter().convert(str(d / "in.wav"), str(d / "ref.wav"), str(d / "o.wav"), 2, False, lambda t, f=None: texts.append(t), lambda: False)
+    assert (d / "o.wav").read_bytes() == b"song" and any("once more" in t for t in texts) and v.failures() == 0
+
+
 def test_the_song_goes_on_with_the_processor(card, monkeypatch):
     d, program, _ = card
     program("exit 3\n")
@@ -90,4 +109,4 @@ def test_the_song_goes_on_with_the_processor(card, monkeypatch):
     monkeypatch.setattr(c, "_start", start)
     with pytest.raises(RuntimeError, match="processor's turn"):
         c.convert(str(d / "in.wav"), str(d / "ref.wav"), str(d / "o.wav"), 10, False, lambda t, f=None: texts.append(t), lambda: False)
-    assert any("failed" in t for t in texts)
+    assert any("failed" in t for t in texts) and v.failures() == 1

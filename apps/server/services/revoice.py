@@ -289,7 +289,22 @@ class Converter:
         except Exception:  # noqa: BLE001
             chunks = 1
         with self.lock:
-            self._start(report)
+            started = threading.Event()
+
+            def watch() -> None:                            # Cancel also works while the models load or the card is tried
+                while not started.wait(1):
+                    if cancelled():
+                        self.stop()
+                        return
+            threading.Thread(target=watch, daemon=True).start()
+            try:
+                self._start(report)
+            except Exception:
+                if cancelled():
+                    raise RuntimeError("Cancelled") from None
+                raise
+            finally:
+                started.set()
             report("Changing the voice")
             chunk, last_step, t0 = 0, 0, time.time()
             self.proc.stdin.write(json.dumps({"source": source, "target": target, "out": out, "steps": steps, "auto_f0": auto_f0, "shift": shift}) + "\n")

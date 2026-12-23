@@ -3,6 +3,13 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.168
+
+- **Fixed: the first voice exchange could stand still for a long time or crash the graphics driver** (1.0.165 to 1.0.167, seen on an AMD Radeon R9 290). The app tried DirectX 12 and Vulkan one after the other, for up to 8 minutes each. Now DirectX 12 comes first; Vulkan is only tried when DirectX 12 is not clearly quicker than the processor.
+- **A try takes 3 minutes at most**, and the progress line says what is being tried. A way that crashed the driver or the PC is remembered and not tried again (until **Voice exchange** is installed again in Settings → AI Engines).
+- **Cancel** also works while the voice exchange is being prepared.
+- **Less to download:** parts that are already installed are used, and Vulkan is only fetched when it is needed.
+
 ## 1.0.167
 
 - **Better voice on AMD and Intel graphics cards:** with the quality on *Auto*, and for the excerpts, the voice was always made with the fast setting (10 steps) unless there was an NVIDIA card. Where a graphics card does the voice exchange, it is now 25 steps, as with NVIDIA.

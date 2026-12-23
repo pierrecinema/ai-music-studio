@@ -103,3 +103,22 @@ def test_a_card_that_passed_the_check_gets_the_better_quality(tmp_path, monkeypa
     for v, steps in (({"diffusion": True, "cost": 40}, 25), ({"diffusion": True, "cost": 500}, 10), ({"diffusion": False, "cost": 40}, 10)):
         (f / "verdict.json").write_text(json.dumps(v))
         assert (revoice.default_steps(), revoice.preview_steps()) == (steps, steps)
+
+
+def test_cancel_works_while_the_card_is_prepared(tmp_path, monkeypatch):
+    import time
+    import pytest
+    from services import revoice
+    c = revoice.Converter()
+    stopped = []
+    monkeypatch.setattr(c, "stop", lambda: stopped.append(1))
+
+    def start(report):                                          # waits for the worker, which is ended by stop()
+        t = time.time()
+        while not stopped:
+            assert time.time() - t < 10
+            time.sleep(0.05)
+        raise RuntimeError("The voice exchange stopped while loading (see the log).")
+    monkeypatch.setattr(c, "_start", start)
+    with pytest.raises(RuntimeError, match="Cancelled"):
+        c.convert(str(tmp_path / "a.wav"), str(tmp_path / "b.wav"), "c", 10, False, lambda *a: None, lambda: True)

@@ -32,6 +32,9 @@ PARTS = {                       # what each way needs: fetched by the app itself
     "vulkan": ["onnxruntime==1.32.0", "onnxruntime-ep-webgpu==0.6.0"],
 }
 HIDDEN = getattr(subprocess, "CREATE_NO_WINDOW", 0)       # no black window on Windows
+TRY_SECONDS = 150               # a way that needs longer only to be tried is no help; what it finished by then counts
+CLEAR = 1.5                     # this many times quicker than the processor: the other way is not tried at all (Vulkan has crashed a
+                                # graphics driver, Radeon R9 290)
 NAMES = {"directml": "DirectX 12", "vulkan": "Vulkan", "cpu": "test on the processor"}
 
 
@@ -50,32 +53,43 @@ def ways() -> list[str]:
     return [w for w in out if only in ("", w)]
 
 
-def fetch(folder: str, note=lambda t: None) -> list[str]:
-    """Gets what is missing for this computer; the ways that are ready. Without internet it is tried again another day."""
-    ready, want = [], ways()
-    if want in ([], ["cpu"]):
-        return want
+def installed(way: str) -> bool:
+    """is it in the Python environment already? (1.0.162 to 1.0.164 installed DirectML there)"""
+    try:
+        from importlib.metadata import version
+        return way == "directml" and bool(version("onnxruntime-directml"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def fetch(folder: str, note=lambda t: None, want: list[str] | None = None) -> list[str]:
+    """Gets what is missing of `want` (default: all for this computer); what is ready. Without internet: tried again another day."""
+    ready, want = [], (["tools", *ways()] if want is None else want)
+    if want == ["tools"] or "cpu" in want:
+        return [w for w in want if w == "cpu"]
     os.makedirs(folder, exist_ok=True)
     told = False
-    for part in ["tools", *want]:
+    for part in want:
         there, mark, failed = os.path.join(folder, part), os.path.join(folder, part + ".txt"), os.path.join(folder, part + ".failed")
         stamp = " ".join(PARTS[part])
         try:
             ok = open(mark, encoding="utf-8").read() == stamp and os.path.isdir(there)
         except OSError:
             ok = False
+        ok = ok or installed(part)
         if not ok and os.path.exists(failed) and time.time() - os.path.getmtime(failed) < 20 * 3600:
             continue
         if not ok:
             if not told:
-                note("preparing the voice exchange for the graphics card: getting its parts (once, about 100 MB)")
+                note("preparing the voice exchange for the graphics card: getting its parts (once, up to 100 MB)")
                 told = True
             import shutil
             tmp = there + ".part"
             shutil.rmtree(tmp, ignore_errors=True)
             try:                                    # stdout belongs to the worker's answers
                 r = subprocess.run([sys.executable, "-m", "pip", "install", "--no-deps", "--only-binary=:all:", "--disable-pip-version-check",
-                                    "--target", tmp, *PARTS[part]], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=1200, creationflags=HIDDEN)
+                                    "--target", tmp, *PARTS[part]], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                   timeout=300, creationflags=HIDDEN)
                 if r.returncode:
                     raise RuntimeError((r.stdout or "").strip()[-300:])
                 shutil.rmtree(there, ignore_errors=True)
@@ -87,7 +101,7 @@ def fetch(folder: str, note=lambda t: None) -> list[str]:
                 note(f"{part} could not be fetched ({type(e).__name__}: {str(e)[-300:]})")
                 with open(failed, "w", encoding="utf-8") as f:
                     f.write(str(e))
-        if ok and part != "tools":
+        if ok:
             ready.append(part)
     return ready
 
@@ -96,7 +110,8 @@ def use(way: str, folder: str):
     """loads the ONNX Runtime of this way (only one per process); what session() needs to know"""
     if way == "cpu":
         return "CPUExecutionProvider"
-    sys.path.insert(0, os.path.join(folder, way))
+    if os.path.isdir(os.path.join(folder, way)):
+        sys.path.insert(0, os.path.join(folder, way))
     import onnxruntime as ort
     if way == "directml":
         if "DmlExecutionProvider" not in ort.get_available_providers():
@@ -387,7 +402,8 @@ def _timed(f, *a):
 
 
 def compare(est, voc, folder: str, parts: str, dit: str, bvg: str, ready: list[str], note) -> dict:
-    """tries every way that is there, one after the other: the best one"""
+    """Tries the ways that are there, one after the other, until one is clearly quicker than the processor: the best one. `ready`
+    may be a generator: a way is only fetched when it is its turn."""
     import numpy as np
     import torch
     with torch.inference_mode():
@@ -404,26 +420,39 @@ def compare(est, voc, folder: str, parts: str, dit: str, bvg: str, ready: list[s
     np.savez(check, **c)
     found = []
     for way in ready:
-        note(f"preparing the voice exchange for the graphics card: trying {NAMES[way]}")
+        # a try that never came to its end (driver crash, PC restarted, program closed): not again and again
+        begun = os.path.join(folder, f"trying-{way}.txt")
+        before = os.path.getsize(begun) if os.path.exists(begun) else 0
+        if before >= (1 if way == "vulkan" else 2):
+            note(f"{NAMES[way]}: left out, the last try did not come to its end (driver crash?)")
+            found.append({"way": way, "diffusion": False, "vocoder": False, "cost": 0, "processor": 0})
+            continue
+        with open(begun, "a", encoding="utf-8") as f:
+            f.write("x")
+        note(f"preparing the voice exchange for the graphics card: trying {NAMES[way]} (at most {TRY_SECONDS // 60 + 1} minutes)")
         out = os.path.join(folder, f"probe-{way}.npz")
         if os.path.exists(out):
             os.remove(out)
         try:
             subprocess.run([sys.executable, "-X", "utf8", os.path.abspath(__file__), "probe", way, parts, dit, bvg, check, out],
-                           stdout=subprocess.DEVNULL, timeout=480, creationflags=HIDDEN)
+                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, timeout=TRY_SECONDS, creationflags=HIDDEN)
         except subprocess.TimeoutExpired:
-            note(f"{NAMES[way]}: stopped after 8 minutes")
+            note(f"{NAMES[way]}: stopped after {TRY_SECONDS} seconds")
         try:
             r = dict(np.load(out))
         except Exception:  # noqa: BLE001 - it did not even start
             r = {}
         found.append(judge(way, r, c, note))
+        os.remove(begun)
         for f in (out, out + ".part.npz"):
             if os.path.exists(f):
                 os.remove(f)
+        if found[-1]["diffusion"] and found[-1]["cost"] * CLEAR < found[-1]["processor"]:
+            break
     os.remove(check)
     good = [f for f in found if f["diffusion"] or f["vocoder"]]
-    return min(good, key=lambda f: f["cost"]) if good else {"way": "", "diffusion": False, "vocoder": False}
+    best = min(good, key=lambda f: f["cost"]) if good else {"way": "", "diffusion": False, "vocoder": False}
+    return {**best, "tried": [f["way"] for f in found]}
 
 
 # ── switched on by the worker ───────────────────────────────────────────────────────────────────────────────────
@@ -431,39 +460,38 @@ def compare(est, voc, folder: str, parts: str, dit: str, bvg: str, ready: list[s
 def switch_on(est, voc, folder: str, note=lambda t: None, always: bool = False):
     """(estimator, vocoder) to use: on the graphics card where it is right and quicker, else the given ones.
     The verdict is kept, so that the card is not tried at every start."""
-    parts = os.path.join(os.path.dirname(folder), "card")
-    ready = fetch(parts, note)
-    if not ready:
+    parts, want = os.path.join(os.path.dirname(folder), "card"), ways()
+    if not want:
         return est, voc
     os.makedirs(folder, exist_ok=True)
     dit, bvg, verdict = (os.path.join(folder, f) for f in (f"diffusion-{VERSION}.onnx", f"vocoder-{VERSION}.onnx", "verdict.json"))
-    stamp = [3, *(f"{w} {' '.join(PARTS.get(w, []))}" for w in ready)]
     try:
         ok = json.load(open(verdict, encoding="utf-8"))
-        if ok.get("stamp") != stamp:
-            ok = None
+        if ok["stamp"][0] < 3 or (not ok["way"] and time.time() - os.path.getmtime(verdict) > 20 * 3600 and ok.get("tried") != want):
+            ok = None                                       # an older, less strict check; or a way could not be fetched that day
     except Exception:  # noqa: BLE001 - not tried yet
         ok = None
     try:
         if not ok:
             note("preparing the voice exchange for the graphics card (once, a few minutes)")
             if not os.path.exists(dit) or not os.path.exists(bvg):
-                tools = os.path.join(parts, "tools")
-                if os.path.isdir(tools):
-                    sys.path.insert(0, tools)
+                fetch(parts, note, ["tools"])
+                if os.path.isdir(os.path.join(parts, "tools")):
+                    sys.path.insert(0, os.path.join(parts, "tools"))
                 if not os.path.exists(dit):
                     export_diffusion(est, dit)
                 if not os.path.exists(bvg):
                     export_vocoder(voc, bvg)
-            ok = compare(est, voc, folder, parts, dit, bvg, ready, note)
+            ok = compare(est, voc, folder, parts, dit, bvg, (w for w in want if fetch(parts, note, [w])), note)
             if always:
-                ok.update(way=ready[0], diffusion=True, vocoder=True)
-            ok["stamp"] = stamp
+                ok.update(way=want[0], diffusion=True, vocoder=True)
+            ok["stamp"] = [3]
             with open(verdict, "w", encoding="utf-8") as f:
                 json.dump(ok, f)
         if not ok["way"]:
             note("graphics card: not used, the processor is quicker or the card cannot do it")
             return est, voc
+        fetch(parts, note, [ok["way"]])
         prov = use(ok["way"], parts)
     except Exception as e:  # noqa: BLE001 - conversion failed: the processor does it, as before
         note(f"the graphics card is not used ({type(e).__name__}: {str(e)[:300]})")

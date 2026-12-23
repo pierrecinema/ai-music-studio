@@ -37,7 +37,7 @@ def test_the_parts_are_fetched_once_and_a_failure_waits_for_another_day(tmp_path
     calls = []
 
     def pip(cmd, **kw):
-        assert kw["stdout"] is not None                                          # never into the answers of the worker
+        assert kw["stdin"] == g.subprocess.DEVNULL and kw["stdout"] is not None                                          # never into the answers of the worker
         to = cmd[cmd.index("--target") + 1]
         calls.append(to)
         bad = "vulkan" in to
@@ -47,9 +47,11 @@ def test_the_parts_are_fetched_once_and_a_failure_waits_for_another_day(tmp_path
         return types.SimpleNamespace(returncode=int(bad), stdout="no internet")
     monkeypatch.setattr(g.subprocess, "run", pip)
     notes = []
-    assert g.fetch(str(tmp_path), notes.append) == ["directml"] and len(calls) == 3
+    assert g.fetch(str(tmp_path), notes.append) == ["tools", "directml"] and len(calls) == 3
     assert notes[0].startswith("preparing") and any("no internet" in n for n in notes)
-    assert g.fetch(str(tmp_path), notes.append) == ["directml"] and len(calls) == 3
+    assert g.fetch(str(tmp_path), notes.append) == ["tools", "directml"] and len(calls) == 3
+    monkeypatch.setattr(g, "installed", lambda w: w == "vulkan")                  # already in the environment: nothing to fetch
+    assert g.fetch(str(tmp_path / "new"), notes.append, ["vulkan"]) == ["vulkan"] and len(calls) == 3
 
 
 def test_the_processor_goes_on_when_the_card_stops():
@@ -90,11 +92,41 @@ def test_the_quicker_way_has_the_lower_cost():
 
 def test_a_card_that_was_no_use_is_not_tried_again(tmp_path, monkeypatch):
     import json
-    monkeypatch.setattr(g, "fetch", lambda *a: ["vulkan"])
+    monkeypatch.setattr(g, "ways", lambda: ["vulkan"])
     monkeypatch.setattr(g, "export_diffusion", lambda *a: pytest.fail("not tried again"))
-    monkeypatch.setitem(sys.modules, "torch", types.ModuleType("torch"))
     f = tmp_path / "onnx"
     f.mkdir()
-    (f / "verdict.json").write_text(json.dumps({"stamp": [3, "vulkan " + " ".join(g.PARTS["vulkan"])], "way": "", "diffusion": False, "vocoder": False}))
+    (f / "verdict.json").write_text(json.dumps({"stamp": [3], "way": "", "diffusion": False, "vocoder": False}))
     notes = []
     assert g.switch_on("est", "voc", str(f), notes.append) == ("est", "voc") and "not used" in notes[0]
+
+
+@pytest.mark.parametrize("first,tried", [(1.0, ["directml"]), (9.0, ["directml", "vulkan"])])
+def test_vulkan_is_only_tried_when_directx_is_not_clearly_quicker(tmp_path, monkeypatch, first, tried):
+    torch = pytest.importorskip("torch")
+    est = lambda x, *a: x                                                         # noqa: E731
+    est.in_channels, est.style_as_token = 4, False
+    est.cond_projection = types.SimpleNamespace(in_features=3, out_features=3)
+    est.cond_x_merge_linear = types.SimpleNamespace(in_features=3 + 8 + 5)
+
+    def voc(mel): return mel.mean(1)
+    voc.h = types.SimpleNamespace(num_mels=4)
+    monkeypatch.setattr(g, "_timed", lambda f, *a: (f(*a), 10.0))
+
+    def run(cmd, **kw):
+        assert kw["timeout"] <= 180
+        c = dict(np.load(cmd[-2]))
+        t = first if "directml" in cmd else 2.0
+        np.savez(cmd[-1], dit=c["out_dit"], dit_long=c["out_long"], dit_time=t, voc=c["out_voc"], voc_time=t)
+    monkeypatch.setattr(g.subprocess, "run", run)
+    got = g.compare(est, voc, str(tmp_path), "parts", "a", "b", iter(["directml", "vulkan"]), print)
+    assert got["tried"] == tried and got["way"] == tried[-1] and torch
+    assert not list(tmp_path.iterdir())                                          # nothing is left behind
+
+    def crash(cmd, **kw):
+        raise SystemExit                                                         # the PC or the program goes down in the middle
+    monkeypatch.setattr(g.subprocess, "run", crash)
+    with pytest.raises(SystemExit):
+        g.compare(est, voc, str(tmp_path), "parts", "a", "b", iter(["vulkan"]), print)
+    monkeypatch.setattr(g.subprocess, "run", lambda *a, **k: pytest.fail("not again"))
+    assert g.compare(est, voc, str(tmp_path), "parts", "a", "b", iter(["vulkan"]), print)["way"] == ""

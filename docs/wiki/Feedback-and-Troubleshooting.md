@@ -41,6 +41,9 @@ If the app closed unexpectedly or the window stopped working, the next start ask
 | Install log: *Cannot find command 'git'* (package `acestep`) | The older engine **ACE-Step v1** is fetched with Git. Install [Git for Windows](https://git-scm.com/download/win), restart the app, press **Install selected** again. ACE-Step 1.5 does not need Git: untick the older package if you only want 1.5 (since 1.0.9 the log says this itself) |
 | *ACE-Step 1.5 needs Python 3.11 or 3.12 (found 3.10…)* | Fixed in 1.0.9: the app sets up its own Python 3.11 for it. In older versions install Python 3.12 from python.org |
 | Stem splitter: *shape '[1, 4, -1, 343980]' is invalid* | Fixed in 1.0.9 (graphics cards above 8.5 GB). In older versions use the 2 stem preset |
+| After a voice change the singing is out of time | A bug of **1.0.169** with AMD cards, in songs of more than 30 seconds: update to 1.0.170, start the app, wait about a minute (it fetches the corrected program by itself) and change the voice of the **original** song again |
+| The voice exchange takes very long with an AMD card (Windows) | The line must end with "graphics card". If not: [[Settings]] → AI Engines, tick **Voice exchange**, press **Install selected** (3.1 GB, once) |
+| The song still has the voice of the music model | The voice exchange failed; a yellow note in Create says why. Press **🎤 Change the voice** on the song in the [[Library]] to try again, and send the log if it stays |
 | Update not offered | [[Settings]] → Updates → Check for updates |
 | Settings do not close | ✕ at the top right, **Esc**, or the gear again |
 

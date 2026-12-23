@@ -217,7 +217,7 @@ export const api = {
     lyrics: (text: string, count: number, lang: string) => post<{ lyrics: string[] }>('/singer/lyrics', { text, count, lang }),
     render: (body: { voice: string; notes: Array<{ pitch: number; start: number; end: number; lyric: string }>; lang?: string; steps?: number; vibrato?: number; speaker?: string; name?: string }) =>
       post<{ jobId: string }>('/singer/render', body),
-    builtin: () => get<{ voices: Array<{ id: string; name: string; description: string; style: string; gender: string; credit: string; demo: string | null; own?: boolean }>; problem: string | null; convert?: string | null }>('/singer/builtin'),
+    builtin: () => get<{ voices: Array<{ id: string; name: string; description: string; style: string; gender: string; credit: string; demo: string | null; own?: boolean }>; problem: string | null; convert?: string | null; card?: '' | 'install' | 'failed' }>('/singer/builtin'),
     examples: () => get<{ rap: Array<{ file: string; name: string; voice: string; bpm: number; language?: string }> }>('/singer/examples'),
     builtinRender: (body: { voice: string; notes: Array<{ pitch: number; start: number; end: number; lyric: string }>; lang?: string; rap?: boolean; style?: string; steps?: number; name?: string }) =>
       post<{ jobId: string }>('/singer/builtin/render', body),

@@ -39,11 +39,11 @@ export interface ReleaseAsset { name: string; browser_download_url: string; size
 export interface Release { tag_name: string; draft?: boolean; published_at?: string; assets: ReleaseAsset[] }
 
 /** The newest build of the program: a release whose tag starts with "acestep-cpp-" and that carries the Windows zip. */
-export function pickBuild(releases: Release[]): { tag: string; asset: ReleaseAsset } | null {
-  const sorted = [...releases].filter((r) => !r.draft && /^acestep-cpp-/i.test(r.tag_name))
+export function pickBuild(releases: Release[], prefix = 'acestep-cpp-', name = BUILD_ASSET): { tag: string; asset: ReleaseAsset } | null {
+  const sorted = [...releases].filter((r) => !r.draft && r.tag_name.toLowerCase().startsWith(prefix))
     .sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''))
   for (const r of sorted) {
-    const asset = r.assets.find((a) => a.name.toLowerCase() === BUILD_ASSET)
+    const asset = r.assets.find((a) => a.name.toLowerCase() === name)
     if (asset) return { tag: r.tag_name, asset }
   }
   return null
@@ -51,10 +51,10 @@ export function pickBuild(releases: Release[]): { tag: string; asset: ReleaseAss
 
 /** The program sits on an old pre-release and every app version adds a newer release, so it can be far down the list:
  *  read the list page by page (100 per page, at most 10 pages) until a build is found. */
-export async function findBuild(fetchPage: (page: number) => Promise<Release[]>): Promise<{ tag: string; asset: ReleaseAsset } | null> {
+export async function findBuild(fetchPage: (page: number) => Promise<Release[]>, prefix?: string, name?: string): Promise<{ tag: string; asset: ReleaseAsset } | null> {
   for (let page = 1; page <= 10; page++) {
     const releases = await fetchPage(page)
-    const build = pickBuild(releases)
+    const build = pickBuild(releases, prefix, name)
     if (build) return build
     if (releases.length < 100) break
   }

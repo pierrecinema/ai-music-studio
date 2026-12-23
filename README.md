@@ -47,9 +47,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.168: quicker and safer start on AMD and Intel graphics cards
+### New in 1.0.169: voice exchange over Vulkan on AMD graphics cards, rebuilt
 
-- **Fixed:** the first voice exchange could stand still or crash the graphics driver while the card was tried. DirectX 12 comes first now, Vulkan only if needed, 3 minutes at most.
+- **Voice exchange on AMD graphics cards (Windows, experimental)** runs over **Vulkan** with audio.cpp, the same technique as the fast music engine; DirectX 12, which could crash the graphics driver, is not used any more. Settings → AI Engines, tick **Voice exchange**, **Install selected** (3.1 GB, once).
+- **Change the voice** is one button under a new song, and you can **mark the part** for the excerpt in the waveform.
 - Since 1.0.167: **Voice exchange quality:** 25 steps instead of 10 on *Auto* and for the excerpts where a graphics card does it; the quality can also be chosen for finished songs. The check of the card is stricter.
 - Since 1.0.166: **Change the voice:** your own voices are at the top, **only this one** ticks a single voice, the buttons name the voice, and nothing is sung with all voices unasked any more.
 - Since 1.0.165: **Voice exchange over Vulkan (experimental)** on AMD and Intel graphics cards, also older ones: the slow parts of the voice exchange can run through Vulkan (Windows, Linux) or DirectX 12 (Windows). The app finds the right one by itself and only uses the card if it gives the same result and is clearly quicker than the processor.

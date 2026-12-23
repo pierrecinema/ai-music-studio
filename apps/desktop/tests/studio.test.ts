@@ -67,6 +67,7 @@ import { brandBar, brandColor, shortCpuName, shortGpuName, loadColor, usedPercen
 import { mkdirSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
+import { rangeFrom } from '../src/renderer/src/components/create/excerptRange'
 
 // The mastering edit ops are asynchronous since the whole-file loudness measurement moved into the audio
 // worker, so the script body is asynchronous as well (everything in here settles in microtasks, and the summary
@@ -1114,6 +1115,12 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
     check('my voice: every app language has 8 sentences and a singing hint', langs.every((l) => SENTENCES[l]?.length === 8 && !!SING_HINT[l]))
     check('my voice: the sentences follow the language, with a region code too', sentencesFor('de')[0].startsWith('Der schnelle') && sentencesFor('de-CH') === SENTENCES.de && singHintFor('fr').includes('aah'))
     check('my voice: an unknown language falls back to English', sentencesFor('xx') === SENTENCES.en && sentencesFor(undefined) === SENTENCES.en && singHintFor('xx') === SING_HINT.en)
+  }
+  {
+    const r = (a: number, b: number, t = 45): string => rangeFrom(a, b, t).join('-')
+    check('excerpt: dragging in both directions marks the same part', r(10, 22) === '10-22' && r(22, 10) === '10-22')
+    check('excerpt: a click marks 12 seconds, a short drag 3, a long one 30', r(10, 10) === '10-22' && r(10, 11) === '10-13' && r(2, 44) === '2-32')
+    check('excerpt: the mark stays inside the song', r(44, 60) === '42-45' && r(-5, 8) === '0-8' && r(1, 1, 2) === '0-2')
   }
 console.log(`${passed} passed, ${failed} failed`)
 if (failed) process.exit(1)

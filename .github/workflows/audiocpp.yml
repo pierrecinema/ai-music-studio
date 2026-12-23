@@ -1,0 +1,115 @@
+name: Build audio.cpp (voice exchange on AMD and Intel graphics cards)
+
+# Builds the Windows program that does the voice exchange (Seed-VC) over Vulkan from the upstream source
+# (https://github.com/0xShug0/audio.cpp, Apache-2.0) at a fixed commit, with the Seed-VC model only and for processors
+# with and without AVX2, and attaches it to a pre-release of this repository: the app downloads it from there. It is run
+# by hand, only when the commit below changes. It is not the "latest" release, so the app's update check never sees it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Commit of 0xShug0/audio.cpp to build'
+        required: false
+        default: '9d6b50e9e3ac51b4d398f87a06bb8545037b77c4'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: "audio.cpp (Windows x64, Vulkan and CPU)"
+    runs-on: windows-latest
+    steps:
+      - name: Get the source
+        shell: bash
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          git clone https://github.com/0xShug0/audio.cpp src
+          cd src
+          git checkout "$REF"
+          echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          # the only change: every diffusion step is reported, for the progress in the app
+          f=src/models/seed_vc/v1_cfm.cpp
+          loop='for (int step = 1; step <= input.num_inference_steps; ++step) {'
+          [ "$(grep -cF "$loop" $f)" = 1 ] || { echo "the diffusion loop was not found"; exit 1; }
+          sed -i "s|$loop|&\n        std::fprintf(stdout, \"[STEP] %d %d\\\\n\", step, static_cast<int>(input.num_inference_steps)); std::fflush(stdout);|; s|#include <cmath>|&\n#include <cstdio>|" $f
+          git diff | tee ../changes.patch
+          grep -q 'STEP. %d %d.n"' $f
+
+      - name: Install Vulkan SDK
+        uses: humbletim/install-vulkan-sdk@v1.2
+        with:
+          version: 1.4.309.0
+          cache: true
+
+      - name: SPIRV-Headers (the Vulkan part of ggml needs its CMake package)
+        shell: pwsh
+        run: |
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install spirv-headers --triplet x64-windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "SPIRV_PREFIX=$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Configure and build
+        shell: pwsh
+        working-directory: src
+        run: |
+          cmake -S . -B build-msvc `
+            "-DCMAKE_CXX_FLAGS=/utf-8 /EHsc" `
+            "-DOpenMP_C_FLAGS=/openmp:experimental" `
+            "-DOpenMP_CXX_FLAGS=/openmp:experimental" `
+            -DENGINE_ENABLE_VULKAN=ON `
+            -DENGINE_ENABLE_CPU_ALL_VARIANTS=ON `
+            -DENGINE_BUILD_TESTS=OFF `
+            -DAUDIOCPP_DEPLOYMENT_BUILD=ON `
+            -DAUDIOCPP_BUILD_NATIVE_MODEL_MANAGER=OFF `
+            -DAUDIOCPP_MODEL_SET=custom `
+            -DAUDIOCPP_MODELS=seed_vc `
+            "-DCMAKE_PREFIX_PATH=$env:SPIRV_PREFIX"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-msvc --config Release --target audiocpp_cli -j $env:NUMBER_OF_PROCESSORS -- /v:minimal /consoleloggerparameters:ErrorsOnly
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # the backends are libraries of their own that the program loads when it starts
+          cmake --build build-msvc --config Release --target ggml -j $env:NUMBER_OF_PROCESSORS -- /v:minimal /consoleloggerparameters:ErrorsOnly
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Package
+        shell: pwsh
+        working-directory: src
+        run: |
+          New-Item -ItemType Directory -Path ../dist | Out-Null
+          Get-ChildItem build-msvc -Recurse -Include audiocpp_cli.exe,ggml*.dll,engine*.dll,audiocpp*.dll | Where-Object { $_.FullName -match "Release" } | Copy-Item -Destination ../dist/
+          $omp = Get-ChildItem "${env:ProgramFiles}\Microsoft Visual Studio" -Recurse -Filter vcomp140.dll -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match "\\x64\\" } | Select-Object -First 1
+          if ($omp) { Copy-Item $omp.FullName ../dist/ }
+          Copy-Item LICENSE ../dist/LICENSE-audio.cpp.txt
+          Get-ChildItem external/ggml -Filter LICENSE* | Select-Object -First 1 | Copy-Item -Destination ../dist/LICENSE-ggml.txt
+          Copy-Item ../changes.patch ../dist/
+          "audio.cpp, commit $env:SHA, built from https://github.com/0xShug0/audio.cpp (Apache-2.0) with changes.patch." | Set-Content ../dist/SOURCE.txt
+          Get-ChildItem ../dist | Select-Object Name, Length
+          if (-not (Get-ChildItem ../dist -Filter ggml-vulkan*.dll)) { Write-Error "the Vulkan part is missing"; exit 1 }
+          if (-not (Get-ChildItem ../dist -Filter ggml-cpu-sandybridge*.dll)) { Write-Error "the part for processors without AVX2 is missing"; exit 1 }
+
+      - name: Smoke test (the program starts and finds its libraries)
+        shell: pwsh
+        run: |
+          $text = (& dist\audiocpp_cli.exe --list-devices 2>&1) -join "`n"
+          Write-Host $text
+          if ($text -notmatch "CPU:0") { Write-Error "audiocpp_cli did not start as expected"; exit 1 }
+
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path dist\* -DestinationPath audiocpp-windows-x64.zip
+
+      - name: Attach to a pre-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="audiocpp-${SHA:0:8}"
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
+              --title "audio.cpp ${SHA:0:8} (voice exchange on AMD and Intel graphics cards)" \
+              --notes "Windows build of audio.cpp (commit $SHA, Apache-2.0, Seed-VC only) for AI Music Studio: Settings → AI Engines downloads it from here. Not an app version."
+          gh release upload "$tag" audiocpp-windows-x64.zip --repo "$GITHUB_REPOSITORY" --clobber

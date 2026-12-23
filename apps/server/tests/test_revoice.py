@@ -122,3 +122,34 @@ def test_cancel_works_while_the_card_is_prepared(tmp_path, monkeypatch):
     monkeypatch.setattr(c, "_start", start)
     with pytest.raises(RuntimeError, match="Cancelled"):
         c.convert(str(tmp_path / "a.wav"), str(tmp_path / "b.wav"), "c", 10, False, lambda *a: None, lambda: True)
+
+
+def test_auto_quality_is_chosen_after_the_card_was_checked(tmp_path, monkeypatch):
+    """the first voice exchange after an update used 10 steps, although the card passed its check a minute later"""
+    import io
+    import json
+    import types
+    from services import revoice
+    c, checked = revoice.Converter(), []
+    monkeypatch.setattr(revoice, "quick_card", lambda: bool(checked))
+    monkeypatch.setattr(revoice, "reference_clip", lambda t: t)
+    sent = io.StringIO()
+
+    def start(report):
+        checked.append(1)
+        c.proc = types.SimpleNamespace(stdin=sent, stdout=io.StringIO('{"done": true, "file": "b.wav"}\n'), poll=lambda: None)
+    monkeypatch.setattr(c, "_start", start)
+    assert c.convert("a.wav", "t.wav", "b.wav", revoice.default_steps, False, lambda *a: None, lambda: False) == "b.wav"
+    assert json.loads(sent.getvalue())["steps"] == 25
+
+
+def test_the_marked_part_is_taken_and_must_have_singing():
+    import pytest
+    from services import revoice
+    v = np.zeros((40 * 100, 2), np.float32)
+    v[2000:3000] = 0.3
+    assert revoice.marked_excerpt(v, 100, (20, 28)) == (2000, 2800)
+    assert revoice.marked_excerpt(v, 100, (29.5, 29.6)) == (2950, 3250)      # at least 3 s
+    assert revoice.marked_excerpt(v, 100, (5, 60)) == (500, 3500)            # at most 30 s
+    with pytest.raises(RuntimeError, match="no singing"):
+        revoice.marked_excerpt(v, 100, (0, 10))

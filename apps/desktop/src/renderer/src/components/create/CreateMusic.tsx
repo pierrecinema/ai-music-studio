@@ -1156,7 +1156,7 @@ export function CreateMusic(): React.ReactElement {
                 </>
               )} />
             {job.id !== previewJobId && !p.instrumental && (
-              <VoiceAudition path={r.audio_file} libraryId={r.library_id} title={r.title || p.title || ''} />
+              <VoiceAudition folded path={r.audio_file} libraryId={r.library_id} title={r.title || p.title || ''} />
             )}
             </React.Fragment>
           ))}

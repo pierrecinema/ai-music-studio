@@ -47,8 +47,10 @@ def ways() -> list[str]:
         return ["cpu"]
     out = []
     if sys.platform == "win32":
-        out.append("directml")
-    if sys.version_info >= (3, 11) and (sys.platform == "win32" or (sys.platform == "linux" and glob.glob("/dev/dri/renderD*"))):
+        # only on request: DirectX 12 reset the graphics driver of a Radeon R9 290 (1.0.165 to 1.0.168), and the WebGPU provider
+        # cannot load Vulkan on Windows (vulkan-1.dll, error 87). Windows uses audio.cpp instead
+        return [only] if only in ("directml", "vulkan") else []
+    if sys.version_info >= (3, 11) and sys.platform == "linux" and glob.glob("/dev/dri/renderD*"):
         out.append("vulkan")
     return [w for w in out if only in ("", w)]
 

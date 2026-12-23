@@ -543,6 +543,11 @@ def _keep_music_take(job: dict, req: GenerateMusicRequest, wav: str, seed: int, 
             pass
 
 
+def _style_words(prompt: str | None, tags) -> str:
+    """prompt and tags of a song as one text (services/singstyle.py looks for rap in it)"""
+    return " , ".join([prompt or "", *(tags.split(",") if isinstance(tags, str) else [str(t) for t in tags or []])])
+
+
 def _revoice(job: dict, wav: str, req: GenerateMusicRequest, label: str, warnings: list[str]) -> str:
     """The song sung with a voice of the Vocal Editor (its vocals turned into that voice, services/revoice.py).
     If that fails, the song stays as the model sang it."""
@@ -551,7 +556,7 @@ def _revoice(job: dict, wav: str, req: GenerateMusicRequest, label: str, warning
     try:
         revoice.revoice(wav, req.singer_voice, req.singer_steps or revoice.default_steps,
                         lambda p, t: _stage(job, "finish", f"{label}{name} sings: {t}", int(p * 10), 1000),
-                        lambda: bool(job.get("cancel")))
+                        lambda: bool(job.get("cancel")), words=_style_words(req.prompt, req.tags))
     except Exception as e:  # noqa: BLE001
         warnings.append(f"The song could not be sung by {name}: {e} The song keeps the voice of the music model.")
     return wav
@@ -1642,7 +1647,8 @@ def _run_revoice(job_id: str, req: RevoiceRequest, voices: list[str]) -> None:
                     job.update(stage_text=f"{head}: {text}" if text else head, updated=time.time())
 
                 try:
-                    mixed = revoice.sing_with(v, vocals, music, sr, (lambda: revoice.preview_steps(req.steps)) if req.mode == "preview" else req.steps, excerpt, report, lambda: bool(job.get("cancel")))
+                    mixed = revoice.sing_with(v, vocals, music, sr, (lambda: revoice.preview_steps(req.steps)) if req.mode == "preview" else req.steps, excerpt, report, lambda: bool(job.get("cancel")),
+                                              words=_style_words(meta.get("prompt", ""), meta.get("tags")))
                 except Exception as e:  # noqa: BLE001 - the other voices are still tried
                     if job.get("cancel"):
                         break

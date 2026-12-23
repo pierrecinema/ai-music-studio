@@ -74,14 +74,15 @@ def problem_with(voice: str, song: bool = True) -> str | None:
     return Converter.available()
 
 
-def change(voice: str, source: str, out: str, steps, report, cancelled) -> str:
-    """the vocals in `source` sung by `voice`: at ElevenLabs for an online voice, else with Seed-VC on this PC"""
+def change(voice: str, source: str, out: str, steps, report, cancelled, move: int | None = None) -> str:
+    """the vocals in `source` sung by `voice`: at ElevenLabs for an online voice, else with Seed-VC on this PC.
+    `move`: semitones from rap_shift(); None = only whole octaves (auto_shift)"""
     el = online_id(voice)
     if el:
         from services import elevenlabs
         return elevenlabs.convert(source, el, out, report, cancelled, voice_shift(voice))
     return converter.convert(source, str(soulx.voice_dir(voice) / "prompt.wav"), out, steps, False, report, cancelled,
-                             max(-12, min(12, voice_shift(voice) + auto_shift(source, voice))))
+                             max(-12, min(12, voice_shift(voice) + (auto_shift(source, voice) if move is None else move))))
 
 
 def voice_name(voice: str) -> str:
@@ -147,6 +148,29 @@ def auto_shift(source: str, voice: str) -> int:
         return max(-12, min(12, 12 * int(round(n / 12))))
     except Exception:  # noqa: BLE001
         return 0
+
+
+def rap_shift(voice: str, vocals: np.ndarray, sr: int, words: str) -> int | None:
+    """Semitones that bring a rapped song to the height of an own voice (`words`: prompt and tags of the song). None when the
+    song is sung, has a sung part, or a pitch is unknown: then the singing has to stay in the key of the music."""
+    from services import singstyle
+    try:
+        f0v = float(voice_info(voice).get("f0", 0))
+        if not f0v or not singstyle.says_rap(words):
+            return None
+        m = singstyle.notes(vocals, sr)
+        if not singstyle.sounds_rapped(m):
+            print("[revoice] the song has sung parts: it stays in its key", flush=True)
+            return None
+        n = int(round(12 * np.log2(f0v / 440) + 69 - float(np.median(m[m > 0]))))
+        if abs(n) > 12:                                     # not a height a voice is moved by: something was measured wrong
+            return None
+        n = max(-8, min(8, n))
+        print(f"[revoice] rap: moved by {n} semitones to the height of the voice", flush=True)
+        return n
+    except Exception as e:  # noqa: BLE001 - only a finer pitch: without it as before
+        print(f"[revoice] the way of singing could not be found out: {e}", flush=True)
+        return None
 
 
 def voice_gender(voice: str) -> str:
@@ -547,7 +571,7 @@ def marked_excerpt(vocals: np.ndarray, sr: int, region) -> tuple[int, int]:
 
 
 def sing_with(voice: str, vocals: np.ndarray, music: np.ndarray, sr: int, steps=25, excerpt: tuple[int, int] | None = None,
-              report=lambda p, t: None, cancelled=lambda: False) -> np.ndarray:
+              report=lambda p, t: None, cancelled=lambda: False, words: str = "") -> np.ndarray:
     """The music with the vocals turned into `voice` (the whole song, or only the excerpt): (samples, 2) at rate `sr`."""
     import soundfile as sf
     problem = problem_with(voice)
@@ -558,12 +582,13 @@ def sing_with(voice: str, vocals: np.ndarray, music: np.ndarray, sr: int, steps=
     with tempfile.TemporaryDirectory() as tmp:
         src, out = os.path.join(tmp, "vocals.wav"), os.path.join(tmp, "new.wav")
         sf.write(src, v, sr)
-        change(voice, src, out, steps, lambda t, f=None: report(30 + int(62 * f) if f is not None else 30, t), cancelled)
+        change(voice, src, out, steps, lambda t, f=None: report(30 + int(62 * f) if f is not None else 30, t), cancelled,
+               rap_shift(voice, vocals, sr, words))
         new, vsr = sf.read(out, dtype="float32", always_2d=True)
     return mix(m, sr, new, vsr, v)
 
 
-def revoice(path: str, voice: str, steps=25, report=lambda p, t: None, cancelled=lambda: False) -> None:
+def revoice(path: str, voice: str, steps=25, report=lambda p, t: None, cancelled=lambda: False, words: str = "") -> None:
     """Turn the vocals of the song at `path` into the built-in voice `voice` (the file is replaced)."""
     import soundfile as sf
     problem = problem_with(voice)
@@ -578,7 +603,8 @@ def revoice(path: str, voice: str, steps=25, report=lambda p, t: None, cancelled
         src, out = os.path.join(tmp, "vocals.wav"), os.path.join(tmp, "new.wav")
         sf.write(src, vocals, sr)
         report(30, "Changing the voice")
-        change(voice, src, out, steps, lambda t, f=None: report(30 + int(62 * f) if f is not None else 30, t), cancelled)
+        change(voice, src, out, steps, lambda t, f=None: report(30 + int(62 * f) if f is not None else 30, t), cancelled,
+               rap_shift(voice, vocals, sr, words))
         new, vsr = sf.read(out, dtype="float32", always_2d=True)
         report(95, "Mixing the new voice with the music")
         sf.write(path, mix(music, sr, new, vsr, vocals), sr, subtype="PCM_16")

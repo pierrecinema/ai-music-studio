@@ -3,6 +3,10 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.175
+
+- **Free plugins (Settings → Plugins):** new in the list is **COLONY** by 13x Audio, a free multi-effect (tape, lo-fi, echo, space and more) for Windows, Mac and Linux, without an account. **Download page** opens the maker's page. Suggested and tested by abard35.
+
 ## 1.0.174
 
 - **Rap at the height of your own voice:** when a song is rapped, the voice exchange now moves the rap to your speaking pitch, so that it sounds more like you. The app decides this by itself from the prompt and tags and from the vocals. Songs that are sung, also rap songs with a sung hook, stay in the key of the music.

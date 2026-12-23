@@ -20,6 +20,8 @@ import subprocess
 import sys
 import time
 
+PARTS_OF = {"diffusion": 10, "vocoder": 6}
+TOO_LONG = 0.8                  # seconds for one part: Windows resets the graphics driver after 2
 VERSION = 1                     # a new way to convert: the files are made again
 PIECE, EDGE = 192, 16           # the vocoder works in pieces of 192 frames (2.2 s), 16 of them overlap at each end: little memory
 LONG = 2560                     # the length of a full piece of a song (30 s): the times are compared for this
@@ -125,14 +127,22 @@ def use(way: str, folder: str):
     return ("WebGpuExecutionProvider", {"dawnBackendType": "Vulkan"})
 
 
-def session(path: str, prov, length: int | None = None):
+def session(path: str, prov, feed: dict | None = None):
+    """`feed`: what it will be given, so that every length is known beforehand (much faster on the card)"""
     import onnxruntime as ort
     o = ort.SessionOptions()
     o.log_severity_level = 3
     o.enable_mem_pattern = False                        # DirectML needs both of these
     o.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
-    if length:
-        o.add_free_dimension_override_by_name("T", length)
+    if feed:
+        import re
+        length = feed["x"].shape[2] if "x" in feed else 0
+        if length:
+            o.add_free_dimension_override_by_name("T", length)
+        p = int(re.search(r"\.(\d+)\.onnx$", path)[1])
+        for a, name in enumerate(json.load(open(path[:-5] + ".json", encoding="utf-8"))):
+            for d, n in enumerate(feed[name].shape):
+                o.add_free_dimension_override_by_name(f"p{p}_{a}_{d}", n)
     name = prov[0] if isinstance(prov, tuple) else prov
     if name in ort.get_available_providers():
         s = ort.InferenceSession(path, o, providers=[prov, "CPUExecutionProvider"] if name != "CPUExecutionProvider" else [prov])
@@ -225,6 +235,126 @@ def export_vocoder(voc, path: str) -> None:
             t.forward = f
 
 
+# ── cut into parts ──────────────────────────────────────────────────────────────────────────────────────────────
+# Windows resets the graphics driver when one piece of work keeps the card busy for more than 2 seconds, and a whole pass of the
+# diffusion model takes that long on an old card. The models are therefore cut into parts that run one after the other.
+
+CHEAP = {"Constant", "Shape", "Gather", "Unsqueeze", "Squeeze", "Concat", "Slice", "Cast", "Identity", "ConstantOfShape", "Range", "Add", "Sub",
+         "Mul", "Div", "Mod", "Reshape", "Equal", "Where", "Expand", "Transpose", "Tile"}
+
+
+def split(path: str, count: int, sizes: dict[str, int]) -> None:
+    """`path` (x.onnx) cut into `count` parts of about the same work: x.0.onnx, x.1.onnx ... The result is the same to the bit.
+    `sizes`: an example length for the free dimensions, only to estimate the work."""
+    import onnx
+    from onnx import helper, shape_inference
+    model = onnx.load(path)
+    g = model.graph
+    example = onnx.ModelProto()
+    example.CopyFrom(model)
+    for i in example.graph.input:
+        for d in i.type.tensor_type.shape.dim:
+            if d.dim_param in sizes:
+                d.dim_value = sizes[d.dim_param]
+    shapes, types = {}, {}
+    for v in [*(e := shape_inference.infer_shapes(example, data_prop=True).graph).value_info, *e.input, *e.output]:
+        t = v.type.tensor_type
+        types[v.name] = t.elem_type
+        if t.HasField("shape"):
+            shapes[v.name] = [d.dim_value for d in t.shape.dim]
+    init = {i.name: i for i in g.initializer}
+    for i in g.initializer:
+        shapes[i.name], types[i.name] = list(i.dims), i.data_type
+    inputs = {i.name: i for i in g.input if i.name not in init}
+    made = {o: k for k, n in enumerate(g.node) for o in n.output}
+
+    def size(name: str) -> int:
+        n = 1
+        for d in shapes.get(name, [0]):
+            n *= max(d, 1)
+        return n
+
+    def work(n) -> float:
+        if n.op_type in ("Conv", "ConvTranspose"):
+            w = shapes.get(n.input[1], [1, 1, 1])
+            return float(size(n.output[0] if n.op_type == "Conv" else n.input[0]) * size(n.input[1]) / max(1, w[0]))
+        if n.op_type in ("MatMul", "Gemm"):
+            return float(size(n.output[0]) * (shapes.get(n.input[0]) or [1])[-1])
+        return 4.0 * size(n.output[0]) if n.op_type not in CHEAP and n.output else 0.0
+
+    # what depends on constants only, and small whole numbers (lengths): computed again in each part that needs it
+    fixed: set[str] = set(init)
+    again = set()
+    for k, n in enumerate(g.node):
+        if n.op_type in CHEAP:
+            if all(i in fixed or not i for i in n.input):
+                fixed.update(n.output)
+                again.add(k)
+            elif n.op_type == "Shape" or all(types.get(o) in (6, 7, 9) and size(o) <= 16 for o in n.output):
+                again.add(k)
+    total = sum(work(n) for n in g.node)
+    part, done, sum_ = [], 0, 0.0
+    for n in g.node:
+        w = work(n)
+        if sum_ + w / 2 > total * (done + 1) / count and done < count - 1:
+            done += 1
+        sum_ += w
+        part.append(done)
+    groups = [[k for k in range(len(g.node)) if part[k] == p and k not in again] for p in range(count)]
+    needs = []                                              # per part: (its nodes in order, what comes from outside)
+    for nodes in groups:
+        own, outside, todo = set(nodes), [], [i for k in nodes for i in g.node[k].input]
+        while todo:
+            t = todo.pop()
+            if not t or t in init or t in outside or made.get(t) in own:
+                continue
+            if t in made and made[t] in again:
+                own.add(made[t])
+                todo.extend(g.node[made[t]].input)
+            else:
+                outside.append(t)
+        needs.append((sorted(own), sorted(outside)))
+    ends = [o.name for o in g.output]
+    for p, (nodes, outside) in enumerate(needs):
+        mine = {o for k in groups[p] for o in g.node[k].output}
+        out = [t for t in sorted(mine) if t in ends or any(t in later for _, later in needs[p + 1:])]
+        used = {i for k in nodes for i in g.node[k].input}
+        ins = []
+        for a, t in enumerate(outside):
+            if t in inputs:
+                ins.append(inputs[t])
+            else:                                           # every length gets a name: session() fills in the real ones
+                ins.append(helper.make_tensor_value_info(t, types[t], [f"p{p}_{a}_{d}" for d in range(len(shapes[t]))]))
+        outs = [next(o for o in g.output if o.name == t) if t in ends else helper.make_tensor_value_info(t, types[t], None) for t in out]
+        small = helper.make_model(helper.make_graph([g.node[k] for k in nodes], f"part{p}", ins, outs, [init[i] for i in init if i in used]),
+                                  opset_imports=model.opset_import, ir_version=model.ir_version)
+        onnx.save(small, f"{path[:-5]}.{p}.onnx.part")
+        with open(f"{path[:-5]}.{p}.json", "w", encoding="utf-8") as f:
+            json.dump(outside, f)
+    for p in range(count):
+        os.replace(f"{path[:-5]}.{p}.onnx.part", f"{path[:-5]}.{p}.onnx")
+
+
+class Parts:
+    """the parts of a model, run one after the other like one session; `slowest`: the seconds of the longest part of the last run"""
+
+    def __init__(self, path: str, prov):
+        self.files = [f"{path[:-5]}.{p}.onnx" for p in range(PARTS_OF[os.path.basename(path).split("-")[0]])]
+        self.prov, self.sess, self.slowest = prov, [None] * len(self.files), 0.0
+
+    def run(self, _, feed: dict) -> list:
+        have, self.slowest = dict(feed), 0.0
+        for p, f in enumerate(self.files):
+            if self.sess[p] is None:
+                self.sess[p] = session(f, self.prov, have)
+            s = self.sess[p]
+            t = time.perf_counter()
+            got = s.run(None, {i.name: have[i.name] for i in s.get_inputs()})
+            self.slowest = max(self.slowest, time.perf_counter() - t)
+            have.update(zip([o.name for o in s.get_outputs()], got))
+        return got
+
+
 # ── the two models, called like the PyTorch ones ────────────────────────────────────────────────────────────────
 
 class Diffusion:
@@ -242,7 +372,7 @@ class Diffusion:
             self.sess = None
             gc.collect()
             self.length = -(-n // BUCKET) * BUCKET
-            self.sess = session(self.path, self.prov, self.length)
+            self.sess = Parts(self.path, self.prov)
         pad = self.length - n
 
         def fit(a, axis: int):
@@ -288,7 +418,7 @@ class Vocoder:
         import numpy as np
         import torch
         if self.sess is None:
-            self.sess = session(self.path, self.prov)
+            self.sess = Parts(self.path, self.prov)
         x = mel.detach().float().cpu().numpy()
         n, hop = x.shape[2], self.hop
         if n < PIECE:                                                    # silence behind a very short sound

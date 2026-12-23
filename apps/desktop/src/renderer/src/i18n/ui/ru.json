@@ -2487,5 +2487,19 @@
   "of memory. A remix works here too, but it takes longer. A song longer than about 90 to 120 seconds is remixed in one piece on the processor, which takes much longer.": "памяти. Ремикс здесь тоже работает, но дольше. Песня длиннее примерно 90–120 секунд делается целиком одним куском на процессоре, это занимает намного больше времени.",
   "Remix is new and could not be tested on every graphics card. It needs an ACE-Step model; on a card with less than 8 GB of memory it takes longer (long songs run in one piece on the processor). Please tell us how it worked: github.com/pierrecinema/ai-music-studio/issues (text is best).": "Ремикс — новая функция, её не удалось проверить на всех видеокартах. Нужна модель ACE-Step; на карте с памятью меньше 8 ГБ он работает дольше и принимает более короткие песни. Расскажите, как всё прошло: github.com/pierrecinema/ai-music-studio/issues (лучше текстом).",
   "Interface size": "Размер интерфейса",
-  "Makes the whole app bigger or smaller. Shortcut: Ctrl / Cmd + plus, minus and 0 (back to 100 %).": "Увеличивает или уменьшает всё приложение. Сочетания: Ctrl / Cmd + плюс, минус и 0 (вернуть 100 %)."
+  "Makes the whole app bigger or smaller. Shortcut: Ctrl / Cmd + plus, minus and 0 (back to 100 %).": "Увеличивает или уменьшает всё приложение. Сочетания: Ctrl / Cmd + плюс, минус и 0 (вернуть 100 %).",
+ "The voice is trained. Press Test sung to hear it, or make a song with it.": "Голос обучен. Прослушайте его в пробном пении или создайте с ним песню.",
+ "The training failed.": "Обучение не удалось.",
+ "about {n} min left": "осталось около {n} мин",
+ "less than a minute left": "осталось меньше минуты",
+ "trained": "обучен",
+ "Train the voice": "Обучить голос",
+ "Train again": "Обучить заново",
+ "The voice exchange learns your voice from your recording: it then sounds much more like you. Once per voice, a few minutes, on this PC. No new recording is needed.": "Замена голоса учится на вашей записи и затем звучит более похоже на вас. Один раз для каждого голоса, несколько минут, на этом ПК. Новая запись не нужна.",
+ "Learning your voice": "Изучает ваш голос",
+ "Listening to your recording": "Слушает вашу запись",
+ "Loading the models": "Загружает модели",
+ "Waiting for the voice exchange": "Ожидает замену голоса",
+ "The training stopped (see the log): perhaps the memory of this PC was full. Close other programs and try again.": "Обучение остановилось (см. журнал): возможно, не хватило памяти. Закройте другие программы и попробуйте снова.",
+ "My recording": "Моя запись"
 }

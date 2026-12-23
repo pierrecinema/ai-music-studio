@@ -22,16 +22,37 @@ from pathlib import Path
 
 import numpy as np
 
-from services import soulx, voicecpp
+from services import soulx, voicecpp, voicetrain
 
 SERVER = Path(__file__).resolve().parents[1]
 
 
 def voice_info(voice: str) -> dict:
     try:
-        return json.load(open(soulx.voice_dir(voice) / "voice.json", encoding="utf-8"))
+        info = json.load(open(soulx.voice_dir(voice) / "voice.json", encoding="utf-8"))
     except Exception:
         return {}
+    if info.get("own") and not info.get("online") and "f0" not in info:
+        info["f0"] = _add_pitch(voice)                  # a voice made before 1.0.160 has no pitch stored
+    return info
+
+
+def _add_pitch(voice: str) -> float:
+    """the speaking pitch of an own voice from its reference, stored for the next time"""
+    try:
+        import soundfile as sf
+        from services import myvoice
+        d = soulx.voice_dir(voice)
+        x, sr = sf.read(str(d / "prompt.wav"), dtype="float32", always_2d=True)
+        f0 = round(float(myvoice.median_f0(x.mean(axis=1), sr)), 1)
+        info = json.load(open(d / "voice.json", encoding="utf-8"))
+        tmp = d / "voice.json.tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({**info, "f0": f0}, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, d / "voice.json")
+        return f0
+    except Exception:  # noqa: BLE001
+        return 0.0
 
 
 def online_id(voice: str) -> str:
@@ -304,6 +325,10 @@ class Converter:
         """`report(text, fraction=None)`: fraction (0..1) is known while the diffusion steps run. `steps` may be a function
         (default_steps): it is asked once the worker is ready, because the first start is what finds out about the graphics card"""
         import soundfile as sf
+        trained = voicetrain.trained_file(target)            # My Voice → Train the voice
+        if trained and not voicetrain.valid(trained):
+            print(f"[voice exchange] the training cannot be read: {trained}", file=sys.stderr, flush=True)
+            trained = None
         target = reference_clip(target)
         try:
             chunks = chunk_count(sf.info(source).duration, sf.info(target).duration)
@@ -312,7 +337,7 @@ class Converter:
         with self.lock:
             voicecpp.wait_for_update(report, cancelled)
             if voicecpp.ready():                            # AMD under Windows: a program of its own, over Vulkan
-                done = self._on_vulkan(source, target, out, steps() if callable(steps) else steps, auto_f0, chunks, report, cancelled, shift)
+                done = self._on_vulkan(source, target, out, steps() if callable(steps) else steps, auto_f0, chunks, report, cancelled, shift, trained)
                 if done:
                     return done
             started = threading.Event()
@@ -334,7 +359,7 @@ class Converter:
             steps = steps() if callable(steps) else steps
             report("Changing the voice")
             chunk, last_step, t0 = 0, 0, time.time()
-            self.proc.stdin.write(json.dumps({"source": source, "target": target, "out": out, "steps": steps, "auto_f0": auto_f0, "shift": shift}) + "\n")
+            self.proc.stdin.write(json.dumps({"source": source, "target": target, "out": out, "steps": steps, "auto_f0": auto_f0, "shift": shift, "trained": trained}) + "\n")
             self.proc.stdin.flush()
             while True:
                 if cancelled():
@@ -362,7 +387,7 @@ class Converter:
                     raise RuntimeError(msg["error"])
 
     @staticmethod
-    def _on_vulkan(source: str, target: str, out: str, steps: int, auto_f0: bool, chunks: int, report, cancelled, shift: int) -> str | None:
+    def _on_vulkan(source: str, target: str, out: str, steps: int, auto_f0: bool, chunks: int, report, cancelled, shift: int, trained: str | None = None) -> str | None:
         """with audio.cpp on the graphics card; None = it failed, the processor does it"""
         report("Loading the voice exchange on the graphics card")
         at, t0 = {"chunk": 0}, time.time()
@@ -378,7 +403,7 @@ class Converter:
             at.clear()
             at["chunk"], t0 = 0, time.time()
             try:
-                done = voicecpp.convert(source, target, out, steps, auto_f0, step, cancelled, shift)
+                done = voicecpp.convert(source, target, out, steps, auto_f0, step, cancelled, shift, trained)
                 print(f"[voice exchange] graphics card (Vulkan): {time.time() - t0:.0f} s, {steps} steps, {chunks} parts", file=sys.stderr, flush=True)
                 return done
             except Exception as e:  # noqa: BLE001 - driver reset, out of memory ...

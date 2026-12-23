@@ -2470,5 +2470,19 @@
   "of memory. A remix works here too, but it takes longer. A song longer than about 90 to 120 seconds is remixed in one piece on the processor, which takes much longer.": "de memória. Um remix também funciona aqui, mas demora mais. Uma música com mais de cerca de 90 a 120 segundos é remixada de uma só vez no processador, o que demora bem mais.",
   "Remix is new and could not be tested on every graphics card. It needs an ACE-Step model; on a card with less than 8 GB of memory it takes longer (long songs run in one piece on the processor). Please tell us how it worked: github.com/pierrecinema/ai-music-studio/issues (text is best).": "O Remix é novo e não pôde ser testado em todas as placas gráficas. Precisa de um modelo ACE-Step; numa placa com menos de 8 GB de memória demora mais e aceita músicas mais curtas. Diga-nos como correu: github.com/pierrecinema/ai-music-studio/issues (texto é melhor).",
   "Interface size": "Tamanho da interface",
-  "Makes the whole app bigger or smaller. Shortcut: Ctrl / Cmd + plus, minus and 0 (back to 100 %).": "Deixa todo o aplicativo maior ou menor. Atalho: Ctrl / Cmd + mais, menos e 0 (volta a 100 %)."
+  "Makes the whole app bigger or smaller. Shortcut: Ctrl / Cmd + plus, minus and 0 (back to 100 %).": "Deixa todo o aplicativo maior ou menor. Atalho: Ctrl / Cmd + mais, menos e 0 (volta a 100 %).",
+ "The voice is trained. Press Test sung to hear it, or make a song with it.": "A voz está treinada. Ouça-a com o teste cantado ou crie uma música com ela.",
+ "The training failed.": "O treino falhou.",
+ "about {n} min left": "faltam cerca de {n} min",
+ "less than a minute left": "falta menos de um minuto",
+ "trained": "treinada",
+ "Train the voice": "Treinar a voz",
+ "Train again": "Treinar de novo",
+ "The voice exchange learns your voice from your recording: it then sounds much more like you. Once per voice, a few minutes, on this PC. No new recording is needed.": "A troca de voz aprende a sua voz com a gravação: depois soa mais como você. Uma vez por voz, alguns minutos, neste PC. Não é preciso gravar de novo.",
+ "Learning your voice": "Aprendendo a sua voz",
+ "Listening to your recording": "Ouvindo a sua gravação",
+ "Loading the models": "Carregando os modelos",
+ "Waiting for the voice exchange": "Aguardando a troca de voz",
+ "The training stopped (see the log): perhaps the memory of this PC was full. Close other programs and try again.": "O treino parou (veja o log): talvez a memória estivesse cheia. Feche outros programas e tente de novo.",
+ "My recording": "Minha gravação"
 }

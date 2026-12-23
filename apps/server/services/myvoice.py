@@ -44,7 +44,8 @@ def own_voices() -> list[dict]:
                 if not p.exists() and not info.get("online"):
                     continue
                 out.append({"id": d.name, **info, "own": True, "demo": str(p) if p.exists() else None, "styles": {},
-                            "sample": str(d / "test.wav") if (d / "test.wav").exists() else None})
+                            "sample": str(d / "test.wav") if (d / "test.wav").exists() else None,
+                            "trained": (d / "trained.npz").exists()})
     return out
 
 
@@ -190,6 +191,8 @@ def export_voice(voice: str, path: str) -> str:
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(d / "prompt.wav", "prompt.wav")
         z.write(d / "voice.json", "voice.json")
+        if (d / "trained.npz").exists():
+            z.write(d / "trained.npz", "trained.npz")
     return path
 
 
@@ -203,6 +206,7 @@ def import_voice(path: str) -> dict:
         info = json.loads(z.read("voice.json").decode("utf-8"))
         raw = z.read("prompt.wav")
         sf.info(io.BytesIO(raw))
+        learnt = z.read("trained.npz") if "trained.npz" in z.namelist() and z.getinfo("trained.npz").file_size < 100 * 1024 * 1024 else b""
     except Exception:  # noqa: BLE001
         raise ValueError("This is not a voice file of AI Music Studio.")
     if len(raw) > 60 * 1024 * 1024 or not isinstance(info, dict):
@@ -215,6 +219,11 @@ def import_voice(path: str) -> dict:
         n += 1
     d.mkdir(parents=True)
     (d / "prompt.wav").write_bytes(raw)
+    if learnt:                                           # trained on the other PC: no need to do it again
+        from services import voicetrain
+        (d / "trained.npz").write_bytes(learnt)
+        if not voicetrain.valid(str(d / "trained.npz")):
+            (d / "trained.npz").unlink()
     keep = {k: info[k] for k in ("gender", "seconds", "sung", "sung_seconds", "f0", "shift", "created") if k in info}
     out = {"name": name, "singer": name, "kind": "own", "style": "own", "description": "your own voice", "credit": "Own voice, recorded by the user",
            "own": True, **keep}

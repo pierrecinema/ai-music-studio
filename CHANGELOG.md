@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.173
+
+- **Train the voice (My Voices):** the voice exchange now learns your voice from the sentences and notes you recorded, so that songs sound more like you. New voices are trained at once; for a voice you already have press **🎓 Train the voice** on its card, no new recording is needed. Once per voice, on your PC, with percent, time left and Cancel. A slow PC makes fewer steps instead of taking longer.
+- A trained voice is used everywhere by itself (Test sung, Create → Singer, Change the voice): on NVIDIA cards, on AMD cards over Vulkan and on the processor. **Export** takes the training along to another PC.
+- **Fixed:** voices made with an older version had no stored speaking pitch, so the music model was not asked for a singer near your voice. The app now adds it by itself.
+
 ## 1.0.172
 
 - **Voice exchange on AMD cards no longer hangs for ever:** when the graphics card stops answering, the app notices it after about two and a half minutes, starts the program again and tries once more. If that fails too, the processor goes on.

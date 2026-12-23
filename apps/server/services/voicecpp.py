@@ -21,6 +21,8 @@ import threading
 import time
 from pathlib import Path
 
+from services import voicetrain
+
 MODEL = "seed-vc-mlx-q8_0.gguf"
 MODEL_BYTES = 3120809440
 BUILD = "2"             # of the program (build.txt next to it); build 1 lost the rhythm in songs of more than 30 s
@@ -111,8 +113,8 @@ def command(steps: int, auto_f0: bool, shift: int) -> list[str]:
             "--request-option", f"semitone_shift={shift}", "--threads", str(max(1, min(8, (os.cpu_count() or 4) // 2)))]
 
 
-def convert(source: str, target: str, out: str, steps: int, auto_f0: bool, step, cancelled, shift: int = 0) -> str:
-    """The singing in `source` with the voice of `target`. `step(i, n)` is called for every diffusion step."""
+def convert(source: str, target: str, out: str, steps: int, auto_f0: bool, step, cancelled, shift: int = 0, trained: str | None = None) -> str:
+    """The singing in `source` with the voice of `target` (and its training, services/voicetrain.py). `step(i, n)` is called for every diffusion step."""
     root = _root()
     marks = _marks()
     before = failures()
@@ -124,6 +126,7 @@ def convert(source: str, target: str, out: str, steps: int, auto_f0: bool, step,
     try:
         shutil.copyfile(source, work / "in.wav")
         shutil.copyfile(target, work / "ref.wav")
+        voicetrain.put_into(root / "models" / "cpp" / MODEL, trained)
         with open(marks, "ab") as f:                    # stays when the PC goes down in the middle
             f.write(b"x")
         proc = subprocess.Popen([str(_exe()), *cmd], cwd=str(root), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,

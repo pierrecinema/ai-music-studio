@@ -2470,5 +2470,19 @@
   "of memory. A remix works here too, but it takes longer. A song longer than about 90 to 120 seconds is remixed in one piece on the processor, which takes much longer.": "显存。此处也可以混音，但耗时更长。超过约 90 到 120 秒的歌曲会在处理器上一次性整首混音，耗时长得多。",
   "Remix is new and could not be tested on every graphics card. It needs an ACE-Step model; on a card with less than 8 GB of memory it takes longer (long songs run in one piece on the processor). Please tell us how it worked: github.com/pierrecinema/ai-music-studio/issues (text is best).": "混音是新功能，未能在所有显卡上测试。需要 ACE-Step 模型；显存小于 8 GB 的显卡耗时更长，且只接受较短的歌曲。请告诉我们使用情况：github.com/pierrecinema/ai-music-studio/issues（文字最好）。",
   "Interface size": "界面大小",
-  "Makes the whole app bigger or smaller. Shortcut: Ctrl / Cmd + plus, minus and 0 (back to 100 %).": "放大或缩小整个应用。快捷键：Ctrl / Cmd + 加号、减号和 0（恢复 100 %）。"
+  "Makes the whole app bigger or smaller. Shortcut: Ctrl / Cmd + plus, minus and 0 (back to 100 %).": "放大或缩小整个应用。快捷键：Ctrl / Cmd + 加号、减号和 0（恢复 100 %）。",
+ "The voice is trained. Press Test sung to hear it, or make a song with it.": "声音已训练完成。可以试听演唱，或用它制作歌曲。",
+ "The training failed.": "训练失败。",
+ "about {n} min left": "约剩 {n} 分钟",
+ "less than a minute left": "剩余不到一分钟",
+ "trained": "已训练",
+ "Train the voice": "训练声音",
+ "Train again": "重新训练",
+ "The voice exchange learns your voice from your recording: it then sounds much more like you. Once per voice, a few minutes, on this PC. No new recording is needed.": "声音转换会从你的录音中学习你的声音，之后听起来更像你。每个声音只需一次，几分钟，在本机完成。无需重新录音。",
+ "Learning your voice": "正在学习你的声音",
+ "Listening to your recording": "正在聆听你的录音",
+ "Loading the models": "正在加载模型",
+ "Waiting for the voice exchange": "正在等待声音转换",
+ "The training stopped (see the log): perhaps the memory of this PC was full. Close other programs and try again.": "训练已停止（见日志）：可能是内存不足。请关闭其他程序后重试。",
+ "My recording": "我的录音"
 }

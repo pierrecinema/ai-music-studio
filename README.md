@@ -47,10 +47,11 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.172: the voice exchange no longer hangs, and a singer near your voice
+### New in 1.0.173: train your own voice
 
-- **AMD graphics cards:** when the card stops answering during the voice exchange, the app notices it and tries again by itself.
-- **A singer near your voice:** the music model is asked for a deep, low or high singer to match your own voice.
+- **🎓 Train the voice** (My Voices): the voice exchange learns your voice from the sentences and notes you recorded, on your PC, once per voice. Songs then sound more like you. New voices are trained at once; voices you already have need no new recording.
+- A trained voice works on NVIDIA cards, on AMD cards over Vulkan and on the processor, and **Export** takes the training along.
+- Since 1.0.172: **The voice exchange no longer hangs:** a graphics card that stops answering is noticed and tried once more, and the music model is asked for a singer near your voice.
 - Since 1.0.171: **Create with a Singer chosen:** the music engine gives the graphics card free before the voice is changed, so that the voice exchange has room on 4 GB cards.
 - Since 1.0.170: **Fixed:** in songs of more than 30 seconds the new voice lost the rhythm (only in 1.0.169, on AMD graphics cards). The program for the card updates itself.
 - Since 1.0.169: **Voice exchange on AMD graphics cards (Windows, experimental)** runs over **Vulkan** with audio.cpp, the same technique as the fast music engine; DirectX 12, which could crash the graphics driver, is not used any more. Settings → AI Engines, tick **Voice exchange**, **Install selected** (3.1 GB, once).

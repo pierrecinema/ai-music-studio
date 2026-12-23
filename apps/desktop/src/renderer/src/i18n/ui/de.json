@@ -2704,5 +2704,19 @@
  "Tick only this voice": "Nur diese Stimme anhaken",
  "{n} voices are sung one after the other: without an NVIDIA card this can take long.": "{n} Stimmen werden nacheinander gesungen: Ohne NVIDIA-Karte kann das lange dauern.",
  "Sings a short excerpt (about 12 seconds, the part with the most singing) with every ticked voice, one after the other. Play the clips as they appear; the whole song comes with one more click.": "Singt einen kurzen Ausschnitt (etwa 12 Sekunden, die Stelle mit dem meisten Gesang) mit jeder angehakten Stimme, eine nach der anderen. Hör die Ausschnitte an, sobald sie erscheinen; das ganze Lied kommt mit einem weiteren Klick.",
- "How carefully the voice is made. Best sounds closest to the voice; without a graphics card the excerpts are always made with Fast.": "Wie sorgfältig die Stimme gemacht wird. „Beste“ klingt der Stimme am ähnlichsten; ohne Grafikkarte werden die Ausschnitte immer mit „Schnell“ gemacht."
+ "How carefully the voice is made. Best sounds closest to the voice; without a graphics card the excerpts are always made with Fast.": "Wie sorgfältig die Stimme gemacht wird. „Beste“ klingt der Stimme am ähnlichsten; ohne Grafikkarte werden die Ausschnitte immer mit „Schnell“ gemacht.",
+ "The voice is trained. Press Test sung to hear it, or make a song with it.": "Die Stimme ist trainiert. Drücke „Gesungen testen“, um sie zu hören, oder mach einen Song mit ihr.",
+ "The training failed.": "Das Training ist fehlgeschlagen.",
+ "about {n} min left": "noch etwa {n} Min.",
+ "less than a minute left": "noch weniger als eine Minute",
+ "trained": "trainiert",
+ "Train the voice": "Stimme trainieren",
+ "Train again": "Neu trainieren",
+ "The voice exchange learns your voice from your recording: it then sounds much more like you. Once per voice, a few minutes, on this PC. No new recording is needed.": "Der Stimmentausch lernt deine Stimme aus deiner Aufnahme: Er klingt danach mehr nach dir. Einmal pro Stimme, ein paar Minuten, auf diesem PC. Eine neue Aufnahme ist nicht nötig.",
+ "Learning your voice": "Lernt deine Stimme",
+ "Listening to your recording": "Hört deine Aufnahme an",
+ "Loading the models": "Lädt die Modelle",
+ "Waiting for the voice exchange": "Wartet auf den Stimmentausch",
+ "The training stopped (see the log): perhaps the memory of this PC was full. Close other programs and try again.": "Das Training hat abgebrochen (siehe Log): Vielleicht war der Arbeitsspeicher voll. Schliesse andere Programme und versuche es noch einmal.",
+ "My recording": "Meine Aufnahme"
 }

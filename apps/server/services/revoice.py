@@ -456,6 +456,16 @@ def pick_excerpt(vocals: np.ndarray, sr: int, seconds: float = EXCERPT_SECONDS) 
     return int(start), int(start + win)
 
 
+def marked_excerpt(vocals: np.ndarray, sr: int, region) -> tuple[int, int]:
+    """the part that the user marked (seconds from, to), kept inside the song and 3 to 30 s long: (start, end) in samples"""
+    n = len(vocals)
+    a = max(0, min(int(float(region[0]) * sr), n - min(n, 3 * sr)))
+    b = min(n, max(int(float(region[1]) * sr), a + 3 * sr), a + 30 * sr)
+    if np.abs(vocals[a:b]).max(initial=0.0) < 0.01:
+        raise RuntimeError("There is no singing in the marked part. Mark another part of the song.")
+    return a, b
+
+
 def sing_with(voice: str, vocals: np.ndarray, music: np.ndarray, sr: int, steps=25, excerpt: tuple[int, int] | None = None,
               report=lambda p, t: None, cancelled=lambda: False) -> np.ndarray:
     """The music with the vocals turned into `voice` (the whole song, or only the excerpt): (samples, 2) at rate `sr`."""

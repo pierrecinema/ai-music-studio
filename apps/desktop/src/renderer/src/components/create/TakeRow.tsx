@@ -4,9 +4,10 @@ import React, { useEffect, useRef, useState } from 'react'
 import { applyOutput } from '../../audio/output'
 import { tr } from '../../i18n/tr'
 
-const peaksCache = new Map<string, Float32Array>()
+type Shape = { peaks: Float32Array; seconds: number }
+const peaksCache = new Map<string, Shape>()
 
-async function peaksOf(path: string, n = 600): Promise<Float32Array> {
+export async function shapeOf(path: string, n = 600): Promise<Shape> {
   const hit = peaksCache.get(path)
   if (hit) return hit
   const buf = await window.api.fs.readFile(path)
@@ -20,8 +21,9 @@ async function peaksOf(path: string, n = 600): Promise<Float32Array> {
     for (let k = i * per, e = Math.min(ch.length, k + per); k < e; k += 4) { const v = Math.abs(ch[k]); if (v > m) m = v }
     out[i] = m
   }
-  peaksCache.set(path, out)
-  return out
+  const shape = { peaks: out, seconds: audio.duration }
+  peaksCache.set(path, shape)
+  return shape
 }
 
 const mmss = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
@@ -45,7 +47,7 @@ export function TakeRow({ path, name, meta, actions }: {
       u = URL.createObjectURL(new Blob([new Uint8Array(buf)]))
       setUrl(u)
     }).catch(() => { /* shown as a flat line */ })
-    peaksOf(path).then((p) => { if (alive) setPeaks(p) }).catch(() => { /* not decodable here */ })
+    shapeOf(path).then((s) => { if (alive) setPeaks(s.peaks) }).catch(() => { /* not decodable here */ })
     return () => { alive = false; if (u) URL.revokeObjectURL(u); audio.current?.pause() }
   }, [path])
 

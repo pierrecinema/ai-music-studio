@@ -1595,6 +1595,7 @@ class RevoiceRequest(BaseModel):
     title: str = ""
     library_id: str | None = None
     steps: int = Field(25, ge=4, le=60)
+    region: tuple[float, float] | None = None       # preview: the marked part in seconds; None = the part with the most singing
 
 
 def _run_revoice(job_id: str, req: RevoiceRequest, voices: list[str]) -> None:
@@ -1613,7 +1614,9 @@ def _run_revoice(job_id: str, req: RevoiceRequest, voices: list[str]) -> None:
             if not revoice._has_vocals(vocals, music):
                 job.update(status="error", error="The song has no vocals to sing with another voice.")
                 return
-            excerpt = revoice.pick_excerpt(vocals, sr) if req.mode == "preview" else None
+            excerpt = None
+            if req.mode == "preview":
+                excerpt = revoice.marked_excerpt(vocals, sr, req.region) if req.region else revoice.pick_excerpt(vocals, sr)
             meta: dict = {}
             if req.library_id:
                 try:
@@ -1644,7 +1647,7 @@ def _run_revoice(job_id: str, req: RevoiceRequest, voices: list[str]) -> None:
                 sf.write(wav, mixed, sr, subtype="PCM_16")
                 item = {"voice": v, "voice_name": name, "preview": req.mode == "preview", "duration": round(len(mixed) / sr, 1)}
                 if req.mode == "preview":
-                    item.update(audio_file=wav, title=f"{base} - {name} (excerpt)")
+                    item.update(audio_file=wav, title=f"{base} - {name} (excerpt)", start=round(excerpt[0] / sr, 1))
                 else:
                     r2 = GenerateMusicRequest(prompt=meta.get("prompt", ""), lyrics=meta.get("lyrics", ""), title=f"{base} - {name}",
                                               tags=meta.get("tags") or [])

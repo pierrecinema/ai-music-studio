@@ -5,11 +5,13 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { api, type MusicJob, type MusicResult } from '../../lib/api'
 import { tr, trf } from '../../i18n/tr'
+import { ExcerptPicker } from './ExcerptPicker'
+import { clockOf, type Range } from './excerptRange'
 import { TakeRow } from './TakeRow'
 
-type Clip = MusicResult & { voice?: string; voice_name?: string; preview?: boolean }
+type Clip = MusicResult & { voice?: string; voice_name?: string; preview?: boolean; start?: number }
 type Full = { state: 'working' | 'done' | 'error'; clip?: Clip; msg?: string; text?: string }
-type Memory = { jobId: string | null; startedAt: number; marks: number[]; full: Record<string, string> }      // full: voice -> job
+type Memory = { jobId: string | null; startedAt: number; marks: number[]; full: Record<string, string>; range?: Range | null }      // full: voice -> job
 const memory = new Map<string, Memory>()
 const remembered = (path: string): Memory => {
   let m = memory.get(path)
@@ -39,6 +41,7 @@ export function VoiceAudition({ path, libraryId, title, folded }: { path: string
   const [open, setOpen] = useState<boolean | null>(null)               // the list of voices; null = open only while none is ticked
   // `folded`: under a new take there is only one small button, unless voices of this song are being made or were made already
   const [shown, setShown] = useState(!folded || !!mem.jobId || Object.keys(mem.full).length > 0)
+  const [range, setRange] = useState<Range | null>(mem.range ?? null)  // the marked part; null = the part with the most singing
   const [steps, setSteps] = useState<number>(() => { try { return Number(localStorage.getItem('ams-audition-steps')) || 25 } catch { return 25 } })
   const alive = useRef(true)
   // time display: when the job started, and when each clip was finished (the first clip also holds the one-time vocal separation)
@@ -89,7 +92,7 @@ export function VoiceAudition({ path, libraryId, title, folded }: { path: string
     setError(''); setJob(null)
     startedAt.current = mem.startedAt = Date.now(); marks.current = mem.marks = []
     try {
-      const r = await api.music.revoice({ audio_file: path, mode: 'preview', voices: picked, title, library_id: libraryId ?? null, steps })
+      const r = await api.music.revoice({ audio_file: path, mode: 'preview', voices: picked, title, library_id: libraryId ?? null, steps, region: range })
       mem.jobId = r.jobId; setJobId(r.jobId)
     } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
   }
@@ -201,6 +204,7 @@ export function VoiceAudition({ path, libraryId, title, folded }: { path: string
         {job?.status === 'error' && <span style={{ color: 'var(--red)' }}>{job.error}</span>}
         {error && <span style={{ color: 'var(--red)' }}>{error}</span>}
       </div>
+      {!running && <ExcerptPicker path={path} range={range} onChange={(r) => { mem.range = r; setRange(r) }} />}
       {!running && picked.length >= MANY && <div style={{ color: 'var(--yellow)', padding: '2px 0' }}>{trf('{n} voices are sung one after the other: without an NVIDIA card this can take long.', { n: picked.length })}</div>}
       {!running && voices.length > 0 && (
         <details style={{ margin: '4px 0' }} open={open ?? picked.length === 0}>
@@ -234,7 +238,7 @@ export function VoiceAudition({ path, libraryId, title, folded }: { path: string
         const f = full[c.voice ?? '']
         return (
           <div key={c.audio_file}>
-            <TakeRow path={c.audio_file} name={<span>🎤 {c.voice_name ?? c.voice}</span>} meta={tr('excerpt')}
+            <TakeRow path={c.audio_file} name={<span>🎤 {c.voice_name ?? c.voice}</span>} meta={c.start === undefined ? tr('excerpt') : `${tr('excerpt')} ${clockOf(c.start)} – ${clockOf(c.start + (c.duration ?? 0))}`}
               actions={
                 <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={f?.state === 'working'} onClick={() => void singFull(c.voice ?? '')}
                   title={tr('Make the whole song with this voice. It is saved in the Library.')}>

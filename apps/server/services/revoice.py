@@ -52,7 +52,7 @@ def problem_with(voice: str, song: bool = True) -> str | None:
     return Converter.available()
 
 
-def change(voice: str, source: str, out: str, steps: int, report, cancelled) -> str:
+def change(voice: str, source: str, out: str, steps, report, cancelled) -> str:
     """the vocals in `source` sung by `voice`: at ElevenLabs for an online voice, else with Seed-VC on this PC"""
     el = online_id(voice)
     if el:
@@ -280,8 +280,9 @@ class Converter:
             if msg.get("error"):
                 raise RuntimeError(msg["error"])
 
-    def convert(self, source: str, target: str, out: str, steps: int, auto_f0: bool, report, cancelled, shift: int = 0) -> str:
-        """`report(text, fraction=None)`: fraction (0..1) is known while the diffusion steps run"""
+    def convert(self, source: str, target: str, out: str, steps, auto_f0: bool, report, cancelled, shift: int = 0) -> str:
+        """`report(text, fraction=None)`: fraction (0..1) is known while the diffusion steps run. `steps` may be a function
+        (default_steps): it is asked once the worker is ready, because the first start is what finds out about the graphics card"""
         import soundfile as sf
         target = reference_clip(target)
         try:
@@ -305,6 +306,7 @@ class Converter:
                 raise
             finally:
                 started.set()
+            steps = steps() if callable(steps) else steps
             report("Changing the voice")
             chunk, last_step, t0 = 0, 0, time.time()
             self.proc.stdin.write(json.dumps({"source": source, "target": target, "out": out, "steps": steps, "auto_f0": auto_f0, "shift": shift}) + "\n")
@@ -454,7 +456,7 @@ def pick_excerpt(vocals: np.ndarray, sr: int, seconds: float = EXCERPT_SECONDS) 
     return int(start), int(start + win)
 
 
-def sing_with(voice: str, vocals: np.ndarray, music: np.ndarray, sr: int, steps: int = 25, excerpt: tuple[int, int] | None = None,
+def sing_with(voice: str, vocals: np.ndarray, music: np.ndarray, sr: int, steps=25, excerpt: tuple[int, int] | None = None,
               report=lambda p, t: None, cancelled=lambda: False) -> np.ndarray:
     """The music with the vocals turned into `voice` (the whole song, or only the excerpt): (samples, 2) at rate `sr`."""
     import soundfile as sf
@@ -471,7 +473,7 @@ def sing_with(voice: str, vocals: np.ndarray, music: np.ndarray, sr: int, steps:
     return mix(m, sr, new, vsr, v)
 
 
-def revoice(path: str, voice: str, steps: int = 25, report=lambda p, t: None, cancelled=lambda: False) -> None:
+def revoice(path: str, voice: str, steps=25, report=lambda p, t: None, cancelled=lambda: False) -> None:
     """Turn the vocals of the song at `path` into the built-in voice `voice` (the file is replaced)."""
     import soundfile as sf
     problem = problem_with(voice)

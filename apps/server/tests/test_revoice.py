@@ -122,3 +122,22 @@ def test_cancel_works_while_the_card_is_prepared(tmp_path, monkeypatch):
     monkeypatch.setattr(c, "_start", start)
     with pytest.raises(RuntimeError, match="Cancelled"):
         c.convert(str(tmp_path / "a.wav"), str(tmp_path / "b.wav"), "c", 10, False, lambda *a: None, lambda: True)
+
+
+def test_auto_quality_is_chosen_after_the_card_was_checked(tmp_path, monkeypatch):
+    """the first voice exchange after an update used 10 steps, although the card passed its check a minute later"""
+    import io
+    import json
+    import types
+    from services import revoice
+    c, checked = revoice.Converter(), []
+    monkeypatch.setattr(revoice, "quick_card", lambda: bool(checked))
+    monkeypatch.setattr(revoice, "reference_clip", lambda t: t)
+    sent = io.StringIO()
+
+    def start(report):
+        checked.append(1)
+        c.proc = types.SimpleNamespace(stdin=sent, stdout=io.StringIO('{"done": true, "file": "b.wav"}\n'), poll=lambda: None)
+    monkeypatch.setattr(c, "_start", start)
+    assert c.convert("a.wav", "t.wav", "b.wav", revoice.default_steps, False, lambda *a: None, lambda: False) == "b.wav"
+    assert json.loads(sent.getvalue())["steps"] == 25

@@ -545,7 +545,7 @@ def _revoice(job: dict, wav: str, req: GenerateMusicRequest, label: str, warning
     from services import revoice
     name = revoice.voice_name(req.singer_voice)
     try:
-        revoice.revoice(wav, req.singer_voice, req.singer_steps or revoice.default_steps(),
+        revoice.revoice(wav, req.singer_voice, req.singer_steps or revoice.default_steps,
                         lambda p, t: _stage(job, "finish", f"{label}{name} sings: {t}", int(p * 10), 1000),
                         lambda: bool(job.get("cancel")))
     except Exception as e:  # noqa: BLE001
@@ -1634,7 +1634,7 @@ def _run_revoice(job_id: str, req: RevoiceRequest, voices: list[str]) -> None:
                     job.update(stage_text=f"{head}: {text}" if text else head, updated=time.time())
 
                 try:
-                    mixed = revoice.sing_with(v, vocals, music, sr, revoice.preview_steps(req.steps) if req.mode == "preview" else req.steps, excerpt, report, lambda: bool(job.get("cancel")))
+                    mixed = revoice.sing_with(v, vocals, music, sr, (lambda: revoice.preview_steps(req.steps)) if req.mode == "preview" else req.steps, excerpt, report, lambda: bool(job.get("cancel")))
                 except Exception as e:  # noqa: BLE001 - the other voices are still tried
                     if job.get("cancel"):
                         break

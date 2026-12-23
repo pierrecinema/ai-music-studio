@@ -293,6 +293,7 @@ class Converter:
         except Exception:  # noqa: BLE001
             chunks = 1
         with self.lock:
+            voicecpp.wait_for_update(report, cancelled)
             if voicecpp.ready():                            # AMD under Windows: a program of its own, over Vulkan
                 done = self._on_vulkan(source, target, out, steps() if callable(steps) else steps, auto_f0, chunks, report, cancelled, shift)
                 if done:

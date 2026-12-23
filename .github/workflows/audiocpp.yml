@@ -17,33 +17,33 @@ on:
 permissions:
   contents: write
 
+env:
+  BUILD: 2          # count up with every change of changes.patch, together with VOICECPP_BUILD (voicecpp.ts) and BUILD (voicecpp.py)
+
 jobs:
   build-windows:
     name: "audio.cpp (Windows x64, Vulkan and CPU)"
     runs-on: windows-latest
     steps:
+      - name: This repository (for the changes)
+        uses: actions/checkout@v4
+        with:
+          path: app
+
       - name: Get the source
         shell: bash
         env:
           REF: ${{ inputs.ref }}
         run: |
-          git clone https://github.com/0xShug0/audio.cpp src
+          # .github/audiocpp/changes.patch: every diffusion step is reported (progress in the app), smaller blocks for graphics
+          # cards with 4 GB, and songs of more than 30 s are heard to their end
+          git clone -c core.autocrlf=false https://github.com/0xShug0/audio.cpp src
+          tr -d '\r' < app/.github/audiocpp/changes.patch > changes.patch
           cd src
           git checkout "$REF"
           echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
-          # every diffusion step is reported, for the progress in the app
-          f=src/models/seed_vc/v1_cfm.cpp
-          loop='for (int step = 1; step <= input.num_inference_steps; ++step) {'
-          [ "$(grep -cF "$loop" $f)" = 1 ] || { echo "the diffusion loop was not found"; exit 1; }
-          sed -i "s|$loop|&\n        std::fprintf(stdout, \"[STEP] %d %d\\\\n\", step, static_cast<int>(input.num_inference_steps)); std::fflush(stdout);|; s|#include <cmath>|&\n#include <cstdio>|" $f
-          # and smaller blocks, for graphics cards with 4 GB: the vocoder (same result) and the pitch detection
-          small() { grep -qF "$2 = $3;" "$1" || { echo "$2 was not found"; exit 1; }; sed -i "s|$2 = $3;|$2 = $4;|" "$1"; }
-          small src/models/seed_vc/session.cpp kSeedVcBigVganActiveFrames 1408 448
-          p=src/framework/modules/pitch_extractors/rmvpe_pitch_extractor.cpp
-          small $p kRmvpeFeatureActiveFrames 4096 1536
-          small $p kRmvpeFeatureOverlapFrames 2048 256
-          git diff | tee ../changes.patch
-          grep -q 'STEP. %d %d.n"' $f
+          git apply --verbose ../changes.patch
+          git diff --stat
 
       - name: Install Vulkan SDK
         uses: humbletim/install-vulkan-sdk@v1.2
@@ -92,6 +92,7 @@ jobs:
           Copy-Item LICENSE ../dist/LICENSE-audio.cpp.txt
           Get-ChildItem external/ggml -Filter LICENSE* | Select-Object -First 1 | Copy-Item -Destination ../dist/LICENSE-ggml.txt
           Copy-Item ../changes.patch ../dist/
+          "$env:BUILD" | Set-Content -NoNewline ../dist/build.txt
           "audio.cpp, commit $env:SHA, built from https://github.com/0xShug0/audio.cpp (Apache-2.0) with changes.patch." | Set-Content ../dist/SOURCE.txt
           Get-ChildItem ../dist | Select-Object Name, Length
           if (-not (Get-ChildItem ../dist -Filter ggml-vulkan*.dll)) { Write-Error "the Vulkan part is missing"; exit 1 }
@@ -113,7 +114,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tag="audiocpp-${SHA:0:8}"
+          tag="audiocpp-${SHA:0:8}-$BUILD"
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create "$tag" --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
               --title "audio.cpp ${SHA:0:8} (voice exchange on AMD and Intel graphics cards)" \

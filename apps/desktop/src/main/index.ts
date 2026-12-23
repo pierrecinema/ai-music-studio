@@ -4,6 +4,8 @@ import { readFileSync, writeFileSync, mkdirSync } from 'fs'
 import { parseWindowState, pickWindowState } from './window-state'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { ServerManager } from './server-manager'
+import { seedvcDir } from './engines'
+import { updateVoiceCpp } from './voicecpp'
 import { pathWithToolDirs, projectFromArgv } from './platform'
 import { registerIpcHandlers } from './ipc-handlers'
 import { setupUpdater } from './updater'
@@ -194,6 +196,7 @@ app.whenReady().then(async () => {
   app.on('before-quit', () => { allowClose = true })
 
   void serverManager.start()
+  void updateVoiceCpp(seedvcDir())
 
   createWindow()
 

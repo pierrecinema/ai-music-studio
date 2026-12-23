@@ -49,6 +49,8 @@ A user asked for "YuE2" (no model of that name found; YuE by HKUST / M-A-P exist
 
 ### Wishes from users (to plan)
 
+- **Discussions on GitHub** can be read from a cloud session (`gh api repos/.../discussions`), but not answered (404): prepare the text, the owner pastes it.
+
 - **Better covers, closer to the original** (GitHub issue #178, 29.11.2026): a cover of an existing song that keeps the original rhythm, instruments and sound quality. Today: Create → Advanced → *Source and reference* (ACE-Step cover/remix); how close it stays depends on the model and settings. Look at what the model can do (strength of the source, repaint), maybe a clear "Cover" mode with a strength slider and a short guide in the wiki.
 - **Same issue, to check with the user's answers:** songs feel too short (point to Length in Song parameters; ACE-Step v1 up to 10 minutes), audio quality (steps, FLAC/WAV), render time (hardware). Wait for model, steps and graphics card before changing anything.
 - ~~Warn before PyTorch is replaced when the disk is too full~~ (issue #118): done in 1.0.5 (`diskSpace.ts`, check in `installGroups` and `checkTorch`).

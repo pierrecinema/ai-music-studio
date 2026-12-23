@@ -32,6 +32,7 @@ export const FREE_PLUGINS: FreePluginInfo[] = [
   { id: 'w1', name: 'W1 Limiter', vendor: 'George Yohng', kind: 'effect', what: 'Limiter', url: 'https://www.yohng.com/software/w1limit.html', match: /w1 ?limit/i },
   { id: 'filterstep', name: 'Filterstep', vendor: 'Audiomodern', kind: 'effect', what: 'Filter', url: 'https://audiomodern.com/shop/plugins/filterstep/', match: /filterstep/i },
   { id: 'spacer', name: 'Spacer', vendor: 'Spectral Plugins', kind: 'effect', what: 'Multi-effect', url: 'https://spectral-plugins.com/', match: /spacer/i },
+  { id: 'colony', name: 'COLONY', vendor: '13x Audio', kind: 'effect', what: 'Multi-effect', url: 'https://13x.audio/products/colony', match: /\bcolony\b/i },
   { id: 'tape-cassette', name: 'Tape Cassette 2', vendor: 'Caelum Audio', kind: 'effect', what: 'Lo-fi tape', url: 'https://www.caelumaudio.com/CaelumAudio/?Page=TapeCassette2', match: /tape ?cassette/i },
   // ── instruments ──
   { id: 'surge', name: 'Surge XT', vendor: 'Surge Synth Team', kind: 'instrument', what: 'Hybrid synthesizer', url: 'https://surge-synthesizer.github.io/', match: /surge/i, auto: 'surge' },

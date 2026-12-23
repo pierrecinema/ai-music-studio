@@ -47,9 +47,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.174: rap at the height of your own voice
+### New in 1.0.175: one more free plugin in the list
 
-- **Rap or singing, the app finds out by itself:** a rapped song is moved to your speaking pitch when it gets your own voice; a sung song, also a rap with a sung hook, stays in the key of the music.
+- **COLONY** by 13x Audio, a free multi-effect, is now in Settings → Plugins → **Free plugins**.
+- Since 1.0.174: **Rap or singing, the app finds out by itself:** a rapped song is moved to your speaking pitch when it gets your own voice; a sung song, also a rap with a sung hook, stays in the key of the music.
 - Since 1.0.173: **🎓 Train the voice** (My Voices): the voice exchange learns your voice from the sentences and notes you recorded, on your PC, once per voice. Songs then sound more like you. New voices are trained at once; voices you already have need no new recording.
 - Since 1.0.173: A trained voice works on NVIDIA cards, on AMD cards over Vulkan and on the processor, and **Export** takes the training along.
 - Since 1.0.172: **The voice exchange no longer hangs:** a graphics card that stops answering is noticed and tried once more, and the music model is asked for a singer near your voice.

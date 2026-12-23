@@ -2182,3 +2182,9 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 2. Ein gesungener Song mit der eigenen Stimme: Er klingt nicht schief zur Musik.
 3. Rap mit gesungenem Refrain: bleibt in der Tonart. Im Log steht „the song has sung parts“.
 4. Meine Stimmen: Mit AMD-Karte und installierter Stimmumwandlung steht kein gelber Hinweis mehr auf der Karte.
+
+## 238. Version 1.0.175: Plugin COLONY in der Liste
+
+1. Einstellungen → Plugins → Gratis-Plugins, Filter „Effekte“: „COLONY · 13x Audio · Multi-Effekt“ steht in der Liste.
+2. „Download-Seite“ öffnet 13x.audio im Browser.
+3. Nach der Installation „Nach Plugins suchen“ drücken: Der Eintrag bekommt einen grünen Haken.

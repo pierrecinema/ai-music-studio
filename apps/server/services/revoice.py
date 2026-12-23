@@ -133,6 +133,23 @@ def voice_gender(voice: str) -> str:
     return voice_info(voice).get("gender", "")
 
 
+def voice_words(voice: str) -> str:
+    """'deep' / 'low' / 'high' for an own voice (from the speaking pitch), '' for a middle one, a built-in voice or an unknown
+    pitch. The music model gets it with the sex, so that its singer is near the voice from the start and less has to be changed."""
+    try:
+        info = voice_info(voice)
+        f0 = float(info.get("f0", 0))
+    except Exception:  # noqa: BLE001
+        return ""
+    if f0 <= 0:
+        return ""
+    if info.get("gender") == "male":
+        return "deep" if f0 < 105 else "high" if f0 > 135 else ""
+    if info.get("gender") == "female":
+        return "low" if f0 < 185 else "high" if f0 > 225 else ""
+    return ""
+
+
 # ── the steps ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 def separate(path: str) -> tuple[np.ndarray, np.ndarray, int]:
@@ -335,7 +352,7 @@ class Converter:
                         chunk = 1
                     last_step = msg["step"]
                     text, frac = progress_text(chunk, chunks, msg["step"], msg.get("of", 1), time.time() - t0)
-                    report(text + (" · graphics card" if self.on_card else ""), frac)
+                    report(("Graphics card · " if self.on_card else "") + text, frac)
                     continue
                 if "stopped" in msg.get("note", ""):
                     self.on_card = False                        # out of memory or a driver reset: the processor goes on
@@ -356,7 +373,7 @@ class Converter:
                 if at["chunk"] == 1:
                     at["t0"] = time.time()                  # loading does not count for the time left
             text, frac = progress_text(at["chunk"], chunks, i, of, time.time() - at.get("t0", t0))
-            report(text + " · graphics card", frac)
+            report("Graphics card · " + text, frac)       # in front: the status bar cuts long lines
         try:
             done = voicecpp.convert(source, target, out, steps, auto_f0, step, cancelled, shift)
             print(f"[voice exchange] graphics card (Vulkan): {time.time() - t0:.0f} s, {steps} steps, {chunks} parts", file=sys.stderr, flush=True)

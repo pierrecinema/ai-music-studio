@@ -54,7 +54,7 @@ export async function installVoiceCpp(dir: string, freeGb: number | null, log: (
   try {
     const cpp = join(dir, 'cpp'), models = join(dir, 'models', 'cpp'), model = join(models, MODEL)
     mkdirSync(cpp, { recursive: true }); mkdirSync(models, { recursive: true })
-    rmSync(join(cpp, 'failed.txt'), { force: true })
+    for (const f of ['failed.txt', 'failed-2.txt']) rmSync(join(cpp, f), { force: true })
     if (!programIsCurrent(dir)) await fetchProgram(dir, log)
     if (existsSync(model) && statSync(model).size === MODEL_BYTES) { log(`${MODEL} is already there.`); return { ok: true } }
     if (freeGb !== null && freeGb < 5) return { ok: false, error: `The model for the graphics card needs 3.1 GB, only ${Math.round(freeGb)} GB are free.` }

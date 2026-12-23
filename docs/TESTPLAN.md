@@ -2154,3 +2154,9 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 1. App nach dem Update starten und etwa eine Minute warten: das Programm für die Karte (22 MB) wird von selbst ersetzt, nichts installieren.
 2. Einen Song von mehr als 30 Sekunden ganz mit der eigenen Stimme machen: Der Gesang sitzt bis zum Schluss im Takt und singt den richtigen Text.
 3. Zeit aufschreiben. In der Fortschrittszeile steht „graphics card“.
+
+## 234. Version 1.0.171: Mit eigener Stimme erstellen (Karte mit 4 GB)
+
+1. Musik erstellen, ACE-Step 1.5 XL Turbo (fast), 1 Song, Sänger = eigene Stimme, 45 Sekunden.
+2. Beim Stimmentausch steht am Ende der Zeile „graphics card“. Der Tausch dauert etwa so lange wie „Ganzes Lied mit …“ aus der Bibliothek.
+3. Das Gleiche mit 2 Songs: Auch der zweite Song wird fertig.

@@ -47,9 +47,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.170: the voice exchange on AMD graphics cards keeps the rhythm
+### New in 1.0.171: your own voice while creating, on cards with little memory
 
-- **Fixed:** in songs of more than 30 seconds the new voice lost the rhythm (only in 1.0.169, on AMD graphics cards). The program for the card updates itself.
+- **Create with a Singer chosen:** the music engine gives the graphics card free before the voice is changed, so that the voice exchange has room on 4 GB cards.
+- Since 1.0.170: **Fixed:** in songs of more than 30 seconds the new voice lost the rhythm (only in 1.0.169, on AMD graphics cards). The program for the card updates itself.
 - Since 1.0.169: **Voice exchange on AMD graphics cards (Windows, experimental)** runs over **Vulkan** with audio.cpp, the same technique as the fast music engine; DirectX 12, which could crash the graphics driver, is not used any more. Settings → AI Engines, tick **Voice exchange**, **Install selected** (3.1 GB, once).
 - Since 1.0.169: **Change the voice** is one button under a new song, and you can **mark the part** for the excerpt in the waveform.
 - Since 1.0.167: **Voice exchange quality:** 25 steps instead of 10 on *Auto* and for the excerpts where a graphics card does it; the quality can also be chosen for finished songs. The check of the card is stricter.

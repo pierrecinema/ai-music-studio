@@ -1242,7 +1242,8 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
     from services.music_engines import generate_ace15
     cpp = acecpp.is_cpp_engine(req.engine)
     if cpp:
-        generate_ace15 = lambda *a, **k: acecpp.generate(*a, engine=req.engine, cancelled=lambda: bool(_jobs[job_id].get("cancel")), **k)  # noqa: E731
+        generate_ace15 = lambda *a, **k: acecpp.generate(*a, engine=req.engine, cancelled=lambda: bool(_jobs[job_id].get("cancel")),  # noqa: E731
+                                                         free_card=not req.instrumental and not req.preview and bool(req.singer_voice or _vocal_voices(req)), **k)
     job = _jobs[job_id]
     warnings: list[str] = []
     duration = max(10, min(req.duration or 60, 600))

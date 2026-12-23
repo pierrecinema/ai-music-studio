@@ -17,6 +17,7 @@ Make a voice profile of **your own voice** and let a song be sung with it.
 - **Voice exchange quality** (Create, with a Singer chosen): **Auto** takes Normal where a graphics card does the voice exchange and Fast without one. You can also choose it when you change the voice of a finished song. **Fast** 10, **Normal** 25, **Best** 40 steps: more steps take longer and come closer to the voice.
 - **Test sung** on a voice card turns a 4 second sung example into your voice. It is quick with an NVIDIA graphics card and takes some minutes on a processor (**Cancel** stops it). The sample is stored: the next click plays it at once, **↻** makes it new.
 - **AMD graphics card (Windows, experimental):** the voice exchange runs over **Vulkan**, also on older cards. Tick **Voice exchange** in Settings → AI Engines and press **Install selected** (3.1 GB, once). The progress line then ends with "graphics card". If the card fails, the processor goes on; after two failures the card is not used until you install the voice exchange again (for example after a new graphics driver). On **Linux** AMD and Intel cards are tried by themselves (Vulkan).
+- **Update:** the app replaces the program for the AMD card by itself at the start when a new version needs it (22 MB; the 3.1 GB stay).
 - **Voice type** (male / female): the song is first sung by a model singer of this type. A wrong type sounds squeaky or too deep.
 - **Pitch − / +** moves the singing by a whole octave, for a voice that sounds far too high or too deep.
 - **Rename:** the **✎** button on a card gives the voice your own name.
@@ -44,6 +45,15 @@ The Stem Splitter must be installed (it separates the vocals from the music on y
 | It takes the vocals for a protected song | ElevenLabs refuses such vocals; use a voice computed on your PC |
 
 If ElevenLabs cannot be reached, the song keeps the voice of the music model.
+
+## What to expect
+
+You do not have to be able to sing: the music model sings in time and in tune, and the voice exchange lays the **sound of your voice** over it. Melody, words and the way of singing stay those of the model's singer.
+
+- It comes closest when that singer is already near your voice: the same sex and about the same height.
+- Vocals with a lot of reverb, choirs or doubled voices are harder.
+- Always change the **original** song, not one whose voice was changed already.
+- **Judging your own voice is hard**, because you normally hear it through your bones too. Play your recording and then the song to someone who knows you and ask who is singing.
 
 ## Good to know
 

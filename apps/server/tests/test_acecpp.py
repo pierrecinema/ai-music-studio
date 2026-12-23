@@ -170,6 +170,19 @@ def test_generate_end_to_end(tmp_path, monkeypatch):
     assert procs and procs[0].poll() is not None          # the server was stopped after the job
 
 
+def test_the_card_is_free_while_the_voice_is_changed(tmp_path, monkeypatch):
+    d, m = make_install(tmp_path)
+    monkeypatch.setenv("AMS_ACECPP_DIR", str(d))
+    monkeypatch.setenv("AMS_ACECPP_MODELS", str(m))
+    procs, free = [], []
+    outs = [tmp_path / "a.wav", tmp_path / "b.wav"]
+    acecpp.generate({"caption": "pop", "seconds": 40, "seed": 11}, str(outs[0]), more=[{"seed": 12, "out": str(outs[1])}],
+                    engine="ace-step-cpp-xl", on_proc=procs.append, log=lambda *_: None, free_card=True,
+                    on_done=lambda i, s: free.append(all(p.poll() is not None for p in procs)))
+    assert free == [True, True]                           # no engine program runs in on_done
+    assert outs[1].read_bytes().endswith(b"fake-audio-12")
+
+
 def test_generate_stops_when_cancelled(tmp_path, monkeypatch):
     d, m = make_install(tmp_path)
     monkeypatch.setenv("AMS_ACECPP_DIR", str(d))

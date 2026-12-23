@@ -22,9 +22,15 @@ def test_the_ways_to_a_card(monkeypatch):
     monkeypatch.delenv("AMS_SEEDVC_ORT", raising=False)
     monkeypatch.setattr(g.sys, "platform", "win32")
     monkeypatch.setattr(g.sys, "version_info", (3, 11, 9))
-    assert g.ways() == ["directml", "vulkan"]
-    monkeypatch.setattr(g.sys, "version_info", (3, 10, 9))                      # no Vulkan package for it
+    assert g.ways() == []                                                       # it crashed a graphics driver: audio.cpp does it there
+    monkeypatch.setenv("AMS_SEEDVC_ORT", "directml")
     assert g.ways() == ["directml"]
+    monkeypatch.delenv("AMS_SEEDVC_ORT")
+    monkeypatch.setattr(g.sys, "platform", "linux")
+    monkeypatch.setattr(g.glob, "glob", lambda p: ["/dev/dri/renderD128"])
+    assert g.ways() == ["vulkan"]
+    monkeypatch.setattr(g.sys, "version_info", (3, 10, 9))                      # no Vulkan package for it
+    assert g.ways() == []
     monkeypatch.setattr(g.sys, "platform", "darwin")
     assert g.ways() == [] and g.switch_on("est", "voc", "/nowhere/onnx") == ("est", "voc")
     monkeypatch.setattr(g.sys, "platform", "win32")

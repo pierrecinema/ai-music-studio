@@ -2175,3 +2175,10 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 4. Danach mit einer anderen, nicht trainierten Stimme tauschen: Sie klingt wie bisher.
 5. Neue Stimme mit den Sätzen und dem La-la aufnehmen: Das Training startet nach „Stimme erstellen“ von selbst. „Abbrechen“ stoppt es, die Stimme bleibt benutzbar.
 6. Stimme exportieren und auf dem anderen PC importieren: Dort steht sofort „✓ trainiert“.
+
+## 237. Version 1.0.174: Rap auf eigener Sprechhöhe
+
+1. Bibliothek, Original eines Rap-Songs (im Prompt steht Rap oder Hip-Hop) → „Stimme tauschen“ mit der eigenen, trainierten Stimme, Ausschnitt: Die Stimme ist tiefer als mit 1.0.173 und näher an der eigenen. Im Log steht „rap: moved by … semitones“.
+2. Ein gesungener Song mit der eigenen Stimme: Er klingt nicht schief zur Musik.
+3. Rap mit gesungenem Refrain: bleibt in der Tonart. Im Log steht „the song has sung parts“.
+4. Meine Stimmen: Mit AMD-Karte und installierter Stimmumwandlung steht kein gelber Hinweis mehr auf der Karte.

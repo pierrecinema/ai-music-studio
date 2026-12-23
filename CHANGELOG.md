@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.174
+
+- **Rap at the height of your own voice:** when a song is rapped, the voice exchange now moves the rap to your speaking pitch, so that it sounds more like you. The app decides this by itself from the prompt and tags and from the vocals. Songs that are sung, also rap songs with a sung hook, stay in the key of the music.
+- **My Voices:** the yellow hint about a missing NVIDIA card no longer appears on PCs where an AMD card does the voice exchange, nor during the training. *Test sung* uses the better quality there.
+
 ## 1.0.173
 
 - **Train the voice (My Voices):** the voice exchange now learns your voice from the sentences and notes you recorded, so that songs sound more like you. New voices are trained at once; for a voice you already have press **🎓 Train the voice** on its card, no new recording is needed. Once per voice, on your PC, with percent, time left and Cancel. A slow PC makes fewer steps instead of taking longer.

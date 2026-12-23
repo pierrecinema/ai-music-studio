@@ -26,7 +26,7 @@ def test_preview_job_makes_one_clip_per_voice_and_skips_a_failing_voice(monkeypa
     monkeypatch.setattr(revoice, "_has_vocals", lambda a, b: True)
     monkeypatch.setattr(revoice, "voice_name", lambda x: x.upper())
 
-    def fake(voice, vocals, music, rate, steps, excerpt, report, cancelled):
+    def fake(voice, vocals, music, rate, steps, excerpt, report, cancelled, words=""):
         if voice == "bad":
             raise RuntimeError("boom")
         a, b = excerpt

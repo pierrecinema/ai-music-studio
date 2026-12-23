@@ -47,10 +47,11 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.173: train your own voice
+### New in 1.0.174: rap at the height of your own voice
 
-- **🎓 Train the voice** (My Voices): the voice exchange learns your voice from the sentences and notes you recorded, on your PC, once per voice. Songs then sound more like you. New voices are trained at once; voices you already have need no new recording.
-- A trained voice works on NVIDIA cards, on AMD cards over Vulkan and on the processor, and **Export** takes the training along.
+- **Rap or singing, the app finds out by itself:** a rapped song is moved to your speaking pitch when it gets your own voice; a sung song, also a rap with a sung hook, stays in the key of the music.
+- Since 1.0.173: **🎓 Train the voice** (My Voices): the voice exchange learns your voice from the sentences and notes you recorded, on your PC, once per voice. Songs then sound more like you. New voices are trained at once; voices you already have need no new recording.
+- Since 1.0.173: A trained voice works on NVIDIA cards, on AMD cards over Vulkan and on the processor, and **Export** takes the training along.
 - Since 1.0.172: **The voice exchange no longer hangs:** a graphics card that stops answering is noticed and tried once more, and the music model is asked for a singer near your voice.
 - Since 1.0.171: **Create with a Singer chosen:** the music engine gives the graphics card free before the voice is changed, so that the voice exchange has room on 4 GB cards.
 - Since 1.0.170: **Fixed:** in songs of more than 30 seconds the new voice lost the rhythm (only in 1.0.169, on AMD graphics cards). The program for the card updates itself.

@@ -2128,3 +2128,9 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 2. Bei deiner Stimme „nur diese“ drücken: Auf den Knöpfen steht „Ausschnitt mit …“ und „Ganzes Lied mit …“ mit deinem Stimmennamen.
 3. „Ausschnitt mit …“ drücken: Es wird nur diese eine Stimme gerechnet.
 4. App neu starten: Die Auswahl ist noch da.
+
+## 230. Version 1.0.167: Qualität beim Stimmentausch
+
+1. Bibliothek → „🎤 Stimme tauschen“ → deine Stimme → Qualität „Normal“ → „Ganzes Lied mit …“. Beim ersten Mal prüft die App die Karte neu (ein paar Minuten).
+2. Dasselbe Lied noch einmal mit „Beste“. Klingt das mehr nach dir? Zeiten aufschreiben.
+3. Steht am Ende der Fortschrittszeile „graphics card“? Aus dem Protokoll die Zeilen mit „[voice exchange]“ schicken.

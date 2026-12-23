@@ -919,7 +919,7 @@ export function CreateMusic(): React.ReactElement {
                     </RackRow>
                     <SingerVoiceSelect value={p.singerVoice ?? ''} onChange={(v) => set('singerVoice', v)} more={p.singerVoices ?? []} onMore={(v) => set('singerVoices', v)} />
                     {[p.singerVoice ?? '', ...(p.singerVoices ?? [])].some((v) => v && !isOnline(v)) && (
-                      <RackRow k={tr("Voice exchange quality")} help={tr("The song is first sung by the model, then turned into the chosen voice. Auto: Normal with an NVIDIA card, Fast without one (the processor is slow at this). Fast: 10 steps, Best: 40 steps (about 1.6 times longer than Normal).")}>
+                      <RackRow k={tr("Voice exchange quality")} help={tr("The song is first sung by the model, then turned into the chosen voice. Auto: Normal with a graphics card that can do it, Fast without one (the processor is slow at this). Fast: 10 steps, Best: 40 steps (about 1.6 times longer than Normal).")}>
                         <MiniSeg value={String(p.singerSteps ?? 0)} onChange={(v) => set('singerSteps', Number(v))}
                           options={[['0', tr('Auto')], ['10', tr('Fast')], ['25', tr('Normal')], ['40', tr('Best (slower)')]]} />
                       </RackRow>

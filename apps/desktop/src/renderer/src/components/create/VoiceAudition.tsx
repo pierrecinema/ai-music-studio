@@ -37,6 +37,7 @@ export function VoiceAudition({ path, libraryId, title }: { path: string; librar
   const [voices, setVoices] = useState<SingerVoice[]>([])
   const [chosen, setChosen] = useState<string[] | null>(savedChoice)    // null = not chosen yet
   const [open, setOpen] = useState(savedChoice() === null)             // the list is open until a voice was chosen once
+  const [steps, setSteps] = useState<number>(() => { try { return Number(localStorage.getItem('ams-audition-steps')) || 25 } catch { return 25 } })
   const alive = useRef(true)
   // time display: when the job started, and when each clip was finished (the first clip also holds the one-time vocal separation)
   const [now, setNow] = useState(Date.now())
@@ -86,7 +87,7 @@ export function VoiceAudition({ path, libraryId, title }: { path: string; librar
     setError(''); setJob(null)
     startedAt.current = mem.startedAt = Date.now(); marks.current = mem.marks = []
     try {
-      const r = await api.music.revoice({ audio_file: path, mode: 'preview', voices: picked, title, library_id: libraryId ?? null })
+      const r = await api.music.revoice({ audio_file: path, mode: 'preview', voices: picked, title, library_id: libraryId ?? null, steps })
       mem.jobId = r.jobId; setJobId(r.jobId)
     } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
   }
@@ -111,7 +112,7 @@ export function VoiceAudition({ path, libraryId, title }: { path: string; librar
   const singFull = async (v: string): Promise<void> => {
     setFull((f) => ({ ...f, [v]: { state: 'working' } }))
     try {
-      const r = await api.music.revoice({ audio_file: path, voices: [v], mode: 'full', title, library_id: libraryId ?? null })
+      const r = await api.music.revoice({ audio_file: path, voices: [v], mode: 'full', title, library_id: libraryId ?? null, steps })
       mem.full[v] = r.jobId
       if (alive.current) void followFull(v, r.jobId)
     } catch (e) { setFull((f) => ({ ...f, [v]: { state: 'error', msg: e instanceof Error ? e.message : String(e) } })) }
@@ -174,6 +175,14 @@ export function VoiceAudition({ path, libraryId, title }: { path: string; librar
         {!running && only && !clips.some((c) => c.voice === only) && (
           <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={full[only]?.state === 'working'} onClick={() => void singFull(only)}
             title={tr('Make the whole song with this voice. It is saved in the Library.')}>🎤 {tr('Whole song with')} {nameOf(only)}</button>
+        )}
+        {!running && (
+          <label style={{ display: 'flex', gap: 4, alignItems: 'center', color: 'var(--text-muted)' }} title={tr('How carefully the voice is made. Best sounds closest to the voice; without a graphics card the excerpts are always made with Fast.')}>
+            {tr('Voice exchange quality')}
+            <select value={steps} style={{ fontSize: 11 }} onChange={(e) => { const n = Number(e.target.value); setSteps(n); try { localStorage.setItem('ams-audition-steps', String(n)) } catch { /* not remembered */ } }}>
+              <option value={10}>{tr('Fast')}</option><option value={25}>{tr('Normal')}</option><option value={40}>{tr('Best (slower)')}</option>
+            </select>
+          </label>
         )}
         {running && (
           <>

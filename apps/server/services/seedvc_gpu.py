@@ -299,13 +299,7 @@ class Vocoder:
 
 # ── trying the card ─────────────────────────────────────────────────────────────────────────────────────────────
 
-def _feed(est_in: dict, n: int) -> dict:
-    """the check input for n frames, made of the short one (the numbers do not matter, only the size)"""
-    import numpy as np
-    short = est_in["x"].shape[2]
-    k = -(-n // short)
-    return {"x": np.tile(est_in["x"], (1, 1, k))[:, :, :n], "prompt_x": np.tile(est_in["prompt_x"], (1, 1, k))[:, :, :n],
-            "x_lens": np.array([n], np.int64), "t": est_in["t"], "style": est_in["style"], "mu": np.tile(est_in["mu"], (1, k, 1))[:, :n]}
+INPUTS = ("x", "prompt_x", "x_lens", "t", "style", "mu")
 
 
 def probe(way: str, parts: str, dit: str, bvg: str, check: str, out: str) -> None:
@@ -332,16 +326,14 @@ def probe(way: str, parts: str, dit: str, bvg: str, check: str, out: str) -> Non
         return keep(dit_error=f"{type(e).__name__}: {str(e)[:300]}", voc_error="")
     try:
         s = session(dit, prov, c["x"].shape[2])
-        y, t = twice(s, _feed(c, c["x"].shape[2]))
+        y, t = twice(s, {k: c[k] for k in INPUTS})
         keep(dit=y, dit_short=t)
         if t < float(c["cpu_dit"]):                     # hopeless otherwise: do not keep the owner waiting for the long one
             s = None
             gc.collect()
             s = session(dit, prov, LONG)
-            y, t = twice(s, _feed(c, LONG))
-            if not np.isfinite(y).all():
-                raise RuntimeError("no usable numbers at the length of a song")
-            keep(dit_time=t)
+            y, t = twice(s, {k: c["long_" + k] for k in INPUTS})
+            keep(dit_long=y, dit_time=t)
         s = None
         gc.collect()
     except Exception as e:  # noqa: BLE001
@@ -356,8 +348,12 @@ def probe(way: str, parts: str, dit: str, bvg: str, check: str, out: str) -> Non
 def judge(way: str, r: dict, c: dict, note=lambda t: None) -> dict:
     """right and quicker? and how long a piece of 30 s takes with it (25 steps; what the card does not do, the processor does)"""
     import numpy as np
-    cpu_dit, cpu_voc = float(c["cpu_dit"]) * LONG / c["x"].shape[2], float(c["cpu_voc"])      # at least: attention grows faster
+    cpu_dit, cpu_voc = float(c["cpu_long"]), float(c["cpu_voc"])
     ok, name = {}, NAMES[way]
+
+    def differs(got, right) -> float:
+        a, b = np.asarray(got, np.float64).reshape(-1), np.asarray(right, np.float64).reshape(-1)
+        return float(np.sqrt(((a - b) ** 2).mean()) / (np.sqrt((b ** 2).mean()) + 1e-9)) if a.shape == b.shape and np.isfinite(a).all() else 9.0
     for key, label, cpu in (("dit", "diffusion", cpu_dit), ("voc", "vocoder", cpu_voc)):
         ok[label] = False
         if f"{key}_error" in r:
@@ -366,8 +362,9 @@ def judge(way: str, r: dict, c: dict, note=lambda t: None) -> dict:
         if key not in r:
             note(f"{name}, {label}: the program stopped (graphics driver?)")
             continue
-        a, b = np.asarray(r[key], np.float64).reshape(-1), np.asarray(c[f"out_{key}"], np.float64).reshape(-1)
-        off = float(np.sqrt(((a - b) ** 2).mean()) / (np.sqrt((b ** 2).mean()) + 1e-9)) if a.shape == b.shape and np.isfinite(a).all() else 9.0
+        off = differs(r[key], c[f"out_{key}"])
+        if key == "dit" and "dit_long" in r:            # right for a short piece is not enough: a song has long ones
+            off = max(off, differs(r["dit_long"], c["out_long"]))
         t = float(r[f"{key}_time"]) if f"{key}_time" in r else None
         note(f"{name}, {label}: " + (f"{t:.2f} s" if t is not None else "too slow or stopped") + f", processor {cpu:.2f} s, difference {off:.4f}")
         ok[label] = off < 0.02 and t is not None and t < 0.8 * cpu
@@ -398,7 +395,10 @@ def compare(est, voc, folder: str, parts: str, dit: str, bvg: str, ready: list[s
         mel = torch.randn(1, voc.h.num_mels, PIECE, generator=torch.Generator().manual_seed(2)) - 5
         y, t = _timed(est, *args)
         w, tv = _timed(voc, mel)
-    c = {k: v.numpy() for k, v in zip(("x", "prompt_x", "x_lens", "t", "style", "mu"), args)}
+        full = _check_input(est, LONG)
+        z, tl = _timed(est, *full)
+    c = {k: v.numpy() for k, v in zip(INPUTS, args)}
+    c.update({"long_" + k: v.numpy() for k, v in zip(INPUTS, full)}, out_long=z.float().numpy(), cpu_long=np.float64(tl))
     c.update(mel=mel.numpy(), out_dit=y.float().numpy(), out_voc=w.float().numpy(), cpu_dit=np.float64(t), cpu_voc=np.float64(tv))
     check = os.path.join(folder, "check.npz")
     np.savez(check, **c)
@@ -437,7 +437,7 @@ def switch_on(est, voc, folder: str, note=lambda t: None, always: bool = False):
         return est, voc
     os.makedirs(folder, exist_ok=True)
     dit, bvg, verdict = (os.path.join(folder, f) for f in (f"diffusion-{VERSION}.onnx", f"vocoder-{VERSION}.onnx", "verdict.json"))
-    stamp = [2, *(f"{w} {' '.join(PARTS.get(w, []))}" for w in ready)]
+    stamp = [3, *(f"{w} {' '.join(PARTS.get(w, []))}" for w in ready)]
     try:
         ok = json.load(open(verdict, encoding="utf-8"))
         if ok.get("stamp") != stamp:

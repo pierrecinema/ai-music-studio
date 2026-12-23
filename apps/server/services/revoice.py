@@ -66,14 +66,31 @@ def voice_name(voice: str) -> str:
     return voice_info(voice).get("singer") or voice
 
 
-def default_steps() -> int:
-    """diffusion steps when the user left the quality on Auto: 25 on a graphics card with CUDA; on the processor 10 (the Seed-VC
-    authors name 4 to 10 as fastest): every step costs about the same on the processor, so 10 are 2.5 times quicker than 25"""
+def quick_card() -> bool:
+    """is the voice exchange known to run on a graphics card here? CUDA, or a card of AMD / Intel that passed the check of
+    services/seedvc_gpu.py (its verdict says how long a piece of 30 s takes)"""
     try:
         from services.hardware_detect import get_profile
-        return 25 if get_profile().torch_device == "cuda" else 10
+        if get_profile().torch_device == "cuda":
+            return True
     except Exception:  # noqa: BLE001
-        return 25
+        pass
+    try:
+        v = json.loads((Path(os.environ["AMS_SEEDVC_DIR"]) / "models" / "onnx" / "verdict.json").read_text(encoding="utf-8"))
+        return bool(v.get("diffusion")) and float(v.get("cost", 0)) < 120
+    except Exception:  # noqa: BLE001 - not tried yet
+        return False
+
+
+def default_steps() -> int:
+    """diffusion steps when the user left the quality on Auto: 25 on a graphics card; on the processor 10 (the Seed-VC authors
+    name 4 to 10 as fastest): every step costs about the same on the processor, so 10 are 2.5 times quicker than 25"""
+    return 25 if quick_card() else 10
+
+
+def preview_steps(wanted: int = 25) -> int:
+    """the listening clips: as good as the whole song where a graphics card does it, else fewer steps"""
+    return wanted if quick_card() else min(wanted, PREVIEW_STEPS)
 
 
 def voice_shift(voice: str) -> int:

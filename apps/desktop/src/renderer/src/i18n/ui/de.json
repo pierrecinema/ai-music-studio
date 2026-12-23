@@ -2643,7 +2643,7 @@
  "st": "HT",
  "Moves the singing by a whole octave (12 semitones): smaller steps would be out of key with the music. For a voice that sounds far too high or too deep. Then make the sample new (↻).": "Verschiebt den Gesang um eine ganze Oktave (12 Halbtöne): kleinere Schritte wären schief zur Musik. Für eine Stimme, die viel zu hoch oder zu tief klingt. Danach die Hörprobe neu berechnen (↻).",
  "Voice exchange quality": "Qualität des Stimmentauschs",
- "The song is first sung by the model, then turned into the chosen voice. Auto: Normal with an NVIDIA card, Fast without one (the processor is slow at this). Fast: 10 steps, Best: 40 steps (about 1.6 times longer than Normal).": "Das Lied singt zuerst das Modell, dann wird es in die gewählte Stimme umgewandelt. Automatisch: Normal mit NVIDIA-Karte, Schnell ohne (der Prozessor ist dafür langsam). Schnell: 10 Schritte, Beste: 40 Schritte (etwa 1,6-mal so lange wie Normal).",
+ "The song is first sung by the model, then turned into the chosen voice. Auto: Normal with a graphics card that can do it, Fast without one (the processor is slow at this). Fast: 10 steps, Best: 40 steps (about 1.6 times longer than Normal).": "Das Lied singt zuerst das Modell, dann wird es in die gewählte Stimme umgewandelt. Automatisch: Normal mit einer Grafikkarte, die es kann, Schnell ohne (der Prozessor ist dafür langsam). Schnell: 10 Schritte, Beste: 40 Schritte (etwa 1,6-mal so lange wie Normal).",
  "Online voice (ElevenLabs)": "Online-Stimme (ElevenLabs)",
  "Online voices (ElevenLabs)": "Online-Stimmen (ElevenLabs)",
  "Optional: use a voice of your own ElevenLabs account. Quick on every PC, but online and paid.": "Freiwillig: eine Stimme aus deinem eigenen ElevenLabs-Konto verwenden. Schnell auf jedem PC, aber online und kostenpflichtig.",
@@ -2696,5 +2696,6 @@
  "only this one": "nur diese",
  "Tick only this voice": "Nur diese Stimme anhaken",
  "{n} voices are sung one after the other: without an NVIDIA card this can take long.": "{n} Stimmen werden nacheinander gesungen: Ohne NVIDIA-Karte kann das lange dauern.",
- "Sings a short excerpt (about 12 seconds, the part with the most singing) with every ticked voice, one after the other. Play the clips as they appear; the whole song comes with one more click.": "Singt einen kurzen Ausschnitt (etwa 12 Sekunden, die Stelle mit dem meisten Gesang) mit jeder angehakten Stimme, eine nach der anderen. Hör die Ausschnitte an, sobald sie erscheinen; das ganze Lied kommt mit einem weiteren Klick."
+ "Sings a short excerpt (about 12 seconds, the part with the most singing) with every ticked voice, one after the other. Play the clips as they appear; the whole song comes with one more click.": "Singt einen kurzen Ausschnitt (etwa 12 Sekunden, die Stelle mit dem meisten Gesang) mit jeder angehakten Stimme, eine nach der anderen. Hör die Ausschnitte an, sobald sie erscheinen; das ganze Lied kommt mit einem weiteren Klick.",
+ "How carefully the voice is made. Best sounds closest to the voice; without a graphics card the excerpts are always made with Fast.": "Wie sorgfältig die Stimme gemacht wird. „Beste“ klingt der Stimme am ähnlichsten; ohne Grafikkarte werden die Ausschnitte immer mit „Schnell“ gemacht."
 }

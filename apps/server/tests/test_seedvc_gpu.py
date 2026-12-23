@@ -62,17 +62,18 @@ def test_the_processor_goes_on_when_the_card_stops():
 
 
 def _check():
-    c = {"x": np.zeros((2, 4, 256), np.float32), "cpu_dit": np.float64(1.0), "cpu_voc": np.float64(5.0)}        # 10 s at full length
-    return {**c, "out_dit": np.full(50, 1.0), "out_voc": np.full(50, 0.5)}
+    c = {"x": np.zeros((2, 4, 256), np.float32), "cpu_dit": np.float64(1.0), "cpu_long": np.float64(10.0), "cpu_voc": np.float64(5.0)}
+    return {**c, "out_dit": np.full(50, 1.0), "out_long": np.full(90, 2.0), "out_voc": np.full(50, 0.5)}
 
 
-def _card(dit=1.0, voc=0.5, dit_time=1.0, voc_time=1.0):
-    return {"dit": np.full(50, dit), "voc": np.full(50, voc), "dit_time": dit_time, "voc_time": voc_time}
+def _card(dit=1.0, voc=0.5, dit_time=1.0, voc_time=1.0, long=2.0):
+    return {"dit": np.full(50, dit), "dit_long": np.full(90, long), "voc": np.full(50, voc), "dit_time": dit_time, "voc_time": voc_time}
 
 
 def test_only_a_right_and_quicker_card_is_used():
     j = lambda **k: (lambda r: (r["diffusion"], r["vocoder"]))(g.judge("vulkan", _card(**k), _check()))          # noqa: E731
     assert j() == (True, True)
+    assert j(long=2.2) == (False, True)                                          # right only for short pieces
     assert j(dit=1.1) == (False, True) and j(voc=float("nan")) == (True, False)
     assert j(dit_time=9.0, voc_time=4.5) == (False, False)
     assert g.judge("vulkan", {}, _check())["diffusion"] is False                 # the driver crashed at once
@@ -94,6 +95,6 @@ def test_a_card_that_was_no_use_is_not_tried_again(tmp_path, monkeypatch):
     monkeypatch.setitem(sys.modules, "torch", types.ModuleType("torch"))
     f = tmp_path / "onnx"
     f.mkdir()
-    (f / "verdict.json").write_text(json.dumps({"stamp": [2, "vulkan " + " ".join(g.PARTS["vulkan"])], "way": "", "diffusion": False, "vocoder": False}))
+    (f / "verdict.json").write_text(json.dumps({"stamp": [3, "vulkan " + " ".join(g.PARTS["vulkan"])], "way": "", "diffusion": False, "vocoder": False}))
     notes = []
     assert g.switch_on("est", "voc", str(f), notes.append) == ("est", "voc") and "not used" in notes[0]

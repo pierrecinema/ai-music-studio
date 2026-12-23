@@ -15,6 +15,7 @@ def card(tmp_path, monkeypatch):
     monkeypatch.setattr(v, "_cuda", lambda: False)
     monkeypatch.setattr(v, "MODEL_BYTES", 3)
     (tmp_path / "cpp").mkdir()
+    (tmp_path / "cpp" / "build.txt").write_text(v.BUILD)
     (tmp_path / "models" / "cpp").mkdir(parents=True)
     (tmp_path / "models" / "cpp" / v.MODEL).write_bytes(b"abc")
     (tmp_path / "in.wav").write_bytes(b"song")
@@ -42,6 +43,22 @@ def test_steps_result_and_nothing_left_behind(card):
     args = (d / "args.txt").read_text()
     assert "--backend vulkan" in args and "semitone_shift=-12" in args and str(d) not in args      # relative names only
     assert not [x for x in (d / "cpp").iterdir() if x.name.startswith("run-")]
+
+
+def test_an_old_program_is_not_used(card):
+    d, program, _ = card
+    program("exit 0\n")
+    assert v.installed()
+    (d / "cpp" / "build.txt").unlink()                                          # 1.0.169: lost the rhythm after 30 s
+    assert not v.installed() and not v.ready()
+
+
+def test_the_builds_belong_together():
+    import re
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[3]
+    assert re.search(r"BUILD: (\d+)", (root / ".github/workflows/audiocpp.yml").read_text(encoding="utf-8"))[1] == v.BUILD
+    assert f"VOICECPP_BUILD = '{v.BUILD}'" in (root / "apps/desktop/src/main/voicecpp.ts").read_text(encoding="utf-8")
 
 
 def test_after_two_failures_the_processor_does_it(card):

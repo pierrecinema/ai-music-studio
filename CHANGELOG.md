@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.170
+
+- **Fixed: the voice exchange lost the rhythm on AMD graphics cards** in songs of more than 30 seconds (only in 1.0.169): the program heard only the first 30 seconds of the singing and stretched them over the whole song. Short excerpts were right. Songs that were changed with 1.0.169 on the graphics card have to be made again.
+- The program for the graphics card (22 MB) updates itself when the app starts; the model (3.1 GB) stays.
+
 ## 1.0.169
 
 - **Voice exchange on AMD graphics cards (Windows), rebuilt:** it now runs over **Vulkan** with audio.cpp, the same technique as the fast music engine. DirectX 12 is not used any more: it crashed the graphics driver of a Radeon R9 290. To get it: Settings → AI Engines, tick **Voice exchange** and press **Install selected** (3.1 GB, once). It sounds the same as before. If the card fails, the song goes on with the processor; after two failures the card is left alone.

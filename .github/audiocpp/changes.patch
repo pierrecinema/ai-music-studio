@@ -1,0 +1,79 @@
+diff --git a/src/framework/modules/pitch_extractors/rmvpe_pitch_extractor.cpp b/src/framework/modules/pitch_extractors/rmvpe_pitch_extractor.cpp
+index 8977706..d224364 100644
+--- a/src/framework/modules/pitch_extractors/rmvpe_pitch_extractor.cpp
++++ b/src/framework/modules/pitch_extractors/rmvpe_pitch_extractor.cpp
+@@ -37,8 +37,8 @@ constexpr int64_t kRmvpeMelBins = 128;
+ constexpr int64_t kRmvpeFeatureDim = 384;
+ constexpr int64_t kRmvpeHiddenDim = 256;
+ constexpr int64_t kRmvpeClasses = 360;
+-constexpr int64_t kRmvpeFeatureActiveFrames = 4096;
+-constexpr int64_t kRmvpeFeatureOverlapFrames = 2048;
++constexpr int64_t kRmvpeFeatureActiveFrames = 1536;
++constexpr int64_t kRmvpeFeatureOverlapFrames = 256;
+ constexpr int64_t kRmvpeFeatureGraphFrames = kRmvpeFeatureActiveFrames + 2 * kRmvpeFeatureOverlapFrames;
+ constexpr int64_t kRmvpeGruChunkFrames = 512;
+ 
+diff --git a/src/models/seed_vc/session.cpp b/src/models/seed_vc/session.cpp
+index 58d3c0f..b5e03ef 100644
+--- a/src/models/seed_vc/session.cpp
++++ b/src/models/seed_vc/session.cpp
+@@ -39,7 +39,7 @@
+ namespace engine::models::seed_vc {
+ namespace {
+ 
+-constexpr int64_t kSeedVcBigVganActiveFrames = 1408;
++constexpr int64_t kSeedVcBigVganActiveFrames = 448;
+ constexpr int64_t kSeedVcBigVganOverlapFrames = 32;
+ 
+ constexpr const char * kFamily = "seed_vc";
+diff --git a/src/models/seed_vc/v1_cfm.cpp b/src/models/seed_vc/v1_cfm.cpp
+index 7809774..32c6b98 100644
+--- a/src/models/seed_vc/v1_cfm.cpp
++++ b/src/models/seed_vc/v1_cfm.cpp
+@@ -16,6 +16,7 @@
+ 
+ #include <algorithm>
+ #include <cmath>
++#include <cstdio>
+ #include <mutex>
+ #include <optional>
+ #include <stdexcept>
+@@ -909,6 +910,7 @@ SeedVcV1CfmEstimatorOutput SeedVcV1CfmEstimator::infer(const SeedVcV1CfmInferenc
+     auto prompt_x = make_prompt_x(input.prompt, 1, channels, input.frames, input.prompt_frames);
+ 
+     for (int step = 1; step <= input.num_inference_steps; ++step) {
++        std::fprintf(stdout, "[STEP] %d %d\n", step, static_cast<int>(input.num_inference_steps)); std::fflush(stdout);
+         const float t = static_cast<float>(step - 1) / static_cast<float>(input.num_inference_steps);
+         const float dt = 1.0F / static_cast<float>(input.num_inference_steps);
+         std::vector<float> velocity;
+diff --git a/src/models/seed_vc/whisper_content.cpp b/src/models/seed_vc/whisper_content.cpp
+index 47f20ca..bc7be29 100644
+--- a/src/models/seed_vc/whisper_content.cpp
++++ b/src/models/seed_vc/whisper_content.cpp
+@@ -64,6 +64,26 @@ std::vector<float> SeedVcWhisperContentEncoder::extract_16k_mono(
+     const auto & config = frontend_.config();
+     const int64_t wanted_frames = static_cast<int64_t>(waveform_16k.size()) / 320 + 1;
+     constexpr size_t kWhisperSamples = 480000;
++    if (waveform_16k.size() > kWhisperSamples) {
++        // Whisper hears 30 s: a longer song goes through in windows that overlap by 5 s, like in Seed-VC's inference.py
++        constexpr size_t kOverlapSamples = 80000;
++        constexpr int64_t kOverlapFrames = 250;
++        std::vector<float> all;
++        size_t start = 0;
++        for (size_t done = 0; done < waveform_16k.size(); start = done - kOverlapSamples) {
++            const size_t end = std::min(start + kWhisperSamples, waveform_16k.size());
++            const std::vector<float> window(
++                waveform_16k.begin() + static_cast<std::ptrdiff_t>(start),
++                waveform_16k.begin() + static_cast<std::ptrdiff_t>(end));
++            const auto part = extract_16k_mono(window, threads);
++            const int64_t skip = done == 0 ? 0 : kOverlapFrames * config.n_audio_state;
++            if (static_cast<int64_t>(part.size()) > skip) {
++                all.insert(all.end(), part.begin() + static_cast<std::ptrdiff_t>(skip), part.end());
++            }
++            done = end;
++        }
++        return all;
++    }
+     const auto log_mel = compute_whisper_log_mel(
+         engine::audio::copy_or_zero_pad_samples_to_count(waveform_16k, kWhisperSamples),
+         threads);

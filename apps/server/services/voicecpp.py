@@ -22,6 +22,7 @@ from pathlib import Path
 
 MODEL = "seed-vc-mlx-q8_0.gguf"
 MODEL_BYTES = 3120809440
+BUILD = "2"             # of the program (build.txt next to it); build 1 lost the rhythm in songs of more than 30 s
 MOST_FAILURES = 2
 HIDDEN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 STEP = re.compile(r"^\[STEP\] (\d+) (\d+)")
@@ -39,11 +40,29 @@ def _marks() -> Path:
     return _root() / "cpp" / "failed.txt"
 
 
-def installed() -> bool:
+def _has_model() -> bool:
     try:
-        return _exe().is_file() and (_root() / "models" / "cpp" / MODEL).stat().st_size == MODEL_BYTES
+        return (_root() / "models" / "cpp" / MODEL).stat().st_size == MODEL_BYTES
     except OSError:
         return False
+
+
+def installed() -> bool:
+    try:
+        return _exe().is_file() and (_root() / "cpp" / "build.txt").read_text(encoding="utf-8").strip() == BUILD and _has_model()
+    except OSError:
+        return False
+
+
+def wait_for_update(report, cancelled, seconds: float = 120) -> None:
+    """After an update of the app its main process fetches the new program (22 MB) at the start: a voice exchange that is started
+    in that moment waits for it, instead of taking the slow processor."""
+    if sys.platform != "win32" or installed() or not _has_model() or not (_root() / "cpp").is_dir():
+        return
+    report("Updating the program for the graphics card")
+    end = time.time() + seconds
+    while time.time() < end and not installed() and not cancelled():
+        time.sleep(1)
 
 
 def failures() -> int:

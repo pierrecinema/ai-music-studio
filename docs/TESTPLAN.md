@@ -2148,3 +2148,9 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 3. Über die Wellenform ziehen: Der Bereich wird farbig, die Zeiten stehen links. „Diesen Bereich anhören“ spielt nur ihn. „Automatisch“ löscht die Markierung.
 4. „Ausschnitt mit …“ drücken: In der Zeile steht „step … of …“ und am Ende „graphics card“. Kein Absturz des Grafiktreibers. Zeit aufschreiben.
 5. „Ganzes Lied mit …“: Zeit und Länge des Lieds aufschreiben.
+
+## 233. Version 1.0.170: Rhythmus beim Stimmentausch (AMD, Vulkan)
+
+1. App nach dem Update starten und etwa eine Minute warten: das Programm für die Karte (22 MB) wird von selbst ersetzt, nichts installieren.
+2. Einen Song von mehr als 30 Sekunden ganz mit der eigenen Stimme machen: Der Gesang sitzt bis zum Schluss im Takt und singt den richtigen Text.
+3. Zeit aufschreiben. In der Fortschrittszeile steht „graphics card“.

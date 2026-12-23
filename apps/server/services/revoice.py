@@ -29,9 +29,30 @@ SERVER = Path(__file__).resolve().parents[1]
 
 def voice_info(voice: str) -> dict:
     try:
-        return json.load(open(soulx.voice_dir(voice) / "voice.json", encoding="utf-8"))
+        info = json.load(open(soulx.voice_dir(voice) / "voice.json", encoding="utf-8"))
     except Exception:
         return {}
+    if info.get("own") and not info.get("online") and "f0" not in info:
+        info["f0"] = _add_pitch(voice)                  # a voice made before 1.0.160 has no pitch stored
+    return info
+
+
+def _add_pitch(voice: str) -> float:
+    """the speaking pitch of an own voice from its reference, stored for the next time"""
+    try:
+        import soundfile as sf
+        from services import myvoice
+        d = soulx.voice_dir(voice)
+        x, sr = sf.read(str(d / "prompt.wav"), dtype="float32", always_2d=True)
+        f0 = round(float(myvoice.median_f0(x.mean(axis=1), sr)), 1)
+        info = json.load(open(d / "voice.json", encoding="utf-8"))
+        tmp = d / "voice.json.tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({**info, "f0": f0}, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, d / "voice.json")
+        return f0
+    except Exception:  # noqa: BLE001
+        return 0.0
 
 
 def online_id(voice: str) -> str:

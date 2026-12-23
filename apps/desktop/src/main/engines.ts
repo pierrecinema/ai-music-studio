@@ -7,6 +7,7 @@ import { app } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { enginesDirSetting, enginesRoot, modelsDir } from './settings'
 import { hasAceCpp, installAceCpp } from './acecpp'
+import { installVoiceCpp } from './voicecpp'
 import { installsOnlyAceCpp } from './acecpp-files'
 import { lowSpaceMessage, torchSpaceNeededGb } from './diskSpace'
 import { pickPythonAsset, PBS_RELEASE_API, type ReleaseInfo } from './macPythonLogic'
@@ -648,20 +649,29 @@ async function installSinger(py: PythonCmd | null, torchVariant: string, log: (l
   return { ok: true }
 }
 
-// The voice exchange on a graphics card of AMD or Intel (services/seedvc_gpu.py: DirectX 12 or Vulkan). Its parts lie in a folder
-// of their own; the app also gets them by itself at the first voice exchange. Optional: without them the processor does it.
-async function prepareVoiceCard(torchVariant: string, log: (l: string) => void): Promise<void> {
-  if (torchVariant === 'cuda' || !(isWindows() || process.platform === 'linux')) return
-  log('Support for graphics cards of AMD and Intel (DirectX 12 and Vulkan, about 100 MB)')
+// The voice exchange on a graphics card that is not from NVIDIA. Windows with an AMD card: audio.cpp over Vulkan (voicecpp.ts).
+// Linux: services/seedvc_gpu.py. Optional: without it the processor does it.
+async function prepareVoiceCard(torchVariant: string, log: (l: string) => void): Promise<{ ok: boolean; error?: string }> {
+  if (torchVariant === 'cuda') return { ok: true }
   const m = join(seedvcDir(), 'models')
+  if (isWindows()) {
+    // what 1.0.162 to 1.0.168 made for DirectX 12 (it could crash the graphics driver): 1.2 GB, not used any more
+    for (const old of ['onnx', 'card']) rmSync(join(m, old), { recursive: true, force: true })
+    if (await detectGpu() !== 'amd') return { ok: true }
+    log('Support for AMD graphics cards (Vulkan)')
+    return installVoiceCpp(seedvcDir(), diskFreeGb(), log)
+  }
+  if (process.platform !== 'linux') return { ok: true }
+  log('Support for graphics cards of AMD and Intel (Vulkan, about 100 MB)')
   rmSync(join(m, 'onnx', 'verdict.json'), { force: true })      // the card is tried again (new driver, new card)
-  for (const p of ['tools', 'directml', 'vulkan']) {
+  for (const p of ['tools', 'vulkan']) {
     rmSync(join(m, 'card', `${p}.failed`), { force: true })
     rmSync(join(m, 'onnx', `trying-${p}.txt`), { force: true })
   }
   if (await run(singerPython(), [join(serverDir(), 'services', 'seedvc_gpu.py'), 'fetch', join(m, 'card')], log) !== 0) {
     log('The graphics card support could not be installed: the voice exchange runs on the processor.')
   }
+  return { ok: true }
 }
 
 async function installVoiceChange(py: PythonCmd | null, torchVariant: string, log: (l: string) => void): Promise<{ ok: boolean; error?: string }> {
@@ -675,7 +685,6 @@ async function installVoiceChange(py: PythonCmd | null, torchVariant: string, lo
   if (await run(singerPython(), ['-m', 'pip', 'install', 'munch==4.0.0', 'matplotlib', 'einops'], log) !== 0) {
     return { ok: false, error: 'Installing the voice exchange packages failed (see log).' }
   }
-  await prepareVoiceCard(torchVariant, log)
   const d = seedvcDir()
   const repo = join(d, 'repo')
   if (!existsSync(join(repo, 'inference.py'))) {
@@ -709,7 +718,7 @@ async function installVoiceChange(py: PythonCmd | null, torchVariant: string, lo
   if (await run(singerPython(), ['-c', script, m], log, { HF_HOME: join(d, 'hf'), HF_HUB_ENABLE_HF_TRANSFER: '0' }) !== 0) {
     return { ok: false, error: 'Downloading the voice exchange models failed (see log). Press Install again: finished parts are kept.' }
   }
-  return { ok: true }
+  return prepareVoiceCard(torchVariant, log)
 }
 
 async function installAce15(py: PythonCmd | null, torchVariant: string, log: (l: string) => void): Promise<{ ok: boolean; error?: string }> {

@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -21,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-from services import soulx
+from services import soulx, voicecpp
 
 SERVER = Path(__file__).resolve().parents[1]
 
@@ -75,6 +76,8 @@ def quick_card() -> bool:
             return True
     except Exception:  # noqa: BLE001
         pass
+    if voicecpp.ready():
+        return True
     try:
         v = json.loads((Path(os.environ["AMS_SEEDVC_DIR"]) / "models" / "onnx" / "verdict.json").read_text(encoding="utf-8"))
         return bool(v.get("diffusion")) and float(v.get("cost", 0)) < 120
@@ -290,6 +293,10 @@ class Converter:
         except Exception:  # noqa: BLE001
             chunks = 1
         with self.lock:
+            if voicecpp.ready():                            # AMD under Windows: a program of its own, over Vulkan
+                done = self._on_vulkan(source, target, out, steps() if callable(steps) else steps, auto_f0, chunks, report, cancelled, shift)
+                if done:
+                    return done
             started = threading.Event()
 
             def watch() -> None:                            # Cancel also works while the models load or the card is tried
@@ -335,6 +342,30 @@ class Converter:
                     return msg["file"]
                 if msg.get("error"):
                     raise RuntimeError(msg["error"])
+
+    @staticmethod
+    def _on_vulkan(source: str, target: str, out: str, steps: int, auto_f0: bool, chunks: int, report, cancelled, shift: int) -> str | None:
+        """with audio.cpp on the graphics card; None = it failed, the processor does it"""
+        report("Loading the voice exchange on the graphics card")
+        at, t0 = {"chunk": 0}, time.time()
+
+        def step(i: int, of: int) -> None:
+            if i == 1:
+                at["chunk"] += 1
+                if at["chunk"] == 1:
+                    at["t0"] = time.time()                  # loading does not count for the time left
+            text, frac = progress_text(at["chunk"], chunks, i, of, time.time() - at.get("t0", t0))
+            report(text + " · graphics card", frac)
+        try:
+            done = voicecpp.convert(source, target, out, steps, auto_f0, step, cancelled, shift)
+            print(f"[voice exchange] graphics card (Vulkan): {time.time() - t0:.0f} s, {steps} steps, {chunks} parts", file=sys.stderr, flush=True)
+            return done
+        except Exception as e:  # noqa: BLE001 - driver reset, out of memory ...
+            if cancelled():
+                raise RuntimeError("Cancelled") from None
+            print(f"[voice exchange] the graphics card failed, the processor does it: {e}", file=sys.stderr, flush=True)
+            report("The graphics card failed, the processor goes on (slower)")
+            return None
 
     def stop(self) -> None:
         if self.proc and self.proc.poll() is None:

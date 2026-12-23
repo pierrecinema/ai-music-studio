@@ -26,20 +26,24 @@ export function hasAceCpp(): boolean {
 
 const UA = { 'User-Agent': 'AI-Music-Studio' }
 
-async function getJson<T>(url: string): Promise<T> {
+export async function getJson<T>(url: string): Promise<T> {
   const r = await fetch(url, { headers: { ...UA, Accept: 'application/json' } })
   if (!r.ok) throw new Error(`${new URL(url).host} answered ${r.status}`)
   return await r.json() as T
 }
 
 /** download with a progress line every 5 %, to <dest>.part and renamed at the end; an existing file of the right size stays */
-async function fetchFile(url: string, dest: string, log: (l: string) => void, expected?: number): Promise<void> {
+export async function fetchFile(url: string, dest: string, log: (l: string) => void, expected?: number): Promise<void> {
   if (existsSync(dest) && (!expected || statSync(dest).size === expected)) { log(`${dest.split(/[\\/]/).pop()} is already there.`); return }
-  const res = await fetch(url, { headers: UA, redirect: 'follow' })
+  const part = dest + '.part'
+  // a large download that was interrupted goes on where it stopped (only when the full size is known)
+  const have = expected && existsSync(part) && statSync(part).size < expected ? statSync(part).size : 0
+  const res = await fetch(url, { headers: have ? { ...UA, Range: `bytes=${have}-` } : UA, redirect: 'follow' })
+  const goOn = have > 0 && res.status === 206
   if (!res.ok || !res.body) throw new Error(`download failed (${res.status})`)
-  const total = Number(res.headers.get('content-length') || expected || 0)
+  const total = goOn ? expected! : Number(res.headers.get('content-length') || expected || 0)
   const name = dest.split(/[\\/]/).pop()
-  let got = 0
+  let got = goOn ? have : 0
   let last = -1
   const body = Readable.fromWeb(res.body as never)
   body.on('data', (c: Buffer) => {
@@ -47,12 +51,12 @@ async function fetchFile(url: string, dest: string, log: (l: string) => void, ex
     const pct = total ? Math.floor((got / total) * 100) : 0
     if (pct !== last && pct % 5 === 0) { last = pct; log(`Downloading ${name}: ${pct}%|`) }
   })
-  const part = dest + '.part'
-  await pipeline(body, createWriteStream(part))
+  await pipeline(body, createWriteStream(part, { flags: goOn ? 'a' : 'w' }))
+  if (expected && statSync(part).size !== expected) { const n = statSync(part).size; if (n > expected) rmSync(part, { force: true }); throw new Error(`${name} is not complete (${n} of ${expected} bytes)`) }
   renameSync(part, dest)
 }
 
-async function unzip(zip: string, dest: string): Promise<void> {
+export async function unzip(zip: string, dest: string): Promise<void> {
   await new Promise<void>((res, rej) => {
     const p = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
       `Expand-Archive -LiteralPath '${zip.replace(/'/g, "''")}' -DestinationPath '${dest.replace(/'/g, "''")}' -Force`], { windowsHide: true })

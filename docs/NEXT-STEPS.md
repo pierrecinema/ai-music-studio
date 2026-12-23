@@ -7,7 +7,7 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
 
 - Owner's card: Radeon R9 290, 4 GB; 50 minutes per song on the processor. acestep.cpp runs on it through Vulkan, so the card can compute.
 - 1.0.165: seedvc_gpu.py tries DirectML and Vulkan (onnxruntime-ep-webgpu, `dawnBackendType: Vulkan`; the plain onnxruntime-webgpu for Windows has no Vulkan) in processes of their own. Checked here only on a software Vulkan device (right result for the diffusion model); speed on a real card unknown.
-- Owner, 23.12.: DirectML (1.0.162) works, a 12 s excerpt in 90 to 120 s. 1.0.165 stood still at 30 % and the graphics driver crashed, most likely while Vulkan (WebGPU) was tried: since 1.0.168 Vulkan only when DirectX 12 does not help.
+- Voice exchange on the owner's Radeon R9 290: DirectX 12 reset the graphics driver at the start (1.0.165 to 1.0.168), and the ONNX WebGPU provider cannot load Vulkan on that Windows (vulkan-1.dll, error 87). Since 1.0.169 Windows uses **audio.cpp** (ggml Vulkan, `services/voicecpp.py`, workflow `audiocpp.yml`). Checked here: same voice similarity as before (0.774), Vulkan on a software device equal to the processor (0.34 dB). Open: speed and stability on the real card.
 - If that is not quick enough: **audio.cpp** (github.com/0xShug0/audio.cpp, Apache-2.0, ggml with Vulkan like acestep.cpp, prebuilt for Windows) has Seed-VC singing conversion (`--task svc --family seed_vc --task-route v1_svc`, model audio-cpp/audio.cpp-gguf SeedVC-MLX-GGUF, Q8 3.1 GB). Built here with the owner's OK on 23.12., not measured yet.
 
 ## Where things are

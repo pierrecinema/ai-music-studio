@@ -31,11 +31,17 @@ jobs:
           cd src
           git checkout "$REF"
           echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
-          # the only change: every diffusion step is reported, for the progress in the app
+          # every diffusion step is reported, for the progress in the app
           f=src/models/seed_vc/v1_cfm.cpp
           loop='for (int step = 1; step <= input.num_inference_steps; ++step) {'
           [ "$(grep -cF "$loop" $f)" = 1 ] || { echo "the diffusion loop was not found"; exit 1; }
           sed -i "s|$loop|&\n        std::fprintf(stdout, \"[STEP] %d %d\\\\n\", step, static_cast<int>(input.num_inference_steps)); std::fflush(stdout);|; s|#include <cmath>|&\n#include <cstdio>|" $f
+          # and smaller blocks, for graphics cards with 4 GB: the vocoder (same result) and the pitch detection
+          small() { grep -qF "$2 = $3;" "$1" || { echo "$2 was not found"; exit 1; }; sed -i "s|$2 = $3;|$2 = $4;|" "$1"; }
+          small src/models/seed_vc/session.cpp kSeedVcBigVganActiveFrames 1408 448
+          p=src/framework/modules/pitch_extractors/rmvpe_pitch_extractor.cpp
+          small $p kRmvpeFeatureActiveFrames 4096 1536
+          small $p kRmvpeFeatureOverlapFrames 2048 256
           git diff | tee ../changes.patch
           grep -q 'STEP. %d %d.n"' $f
 

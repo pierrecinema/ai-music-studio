@@ -2140,3 +2140,11 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 1. Nach dem Update ein Lied in der Bibliothek mit deiner Stimme tauschen („Ausschnitt mit …“). In der Zeile steht „trying DirectX 12 (at most 3 minutes)“, Vulkan soll nicht erscheinen.
 2. Nach wenigen Minuten beginnen die Schritte, am Ende der Zeile steht „graphics card“. Keine Meldung vom Grafiktreiber.
 3. Zweiter Ausschnitt: ohne Vorbereitung. Zeit aufschreiben.
+
+## 232. Version 1.0.169: Stimmentausch über Vulkan, Bereich markieren
+
+1. Einstellungen → AI-Engines: „Stimmumwandlung“ anhaken, „Ausgewählte installieren“ (einmalig 3,1 GB). Im Protokoll steht „Support for AMD graphics cards (Vulkan)“ und am Ende kein Fehler.
+2. Musik erstellen: Unter einem neuen Lied steht nur der Knopf „Stimme tauschen“. Erst nach dem Klick gehen Ausschnitt, Qualität und Stimmen auf.
+3. Über die Wellenform ziehen: Der Bereich wird farbig, die Zeiten stehen links. „Diesen Bereich anhören“ spielt nur ihn. „Automatisch“ löscht die Markierung.
+4. „Ausschnitt mit …“ drücken: In der Zeile steht „step … of …“ und am Ende „graphics card“. Kein Absturz des Grafiktreibers. Zeit aufschreiben.
+5. „Ganzes Lied mit …“: Zeit und Länge des Lieds aufschreiben.

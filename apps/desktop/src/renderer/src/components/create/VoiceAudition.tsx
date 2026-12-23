@@ -36,6 +36,7 @@ export function VoiceAudition({ path, libraryId, title, folded }: { path: string
   const [job, setJob] = useState<MusicJob | null>(null)
   const [error, setError] = useState('')
   const [full, setFull] = useState<Record<string, Full>>({})
+  const [card, setCard] = useState<'' | 'install' | 'failed'>('')      // what an AMD card still needs
   const [voices, setVoices] = useState<SingerVoice[]>([])
   const [chosen, setChosen] = useState<string[] | null>(savedChoice)    // null = not chosen yet
   const [open, setOpen] = useState<boolean | null>(null)               // the list of voices; null = open only while none is ticked
@@ -48,7 +49,7 @@ export function VoiceAudition({ path, libraryId, title, folded }: { path: string
   const [now, setNow] = useState(Date.now())
   const startedAt = useRef(mem.startedAt)
   const marks = useRef<number[]>(mem.marks)
-  useEffect(() => { api.singer.builtin().then((b) => setVoices((b.voices ?? []) as SingerVoice[])).catch(() => setVoices([])) }, [])
+  useEffect(() => { api.singer.builtin().then((b) => { setVoices((b.voices ?? []) as SingerVoice[]); setCard(b.card ?? '') }).catch(() => setVoices([])) }, [])
   const ids = voices.map((v) => v.id)
   // never all voices unasked: before the first choice only the own voice, if there is exactly one, else none
   const mine = voices.filter((v) => v.own && !v.online).map((v) => v.id)
@@ -204,6 +205,12 @@ export function VoiceAudition({ path, libraryId, title, folded }: { path: string
         {job?.status === 'error' && <span style={{ color: 'var(--red)' }}>{job.error}</span>}
         {error && <span style={{ color: 'var(--red)' }}>{error}</span>}
       </div>
+      {!running && card && (
+        <div style={{ color: 'var(--yellow)', padding: '2px 0' }}>
+          {card === 'install' ? tr('Much faster with your AMD graphics card: Settings → AI Engines, tick Voice exchange and press Install selected (3.1 GB, once).')
+            : tr('The graphics card stopped twice during the voice exchange, so the processor does it (slow). To try the card again: Settings → AI Engines, tick Voice exchange and press Install selected.')}
+        </div>
+      )}
       {!running && <ExcerptPicker path={path} range={range} onChange={(r) => { mem.range = r; setRange(r) }} />}
       {!running && picked.length >= MANY && <div style={{ color: 'var(--yellow)', padding: '2px 0' }}>{trf('{n} voices are sung one after the other: without an NVIDIA card this can take long.', { n: picked.length })}</div>}
       {!running && voices.length > 0 && (

@@ -3,6 +3,10 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.171
+
+- **Create with your own voice on graphics cards with little memory:** the fast music engine kept its last model on the card while the voice was changed. With 4 GB there was then too little room, and the slow processor could take over. The engine now gives the card free before the voice exchange starts.
+
 ## 1.0.170
 
 - **Fixed: the voice exchange lost the rhythm on AMD graphics cards** in songs of more than 30 seconds (only in 1.0.169): the program heard only the first 30 seconds of the singing and stretched them over the whole song. Short excerpts were right. Songs that were changed with 1.0.169 on the graphics card have to be made again.

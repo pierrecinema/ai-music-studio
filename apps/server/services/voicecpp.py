@@ -37,7 +37,7 @@ def _exe() -> Path:
 
 
 def _marks() -> Path:
-    return _root() / "cpp" / "failed.txt"
+    return _root() / "cpp" / "failed-2.txt"      # failed.txt (to 1.0.170): the music engine still held the card's memory
 
 
 def _has_model() -> bool:

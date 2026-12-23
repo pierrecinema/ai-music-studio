@@ -502,8 +502,10 @@ def explain(tail: str) -> str:
 
 
 def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=None, log=print, on_warning=None,
-             more: list[dict] | None = None, on_done=None, engine: str = "ace-step-cpp", cancelled=None) -> float:
+             more: list[dict] | None = None, on_done=None, engine: str = "ace-step-cpp", cancelled=None, free_card: bool = False) -> float:
     """Make the song (and every take in `more`) with acestep.cpp; `on_done(index, seconds)` after each take.
+    `free_card`: the program ends before `on_done` (it keeps its last model on the graphics card, and the voice exchange that
+    follows there needs the memory: 4 GB cards) and is started again for the next take.
 
     Older graphics cards sometimes lose the Vulkan device in the middle of a song ("device lost"): the engine program
     ends. A take is then tried again with a fresh program (up to three tries); takes that are finished are kept."""
@@ -705,6 +707,8 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
         for i, take in enumerate(takes):
             prefix = ("Song %d of %d: " % (i + 1, len(takes))) if len(takes) > 1 else ""
             t0 = time.time()
+            if state["srv"] is None:
+                srv = start()
             for attempt in range(1, TRIES_PER_TAKE + 1):
                 try:
                     secs = one_take(i, take, prefix)
@@ -744,6 +748,9 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
             log("[acestep.cpp] take %d ready in %.1f s" % (i + 1, time.time() - t0))
             if i == 0:
                 first = secs
+            if free_card and on_done:
+                srv.stop()
+                state["srv"] = None
             if on_done:
                 on_done(i, secs)
     finally:

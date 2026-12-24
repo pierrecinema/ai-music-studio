@@ -11,6 +11,7 @@ export function OnlineVoice({ added, onAdded }: { added: string[]; onAdded: (v: 
   const [key, setKey] = useState('')
   const [pick, setPick] = useState('')
   const [busy, setBusy] = useState(false)
+  const [playing, setPlaying] = useState('')               // the voice whose example plays
   const [error, setError] = useState('')
 
   // one step at a time: the buttons wait, and an error is shown in the panel
@@ -32,10 +33,28 @@ export function OnlineVoice({ added, onAdded }: { added: string[]; onAdded: (v: 
     if (v) { onAdded(await api.myvoice.onlineAdd(v)); setPick('') }
   })
 
+  /** the example of the chosen voice: made by ElevenLabs, playing it costs nothing */
+  const hear = async (): Promise<void> => {
+    const m = await import('../../audio/engine')
+    if (playing) { m.stopPreview(); setPlaying(''); return }
+    const id = pick
+    await run(async () => {
+      const { file } = await api.myvoice.onlineSample(id)
+      const r = await m.previewSample(file)
+      if (!r) throw new Error('The example of this voice could not be played.')
+      setPlaying(id)
+      void r.ended.then(() => setPlaying((cur) => (cur === id ? '' : cur)))
+    })
+  }
+  const choose = (id: string): void => {
+    setPick(id)
+    if (playing) { void import('../../audio/engine').then((m) => m.stopPreview()); setPlaying('') }
+  }
+
   const own = voices.filter((v) => v.category === 'cloned' || v.category === 'professional')
   const others = voices.filter((v) => !own.includes(v))
   const options = (list: AccountVoice[]): React.ReactElement[] =>
-    list.map((v) => <option key={v.voice_id} value={v.voice_id} disabled={added.includes(v.voice_id)}>{v.name}{added.includes(v.voice_id) ? ` (${tr('added')})` : ''}</option>)
+    list.map((v) => <option key={v.voice_id} value={v.voice_id}>{v.name}{added.includes(v.voice_id) ? ` (${tr('added')})` : ''}</option>)
 
   return (
     <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-mid)', borderRadius: 12, padding: 16, display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 720, fontSize: 12.5, color: 'var(--text-secondary)' }}>
@@ -59,12 +78,13 @@ export function OnlineVoice({ added, onAdded }: { added: string[]; onAdded: (v: 
       {connected && (
         <>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <select value={pick} onChange={(e) => setPick(e.target.value)} disabled={busy} style={{ flex: 1, minWidth: 200, fontSize: 12.5 }}>
+            <select value={pick} onChange={(e) => choose(e.target.value)} disabled={busy} style={{ flex: 1, minWidth: 200, fontSize: 12.5 }}>
               <option value="">{tr('Choose a voice of your account…')}</option>
               {own.length > 0 && <optgroup label={tr('My voices')}>{options(own)}</optgroup>}
               {others.length > 0 && <optgroup label={tr('Other voices')}>{options(others)}</optgroup>}
             </select>
-            <button className="btn btn-primary" disabled={busy || !pick} onClick={() => void add()}>{tr('Add')}</button>
+            <button className="btn btn-ghost" disabled={busy || !pick} onClick={() => void hear()} title={tr('Plays the example ElevenLabs has for this voice. It costs no credits.')}>{playing ? `■ ${tr('Stop')}` : `▶ ${tr('Listen')}`}</button>
+            <button className="btn btn-primary" disabled={busy || !pick || added.includes(pick)} onClick={() => void add()}>{tr('Add')}</button>
             <button className="btn btn-ghost" disabled={busy} onClick={() => void run(load)} title={tr('Read the voices of the account again')}>↻</button>
             <button className="btn btn-ghost" disabled={busy} onClick={() => void disconnect()} title={tr('Removes the key from this PC')}>{tr('Disconnect')}</button>
           </div>

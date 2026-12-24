@@ -251,6 +251,8 @@ export function buildMap(preset: PresetId, custom: Record<string, string[]> = {}
 
 /** while Settings → Shortcuts waits for a new key, the shortcuts do not fire */
 export const shortcutCapture = { active: false }
+/** a page that needs the space bar for itself (reading sentences in My Voice) puts its action here */
+export const spaceKey: { run: (() => void) | null } = { run: null }
 
 // keys the app or Windows needs for itself; they cannot be given to an action
 const RESERVED = new Set(['escape', 'tab', 'enter', 'shift+tab', 'alt+f4', 'alt+tab', 'ctrl+w', 'ctrl+shift+i', 'backspace'])

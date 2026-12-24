@@ -66,6 +66,15 @@ def elevenlabs_voices():
         raise HTTPException(400, str(e))
 
 
+@router.post("/elevenlabs/voices/{voice_id}/sample")
+def elevenlabs_sample(voice_id: str):
+    from services import elevenlabs
+    try:
+        return {"file": elevenlabs.sample(voice_id)}
+    except RuntimeError as e:
+        raise HTTPException(400, str(e))
+
+
 @router.post("/elevenlabs/add")
 def elevenlabs_add(req: OnlineVoiceRequest):
     from services import myvoice

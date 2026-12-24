@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { useUIStore } from '../stores/ui.store'
 import { runAction } from './handlers'
 import { diagWrite } from '../lib/diagLog'
-import { ACTIONS, buildMap, eventToCombo, shortcutCapture } from './registry'
+import { ACTIONS, buildMap, eventToCombo, shortcutCapture, spaceKey } from './registry'
 
 
 const REPEATABLE = new Set(ACTIONS.filter((a) => a.repeatable).map((a) => a.id))
@@ -53,6 +53,11 @@ export function useShortcuts(): void {
         diagWrite('key', `key=${e.key} code=${e.code} altgr=${e.getModifierState('AltGraph')} combo=${combo} action=${combo ? map.get(combo.toLowerCase()) ?? '-' : '-'}`)
       }
       if (!combo) return
+      if (combo === 'Space' && spaceKey.run && !isEditable(e.target, combo)) {
+        e.preventDefault()
+        if (!e.repeat) spaceKey.run()
+        return
+      }
       const id = map.get(combo.toLowerCase())
       if (!id) return
       // typing in a field keeps its own keys; function keys still work. A drop-down list has no use for
@@ -73,7 +78,7 @@ export function useShortcuts(): void {
 
     // Space also "clicks" a focused button on key-up: swallow that when Space is a shortcut
     const onKeyUp = (e: KeyboardEvent): void => {
-      if (e.key === ' ' && map.has('space') && !isEditable(e.target, 'Space')) {
+      if (e.key === ' ' && (map.has('space') || spaceKey.run) && !isEditable(e.target, 'Space')) {
         e.preventDefault()
       }
     }

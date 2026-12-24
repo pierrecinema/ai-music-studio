@@ -82,7 +82,22 @@ def change(voice: str, source: str, out: str, steps, report, cancelled, move: in
         from services import elevenlabs
         return elevenlabs.convert(source, el, out, report, cancelled, voice_shift(voice))
     return converter.convert(source, str(soulx.voice_dir(voice) / "prompt.wav"), out, steps, False, report, cancelled,
-                             max(-12, min(12, voice_shift(voice) + (auto_shift(source, voice) if move is None else move))))
+                             max(-12, min(12, voice_shift(voice) + (auto_shift(source, voice) if move is None else move))),
+                             SUNG_TRAINING if move is None and is_sung(source) else 1.0)
+
+
+SUNG_TRAINING = 0.5         # The training is made of speech, far below the height of singing. At its full strength sung notes got
+                            # hoarse (measured 24.12.2026: harmonic part 0.50, half strength 0.58, the original singer 0.57)
+
+
+def is_sung(source: str) -> bool:
+    import soundfile as sf
+    from services import singstyle
+    try:
+        x, sr = sf.read(source, dtype="float32", always_2d=True)
+        return not singstyle.sounds_rapped(singstyle.notes(x, sr))
+    except Exception:  # noqa: BLE001 - then as trained
+        return False
 
 
 def voice_name(voice: str) -> str:
@@ -127,13 +142,13 @@ def voice_shift(voice: str) -> int:
         return 0
 
 
-SING_ABOVE_SPEECH = 7       # semitones, a cautious value: a wrong octave is worse than a high voice
+SUNG_FROM, SUNG_TO = 1, 17  # semitones above the speaking pitch: singing in between stays where it is. An octave down that ends
+                            # near the speaking pitch sounds like a vocoder (24.12.2026: a voice of 103 Hz, singing at 196 Hz)
 
 
 def auto_shift(source: str, voice: str) -> int:
     """The octave that brings the song near the range of an own voice: 0 for the built-in voices and when a pitch is unknown.
-    Only whole octaves, or the vocals would be out of key with the music. People sing about SING_ABOVE_SPEECH semitones higher
-    than they speak, so a singer that much above the speaking pitch is right already."""
+    Only whole octaves, or the vocals would be out of key with the music. People sing higher than they speak."""
     try:
         f0v = float(voice_info(voice).get("f0", 0))
         if not f0v:
@@ -144,8 +159,8 @@ def auto_shift(source: str, voice: str) -> int:
         f0s = myvoice.median_f0(x.mean(axis=1), sr, every=4)
         if not f0s:
             return 0
-        n = 12 * np.log2(f0v / f0s) + SING_ABOVE_SPEECH
-        return max(-12, min(12, 12 * int(round(n / 12))))
+        above = 12 * np.log2(f0s / f0v)
+        return -12 if above > SUNG_TO else 12 if above < SUNG_FROM else 0
     except Exception:  # noqa: BLE001
         return 0
 
@@ -345,7 +360,7 @@ class Converter:
             if msg.get("error"):
                 raise RuntimeError(msg["error"])
 
-    def convert(self, source: str, target: str, out: str, steps, auto_f0: bool, report, cancelled, shift: int = 0) -> str:
+    def convert(self, source: str, target: str, out: str, steps, auto_f0: bool, report, cancelled, shift: int = 0, strength: float = 1.0) -> str:
         """`report(text, fraction=None)`: fraction (0..1) is known while the diffusion steps run. `steps` may be a function
         (default_steps): it is asked once the worker is ready, because the first start is what finds out about the graphics card"""
         import soundfile as sf
@@ -353,6 +368,8 @@ class Converter:
         if trained and not voicetrain.valid(trained):
             print(f"[voice exchange] the training cannot be read: {trained}", file=sys.stderr, flush=True)
             trained = None
+        if trained and strength < 1:
+            trained = voicetrain.softer(trained, strength, CACHE / "refs")
         target = reference_clip(target)
         try:
             chunks = chunk_count(sf.info(source).duration, sf.info(target).duration)

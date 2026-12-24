@@ -90,6 +90,14 @@ def test_only_fitting_trainings_are_used(model, tmp_path):
     assert not any(v.valid(str(tmp_path / f"{n}.npz")) for n in "bcd")
 
 
+def test_a_softer_training(model, tmp_path):
+    training(tmp_path / "trained.npz")
+    p = v.softer(str(tmp_path / "trained.npz"), 0.5, tmp_path / "c")
+    assert v.valid(p) and p == v.softer(str(tmp_path / "trained.npz"), 0.5, tmp_path / "c")
+    with np.load(tmp_path / "trained.npz") as a, np.load(p) as b:
+        assert np.allclose(a["one.B"] * 0.5, b["one.B"], atol=1e-3) and np.array_equal(a["one.A"], b["one.A"])
+
+
 def test_a_slow_pc_makes_fewer_steps():
     f, rest = v.left(10, 100, 10)
     assert f == 0.1 and round(rest) == 90

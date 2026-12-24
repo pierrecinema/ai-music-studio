@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.176
+
+- **Singing with your own voice sounds cleaner:** for a deep voice, many sung songs were moved down a whole octave and then sounded rough, like a vocoder. Singing now stays at its height unless it is really far above your voice.
+- **Trained voices:** the training is made of your spoken sentences, so it now works more gently on sung songs. Rap uses it at full strength, as before. No new training is needed.
+
 ## 1.0.175
 
 - **Free plugins (Settings → Plugins):** new in the list is **COLONY** by 13x Audio, a free multi-effect (tape, lo-fi, echo, space and more) for Windows, Mac and Linux, without an account. **Download page** opens the maker's page. Suggested and tested by abard35.

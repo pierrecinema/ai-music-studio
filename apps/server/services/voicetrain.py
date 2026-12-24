@@ -59,6 +59,19 @@ def valid(path: str) -> bool:
         return False
 
 
+def softer(path: str, strength: float, folder: Path) -> str:
+    """the same training with less effect (0..1), kept in `folder`"""
+    st = os.stat(path)
+    out = folder / (hashlib.sha1(f"{os.path.abspath(path)}|{st.st_size}|{st.st_mtime_ns}|{strength}".encode()).hexdigest()[:16] + ".npz")
+    if not out.exists():
+        folder.mkdir(parents=True, exist_ok=True)
+        tmp = out.with_suffix(".tmp.npz")
+        with np.load(path, allow_pickle=False) as z:
+            np.savez(tmp, **{k: (z[k] * strength).astype(z[k].dtype) if k.endswith(".B") else z[k] for k in z.files})
+        os.replace(tmp, out)
+    return str(out)
+
+
 # ── ggml q8_0: blocks of 32 values, a scale (half float) and 32 bytes ──
 
 _BLOCK = np.dtype([("s", "<f2"), ("q", "i1", (32,))])

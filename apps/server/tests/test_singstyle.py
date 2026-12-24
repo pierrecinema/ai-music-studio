@@ -55,7 +55,17 @@ def test_the_move_replaces_the_octave(monkeypatch):
     monkeypatch.setattr(revoice, "voice_shift", lambda v: 0)
     monkeypatch.setattr(revoice, "auto_shift", lambda a, b: -12)
     monkeypatch.setattr(revoice.soulx, "voice_dir", lambda v: __import__("pathlib").Path("x"))
-    monkeypatch.setattr(revoice.converter, "convert", lambda *a: got.append(a[-1]))
-    revoice.change("my-a", "a", "b", 10, None, None, -6)
-    revoice.change("my-a", "a", "b", 10, None, None)
-    assert got == [-6, -12]
+    monkeypatch.setattr(revoice.converter, "convert", lambda *a: got.append(a[-2:]))
+    kind = {"song": True, "rap": False}
+    monkeypatch.setattr(revoice, "is_sung", lambda f: kind[f])
+    revoice.change("my-a", "rap", "b", 10, None, None, -6)
+    revoice.change("my-a", "rap", "b", 10, None, None)
+    revoice.change("my-a", "song", "b", 10, None, None)            # singing: the training works at half strength
+    assert got == [(-6, 1.0), (-12, 1.0), (-12, 0.5)]
+
+
+def test_what_is_sung(tmp_path):
+    import soundfile as sf
+    for name, x in (("rap", rapped(30)), ("song", sung(30))):
+        sf.write(str(tmp_path / f"{name}.wav"), voice(x), SR)
+    assert revoice.is_sung(str(tmp_path / "song.wav")) and not revoice.is_sung(str(tmp_path / "rap.wav"))

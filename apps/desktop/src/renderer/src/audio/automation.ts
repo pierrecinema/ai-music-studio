@@ -85,3 +85,43 @@ export function paramEvents(points: AutoPoint[] | undefined, index: number | str
   const seen = new Set<string>()
   return out.filter((e) => { const k = e[0].toFixed(6); if (seen.has(k)) return false; seen.add(k); return true }).sort((x, y) => x[0] - y[0])
 }
+
+/** fewer points for the same line: leaves out every point that lies within `tol` of the line between its neighbours */
+export function thinPoints(points: AutoPoint[], tol: number): AutoPoint[] {
+  if (points.length < 3) return points
+  const keep = new Set([0, points.length - 1])
+  const parts: Array<[number, number]> = [[0, points.length - 1]]
+  while (parts.length) {
+    const [i, j] = parts.pop()!
+    const a = points[i], b = points[j], span = b.beat - a.beat
+    let far = tol, at = -1
+    for (let k = i + 1; k < j; k++) {
+      const line = span > 0 ? a.value + ((b.value - a.value) * (points[k].beat - a.beat)) / span : a.value
+      const d = Math.abs(points[k].value - line)
+      if (d > far) { far = d; at = k }
+    }
+    if (at > 0) { keep.add(at); parts.push([i, at], [at, j]) }
+  }
+  return points.filter((_, k) => keep.has(k))
+}
+
+const JUMP = 0.01             // beats between the two points of a jump
+
+/** a lane with the part `from` … `to` replaced by a drawn or recorded line; outside of it the lane sounds as before
+ *  (`fallback`: the value of the fader where the lane had no points yet) */
+export function replacePart(lane: AutoPoint[] | undefined, part: AutoPoint[], from: number, to: number, fallback: number, tol: number): AutoPoint[] {
+  const old = sortedPoints(lane)
+  const line = thinPoints(sortedPoints(part), tol)
+  if (!line.length) return old
+  const first = line[0], last = line[line.length - 1]
+  const a = Math.max(0, from), b = Math.max(a, to)
+  const out = old.filter((p) => p.beat < a - JUMP)
+  const before = valueAt(old, a, fallback), after = valueAt(old, b, fallback)
+  if (a > JUMP && (out.length || Math.abs(before - first.value) > tol)) out.push({ beat: a - JUMP, value: before })
+  if (first.beat > a) out.push({ beat: a, value: first.value })
+  out.push(...line)
+  if (last.beat < b) out.push({ beat: b, value: last.value })
+  const rest = old.filter((p) => p.beat > b + JUMP)
+  if (rest.length || Math.abs(after - last.value) > tol) out.push({ beat: b + JUMP, value: after })
+  return [...out, ...rest]
+}

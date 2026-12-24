@@ -3,6 +3,7 @@
 import React from 'react'
 import { useProjectStore } from '../../stores/project.store'
 import { AUTO_LABEL, hasAutomation } from '../../audio/automation'
+import { useMixNow } from '../../audio/autoWrite'
 import type { AutoParam, InsertFx } from '../../types'
 import { AutomateButton, FxAddSelect, FxCopySelect, FxReplaceSelect, InstrumentSelect, MiniMeter, openPlugin, PresetSelect } from './StudioLanes'
 import { INSERT_LABEL } from '../../audio/fx'
@@ -99,6 +100,8 @@ export function ChannelTab({ onClose }: { onClose: () => void }): React.ReactEle
   const selectedTrackId = useProjectStore((s) => s.selectedTrackId)
   const { updateTrack, setSend, ungroup } = useProjectStore.getState()
   const t = project.tracks.find((x) => x.id === selectedTrackId)
+  const now = useMixNow(t)                             // automated values move with their lanes
+  const pan = now.value('pan', t?.pan ?? 0)
   const returns = project.returns ?? []
   const groups = project.tracks.filter((x) => x.type === 'group' && x.id !== t?.id)
   const nameOf = (id: string): string => returns.find((r) => r.id === id)?.name ?? ''
@@ -119,16 +122,16 @@ export function ChannelTab({ onClose }: { onClose: () => void }): React.ReactEle
           <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>{t.type === 'group' ? tr('Group track: the tracks inside play through it') : t.type === 'midi' ? tr('MIDI track') : tr('Audio track')}</span>
           <MiniMeter id={t.id} />
           <label style={row}>{tr('Volume')}
-            <input type="range" min={0} max={1} step={0.01} value={t.volume} disabled={hasAutomation(t, 'volume')} style={{ flex: 1 }}
+            <input type="range" min={0} max={1} step={0.01} value={now.value('volume', t.volume)} disabled={now.locked('volume')} style={{ flex: 1 }}
               onChange={(e) => updateTrack(t.id, { volume: Number(e.target.value) })} onDoubleClick={() => updateTrack(t.id, { volume: 0.8 })} />
-            <span style={{ width: 40, textAlign: 'right' }}>{db(t.volume)}</span>
+            <span style={{ width: 40, textAlign: 'right' }}>{db(now.value('volume', t.volume))}</span>
           </label>
           <label style={row} title={tr('Pan: where the track sits between the left and the right speaker. Double-click: center')}>{tr('Pan')}
             <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>L</span>
-            <input type="range" min={-1} max={1} step={0.01} value={t.pan} disabled={hasAutomation(t, 'pan')} style={{ flex: 1 }}
+            <input type="range" min={-1} max={1} step={0.01} value={pan} disabled={now.locked('pan')} style={{ flex: 1 }}
               onChange={(e) => updateTrack(t.id, { pan: Number(e.target.value) })} onDoubleClick={() => updateTrack(t.id, { pan: 0 })} />
             <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>R</span>
-            <span style={{ width: 52, textAlign: 'right' }}>{Math.abs(t.pan) < 0.005 ? tr('Center') : t.pan > 0 ? `${Math.round(t.pan * 100)} % R` : `${Math.round(-t.pan * 100)} % L`}</span>
+            <span style={{ width: 52, textAlign: 'right' }}>{Math.abs(pan) < 0.005 ? tr('Center') : pan > 0 ? `${Math.round(pan * 100)} % R` : `${Math.round(-pan * 100)} % L`}</span>
           </label>
           {(hasAutomation(t, 'pan') || hasAutomation(t, 'volume')) && (
             <span style={{ fontSize: 10, color: '#eab308' }}>{tr('Volume or pan follows its automation lane (A on the track): change the points there, or delete the lane to use the slider.')}</span>
@@ -191,7 +194,7 @@ export function ChannelTab({ onClose }: { onClose: () => void }): React.ReactEle
           {returns.length === 0 && <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>{tr('No return tracks yet: add one with “+ Return” in the Studio bar.')}</span>}
           {returns.map((r) => (
             <label key={r.id} style={row}><span style={{ width: 70, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
-              <input type="range" min={0} max={1} step={0.01} value={t.sends?.[r.id] ?? 0} disabled={hasAutomation(t, `send:${r.id}`)} style={{ flex: 1 }}
+              <input type="range" min={0} max={1} step={0.01} value={now.value(`send:${r.id}`, t.sends?.[r.id] ?? 0)} disabled={now.locked(`send:${r.id}`)} style={{ flex: 1 }}
                 onChange={(e) => setSend(t.id, r.id, Number(e.target.value))} onDoubleClick={() => setSend(t.id, r.id, 0)} />
             </label>
           ))}

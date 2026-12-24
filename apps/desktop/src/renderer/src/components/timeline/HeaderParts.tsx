@@ -1,6 +1,11 @@
 // Small parts of the Studio track header (0.99.4): the square ● M S buttons, the pan knob and the dB value.
 import React, { useRef } from 'react'
 import { tr } from '../../i18n/tr'
+import { useMixNow } from '../../audio/autoWrite'
+import { useProjectStore } from '../../stores/project.store'
+import type { AutoParam, ReturnTrack, Track } from '../../types'
+
+export const LOCKED_HINT = 'Follows its automation lane. To record a movement, switch on automation recording (A next to Record) and press Play.'
 
 export const dbOf = (v: number): string => (v <= 0.0005 ? '−∞' : `${(20 * Math.log10(v)).toFixed(1).replace('-', '−')}`)
 
@@ -19,25 +24,52 @@ export function SquareBtn({ on, onColor, color, title, onClick, children, glow }
 }
 
 /** pan −1 … +1: drag up / down, double-click: middle */
-export function PanKnob({ value, onChange, color }: { value: number; onChange: (v: number) => void; color: string }): React.ReactElement {
+export function PanKnob({ value, onChange, color, locked = false }: { value: number; onChange: (v: number) => void; color: string; locked?: boolean }): React.ReactElement {
   const drag = useRef<{ y: number; v: number } | null>(null)
   const ang = value * 135
   const label = Math.abs(value) < 0.01 ? 'C' : `${Math.round(Math.abs(value) * 100)} ${value < 0 ? 'L' : 'R'}`
   return (
-    <span title={`${tr('Pan')}: ${label} · ${tr('drag up / down, double-click: middle')}`}
+    <span title={`${tr('Pan')}: ${label} · ${tr(locked ? LOCKED_HINT : 'drag up / down, double-click: middle')}`}
       onClick={(e) => e.stopPropagation()}
-      onDoubleClick={(e) => { e.stopPropagation(); onChange(0) }}
+      onDoubleClick={(e) => { e.stopPropagation(); if (!locked) onChange(0) }}
       onPointerDown={(e) => {
         e.stopPropagation(); e.preventDefault()
+        if (locked) return
         drag.current = { y: e.clientY, v: value }
         const move = (ev: PointerEvent): void => { const d = drag.current; if (d) onChange(Math.max(-1, Math.min(1, Math.round((d.v + (d.y - ev.clientY) / 80) * 100) / 100))) }
         const up = (): void => { drag.current = null; window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }
         window.addEventListener('pointermove', move); window.addEventListener('pointerup', up)
       }}
-      style={{ width: 20, height: 20, flexShrink: 0, borderRadius: '50%', position: 'relative', cursor: 'ns-resize',
+      style={{ width: 20, height: 20, flexShrink: 0, borderRadius: '50%', position: 'relative', cursor: locked ? 'default' : 'ns-resize',
         background: 'radial-gradient(circle at 35% 30%, #3a4350, #161b22)', border: '1px solid #39424e' }}>
       <i style={{ position: 'absolute', left: 9, top: 2, width: 2, height: 7, borderRadius: 1, background: Math.abs(value) < 0.01 ? '#cbd5e1' : color,
         transformOrigin: '1px 8px', transform: `rotate(${ang}deg)` }} />
     </span>
+  )
+}
+
+/** fader, dB, pan and sends of a track header; an automated value moves with its lane */
+export function HeaderMix({ track, returns }: { track: Track; returns: ReturnTrack[] }): React.ReactElement {
+  const { updateTrack, setSend } = useProjectStore.getState()
+  const now = useMixNow(track)
+  const volume = now.value('volume', track.volume)
+  return (
+    <>
+      <input type="range" data-fader={track.id} min={0} max={1} step={0.01} value={volume} disabled={now.locked('volume')} title={`${tr('Volume')}: ${dbOf(volume)} dB${now.locked('volume') ? ` · ${tr(LOCKED_HINT)}` : ''}`} onClick={(e) => e.stopPropagation()}
+        onDoubleClick={(e) => { e.stopPropagation(); updateTrack(track.id, { volume: 0.8 }) }}
+        onChange={(e) => updateTrack(track.id, { volume: parseFloat(e.target.value) })} style={{ flex: 1, minWidth: 40, accentColor: track.color }} />
+      <span style={{ fontSize: 10, fontFamily: 'ui-monospace, Consolas, monospace', color: 'var(--text-secondary)', width: 38, textAlign: 'right', flexShrink: 0 }}>{dbOf(volume)}</span>
+      <PanKnob value={now.value('pan', track.pan ?? 0)} locked={now.locked('pan')} color={track.color} onChange={(v) => updateTrack(track.id, { pan: v })} />
+      {returns.map((r, k) => {
+        const key = `send:${r.id}` as AutoParam
+        return (
+          <label key={r.id} title={`Send to ${r.name}`} onClick={(e) => e.stopPropagation()} style={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: 9, color: 'var(--text-muted)' }}>
+            {String.fromCharCode(65 + k)}
+            <input type="range" min={0} max={1} step={0.01} value={now.value(key, track.sends?.[r.id] ?? 0)} disabled={now.locked(key)} style={{ width: 26, accentColor: '#0ea5e9' }}
+              onChange={(e) => setSend(track.id, r.id, Number(e.target.value))} />
+          </label>
+        )
+      })}
+    </>
   )
 }

@@ -8,7 +8,7 @@ import { nanoid } from 'nanoid'
 import { api } from '../lib/api'
 import { useAudioStore } from '../stores/audio.store'
 import { useProjectStore } from '../stores/project.store'
-import type { AutoParam, Clip, InsertFx, Project, Track } from '../types'
+import type { AutoParam, AutoPoint, Clip, InsertFx, Project, Track } from '../types'
 import { playClick, playSynthNote, type Timbre } from './synth'
 import { glideSources } from './glide'
 import { playSampleNote, preparePreset, prepareSounds, presetFor, programOf, roomReverb, reverbOf, type Choke, type Sf2Preset } from './soundbank'
@@ -16,6 +16,7 @@ import { encodeWav, peakOf } from './wav'
 import { MAX_STRETCH_SECONDS, stretchBuffer } from './stretch'
 import { beatToSec, bpmAt, barAt, isDownbeat, secToBeat, tempoPoints } from './timemap'
 import { fxParamOf, hasAutomation, paramEvents, scheduleLane } from './automation'
+import { isTouched, useAutoWrite } from './autoWrite'
 import { makeEffect, makeInsert } from './fx'
 import { applyOutput, audioSettings, outputBus, contextOptions, inputConstraints, onAudioSettings, stopTests } from './output'
 import { liveInstance, makeVstInstrument, prepareMidiFx, prepareOne, prepareVst, prepareVstOffline, projectHasVst, pumpOffline, releaseVstOffline, vstDelaySeconds } from './vst/host'
@@ -243,6 +244,7 @@ interface Strip {
   pan: StereoPannerNode
   analyser: AnalyserNode
   sends: Map<string, GainNode>
+  lanes: Map<string, AutoPoint[]>   // the lane (volume, pan, send) that was written into its AudioParam
   dispose: Array<() => void>  // plugin inserts: tell them to stop when the track is freed
   automate: Map<string, { send: (events: Array<[number, number, number | string, number]>) => void; before: number }>   // VST inserts: automation in, and the plugin delay before them
 }
@@ -268,7 +270,7 @@ function makeStrip(ctx: BaseAudioContext, dest: AudioNode, inserts: InsertFx[] =
     if (fx.type === 'vst') before += vstDelaySeconds(ctx, fx)
   }
   head.connect(mute).connect(gain).connect(pan).connect(analyser).connect(dest)
-  return { bus, mute, gain, pan, analyser, sends: new Map(), dispose, automate }
+  return { bus, mute, gain, pan, analyser, sends: new Map(), lanes: new Map(), dispose, automate }
 }
 
 // the envelope of one audio clip: fade in, fade out (linear, or equal power for crossfades), starting
@@ -294,6 +296,7 @@ function envelope(param: AudioParam, at: number, skip: number, len: number, peak
 }
 
 export interface Scheduled {
+  at: (beat: number) => number             // the context time of a beat
   strips: Map<string, Strip>
   returns: Map<string, Strip>
   stop: (fade?: boolean) => void
@@ -400,6 +403,7 @@ export function scheduleProject(
     strips.set(track.id, strip)
     const on = isAudible(track, project.tracks) ? 1 : 0
     strip.mute.gain.value = on
+    for (const k of ['volume', 'pan', ...returnInputs.keys()].map((x, i) => (i < 2 ? x : `send:${x}`) as AutoParam)) if (hasAutomation(track, k)) strip.lanes.set(k, track.automation![k]!)
     if (hasAutomation(track, 'volume')) scheduleLane(strip.gain.gain, track.automation!.volume, fromBeat, T, 1, track.volume)
     else strip.gain.gain.value = track.volume
     if (hasAutomation(track, 'pan')) scheduleLane(strip.pan.pan, track.automation!.pan, fromBeat, T, 1, track.pan)
@@ -566,6 +570,7 @@ export function scheduleProject(
 
   const all = (): Strip[] => [...strips.values(), ...returns.values(), ...(masterChain ? [masterChain] : [])]
   return {
+    at: T,
     strips,
     returns,
     stop: (fade = true) => {
@@ -714,7 +719,9 @@ function structureSignature(p: Project): string {
     p.bpm, p.tempoMap ?? [], p.returns?.map((r) => [r.id, r.effect, r.decay, r.delayBeats, r.feedback]) ?? [],
     (p.masterFx ?? []).map((f) => (f.vst ? { ...f, vst: { ...f.vst, state: undefined } } : f)),
     p.tracks.map((t) => [
-      t.id, t.type, t.name, t.parentId ?? '', t.automation ?? {}, Object.keys(t.sends ?? {}).filter((k) => (t.sends?.[k] ?? 0) > 0), (t.fx ?? []).map((f) => (f.vst ? { ...f, vst: { ...f.vst, state: undefined } } : f)),
+      // the lanes of volume, pan and sends are not in here: applyMix writes a changed one without a restart
+      t.id, t.type, t.name, t.parentId ?? '', Object.entries(t.automation ?? {}).filter(([k]) => k.startsWith('fx:')),
+      (p.returns ?? []).filter((r) => (t.sends?.[r.id] ?? 0) > 0 || hasAutomation(t, `send:${r.id}`)).map((r) => r.id), (t.fx ?? []).map((f) => (f.vst ? { ...f, vst: { ...f.vst, state: undefined } } : f)),
       t.instrument ? [t.instrument.id, t.instrument.on] : 0,
       t.clips.filter((c) => !recordingClips.has(c.id)).map((c) => [c.id, c.startTime, c.duration, c.offset ?? 0, c.audioFile ?? '', c.gain ?? 1, c.warpBpm ?? 0, c.fadeIn ?? 0, c.fadeOut ?? 0,
         c.warpMarkers ?? [], (c.notes ?? []).map((n) => `${n.pitch}/${n.startTime}/${n.duration}/${n.velocity}`).join(';')])
@@ -897,6 +904,23 @@ const tempoKey = (p: Project): string => JSON.stringify([p.bpm, p.tempoMap ?? []
 const hasSyncedAudio = (p: Project): boolean => p.tracks.some((t) => t.clips.some((c) => c.audioFile && (c.warpBpm || c.warpMarkers?.length)))
 let playedTempo = ''
 
+// one value of a track while playing: it follows its lane (written again when the lane changed), or the control when there
+// is no lane or the control is being recorded (autoWrite)
+function follow(sched: Scheduled, s: Strip, t: Track, key: AutoParam, param: AudioParam, value: number, from: number, now: number): void {
+  const lane = t.automation?.[key]
+  if (lane?.length && !isTouched(t.id, key)) {
+    if (s.lanes.get(key) === lane) return
+    s.lanes.set(key, lane)
+    scheduleLane(param, lane, from, sched.at, 1, value)
+    return
+  }
+  if (s.lanes.delete(key)) {
+    if (typeof param.cancelAndHoldAtTime === 'function') param.cancelAndHoldAtTime(now)
+    else param.cancelScheduledValues(0)
+  }
+  param.setTargetAtTime(value, now, 0.012)
+}
+
 function applyMix(): void {
   if (!playing || !current || !ctx) return
   const project = useProjectStore.getState().project
@@ -907,9 +931,10 @@ function applyMix(): void {
       const s = sched.strips.get(t.id)
       if (!s) continue
       s.mute.gain.setTargetAtTime(isAudible(t, project.tracks) ? 1 : 0, now, 0.012)
-      if (!hasAutomation(t, 'volume')) s.gain.gain.setTargetAtTime(t.volume, now, 0.012)
-      if (!hasAutomation(t, 'pan')) s.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, t.pan)), now, 0.012)
-      for (const [rid, send] of s.sends) if (!hasAutomation(t, `send:${rid}`)) send.gain.setTargetAtTime(t.sends?.[rid] ?? 0, now, 0.012)
+      const from = sched === current ? currentBeat() : pendingLoop!.beat
+      follow(sched, s, t, 'volume', s.gain.gain, t.volume, from, now)
+      follow(sched, s, t, 'pan', s.pan.pan, Math.max(-1, Math.min(1, t.pan)), from, now)
+      for (const [rid, send] of s.sends) follow(sched, s, t, `send:${rid}`, send.gain, t.sends?.[rid] ?? 0, from, now)
     }
     for (const r of project.returns ?? []) {
       const s = sched.returns.get(r.id)
@@ -928,6 +953,8 @@ useProjectStore.subscribe((s, prev) => {
   if (sig !== lastSignature) restartSoon()
   else applyMix()
 })
+
+useAutoWrite.subscribe((s, prev) => { if (s.touched !== prev.touched) applyMix() })
 
 useAudioStore.subscribe((s, prev) => {
   if (s.masterVolume !== prev.masterVolume && master && ctx) {

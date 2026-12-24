@@ -178,6 +178,14 @@ def material(prompt: str) -> tuple[str, float, int]:
         return prompt, 0.0, STEPS
 
 
+def free_memory() -> str:
+    try:
+        import psutil
+        return f"{psutil.virtual_memory().available / 1024 ** 3:.1f} GB memory free"
+    except Exception:  # noqa: BLE001 - only for the log
+        return "free memory unknown"
+
+
 def train(prompt: str, report, cancelled) -> str:
     """Train the voice whose recording is `prompt`; `report(fraction, text, seconds left or None)`. Returns the file written next to it."""
     from services.revoice import SERVER, converter
@@ -190,6 +198,7 @@ def train(prompt: str, report, cancelled) -> str:
     proc, over = None, threading.Event()
     source, sung, steps = material(prompt)
     try:
+        print(f"[voice training] starts, up to {steps} steps, {free_memory()}", file=sys.stderr, flush=True)
         converter.stop()                                 # its models would take the memory the training needs
         env = {**os.environ, "PYTHONUTF8": "1", "HF_HUB_OFFLINE": "1", "HF_HOME": os.path.join(d, "hf")}
         proc = subprocess.Popen([os.environ["AMS_SINGER_PYTHON"], "-u", str(Path(__file__).with_name("seedvc_train.py")), os.path.join(d, "repo"),
@@ -213,6 +222,7 @@ def train(prompt: str, report, cancelled) -> str:
             if msg.get("error"):
                 raise RuntimeError(msg["error"])
             if msg.get("done"):
+                print(f"[voice training] finished, {free_memory()}", file=sys.stderr, flush=True)
                 return str(out)
             if msg.get("stage") == "listen":
                 report(0.05 + 0.2 * msg.get("part", 0) / max(1, msg.get("parts", 1)), "Listening to your recording")
@@ -221,6 +231,12 @@ def train(prompt: str, report, cancelled) -> str:
                 report(0.25 + 0.74 * f, "Learning your voice", rest)
                 if msg["step"] % 20 == 0:
                     print(f"[voice training] step {msg['step']} of {msg['of']}, {msg['seconds']:.0f} s, loss {msg['loss']}", file=sys.stderr, flush=True)
+        if not cancelled():
+            try:
+                code = proc.wait(10)
+            except subprocess.TimeoutExpired:
+                code = "none"
+            print(f"[voice training] its program ended early, exit code {code}, {free_memory()}", file=sys.stderr, flush=True)
         raise RuntimeError("Cancelled" if cancelled() else "The training stopped (see the log): perhaps the memory of this PC was full. Close other programs and try again.")
     finally:
         over.set()

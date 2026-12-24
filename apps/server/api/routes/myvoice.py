@@ -1,5 +1,6 @@
 """My Voice: the user's own voices for the voice exchange (services/myvoice.py)."""
 import os
+import sys
 import tempfile
 import threading
 import time
@@ -100,7 +101,10 @@ async def create(req: BuildRequest):
         if not os.path.isfile(p):
             raise HTTPException(404, "A recording is not there any more: record it again.")
     try:
-        return myvoice.build(req.name, req.speech, req.sung, req.gender)
+        print(f"[myvoice] making a voice from {len(req.speech)} spoken and {len(req.sung)} sung recordings", file=sys.stderr, flush=True)
+        made = myvoice.build(req.name, req.speech, req.sung, req.gender)
+        print(f"[myvoice] voice saved, {made['recorded']} s of recordings", file=sys.stderr, flush=True)
+        return made
     except ValueError as e:
         raise HTTPException(400, str(e))
 
@@ -267,6 +271,7 @@ async def train(voice_id: str):
             (d / "test.wav").unlink(missing_ok=True)             # the sample was made without the training
             job.update(status="done", progress=100, text="Done", result={"file": f, "source": ""})
         except Exception as e:  # noqa: BLE001
+            print(f"[voice training] {e}", file=sys.stderr, flush=True)
             job.update(status="cancelled" if str(e) == "Cancelled" else "error", error=str(e))
 
     threading.Thread(target=work, daemon=True).start()

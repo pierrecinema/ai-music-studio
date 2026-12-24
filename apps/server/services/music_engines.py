@@ -330,6 +330,12 @@ def _next_token_kwargs(model) -> None:
     model._update_model_kwargs_for_generation = update
 
 
+def _no_sound(audio) -> bool:
+    """silence, or values that are not numbers (they would be saved as silence)"""
+    import numpy as np
+    return not len(audio) or not np.isfinite(audio).all() or float(np.abs(audio).max()) < 1e-3
+
+
 def generate_diffusers(engine_id: str, prompt: str, seconds: int, seed: int, wav_path: str,
                        guidance: float = 3.5, on_step=None, steps: int = 40) -> float:
     import numpy as np
@@ -357,13 +363,23 @@ def generate_diffusers(engine_id: str, prompt: str, seconds: int, seed: int, wav
             _df["id"] = engine_id
         pipe, device = _df["pipe"], _df["device"]
     seconds = max(2, min(seconds, info.max_seconds))
-    gen = torch.Generator(device=device).manual_seed(seed % (2**31))
-    if on_step:
-        on_step(0, steps)
-    out = pipe(prompt, negative_prompt="low quality, average quality", num_inference_steps=steps,
-               audio_length_in_s=float(seconds), guidance_scale=guidance, generator=gen,
-               callback=(lambda i, t, latents: on_step(i + 1, steps)) if on_step else None, callback_steps=1)
-    audio = np.asarray(out.audios[0], dtype=np.float32).reshape(-1)
+
+    def make():
+        gen = torch.Generator(device=device).manual_seed(seed % (2**31))
+        if on_step:
+            on_step(0, steps)
+        out = pipe(prompt, negative_prompt="low quality, average quality", num_inference_steps=steps,
+                   audio_length_in_s=float(seconds), guidance_scale=guidance, generator=gen,
+                   callback=(lambda i, t, latents: on_step(i + 1, steps)) if on_step else None, callback_steps=1)
+        return np.asarray(out.audios[0], dtype=np.float32).reshape(-1)
+
+    audio = make()
+    if _no_sound(audio) and pipe.dtype == torch.float16:       # seen as a flat line in issue #428: once more with full precision
+        print(f"[{engine_id}] no sound with half precision (not a number: {bool(np.isnan(audio).any())}): again with full precision", flush=True)
+        pipe.to(torch.float32)                                  # stays like this until another model is loaded
+        audio = make()
+    if _no_sound(audio):
+        raise RuntimeError("The model made only silence. Try another description or another seed.")
     audio = np.clip(audio, -1.0, 1.0)
     rate = 16000                                    # both pipelines output 16 kHz mono
     wavfile.write(wav_path, rate, (audio * 32767).astype(np.int16))

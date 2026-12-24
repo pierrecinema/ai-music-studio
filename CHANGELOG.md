@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.183
+
+- **MusicLDM and AudioLDM 2:** a result without any sound is no longer shown as finished. On an NVIDIA card the app makes it once more with full precision, and if it is still silent you get a message.
+- **Fixed:** on a slow PC the AI backend can need more than 20 seconds to start. The app then showed it as not running in Settings and in problem reports until the next start, although it worked.
+- **My Voice:** making and training a voice now write to the log what they do, how much memory is free and why a training ended early.
+
 ## 1.0.182
 
 - **Better problem reports (Feedback):** **Report on GitHub** needs one sentence about what happened. The report now also lists the page and your last actions (for example "generate, engine musicgen, 30 seconds") and whether the backend answered with an error. Prompts, lyrics, titles and names are not in this list.

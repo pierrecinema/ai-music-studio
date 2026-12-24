@@ -4,7 +4,11 @@ import { useProjectStore } from '../../stores/project.store'
 import { copyText } from '../../lib/clipboard'
 import { diagIsOn, flushDiag, setDiag } from '../../lib/diagLog'
 import { fitIssueUrl, issueTitle, recentCrashEntries, redactPaths, tailLines } from '../../lib/issueReport'
+import { actionsText, lastActions } from '../../lib/lastActions'
+import { useUIStore } from '../../stores/ui.store'
 import { tr } from '../../i18n/tr'
+
+const MIN_NOTE = 10       // letters: enough for "no sound" and a word more, not for an empty report
 
 // Collects what a developer needs to understand a problem. Nothing is sent anywhere: the user copies it or
 // opens a prepared GitHub issue. "compact" is the short form for the address of that issue.
@@ -40,6 +44,10 @@ export async function buildReport(note: string, compact = false): Promise<string
     '== What happened ==',
     note.trim() || '(not described)',
     '',
+    '== Last actions ==',
+    `page: ${useUIStore.getState().activeView}`,
+    actionsText(lastActions().slice(compact ? -5 : -8)),
+    '',
     '== Project ==',
     `${project.tracks.length} tracks, ${project.bpm} BPM, ` +
       `${project.tracks.reduce((n, t) => n + t.clips.length, 0)} clips`,
@@ -73,6 +81,8 @@ export function FeedbackButton(): React.ReactElement {
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState('')
   const [state, setState] = useState<'idle' | 'busy' | 'copied' | 'failed' | 'issue'>('idle')
+
+  const described = note.trim().length >= MIN_NOTE
 
   const copy = async (): Promise<void> => {
     setState('busy')
@@ -111,12 +121,13 @@ export function FeedbackButton(): React.ReactElement {
               <button className="btn btn-primary" disabled={state === 'busy'} onClick={() => void copy()}>
                 {state === 'busy' ? tr('Preparing…') : tr('Copy report')}
               </button>
-              <button className="btn btn-primary" disabled={state === 'busy'} onClick={() => void toGithub()} title={tr('Opens GitHub in your browser with the report filled in. You read it and press Submit; nothing is sent without you.')}>{tr('Report on GitHub')}</button>
+              <button className="btn btn-primary" disabled={state === 'busy' || !described} onClick={() => void toGithub()} title={tr('Opens GitHub in your browser with the report filled in. You read it and press Submit; nothing is sent without you.')}>{tr('Report on GitHub')}</button>
               <button className="btn btn-ghost" onClick={() => void window.api.feedback.openIssues()}>{tr('Open GitHub issues')}</button>
               <button className="btn btn-ghost" onClick={() => void window.api.feedback.showCrashLog()}>{tr('Show error log')}</button>
               <span style={{ flex: 1 }} />
               <button className="btn btn-ghost" onClick={() => setOpen(false)}>{tr('Close')}</button>
             </div>
+            {!described && <div style={{ color: 'var(--text-muted)', fontSize: 12 }}>{tr('To report on GitHub, first write in one sentence what you did and what happened. Without it we cannot help.')}</div>}
             {state === 'issue' && <div style={{ color: 'var(--green)', fontSize: 12 }}>{tr('GitHub is open in your browser. Read the text and press Submit. The full report is also in the clipboard (Ctrl+V) if the text there is cut.')}</div>}
             {state === 'copied' && <div style={{ color: 'var(--green)', fontSize: 12 }}>{tr('Copied. Paste it into the issue (Ctrl+V).')}</div>}
             {state === 'failed' && <div style={{ color: 'var(--red)', fontSize: 12 }}>{tr('Could not copy to the clipboard.')}</div>}

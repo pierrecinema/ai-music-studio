@@ -69,6 +69,8 @@ export class ServerManager {
 
   async start(): Promise<void> {
     this.stopping = false
+    const why = this.why
+    this.why = 'started by the app'
     const python = this.pythonExecutable()
     if (!python) {
       console.warn('[Server] No Python environment yet — open Settings → AI Engines to set it up.')
@@ -99,7 +101,7 @@ export class ServerManager {
       mkdirSync(dirname(log), { recursive: true })
       if (existsSync(log) && statSync(log).size > 5 * 1024 * 1024) renameSync(log, log + '.old')
       appendFileSync(log, `
-===== backend start ${new Date().toISOString()} =====
+===== backend start ${new Date().toISOString()} (v${app.getVersion()}, ${why}) =====
 `)
     } catch { /* logging must never stop the app */ }
     const sink = (d: Buffer): void => {
@@ -114,6 +116,10 @@ export class ServerManager {
       // The backend ends itself when a Cancel cannot stop the AI model in time (the model runs inside it):
       // start it again right away, so the app keeps working. Same after a crash, but at most 5 times a minute.
       if (this.stopping) return
+      // 3: the backend ended itself because a model did not react to Cancel (music_gen _hard_cancel)
+      const how = code === 3 ? 'after a Cancel' : `after a crash, exit code ${code ?? 'none'}`
+      this.note(`backend ended on its own: ${how}`)
+      this.why = `again ${how}`
       const now = Date.now()
       this.restarts = this.restarts.filter((t) => now - t < 60000)
       if (this.restarts.length >= 5) { console.error('[Server] stopped repeatedly; not restarting again'); return }
@@ -147,13 +153,21 @@ export class ServerManager {
   }
 
   private stopping = false
+  private why = 'the app was opened'              // the reason of the next start, for the log
+
+  private note(text: string): void {
+    try { appendFileSync(backendLogPath(), `\n----- ${new Date().toISOString()} ${text} -----\n`) } catch { /* logging must never stop the app */ }
+  }
+
   private restarts: number[] = []
 
   // Ends the backend AND everything it started (AI workers for DiffRhythm, ACE-Step 1.5, the graphics card).
   // A plain kill() leaves those running on Windows, which made the updater ask to close the app.
-  async stop(): Promise<void> {
+  async stop(reason = 'the app closes or updates'): Promise<void> {
     this.stopping = true
     const proc = this.process
+    if (proc) this.note(`backend stopped by the app: ${reason}`)
+    this.why = `after: ${reason}`
     this.process = null
     this.ready = false
     if (proc?.pid) {

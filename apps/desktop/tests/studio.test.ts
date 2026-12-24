@@ -31,6 +31,7 @@ import { applyDeltas, lowShare, roleOf, suggest as mixSuggest, type TrackStat } 
 import { buildMultiBank } from '../src/renderer/src/audio/soundbank'
 import { cleanPlugins } from '../src/renderer/src/lib/pluginList'
 import { lowSpaceMessage, torchSpaceNeededGb } from '../src/main/diskSpace'
+import { actionName, actionsText } from '../src/renderer/src/lib/lastActions'
 import { fitIssueUrl, issueTitle, recentCrashEntries, redactPaths, tailLines } from '../src/renderer/src/lib/issueReport'
 import { adjustChain, albumFileName, albumFolderName, planLoudness, planTone, toneOf } from '../src/renderer/src/audio/master/album'
 import { defaultChain, slotDefaults, GEQ_FREQS } from '../src/renderer/src/audio/master/chain'
@@ -1190,6 +1191,13 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
     stopIt(); useAutoWrite.setState({ mode: 'off' })
     st().removeTrack(id)
   }
+{
+  // problem reports: the last actions, without anything the user typed
+  const n = actionName('POST', '/music/generate', { engine: 'musicgen', duration: 30, prompt: 'secret words', model: 'a b c' })
+  check('last actions: engine and length, no prompt', n === 'POST /music/generate engine=musicgen duration=30', n)
+  check('last actions: no voice name or id', actionName('POST', '/myvoice/my-anna/rename', { name: 'Anna' }) === 'POST /myvoice/…/rename' && actionName('PATCH', '/library/abc', { title: 'x' }) === 'PATCH /library/…' && actionName('POST', '/myvoice/x/my-anna1') === 'POST /myvoice/…')
+  check('last actions: a failed one says so', actionsText([{ at: 'T', what: 'POST /a', times: 2, failed: '500' }]) === '[T] POST /a (2 times), failed: 500')
+}
 {
   // Electron has no window.prompt: such a button does nothing (renaming a voice, up to 1.0.180)
   const root = 'src/renderer/src'

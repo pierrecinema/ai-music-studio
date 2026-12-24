@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.182
+
+- **Better problem reports (Feedback):** **Report on GitHub** needs one sentence about what happened. The report now also lists the page and your last actions (for example "generate, engine musicgen, 30 seconds") and whether the backend answered with an error. Prompts, lyrics, titles and names are not in this list.
+- The log says **why the AI backend started again**: after an installation, a Cancel or a crash (with its exit code).
+- **Fixed:** closing the plugin host was sometimes noted as an error in the error log.
+
 ## 1.0.181
 
 - **Fixed: renaming a voice** (My Voice, the ✎ button on a voice card) did nothing. It now opens a small window for the new name.

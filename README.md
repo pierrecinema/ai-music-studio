@@ -47,9 +47,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.181: voices can be renamed again
+### New in 1.0.182: better problem reports
 
-- **My Voice:** the **✎** button on a voice card did nothing, now it opens a window for the new name.
+- **Feedback → Report on GitHub** asks for one sentence about what happened, and the report lists your last actions (without prompts, lyrics or names) and why the AI backend started again.
+- Since 1.0.181: **My Voice:** the **✎** button on a voice card did nothing, now it opens a window for the new name.
 - Since 1.0.180: **A** next to Record writes every movement of a fader, pan, send, effect knob or **VST plugin knob** into its automation lane while the song plays (**Touch** or **Latch**), and the **pencil ✎** draws curves freely. Faders now move with their automation.
 - **New songs with your own voice** are moved to the height where your voice sounds most like you.
 - **AudioLDM 2** and **DiffRhythm** work again with newer library versions.

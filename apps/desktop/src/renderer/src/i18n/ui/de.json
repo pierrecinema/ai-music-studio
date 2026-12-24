@@ -2631,7 +2631,7 @@
  "That was too short: record it again.": "Das war zu kurz: nimm es noch einmal auf.",
  "The microphone could not be opened: {m}": "Das Mikrofon konnte nicht geöffnet werden: {m}",
  "The music model sings the song with a voice of the same type first, so that the change stays natural.": "Das Musikmodell singt das Lied zuerst mit einer Stimme desselben Typs, damit der Wechsel natürlich bleibt.",
- "The program is still starting. Try again in a moment.": "Das Programm startet noch. Versuche es gleich noch einmal.",
+ "The program is still starting. Your voices appear by themselves in a moment.": "Das Programm startet noch. Deine Stimmen erscheinen gleich von selbst.",
  "The recordings stay on your PC. Please record only your own voice, or a voice you have the permission to use.": "Die Aufnahmen bleiben auf deinem PC. Bitte nimm nur deine eigene Stimme auf oder eine Stimme, für die du die Erlaubnis hast.",
  "The test failed.": "Der Test ist fehlgeschlagen.",
  "The voice “{n}” is ready. Choose it in Create → Singer, or press Test sung to hear it.": "Die Stimme „{n}“ ist fertig. Wähle sie unter Musik erstellen → Sänger oder drücke „Gesungen testen“.",

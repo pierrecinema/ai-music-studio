@@ -35,6 +35,12 @@ export function MyVoicePage(): React.ReactElement {
     api.myvoice.list().then((r) => { setVoices(r.voices); setConvert(r.convert); setQuick(r.quick !== false); setOffline(false) }).catch(() => setOffline(true))
   }, [])
   useEffect(() => { refresh() }, [refresh])
+  // the backend may still be starting (right after the app or an update): the voices are asked for again until it answers
+  useEffect(() => {
+    if (!offline) return
+    const t = setInterval(refresh, 3000)
+    return () => clearInterval(t)
+  }, [offline, refresh])
   useEffect(() => { api.system.capabilities().then((c) => setGpu(!!c.machine.cuda)).catch(() => setGpu(null)) }, [])
   const local = voices.some((v) => !v.online)
   // the voice exchange is loaded in the background while the page is open: the sample then starts at once
@@ -141,7 +147,7 @@ export function MyVoicePage(): React.ReactElement {
         <h1 style={{ fontSize: 20, fontWeight: 800, color: 'var(--text-primary)', margin: 0, flex: 1 }}>{tr('My Voices')}</h1>
         <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{tr('Only your own voice, or a voice you have the permission to use.')}</span>
       </div>
-      {offline && <div style={{ fontSize: 12, color: 'var(--red)' }}>{tr('The program is still starting. Try again in a moment.')}</div>}
+      {offline && <div style={{ fontSize: 12, color: 'var(--red)' }}>{tr('The program is still starting. Your voices appear by themselves in a moment.')}</div>}
       {convert && <div style={{ fontSize: 12, color: '#eab308' }}>{tr(convert)} {tr('You can record your voice now; it can be used as soon as the voice exchange is installed.')}</div>}
       {msg && <div style={{ fontSize: 12, color: msg.ok ? 'var(--green)' : 'var(--red)', wordBreak: 'break-word' }}>{msg.text}</div>}
 

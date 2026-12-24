@@ -318,6 +318,11 @@ const isOnline = (id: string): boolean => id.startsWith('el-')
 function SingerVoiceSelect({ value, onChange, more, onMore }: { value: string; onChange: (v: string) => void; more: string[]; onMore: (v: string[]) => void }): React.ReactElement | null {
   const [list, setList] = useState<{ voices: SingerVoice[]; convert?: string | null } | null>(null)
   const reload = (): void => { api.singer.builtin().then((b) => setList(b as { voices: SingerVoice[]; convert?: string | null })).catch(() => setList(null)) }
+  useEffect(() => {                                      // again while the backend is still starting
+    if (list) return
+    const t = setInterval(reload, 3000)
+    return () => clearInterval(t)
+  }, [list])
   // a voice made in My Voice meanwhile shows up: the list is read again when the program window is entered or the field is opened
   useEffect(() => { reload(); window.addEventListener('focus', reload); return () => window.removeEventListener('focus', reload) }, [])
   if (!list || !list.voices.length) return null

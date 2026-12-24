@@ -49,7 +49,16 @@ export function VoiceAudition({ path, libraryId, title, folded }: { path: string
   const [now, setNow] = useState(Date.now())
   const startedAt = useRef(mem.startedAt)
   const marks = useRef<number[]>(mem.marks)
-  useEffect(() => { api.singer.builtin().then((b) => { setVoices((b.voices ?? []) as SingerVoice[]); setCard(b.card ?? '') }).catch(() => setVoices([])) }, [])
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined
+    let gone = false
+    const load = (): void => {                    // again while the backend is still starting
+      api.singer.builtin().then((b) => { if (!gone) { setVoices((b.voices ?? []) as SingerVoice[]); setCard(b.card ?? '') } })
+        .catch(() => { if (!gone) t = setTimeout(load, 3000) })
+    }
+    load()
+    return () => { gone = true; clearTimeout(t) }
+  }, [])
   const ids = voices.map((v) => v.id)
   // never all voices unasked: before the first choice only the own voice, if there is exactly one, else none
   const mine = voices.filter((v) => v.own && !v.online).map((v) => v.id)

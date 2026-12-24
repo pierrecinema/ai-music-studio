@@ -5,6 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { api, type MusicJob, type MusicResult } from '../../lib/api'
 import { tr, trf } from '../../i18n/tr'
+import { voiceText } from '../../lib/voiceText'
 import { ExcerptPicker } from './ExcerptPicker'
 import { clockOf, type Range } from './excerptRange'
 import { TakeRow } from './TakeRow'
@@ -118,7 +119,7 @@ export function VoiceAudition({ path, libraryId, title, folded }: { path: string
         delete mem.full[v]
         setFull((f) => ({ ...f, [v]: { state: 'error', msg: j.error || j.warnings?.[0] || j.stage_text || '' } })); return
       }
-      if (j) setFull((f) => ({ ...f, [v]: { state: 'working', text: j.stage_text } }))
+      if (j) setFull((f) => ({ ...f, [v]: { state: 'working', text: j.stage_text && voiceText(j.stage_text) } }))
       await sleep(3000)
       if (!alive.current) return
     }
@@ -206,7 +207,7 @@ export function VoiceAudition({ path, libraryId, title, folded }: { path: string
         )}
         {running && (
           <>
-            <span style={{ color: 'var(--text-muted)' }}>{job?.stage_text || tr('Starting')}{job?.progress ? ` (${job.progress.done}/${job.progress.total})` : ''}{timeInfo()}</span>
+            <span style={{ color: 'var(--text-muted)' }}>{job?.stage_text ? voiceText(job.stage_text) : tr('Starting')}{job?.progress ? ` (${job.progress.done}/${job.progress.total})` : ''}{timeInfo()}</span>
             <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => void stop()}>■ {tr('Stop')}</button>
           </>
         )}

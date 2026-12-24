@@ -71,6 +71,7 @@ import { brandBar, brandColor, shortCpuName, shortGpuName, loadColor, usedPercen
 import { mkdirSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
+import { voiceLine } from '../src/renderer/src/lib/voiceLine'
 import { rangeFrom } from '../src/renderer/src/components/create/excerptRange'
 
 // The mastering edit ops are asynchronous since the whole-file loudness measurement moved into the audio
@@ -1191,6 +1192,14 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
     stopIt(); useAutoWrite.setState({ mode: 'off' })
     st().removeTrack(id)
   }
+{
+  // the engine's line about a voice exchange, taken apart for the screen
+  const voiceText = (x: string, short = false): string => voiceLine((s) => s, (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k])), x, short)
+  const t = 'Anna sings: Graphics card · Changing the voice: 40 % · part 1 of 2 · step 9 of 40 · about 3 min left'
+  check('voice exchange text: whole', voiceText(t) === t.replace(' sings', ''), voiceText(t))
+  check('voice exchange text: short', voiceText(t, true) === 'Graphics card · part 1 of 2 · step 9 of 40', voiceText(t, true))
+  check('voice exchange text: several voices, other lines', voiceText('Anna sings (2 of 3)') === 'Anna (2/3): Changing the voice' && voiceText('Rendering') === 'Rendering')
+}
 {
   // problem reports: the last actions, without anything the user typed
   const n = actionName('POST', '/music/generate', { engine: 'musicgen', duration: 30, prompt: 'secret words', model: 'a b c' })

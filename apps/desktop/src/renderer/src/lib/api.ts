@@ -51,6 +51,7 @@ export interface MusicJob {
   // live progress from the engine
   stage?: 'load' | 'prepare' | 'render' | 'finish' | 'done'; stage_text?: string
   step?: number | null; step_total?: number | null
+  voice_name?: string; voice_text?: string          // the voice of a finished song is changed (no new take)
   device?: string
   cancel?: boolean                      // Cancel was pressed, the job stops at the next step
   created?: number; started?: number; updated?: number; stage_started?: number; downloaded_mb?: number

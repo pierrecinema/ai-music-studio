@@ -2836,5 +2836,17 @@
  "You can already use the voice. Songs go first: the measurement then waits.": "Du kannst die Stimme schon benutzen. Songs gehen vor: Die Messung wartet dann.",
  "Finding the best setting: {n} %": "Beste Einstellung wird gesucht: {n} %",
  "Makes a few sung examples and measures which setting sounds most like your recording. A few minutes in the background, no new recording.": "Macht ein paar gesungene Beispiele und misst, welche Einstellung am meisten nach deiner Aufnahme klingt. Einige Minuten im Hintergrund, ohne neue Aufnahme.",
- "Find the best setting": "Beste Einstellung finden"
+ "Find the best setting": "Beste Einstellung finden",
+ "Voice exchange: {n}": "Stimmentausch: {n}",
+ "Changing the voice": "Stimme wird getauscht",
+ "Changing the voice: {n} %": "Stimme wird getauscht: {n} %",
+ "part {a} of {b}": "Teil {a} von {b}",
+ "step {a} of {b}": "Schritt {a} von {b}",
+ "Separating the vocals from the music (once per song)": "Gesang wird von der Musik getrennt (einmal pro Song)",
+ "Separating the vocals from the music": "Gesang wird von der Musik getrennt",
+ "Loading the voice exchange on the graphics card": "Stimmentausch wird auf der Grafikkarte geladen",
+ "Loading the voice exchange (once, up to a few minutes)": "Stimmentausch wird geladen (einmalig, bis zu einigen Minuten)",
+ "Mixing the new voice with the music": "Die neue Stimme wird mit der Musik gemischt",
+ "The graphics card stopped answering, trying once more": "Die Grafikkarte antwortet nicht mehr, neuer Versuch",
+ "The graphics card failed, the processor goes on (slower)": "Die Grafikkarte ist ausgefallen, der Prozessor macht weiter (langsamer)"
 }

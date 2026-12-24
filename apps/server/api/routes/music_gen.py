@@ -1644,10 +1644,12 @@ def _run_revoice(job_id: str, req: RevoiceRequest, voices: list[str]) -> None:
                     break
                 name = revoice.voice_name(v)
                 head = f"{name} sings" + (f" ({n + 1} of {len(voices)})" if len(voices) > 1 else "")
-                job.update(stage="render", stage_text=head, updated=time.time())
+                now = time.time()
+                job.update(stage="render", stage_started=now, stage_text=head, step=0, step_total=1000, voice_name=name, updated=now)
 
-                def report(_p: int, text: str, head: str = head) -> None:      # how far it is: this can take long without an NVIDIA card
-                    job.update(stage_text=f"{head}: {text}" if text else head, updated=time.time())
+                def report(p: int, text: str, head: str = head) -> None:       # how far it is: this can take long without an NVIDIA card
+                    job.update(stage_text=f"{head}: {text}" if text else head, updated=time.time(),
+                               step=max(0, min(1000, round((p - 30) / 62 * 1000))))      # sing_with counts from 30 to 92
 
                 try:
                     mixed = revoice.sing_with(v, vocals, music, sr, (lambda: revoice.preview_steps(req.steps)) if req.mode == "preview" else req.steps, excerpt, report, lambda: bool(job.get("cancel")),

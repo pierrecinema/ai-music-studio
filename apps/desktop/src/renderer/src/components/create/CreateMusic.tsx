@@ -17,6 +17,7 @@ import { importAudioFiles } from '../timeline/Timeline'
 import { seedAnalysis } from '../../beatmatch/store'
 import { useMusicJob } from '../../stores/musicJob.store'
 import { tr, trf } from '../../i18n/tr'
+import { voiceText } from '../../lib/voiceText'
 import {
   DEFAULT_PARAMS, FIXED_GENRES, GENRES, FIRST_GENRES, KEYS, LANGUAGES, LAYERS, TIME_SIGNATURES, paramsFromSettings, toRequest,
   type MusicParams
@@ -283,8 +284,8 @@ function ProgressPanel({ job }: { job: MusicJob }): React.ReactElement {
       <span style={{ width: 28, height: 28, borderRadius: 14, border: '2px solid var(--accent)', borderTopColor: 'transparent', animation: 'ams-spin 0.9s linear infinite', display: 'inline-block' }} />
       <style>{'@keyframes ams-spin { to { transform: rotate(360deg) } }'}</style>
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)' }}>{songs ? `${tr('Take')} ${Math.min(songs.done + 1, songs.total)} ${tr('of')} ${songs.total}` : tr('New take')}</div>
-        <div className="truncate" style={{ fontSize: 11, color: 'var(--text-muted)' }}>{job.stage_text ?? tr('Starting…')}</div>
+        <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)' }}>{songs && job.engine !== 'revoice' ? `${tr('Take')} ${Math.min(songs.done + 1, songs.total)} ${tr('of')} ${songs.total}` : job.engine === 'revoice' ? (job.voice_name ? trf('Voice exchange: {n}', { n: job.voice_name }) : tr('Voice exchange')) : tr('New take')}</div>
+        <div className="truncate" style={{ fontSize: 11, color: 'var(--text-muted)' }}>{job.stage_text ? voiceText(job.stage_text, job.engine === 'revoice') : tr('Starting…')}</div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }}>
         <div style={{ display: 'flex', gap: 5, fontSize: 10.5, flexWrap: 'wrap' }}>

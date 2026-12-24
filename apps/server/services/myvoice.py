@@ -247,7 +247,7 @@ def import_voice(path: str) -> dict:
         (d / "trained.npz").write_bytes(learnt)
         if not voicetrain.valid(str(d / "trained.npz")):
             (d / "trained.npz").unlink()
-    keep = {k: info[k] for k in ("gender", "seconds", "sung", "sung_seconds", "f0", "shift", "created", "recorded", "train_sung", "sung_notes") if k in info}
+    keep = {k: info[k] for k in ("gender", "seconds", "sung", "sung_seconds", "f0", "shift", "created", "recorded", "train_sung", "sung_notes", "fit") if k in info}
     out = {"name": name, "singer": name, "kind": "own", "style": "own", "description": "your own voice", "credit": "Own voice, recorded by the user",
            "own": True, **keep}
     json.dump(out, open(d / "voice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
@@ -315,6 +315,22 @@ def set_pitch(voice: str, shift: int) -> dict:
     except OSError:
         pass
     return {"id": d.name, **info}
+
+
+def set_fit(voice: str, fit: dict | None) -> None:
+    """what services/voicefit.py measured for this voice; None: forget it (the voice was trained again)"""
+    d = voice_dir(voice)
+    if d is None:
+        raise ValueError("No such voice.")
+    info = json.load(open(d / "voice.json", encoding="utf-8"))
+    info.pop("fit", None)
+    if fit:
+        info["fit"] = fit
+    tmp = d / "voice.json.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(info, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, d / "voice.json")
+    (d / "test.wav").unlink(missing_ok=True)             # the sample was made with the other setting
 
 
 def delete(voice: str) -> bool:

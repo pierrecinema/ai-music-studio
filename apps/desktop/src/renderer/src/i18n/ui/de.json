@@ -2830,5 +2830,11 @@
  "too short": "zu kurz",
  "well suited": "gut geeignet",
  "young": "jung",
- "“{n}” was added to your voices.": "„{n}“ ist jetzt bei deinen Stimmen."
+ "“{n}” was added to your voices.": "„{n}“ ist jetzt bei deinen Stimmen.",
+ "Measured after the training: how much sung examples in this voice sound like your recording. A stranger reaches about 30 to 40 %, a good result is 70 % or more. The best setting is used for your songs.": "Nach dem Training gemessen: So stark klingen gesungene Beispiele mit dieser Stimme nach deiner Aufnahme. Eine fremde Stimme erreicht etwa 30 bis 40 %, gut sind 70 % oder mehr. Die beste Einstellung gilt für deine Songs.",
+ "Likeness {n} %": "Ähnlichkeit {n} %",
+ "You can already use the voice. Songs go first: the measurement then waits.": "Du kannst die Stimme schon benutzen. Songs gehen vor: Die Messung wartet dann.",
+ "Finding the best setting: {n} %": "Beste Einstellung wird gesucht: {n} %",
+ "Makes a few sung examples and measures which setting sounds most like your recording. A few minutes in the background, no new recording.": "Macht ein paar gesungene Beispiele und misst, welche Einstellung am meisten nach deiner Aufnahme klingt. Einige Minuten im Hintergrund, ohne neue Aufnahme.",
+ "Find the best setting": "Beste Einstellung finden"
 }

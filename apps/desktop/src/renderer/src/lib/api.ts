@@ -10,7 +10,7 @@ export async function baseUrl(): Promise<string> {
   }
 }
 
-export interface MyVoice { id: string; name: string; singer?: string; gender: string; description: string; created?: string; seconds?: number; sung?: boolean; demo?: string; own?: boolean; sample?: string | null; shift?: number; online?: string; online_id?: string; library_id?: string; recorded?: number; trained?: boolean }
+export interface MyVoice { id: string; name: string; singer?: string; gender: string; description: string; created?: string; seconds?: number; sung?: boolean; demo?: string; own?: boolean; sample?: string | null; shift?: number; online?: string; online_id?: string; library_id?: string; fit?: { strength: number; like: number }; recorded?: number; trained?: boolean }
 /** a voice of the user's ElevenLabs account */
 export interface AccountVoice { voice_id: string; name: string; category: string; gender: string }
 /** a voice of the public ElevenLabs library */
@@ -228,6 +228,8 @@ export const api = {
     onlineAdd: (v: AccountVoice) => post<MyVoice>('/myvoice/elevenlabs/add', { voice_id: v.voice_id, name: v.name, gender: v.gender }),
     test: (id: string, steps = 20) => post<{ jobId: string }>(`/myvoice/${encodeURIComponent(id)}/test`, { steps }),
     train: (id: string) => post<{ jobId: string }>(`/myvoice/${encodeURIComponent(id)}/train`, {}),
+    fit: (id: string) => post<{ jobId: string }>(`/myvoice/${encodeURIComponent(id)}/fit`, {}),
+    fitting: () => get<{ jobs: Array<{ id: string; fit: string; progress: number }> }>('/myvoice/fitting'),
     training: () => get<{ job: { id: string; train: string } | null }>('/myvoice/training'),
     cancel: (jobId: string) => post<{ ok: boolean }>(`/myvoice/jobs/${jobId}/cancel`, {}),
     job: (id: string) => get<{ status: string; progress: number; text: string; left?: number | null; error: string | null; result: { file: string; source: string } | null }>(`/myvoice/jobs/${id}`),

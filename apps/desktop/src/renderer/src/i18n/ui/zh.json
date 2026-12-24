@@ -1158,6 +1158,7 @@
  "Record automation: off. Click for Touch": "录制自动化：关闭。点击切换到 Touch",
  "Touch: while the song plays, moving a fader or knob is recorded as long as you move or hold it. Click for Latch": "Touch：播放时，移动或按住控件期间的动作会被录制。点击切换到 Latch",
  "Latch: recorded from the first movement until you stop. Click to switch off": "Latch：从第一次动作开始录制，直到停止。点击关闭",
+ "New name of the voice:": "声音的新名称：",
  "Multi-effect": "多效果",
  "Multiband compressor": "多段压缩器",
  "Multiband · biggest reduction": "多段 · 最大衰减",

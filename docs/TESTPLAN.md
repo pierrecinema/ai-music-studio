@@ -2230,3 +2230,8 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 8. Erstellen: gesungener Song, Singer = deine Stimme, **Tonart leer**. Log: „new song: sung … music moved by …“ (steht nur da, wenn verschoben wurde). Klingt er mehr nach dir, und klingt die Musik sauber?
 9. Denselben Song mit gewählter Tonart: Er wird nicht verschoben.
 10. AudioLDM 2, 5 Sekunden: Es entsteht ein Stück (gntaxxl-cpu, #428). DiffRhythm mit NVIDIA-Karte: startet wieder.
+
+## 244. Version 1.0.181: Stimme umbenennen
+
+1. Meine Stimme → ✎ auf einer Karte: Es öffnet sich ein Fenster mit dem jetzigen Namen.
+2. Neuen Namen eingeben, OK: Die Karte zeigt ihn, auch unter Erstellen → Singer. Abbrechen oder Esc ändert nichts.

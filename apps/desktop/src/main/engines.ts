@@ -591,11 +591,17 @@ async function installDiffRhythm(py: PythonCmd | null, log: (l: string) => void)
     if (await run(py.cmd, [...py.args, '-m', 'venv', drDir()], log) !== 0) return { ok: false, error: 'Could not create the DiffRhythm environment.' }
     await run(drPython(), ['-m', 'pip', 'install', '--upgrade', 'pip'], log)
   }
-  log('DiffRhythm pins PyTorch 2.6: installing the CUDA build for NVIDIA cards.')
-  if (await run(drPython(), ['-m', 'pip', 'install', 'torch==2.6.0', 'torchaudio==2.6.0', '--index-url', 'https://download.pytorch.org/whl/cu124'], log) !== 0) {
+  // RTX 50xx cards have no kernels in the CUDA 12.4 build of PyTorch 2.6 (issue #428): PyTorch 2.7.1 with CUDA 12.8, like the singer
+  const blackwell = ((await nvidiaCapability()) ?? 0) >= 10
+  const torchVer = blackwell ? '2.7.1' : '2.6.0'
+  log(`DiffRhythm: installing PyTorch ${torchVer} with CUDA for NVIDIA cards.`)
+  if (await run(drPython(), ['-m', 'pip', 'install', `torch==${torchVer}`, `torchaudio==${torchVer}`, `torchvision==${blackwell ? '0.22.1' : '0.21.0'}`, '--index-url', cudaIndexUrl(blackwell ? 'cu128' : 'cu124')], log) !== 0) {
     return { ok: false, error: 'Installing PyTorch for DiffRhythm failed (see log).' }
   }
-  if (await run(drPython(), ['-m', 'pip', 'install', '-r', join(drRepo(), 'requirements.txt')], log) !== 0) {
+  // its list pins torchaudio 2.6.0: the version installed above goes in, or pip would replace it by one without CUDA
+  const list = join(drDir(), 'requirements-ams.txt')
+  writeFileSync(list, readFileSync(join(drRepo(), 'requirements.txt'), 'utf8').split(/\r?\n/).filter((l) => !/^torch(audio)?\b/i.test(l.trim())).concat(`torch==${torchVer}`, `torchaudio==${torchVer}`).join('\n'))
+  if (await run(drPython(), ['-m', 'pip', 'install', '-r', list], log) !== 0) {
     return { ok: false, error: 'Installing the DiffRhythm packages failed (see log).' }
   }
   log(isWindows()

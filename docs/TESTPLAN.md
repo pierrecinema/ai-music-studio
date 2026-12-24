@@ -2235,3 +2235,10 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 
 1. Meine Stimme → ✎ auf einer Karte: Es öffnet sich ein Fenster mit dem jetzigen Namen.
 2. Neuen Namen eingeben, OK: Die Karte zeigt ihn, auch unter Erstellen → Singer. Abbrechen oder Esc ändert nichts.
+
+## 245. Version 1.0.182: Bessere Fehlerberichte
+
+1. Unten rechts „Feedback“: „Auf GitHub melden“ ist grau, solange das Textfeld fast leer ist, darunter steht der Hinweis. Einen Satz schreiben: Der Knopf wird aktiv.
+2. Bericht kopieren und einfügen: Unter „Last actions“ stehen Seite und letzte Aktionen, ohne Prompt, Liedtext oder Namen.
+3. Eine Engine installieren, danach das Log ansehen: „backend stopped by the app: installing …“ und „backend start … after: installing …“.
+4. App mit geladenem VST-Plugin schließen und neu öffnen: kein neuer Eintrag „[plugin-host] … stopped“ im Fehlerlog.

@@ -37,7 +37,7 @@ export function registerIpcHandlers(serverManager: ServerManager): void {
   // already installed stay where they are; the chosen folder is where the next installation goes.
   ipcMain.handle('engines:set-dir', async (_, dir: string | null) => {
     try {
-      await serverManager.stop()
+      await serverManager.stop('new engines folder')
       if (dir) { fs.mkdirSync(dir, { recursive: true }); writeSettings({ enginesDir: resolve(dir) }) } else writeSettings({ enginesDir: undefined })
       return { ok: true as const }
     } catch (err) {
@@ -77,11 +77,11 @@ export function registerIpcHandlers(serverManager: ServerManager): void {
     // the singer has its own environment: the AI backend keeps running while it installs, and restarts only
     // afterwards (to find it); everything else changes the backend's environment, so the backend stops first
     const own = groups.every((g) => g === 'singer' || g === 'voicechange')
-    if (!own) await serverManager.stop()
+    if (!own) await serverManager.stop(`installing ${groups.join(', ')}`)
     const result = await installGroups(groups, torchVariant, log)
     log(result.ok ? 'Done. Restarting the AI backend…' : `Failed: ${result.error}`)
     if (!own) await serverManager.start()
-    else if (result.ok) { await serverManager.stop(); await serverManager.start() }
+    else if (result.ok) { await serverManager.stop(`installed ${groups.join(', ')}`); await serverManager.start() }
     return result
   })
 
@@ -132,7 +132,7 @@ export function registerIpcHandlers(serverManager: ServerManager): void {
     moving = true
     moveCancelled = false
     try {
-      await serverManager.stop()          // files must not be in use while they move
+      await serverManager.stop('moving the models')          // files must not be in use while they move
       if (move) {
         await moveModels(newBase, (p) => e.sender.send('models:progress', p), () => moveCancelled)
       } else {
@@ -151,7 +151,7 @@ export function registerIpcHandlers(serverManager: ServerManager): void {
   ipcMain.handle('models:delete', async (_, id: string) => {
     if (!(id in MODEL_SUBDIRS)) return { ok: false as const, error: 'Unknown model.' }
     try {
-      await serverManager.stop()
+      await serverManager.stop('deleting a model')
       deleteModel(id as ModelId)
       return { ok: true as const }
     } catch (err) {

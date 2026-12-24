@@ -25,6 +25,7 @@ export function hostPath(arch: Arch = 'x64'): string | null {
 }
 
 const children = new Map<Arch, ChildProcess>()
+const ending = new WeakSet<ChildProcess>()
 const infos = new Map<Arch, Promise<{ port: number; token: string }>>()
 
 function start(arch: Arch): Promise<{ port: number; token: string }> {
@@ -58,7 +59,7 @@ function start(arch: Arch): Promise<{ port: number; token: string }> {
       if (children.get(arch) === p) { children.delete(arch); infos.delete(arch) }
       console.log(`[plugin-host ${arch}] exited (${code ?? signal})`)
       // the host stopped on its own (a crash or a missing system file): write it where Feedback → Copy log finds it
-      if (children.get(arch) !== undefined || code !== 0) {
+      if (!ending.has(p) && (children.get(arch) !== undefined || code !== 0)) {
         logCrash('plugin-host', `${arch} host ${exe} stopped after ${Math.round((Date.now() - startedAt) / 1000)} s, code ${code ?? 'none'}${code !== null && code !== undefined && code < 0 ? ` (0x${(code >>> 0).toString(16)})` : ''}, signal ${signal ?? 'none'}. Output: ${(out.replace(/AMS_PLUGIN_HOST_PORT \d+/, '') + errText).trim().slice(-3000) || '(none)'}`)
       }
       for (const w of BrowserWindow.getAllWindows()) w.webContents.send('plugins:host-exit', { code, signal, arch })
@@ -72,6 +73,7 @@ export function stopPluginHost(arch?: Arch): void {
     const p = children.get(a)
     children.delete(a); infos.delete(a)
     if (!p) continue
+    ending.add(p)                                                // ended by the app: no error, also when it has to be killed
     try { p.stdin?.end() } catch { /* closed */ }                // the host quits when its input closes
     setTimeout(() => { if (p.exitCode === null) p.kill() }, 3000)
   }

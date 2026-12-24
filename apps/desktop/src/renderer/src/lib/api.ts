@@ -1,3 +1,4 @@
+import { noteAction } from './lastActions'
 const DEFAULT_BASE = 'http://127.0.0.1:38765'
 
 // The main process picks a free port, so ask it every time (cheap IPC call).
@@ -91,12 +92,22 @@ export type ExportFormat = 'wav16' | 'wav24' | 'wav32' | 'aiff' | 'flac' | 'mp3'
 export interface SampleEntry { path: string; name: string; folder: string; root: string; size: number; bpm: number | null }
 export interface KaraokeWord { text: string; start: number; end: number }
 
+// the answer of the backend; an error is noted for a problem report
+async function noted(failed: (status: string) => void, answer: Promise<Response>): Promise<Response> {
+  try {
+    const r = await answer
+    if (!r.ok) failed(String(r.status))
+    return r
+  } catch (e) { failed('no answer'); throw e }
+}
+
 async function post<T>(path: string, body: unknown): Promise<T> {
-  const r = await fetch(`${await baseUrl()}${path}`, {
+  const failed = noteAction('POST', path, body)
+  const r = await noted(failed, fetch(`${await baseUrl()}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
-  })
+  }))
   if (!r.ok) {
     const err = await r.json().catch(() => ({ detail: r.statusText }))
     throw new Error(describeError(err.detail, r.statusText))
@@ -118,11 +129,12 @@ function describeError(detail: unknown, fallback: string): string {
 }
 
 async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const r = await fetch(`${await baseUrl()}${path}`, {
+  const failed = noteAction(method, path, body)
+  const r = await noted(failed, fetch(`${await baseUrl()}${path}`, {
     method,
     headers: { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body)
-  })
+  }))
   if (!r.ok) {
     const err = await r.json().catch(() => ({ detail: r.statusText }))
     throw new Error(describeError(err.detail, r.statusText))

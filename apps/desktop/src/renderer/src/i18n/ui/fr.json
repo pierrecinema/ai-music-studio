@@ -1159,6 +1159,7 @@
  "Touch: while the song plays, moving a fader or knob is recorded as long as you move or hold it. Click for Latch": "Touch : pendant la lecture, le mouvement d’un réglage est enregistré tant que vous le bougez ou le tenez. Cliquez pour Latch",
  "Latch: recorded from the first movement until you stop. Click to switch off": "Latch : enregistre du premier mouvement jusqu’à l’arrêt. Cliquez pour désactiver",
  "New name of the voice:": "Nouveau nom de la voix :",
+ "To report on GitHub, first write in one sentence what you did and what happened. Without it we cannot help.": "Pour signaler sur GitHub, écrivez d’abord en une phrase ce que vous avez fait et ce qui s’est passé. Sans cela, nous ne pouvons pas aider.",
  "Multi-effect": "Multi-effet",
  "Multiband compressor": "Compresseur multibande",
  "Multiband · biggest reduction": "Multibande · plus forte réduction",

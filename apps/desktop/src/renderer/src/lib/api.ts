@@ -10,9 +10,12 @@ export async function baseUrl(): Promise<string> {
   }
 }
 
-export interface MyVoice { id: string; name: string; singer?: string; gender: string; description: string; created?: string; seconds?: number; sung?: boolean; demo?: string; own?: boolean; sample?: string | null; shift?: number; online?: string; online_id?: string; trained?: boolean }
+export interface MyVoice { id: string; name: string; singer?: string; gender: string; description: string; created?: string; seconds?: number; sung?: boolean; demo?: string; own?: boolean; sample?: string | null; shift?: number; online?: string; online_id?: string; library_id?: string; fit?: { strength: number; like: number }; recorded?: number; trained?: boolean }
 /** a voice of the user's ElevenLabs account */
 export interface AccountVoice { voice_id: string; name: string; category: string; gender: string }
+/** a voice of the public ElevenLabs library */
+export interface LibraryVoice extends AccountVoice { age: string; language: string; accent: string; style: string; description: string }
+export interface LibraryQuery { search: string; gender: string; age: string; language: string; kind: string; page: number }
 
 export type EngineState = 'checking' | 'ready' | 'missing' | 'broken'
 
@@ -48,6 +51,7 @@ export interface MusicJob {
   // live progress from the engine
   stage?: 'load' | 'prepare' | 'render' | 'finish' | 'done'; stage_text?: string
   step?: number | null; step_total?: number | null
+  voice_name?: string; voice_text?: string          // the voice of a finished song is changed (no new take)
   device?: string
   cancel?: boolean                      // Cancel was pressed, the job stops at the next step
   created?: number; started?: number; updated?: number; stage_started?: number; downloaded_mb?: number
@@ -217,9 +221,16 @@ export const api = {
     onlineKey: (key: string) => post<{ connected: boolean; voices: AccountVoice[] }>('/myvoice/elevenlabs/key', { key }),
     onlineVoices: () => get<{ voices: AccountVoice[] }>('/myvoice/elevenlabs/voices'),
     onlineSample: (voiceId: string) => post<{ file: string }>(`/myvoice/elevenlabs/voices/${encodeURIComponent(voiceId)}/sample`, {}),
+    onlineLibrary: (q: LibraryQuery) => get<{ voices: LibraryVoice[]; more: boolean }>(`/myvoice/elevenlabs/library?${new URLSearchParams({ ...q, page: String(q.page) }).toString()}`),
+    onlineLibraryAdd: (voiceId: string) => post<MyVoice>(`/myvoice/elevenlabs/library/${encodeURIComponent(voiceId)}/add`, {}),
+    onlineClone: (voice: string, consent: boolean) => post<MyVoice & { verify: boolean }>('/myvoice/elevenlabs/clone', { voice, consent }),
+    onlineDesign: (description: string) => post<{ voices: Array<{ id: string; file: string; seconds: number }> }>('/myvoice/elevenlabs/design', { description }),
+    onlineDesignAdd: (id: string, name: string, description: string, gender: string) => post<MyVoice>('/myvoice/elevenlabs/design/add', { id, name, description, gender }),
     onlineAdd: (v: AccountVoice) => post<MyVoice>('/myvoice/elevenlabs/add', { voice_id: v.voice_id, name: v.name, gender: v.gender }),
     test: (id: string, steps = 20) => post<{ jobId: string }>(`/myvoice/${encodeURIComponent(id)}/test`, { steps }),
     train: (id: string) => post<{ jobId: string }>(`/myvoice/${encodeURIComponent(id)}/train`, {}),
+    fit: (id: string) => post<{ jobId: string }>(`/myvoice/${encodeURIComponent(id)}/fit`, {}),
+    fitting: () => get<{ jobs: Array<{ id: string; fit: string; progress: number }> }>('/myvoice/fitting'),
     training: () => get<{ job: { id: string; train: string } | null }>('/myvoice/training'),
     cancel: (jobId: string) => post<{ ok: boolean }>(`/myvoice/jobs/${jobId}/cancel`, {}),
     job: (id: string) => get<{ status: string; progress: number; text: string; left?: number | null; error: string | null; result: { file: string; source: string } | null }>(`/myvoice/jobs/${id}`),

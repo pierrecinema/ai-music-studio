@@ -31,6 +31,7 @@ The voice exchange learns your voice from the sentences and notes you recorded. 
 - It is done **once per voice**, on your PC; nothing is uploaded. The card shows the percent and the time left. The learning itself stops after 5 to 6 minutes at the latest: a slow PC makes fewer steps instead of taking longer. Loading the models and listening to the recording come on top.
 - You can leave the page meanwhile. **Cancel** stops it; the voice then stays as it was. Songs that need the voice exchange wait until the training is over.
 - A trained voice shows **✓ trained** and is used everywhere by itself: *Test sung*, Create → Singer and 🎤 Change the voice, with NVIDIA and AMD cards and on the processor.
+- **Best setting** (since 1.0.185): after the training the app turns a few sung examples into your voice, measures which setting sounds most like your recording without getting hoarse, and uses it for sung songs. The card then shows the **likeness** in percent: a stranger reaches about 30 to 40 %, 70 % or more is good. It runs in the background for some minutes, and songs go first. For a voice trained earlier press **🎯 Find the best setting**. It needs a graphics card that does the voice exchange.
 - Since 1.0.178 the training uses **everything you recorded**. A voice made earlier has only a short recording: make it new for the better training.
 - **Export** takes the training and all recordings along, so that the other PC does not have to do it again.
 - The training needs about 4 GB of free memory: close big programs if it stops.
@@ -55,19 +56,25 @@ The voice exchange learns your voice from the sentences and notes you recorded. 
 
 A paid service of another company, with your own account. It is quick on every PC, also without a graphics card.
 
-**What is sent:** when a song is sung by an online voice, its **vocals** go over the internet to ElevenLabs and cost **credits of your account**. The music, the lyrics and the recordings of My Voice are not sent. The privacy rules and prices of ElevenLabs apply.
+**What is sent:** when a song is sung by an online voice, its **vocals** go over the internet to ElevenLabs and cost **credits of your account**. The music and the lyrics are not sent. The recordings of My Voice are sent **only when you clone a voice** (below), after you agreed. The privacy rules and prices of ElevenLabs apply.
 
-1. Make your voice in your ElevenLabs account (elevenlabs.io) and create an API key there. The key needs the permissions **Voices** (read) and **Voice Changer**; **User** (read) only shows your credits in the app.
+1. Make an ElevenLabs account (elevenlabs.io) and create an API key there. The key needs the permissions **Voices** (read and write) and **Voice Changer**; **Voice Generation** for described voices; **User** (read) only shows your credits in the app.
 2. **My Voices → Online voice (ElevenLabs):** paste the key and press **Connect**. The key is stored only on this PC.
-3. Choose a voice of your account. **Listen** plays the example ElevenLabs has for it (no credits). Press **Add**. It becomes a card with ☁.
-4. **Test sung** sends a 10 second example. Then choose the voice in **Create → Singer → Online voices**.
+3. Get a voice in one of four ways. It becomes a card with ☁:
+   - **Voice library:** the public voices of ElevenLabs. Search by name or style, or filter by singers, rappers, gender, age and language. ElevenLabs has no list of singers and rappers, so the app shows the voices whose name or description says so. **▶** plays an example (no credits), **Add** puts the voice into your account and your voices. Voices with a price of their own are left out. ElevenLabs may ask for a paid plan to use library voices.
+   - **My account:** the voices you already have at ElevenLabs.
+   - **Clone a voice:** ElevenLabs makes a voice from a recording you made in My Voice; no new recording is needed. The recording is **sent to ElevenLabs**, so you have to confirm that it is your own voice or that the person agreed.
+   - **Describe a voice:** write how the voice should sound (English works best), listen to the suggestions and keep one. This costs credits.
+4. **Test sung** sends a 10 second example. Then choose the voice in **Create → Singer → My voices**, or under 🎤 **Change the voice** of a finished song. Online voices have a ☁ and "(ElevenLabs)" behind the name.
 
 The Stem Splitter must be installed (it separates the vocals from the music on your PC). **Disconnect** removes the key from this PC. **×** on the card only takes the voice off the list; it stays in your ElevenLabs account.
 
 | Message | What to do |
 |---|---|
 | ElevenLabs does not accept the key | Check the key on elevenlabs.io, or make a new one |
-| The key lacks a permission | Allow Voices (read) and Voice Changer for the key |
+| The key lacks a permission | Allow Voices (read and write), Voice Changer and Voice Generation for the key |
+| No free place for another voice | Delete a voice on elevenlabs.io |
+| ElevenLabs wants to check this voice first | Confirm the voice once on elevenlabs.io |
 | Credits are used up, or the plan does not include this | Look at your plan on elevenlabs.io |
 | It takes the vocals for a protected song | ElevenLabs refuses such vocals; use a voice computed on your PC |
 

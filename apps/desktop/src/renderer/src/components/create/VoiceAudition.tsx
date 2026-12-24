@@ -5,6 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { api, type MusicJob, type MusicResult } from '../../lib/api'
 import { tr, trf } from '../../i18n/tr'
+import { voiceText } from '../../lib/voiceText'
 import { ExcerptPicker } from './ExcerptPicker'
 import { clockOf, type Range } from './excerptRange'
 import { TakeRow } from './TakeRow'
@@ -26,7 +27,7 @@ const MANY = 5            // from here on a note says that it takes long
 function savedChoice(): string[] | null {
   try { const v = JSON.parse(localStorage.getItem(KEY) ?? 'null'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : null } catch { return null }
 }
-const voiceLabel = (v: SingerVoice): string => `${v.singer ?? v.name}${v.id.endsWith('-2') ? ' 2' : ''} · ${v.description}`
+const voiceLabel = (v: SingerVoice): string => v.online ? `☁ ${v.singer ?? v.name} (ElevenLabs)` : `${v.singer ?? v.name}${v.id.endsWith('-2') ? ' 2' : ''} · ${v.description}`
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
@@ -49,14 +50,22 @@ export function VoiceAudition({ path, libraryId, title, folded }: { path: string
   const [now, setNow] = useState(Date.now())
   const startedAt = useRef(mem.startedAt)
   const marks = useRef<number[]>(mem.marks)
-  useEffect(() => { api.singer.builtin().then((b) => { setVoices((b.voices ?? []) as SingerVoice[]); setCard(b.card ?? '') }).catch(() => setVoices([])) }, [])
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined
+    let gone = false
+    const load = (): void => {                    // again while the backend is still starting
+      api.singer.builtin().then((b) => { if (!gone) { setVoices((b.voices ?? []) as SingerVoice[]); setCard(b.card ?? '') } })
+        .catch(() => { if (!gone) t = setTimeout(load, 3000) })
+    }
+    load()
+    return () => { gone = true; clearTimeout(t) }
+  }, [])
   const ids = voices.map((v) => v.id)
   // never all voices unasked: before the first choice only the own voice, if there is exactly one, else none
   const mine = voices.filter((v) => v.own && !v.online).map((v) => v.id)
   const picked = chosen === null ? (mine.length === 1 ? mine : []) : chosen.filter((x) => ids.includes(x))
   const groups: Array<[string, SingerVoice[]]> = [
-    ['My voices', voices.filter((v) => v.own && !v.online)],
-    ['Online voices (ElevenLabs)', voices.filter((v) => v.online)],
+    ['My voices', [...voices.filter((v) => v.own && !v.online), ...voices.filter((v) => v.online)]],
     ['Women', voices.filter((v) => !v.own && v.gender === 'female')],
     ['Men', voices.filter((v) => !v.own && v.gender !== 'female')]
   ]
@@ -110,7 +119,7 @@ export function VoiceAudition({ path, libraryId, title, folded }: { path: string
         delete mem.full[v]
         setFull((f) => ({ ...f, [v]: { state: 'error', msg: j.error || j.warnings?.[0] || j.stage_text || '' } })); return
       }
-      if (j) setFull((f) => ({ ...f, [v]: { state: 'working', text: j.stage_text } }))
+      if (j) setFull((f) => ({ ...f, [v]: { state: 'working', text: j.stage_text && voiceText(j.stage_text) } }))
       await sleep(3000)
       if (!alive.current) return
     }
@@ -198,7 +207,7 @@ export function VoiceAudition({ path, libraryId, title, folded }: { path: string
         )}
         {running && (
           <>
-            <span style={{ color: 'var(--text-muted)' }}>{job?.stage_text || tr('Starting')}{job?.progress ? ` (${job.progress.done}/${job.progress.total})` : ''}{timeInfo()}</span>
+            <span style={{ color: 'var(--text-muted)' }}>{job?.stage_text ? voiceText(job.stage_text) : tr('Starting')}{job?.progress ? ` (${job.progress.done}/${job.progress.total})` : ''}{timeInfo()}</span>
             <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => void stop()}>■ {tr('Stop')}</button>
           </>
         )}

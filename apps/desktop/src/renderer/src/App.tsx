@@ -37,6 +37,7 @@ import { KaraokeExport } from './components/karaoke/KaraokeExport'
 import { watchHostDevice } from './audio/output'
 import { RackPanel } from './components/layout/RackPanel'
 import { tr, trf } from './i18n/tr'
+import { voiceText } from './lib/voiceText'
 import { HardwareStatus } from './components/common/HardwareRings'
 
 // Hardware info fetched from backend
@@ -62,7 +63,7 @@ function GeneratingBadge(): React.ReactElement | null {
         style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 11, fontWeight: 700,
           color: job.status === 'error' ? 'var(--red)' : 'var(--accent-light)' }}
       >
-        {job.status === 'error' ? tr('Music generation failed: open') : `${tr('Generating music')}${pct !== null ? ` ${pct}%` : '…'}${job.stage_text ? ` · ${job.stage_text.slice(0, 40)}` : ''}`}
+        {job.status === 'error' ? tr('Music generation failed: open') : `${tr(job.engine === 'revoice' ? 'Voice exchange' : 'Generating music')}${pct !== null ? ` ${pct}%` : '…'}${job.stage_text ? ` · ${voiceText(job.stage_text, true).slice(0, 40)}` : ''}`}
       </button>
       {busy && !job.cancel && (
         <button onClick={() => void useMusicJob.getState().cancel()} title={tr('Cancel music generation')}

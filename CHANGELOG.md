@@ -3,6 +3,16 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.185
+
+- **Online voice (ElevenLabs), new page:** search the public **voice library** by name, gender, age and language, with a filter for **singers** and **rappers**. Listen without using credits and add a voice with one click.
+- **Clone a voice:** ElevenLabs can make a voice from a recording you already made in My Voice. The recording is sent only after you agreed.
+- **Describe a voice:** write how a voice should sound, listen to the suggestions and keep one (uses credits).
+- **My Voice, best setting:** after the training the app measures in the background which setting sounds most like your recording without getting hoarse, uses it for sung songs and shows the **likeness** in percent. Songs go first. For a voice you trained earlier press **Find the best setting**; no new recording is needed. Needs a graphics card that does the voice exchange.
+- **Create → Singer** and **Change the voice** list your ElevenLabs voices together with your own under **My voices**.
+- **Changing the voice of a song** is shown as "Voice exchange" with the name of the voice and real progress, no longer as "New take".
+- Fixed: right after a start or an update, My Voice, Create and Change the voice could stay without your voices until you opened the page again.
+
 ## 1.0.184
 
 - **My Voice, reading the sentences:** one big button that stays in its place. **Record** starts, **Continue** (or the **space bar**) keeps the sentence, shows the next one and records it at once. **Again** repeats a sentence, **Pause** stops. After two recordings in a row with a warning (too quiet, too loud, noisy) the app stops, so that you do not read on for nothing.

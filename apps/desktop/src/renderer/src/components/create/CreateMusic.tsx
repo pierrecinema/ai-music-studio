@@ -17,6 +17,7 @@ import { importAudioFiles } from '../timeline/Timeline'
 import { seedAnalysis } from '../../beatmatch/store'
 import { useMusicJob } from '../../stores/musicJob.store'
 import { tr, trf } from '../../i18n/tr'
+import { voiceText } from '../../lib/voiceText'
 import {
   DEFAULT_PARAMS, FIXED_GENRES, GENRES, FIRST_GENRES, KEYS, LANGUAGES, LAYERS, TIME_SIGNATURES, paramsFromSettings, toRequest,
   type MusicParams
@@ -283,8 +284,8 @@ function ProgressPanel({ job }: { job: MusicJob }): React.ReactElement {
       <span style={{ width: 28, height: 28, borderRadius: 14, border: '2px solid var(--accent)', borderTopColor: 'transparent', animation: 'ams-spin 0.9s linear infinite', display: 'inline-block' }} />
       <style>{'@keyframes ams-spin { to { transform: rotate(360deg) } }'}</style>
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)' }}>{songs ? `${tr('Take')} ${Math.min(songs.done + 1, songs.total)} ${tr('of')} ${songs.total}` : tr('New take')}</div>
-        <div className="truncate" style={{ fontSize: 11, color: 'var(--text-muted)' }}>{job.stage_text ?? tr('Starting…')}</div>
+        <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)' }}>{songs && job.engine !== 'revoice' ? `${tr('Take')} ${Math.min(songs.done + 1, songs.total)} ${tr('of')} ${songs.total}` : job.engine === 'revoice' ? (job.voice_name ? trf('Voice exchange: {n}', { n: job.voice_name }) : tr('Voice exchange')) : tr('New take')}</div>
+        <div className="truncate" style={{ fontSize: 11, color: 'var(--text-muted)' }}>{job.stage_text ? voiceText(job.stage_text, job.engine === 'revoice') : tr('Starting…')}</div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }}>
         <div style={{ display: 'flex', gap: 5, fontSize: 10.5, flexWrap: 'wrap' }}>
@@ -318,12 +319,17 @@ const isOnline = (id: string): boolean => id.startsWith('el-')
 function SingerVoiceSelect({ value, onChange, more, onMore }: { value: string; onChange: (v: string) => void; more: string[]; onMore: (v: string[]) => void }): React.ReactElement | null {
   const [list, setList] = useState<{ voices: SingerVoice[]; convert?: string | null } | null>(null)
   const reload = (): void => { api.singer.builtin().then((b) => setList(b as { voices: SingerVoice[]; convert?: string | null })).catch(() => setList(null)) }
+  useEffect(() => {                                      // again while the backend is still starting
+    if (list) return
+    const t = setInterval(reload, 3000)
+    return () => clearInterval(t)
+  }, [list])
   // a voice made in My Voice meanwhile shows up: the list is read again when the program window is entered or the field is opened
   useEffect(() => { reload(); window.addEventListener('focus', reload); return () => window.removeEventListener('focus', reload) }, [])
   if (!list || !list.voices.length) return null
   const missing = list.convert ?? null                   // the voice exchange is not installed
   const online = list.voices.filter((v) => v.online)      // computed at ElevenLabs: they work without the voice exchange
-  const label = (v: SingerVoice): string => v.online ? `☁ ${v.name}` : `${v.singer ?? v.name}${v.id.endsWith('-2') ? ' 2' : ''} · ${v.description}`
+  const label = (v: SingerVoice): string => v.online ? `☁ ${v.name} (ElevenLabs)` : `${v.singer ?? v.name}${v.id.endsWith('-2') ? ' 2' : ''} · ${v.description}`
   const groups: Array<['female' | 'male', string]> = [['female', tr('Women')], ['male', tr('Men')]]
   return (
     <>
@@ -331,14 +337,10 @@ function SingerVoiceSelect({ value, onChange, more, onMore }: { value: string; o
       <select value={value} onChange={(e) => onChange(e.target.value)} onMouseDown={reload} disabled={!!missing && !value && !online.length} style={{ width: '100%' }}
         title={missing ? tr(missing) : tr('The music model makes the song with a singer of the same sex, then its vocals are turned into this voice (a few minutes more per song)')}>
         <option value="">{missing && !online.length ? tr('Not installed: Settings → AI Engines → Voice exchange') : tr('None: the music model sings')}</option>
-        {online.length > 0 && (
-          <optgroup label={tr('Online voices (ElevenLabs)')}>
-            {online.map((v) => <option key={v.id} value={v.id}>☁ {v.name}</option>)}
-          </optgroup>
-        )}
-        {list.voices.some((v) => v.own && !v.online) && (
+        {list.voices.some((v) => v.own || v.online) && (
           <optgroup label={tr('My voices')}>
             {list.voices.filter((v) => v.own && !v.online).map((v) => <option key={v.id} value={v.id} disabled={!!missing}>{v.name}</option>)}
+            {online.map((v) => <option key={v.id} value={v.id}>{label(v)}</option>)}
           </optgroup>
         )}
         {groups.map(([g, name]) => (

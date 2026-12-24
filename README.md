@@ -47,9 +47,12 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.184: a new voice without the mouse
+### New in 1.0.185: more voices, and the best setting for yours
 
-- **My Voice:** read a sentence, press **Continue** or the **space bar**, and the next one is recorded at once.
+- **Online voice (ElevenLabs):** search the voice library, also for **singers** and **rappers**, clone a voice from your My Voice recording, or describe a voice that does not exist yet.
+- **My Voice** measures after the training which setting sounds most like you and shows the **likeness** in percent.
+- **Changing the voice of a song** shows its name and real progress.
+- Since 1.0.184: **My Voice:** read a sentence, press **Continue** or the **space bar**, and the next one is recorded at once.
 - **Online voice (ElevenLabs):** listen to a voice before you add it, without using credits.
 - Since 1.0.183: **MusicLDM** and **AudioLDM 2** try again when a result has no sound, and a slow PC no longer shows a running AI backend as not running.
 - Since 1.0.182: **Feedback → Report on GitHub** asks for one sentence about what happened, and the report lists your last actions (without prompts, lyrics or names) and why the AI backend started again.

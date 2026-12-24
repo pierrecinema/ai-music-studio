@@ -35,7 +35,7 @@ Coming later: Karaoke Export, Video Composer and Cloud Rendering (Pro): see [[Co
 
 - **Make music:** songs with vocals, instrumentals, a cappella and seamless 1–16 bar loops from a style and lyrics ([[Create Music]]); LoRA styles; your own library ([[Library]]).
 - **Arrange:** a full DAW with audio and MIDI tracks, loop, markers, tempo track, warp, recording with comping, automation, returns and groups, VST3 / VST2 plugins and ASIO ([[Studio]], [[Piano Roll]], [[Mixer]]).
-- **Sing and play:** 39 built-in AI voices that sing your melody and lyrics ([[Vocal Editor]]), your own cloned voice ([[My Voice]]); a virtual band, an AI orchestra and an AI soloist ([[AI Instruments]]).
+- **Sing and play:** 39 built-in AI voices that sing your melody and lyrics ([[Vocal Editor]]), your own cloned voice ([[My Voice]]), or optional online voices of ElevenLabs (singers and rappers from a library, clones, described voices); a virtual band, an AI orchestra and an AI soloist ([[AI Instruments]]).
 - **Take songs apart:** every stem in its own lane ([[Stem Splitter]]); a whole song, melody, bass or drums into MIDI with tempo, key and chords ([[Audio to MIDI]]).
 - **Mix and master:** a mixer with a mix assistant, a full mastering workspace with an assistant, and album mastering ([[Mixer]], [[Mastering]]).
 - **Ask and automate:** an AI chat that can use the app ([[AI Chat]]) and an MCP server for AI agents ([[MCP]]).

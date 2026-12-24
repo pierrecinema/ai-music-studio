@@ -83,11 +83,19 @@ def change(voice: str, source: str, out: str, steps, report, cancelled, move: in
         return elevenlabs.convert(source, el, out, report, cancelled, voice_shift(voice))
     return converter.convert(source, str(soulx.voice_dir(voice) / "prompt.wav"), out, steps, False, report, cancelled,
                              max(-12, min(12, voice_shift(voice) + (auto_shift(source, voice) if move is None else move))),
-                             SUNG_TRAINING if (move is None or singing) and is_sung(source) else 1.0)
+                             sung_training(voice) if (move is None or singing) and is_sung(source) else 1.0)
 
 
 SUNG_TRAINING = 0.5         # The training is made of speech, far below the height of singing. At its full strength sung notes got
                             # hoarse (measured 24.12.2026: harmonic part 0.50, half strength 0.58, the original singer 0.57)
+
+
+def sung_training(voice: str) -> float:
+    """how strongly the training of this voice works on singing: as measured for it (services/voicefit.py), else SUNG_TRAINING"""
+    try:
+        return max(0.0, min(1.0, float(voice_info(voice)["fit"]["strength"])))
+    except (KeyError, TypeError, ValueError):
+        return SUNG_TRAINING
 
 
 def is_sung(source: str) -> bool:

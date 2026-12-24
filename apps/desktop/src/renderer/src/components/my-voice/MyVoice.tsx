@@ -35,6 +35,12 @@ export function MyVoicePage(): React.ReactElement {
     api.myvoice.list().then((r) => { setVoices(r.voices); setConvert(r.convert); setQuick(r.quick !== false); setOffline(false) }).catch(() => setOffline(true))
   }, [])
   useEffect(() => { refresh() }, [refresh])
+  // the backend may still be starting (right after the app or an update): the voices are asked for again until it answers
+  useEffect(() => {
+    if (!offline) return
+    const t = setInterval(refresh, 3000)
+    return () => clearInterval(t)
+  }, [offline, refresh])
   useEffect(() => { api.system.capabilities().then((c) => setGpu(!!c.machine.cuda)).catch(() => setGpu(null)) }, [])
   const local = voices.some((v) => !v.online)
   // the voice exchange is loaded in the background while the page is open: the sample then starts at once
@@ -72,6 +78,20 @@ export function MyVoicePage(): React.ReactElement {
     setMsg(null)
     try { const { jobId } = await api.myvoice.train(v.id); void follow(v.id, jobId) } catch (e) { setMsg({ ok: false, text: (e as Error).message }) }
   }
+
+  // after a training the engine measures in the background which setting is most like the recording (services/voicefit.py)
+  const [fitting, setFitting] = useState<Array<{ id: string; fit: string; progress: number }>>([])
+  const measured = useRef(0)
+  const lookFit = useCallback((): void => {
+    api.myvoice.fitting().then((r) => { if (r.jobs.length < measured.current) refresh(); measured.current = r.jobs.length; setFitting(r.jobs) }).catch(() => {})
+  }, [refresh])
+  useEffect(() => { if (!training) lookFit() }, [training, lookFit])
+  useEffect(() => {
+    if (!fitting.length) return
+    const t = setInterval(lookFit, 3000)
+    return () => clearInterval(t)
+  }, [fitting.length, lookFit])
+  const fit = (v: MyVoice): void => { void api.myvoice.fit(v.id).then(lookFit).catch((e: Error) => setMsg({ ok: false, text: e.message })) }
 
   const blocked = (v: MyVoice): boolean => !v.online && !!convert       // an online voice does not need the voice exchange
 
@@ -141,7 +161,7 @@ export function MyVoicePage(): React.ReactElement {
         <h1 style={{ fontSize: 20, fontWeight: 800, color: 'var(--text-primary)', margin: 0, flex: 1 }}>{tr('My Voices')}</h1>
         <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{tr('Only your own voice, or a voice you have the permission to use.')}</span>
       </div>
-      {offline && <div style={{ fontSize: 12, color: 'var(--red)' }}>{tr('The program is still starting. Try again in a moment.')}</div>}
+      {offline && <div style={{ fontSize: 12, color: 'var(--red)' }}>{tr('The program is still starting. Your voices appear by themselves in a moment.')}</div>}
       {convert && <div style={{ fontSize: 12, color: '#eab308' }}>{tr(convert)} {tr('You can record your voice now; it can be used as soon as the voice exchange is installed.')}</div>}
       {msg && <div style={{ fontSize: 12, color: msg.ok ? 'var(--green)' : 'var(--red)', wordBreak: 'break-word' }}>{msg.text}</div>}
 
@@ -156,6 +176,7 @@ export function MyVoicePage(): React.ReactElement {
             <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
               {v.online ? '☁ ElevenLabs' : mmss(v.seconds ?? 0)}{v.sung ? ` · ${tr('with sung notes')}` : ''}
               {v.trained ? <b style={{ color: 'var(--green)', whiteSpace: 'nowrap' }}> ✓ {tr('trained')}</b> : null}
+              {v.fit && <span title={tr('Measured after the training: how much sung examples in this voice sound like your recording. A stranger reaches about 30 to 40 %, a good result is 70 % or more. The best setting is used for your songs.')}> · {trf('Likeness {n} %', { n: v.fit.like })}</span>}
               {v.created ? <><br />{tr('Made')} {v.created}</> : null}
             </div>
             <label style={{ fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', gap: 6, alignItems: 'center' }} title={tr('The song is first sung by a model singer of this type. A wrong type sounds squeaky or too deep.')}>{tr('Voice type')}
@@ -190,6 +211,18 @@ export function MyVoicePage(): React.ReactElement {
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><span style={{ flex: 1 }}>{training.progress} % · {training.text}</span>
                 <button className="btn btn-ghost" style={{ fontSize: 10.5 }} onClick={() => void api.myvoice.cancel(training.job)}>{tr('Cancel')}</button></div>
             </div>}
+            {(() => {
+              const f = fitting.find((j) => j.fit === v.id)
+              if (f) return (
+                <div style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'flex', gap: 8, alignItems: 'center' }} title={tr('You can already use the voice. Songs go first: the measurement then waits.')}>
+                  <span style={{ flex: 1 }}>{trf('Finding the best setting: {n} %', { n: f.progress })}</span>
+                  <button className="btn btn-ghost" style={{ fontSize: 10.5 }} onClick={() => void api.myvoice.cancel(f.id).then(lookFit).catch(() => {})}>{tr('Cancel')}</button>
+                </div>
+              )
+              return v.trained && !v.online && !v.fit && !convert && quick && training?.id !== v.id
+                ? <button className="btn btn-ghost" style={{ fontSize: 11, alignSelf: 'flex-start' }} onClick={() => fit(v)} title={tr('Makes a few sung examples and measures which setting sounds most like your recording. A few minutes in the background, no new recording.')}>🎯 {tr('Find the best setting')}</button>
+                : null
+            })()}
             {testing?.id === v.id && <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', gap: 8, alignItems: 'center' }}>{testing.text}{job && <button className="btn btn-ghost" style={{ fontSize: 10.5 }} onClick={() => void api.myvoice.cancel(job)}>{tr('Cancel')}</button>}</div>}
             {!v.online && !convert && !quick && !testing && !training && <div style={{ fontSize: 11, color: '#eab308' }}>{tr(SLOW_PC)}</div>}
             {v.online && <div style={{ fontSize: 11, color: '#eab308' }}>{tr('Online: the vocals of the song are sent to ElevenLabs and cost credits of your account.')}</div>}
@@ -211,7 +244,7 @@ export function MyVoicePage(): React.ReactElement {
         </button>
       </div>
 
-      {online && <OnlineVoice added={voices.flatMap((v) => (v.online_id ? [v.online_id] : []))} onAdded={(v) => { refresh(); setMsg({ ok: true, text: trf('The online voice “{n}” was added. Choose it in Create → Singer, or press Test sung to hear it.', { n: v.name }) }) }} />}
+      {online && <OnlineVoice added={voices.flatMap((v) => [v.online_id, v.library_id].filter((x): x is string => !!x))} mine={voices.filter((v) => !v.online)} onAdded={(v) => { refresh(); setMsg({ ok: true, text: trf('The online voice “{n}” was added. Choose it in Create → Singer, or press Test sung to hear it.', { n: v.name }) }) }} />}
 
       {adding && <Recording sentences={sentences} onDone={(v) => {
         setAdding(false); refresh()

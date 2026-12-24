@@ -84,6 +84,75 @@ def elevenlabs_add(req: OnlineVoiceRequest):
         raise HTTPException(400, str(e))
 
 
+class CloneRequest(BaseModel):
+    voice: str                      # a voice of My Voice
+    consent: bool = False           # "the recordings may be sent, and it is my voice or I have the permission"
+
+
+class DesignRequest(BaseModel):
+    description: str
+
+
+class DesignAddRequest(DesignRequest):
+    id: str
+    name: str
+    gender: str = ""
+
+
+@router.get("/elevenlabs/library")
+def elevenlabs_library(search: str = "", gender: str = "", age: str = "", language: str = "", kind: str = "", page: int = 0):
+    from services import elevenlabs
+    try:
+        return elevenlabs.library(search, gender, age, language, kind, page)
+    except RuntimeError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/elevenlabs/library/{voice_id}/add")
+def elevenlabs_library_add(voice_id: str):
+    from services import elevenlabs, myvoice
+    try:
+        v = elevenlabs.library_add(voice_id)
+        return myvoice.add_online(v["voice_id"], v["name"], v["gender"], library_id=voice_id)
+    except (RuntimeError, ValueError) as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/elevenlabs/clone")
+def elevenlabs_clone(req: CloneRequest):
+    from services import elevenlabs, myvoice
+    if not req.consent:
+        raise HTTPException(400, "Agree first that the recordings may be sent to ElevenLabs.")
+    mine = next((v for v in myvoice.own_voices() if v["id"] == req.voice and not v.get("online")), None)
+    folder = myvoice.voice_dir(req.voice)
+    if mine is None or folder is None:
+        raise HTTPException(404, "No such voice.")
+    try:
+        made = elevenlabs.clone(folder, mine["name"], mine.get("gender", ""))
+        return {**myvoice.add_online(made["voice_id"], mine["name"], mine.get("gender", "")), "verify": made["verify"]}
+    except (RuntimeError, ValueError) as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/elevenlabs/design")
+def elevenlabs_design(req: DesignRequest):
+    from services import elevenlabs
+    try:
+        return {"voices": elevenlabs.design(req.description)}
+    except RuntimeError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/elevenlabs/design/add")
+def elevenlabs_design_add(req: DesignAddRequest):
+    from services import elevenlabs, myvoice
+    name = req.name.strip() or "ElevenLabs"
+    try:
+        return myvoice.add_online(elevenlabs.design_add(req.id, name, req.description, req.gender), name, req.gender)
+    except (RuntimeError, ValueError) as e:
+        raise HTTPException(400, str(e))
+
+
 @router.post("/check")
 async def check(req: CheckRequest):
     """the level of one recording: for the meter and the hint under it (too loud, too quiet, noisy room)"""
@@ -276,8 +345,13 @@ async def train(voice_id: str):
 
     def work():
         try:
+            for j in _jobs.values():
+                if j.get("fit") == voice_id:
+                    j["cancel"] = True                           # it measures the training that is replaced now
             f = voicetrain.train(str(d / "prompt.wav"), lambda p, t, rest=None: job.update(progress=round(p * 100), text=t, left=rest), lambda: bool(job.get("cancel")))
-            (d / "test.wav").unlink(missing_ok=True)             # the sample was made without the training
+            myvoice.set_fit(voice_id, None)                      # and the sample goes: it was made without the training
+            if revoice.quick_card():
+                _start_fit(voice_id)                             # in the background: the voice can be used already
             job.update(status="done", progress=100, text="Done", result={"file": f, "source": ""})
         except Exception as e:  # noqa: BLE001
             print(f"[voice training] {e}", file=sys.stderr, flush=True)
@@ -285,6 +359,53 @@ async def train(voice_id: str):
 
     threading.Thread(target=work, daemon=True).start()
     return {"jobId": jid}
+
+
+def _song_running() -> bool:
+    """is a song made or changed at the moment? Then the graphics card is not for the measurement"""
+    from api.routes import music_gen
+    return any(j.get("status") in ("queued", "running") for j in list(music_gen._jobs.values()))
+
+
+def _start_fit(voice_id: str) -> str:
+    """find the best setting of a trained voice (services/voicefit.py) in the background; the id of the job"""
+    from services import voicefit
+    old = next((j for j in _jobs.values() if j.get("fit") == voice_id and j["status"] == "running" and not j.get("cancel")), None)
+    if old:
+        return old["id"]
+    jid = uuid.uuid4().hex[:10]
+    job = {"id": jid, "status": "running", "progress": 0, "text": "Starting", "error": None, "result": None, "started": time.time(), "fit": voice_id}
+    _jobs[jid] = job
+
+    def work():
+        try:
+            voicefit.fit(voice_id, lambda p, t: job.update(progress=round(p * 100), text=t), lambda: bool(job.get("cancel")), _song_running)
+            job.update(status="done", progress=100, text="Done")
+        except Exception as e:  # noqa: BLE001 - the voice works without it
+            print(f"[voice fit] {e}", file=sys.stderr, flush=True)
+            job.update(status="cancelled" if str(e) == "Cancelled" else "error", error=str(e))
+
+    threading.Thread(target=work, daemon=True).start()
+    return jid
+
+
+@router.post("/{voice_id}/fit")
+async def fit(voice_id: str):
+    """measure again which setting makes a trained voice most like its recording"""
+    from services import myvoice, revoice
+    d = myvoice.voice_dir(voice_id)
+    if d is None or not (d / "trained.npz").exists():
+        raise HTTPException(404, "Train the voice first.")
+    problem = revoice.Converter.available()
+    if problem:
+        raise HTTPException(503, problem)
+    return {"jobId": _start_fit(voice_id)}
+
+
+@router.get("/fitting")
+async def fitting():
+    """the measurements that run or wait"""
+    return {"jobs": [{"id": j["id"], "fit": j["fit"], "progress": j["progress"]} for j in _jobs.values() if j.get("fit") and j["status"] == "running"]}
 
 
 @router.get("/training")

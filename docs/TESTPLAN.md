@@ -2257,3 +2257,14 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 4. Nach dem letzten Satz: „Weiter zum Singen“. Die ganze Treppe singen: kein Absturz, kein Aussetzer.
 5. Mikrofon rechts wechseln: Der Pegel zeigt das neue Mikrofon.
 6. Online-Stimme (ElevenLabs): Stimme wählen, „Anhören“: Das Beispiel spielt, das Guthaben bleibt gleich.
+
+## 248. Version 1.0.185: Stimmen-Bibliothek, Klonen, beste Einstellung
+
+1. App nach dem Update starten und sofort „Meine Stimme“ öffnen: Die Stimmen erscheinen von selbst, sobald das Programm bereit ist.
+2. Online-Stimme (ElevenLabs) → Stimmen-Bibliothek: „Rapper“ und „Sänger“ wählen, eine Stimme anhören (Guthaben bleibt gleich) und einfügen. Sie steht danach unter „Meine Stimmen“ in „Musik erstellen → Sänger“.
+3. „Stimme klonen“: Der Knopf ist grau, bis eine Stimme gewählt und die Zustimmung angehakt ist. Danach erscheint die geklonte Stimme mit ☁.
+4. „Stimme beschreiben“: Text schreiben, Vorschläge machen, anhören, Frau oder Mann wählen, einfügen.
+5. Fehlt dem API-Schlüssel ein Recht, nennt die Meldung die nötigen Rechte.
+6. Trainierte Stimme ohne Messung: „Beste Einstellung finden“. Der Fortschritt läuft, danach steht „Ähnlichkeit … %“ auf der Karte. Im Log steht „[voice fit] strength, likeness, clean tone: …“.
+7. Während der Messung einen Song erstellen: Der Song geht vor, die Messung macht danach weiter.
+8. Bibliothek → Stimme tauschen → ganzer Song: Unter „Musik erstellen“ steht „Stimmentausch: <Name>“ mit Prozent.

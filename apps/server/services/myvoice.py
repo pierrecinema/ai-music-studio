@@ -247,15 +247,16 @@ def import_voice(path: str) -> dict:
         (d / "trained.npz").write_bytes(learnt)
         if not voicetrain.valid(str(d / "trained.npz")):
             (d / "trained.npz").unlink()
-    keep = {k: info[k] for k in ("gender", "seconds", "sung", "sung_seconds", "f0", "shift", "created", "recorded", "train_sung", "sung_notes") if k in info}
+    keep = {k: info[k] for k in ("gender", "seconds", "sung", "sung_seconds", "f0", "shift", "created", "recorded", "train_sung", "sung_notes", "fit") if k in info}
     out = {"name": name, "singer": name, "kind": "own", "style": "own", "description": "your own voice", "credit": "Own voice, recorded by the user",
            "own": True, **keep}
     json.dump(out, open(d / "voice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     return {"id": d.name, **out}
 
 
-def add_online(voice_id: str, name: str, gender: str = "") -> dict:
-    """a voice of the user's ElevenLabs account as one of the own voices: no recording here, only its number"""
+def add_online(voice_id: str, name: str, gender: str = "", library_id: str = "") -> dict:
+    """a voice of the user's ElevenLabs account as one of the own voices: no recording here, only its number. `library_id`: its
+    number in the public library, when it came from there"""
     if not re.fullmatch(r"[A-Za-z0-9]+", voice_id or ""):
         raise ValueError("No such voice.")
     name = re.sub(r"\s+", " ", name).strip()[:40] or "ElevenLabs"
@@ -263,7 +264,7 @@ def add_online(voice_id: str, name: str, gender: str = "") -> dict:
     d.mkdir(parents=True, exist_ok=True)
     info = {"name": name, "singer": name, "gender": gender if gender in ("male", "female") else "", "kind": "own", "style": "own",
             "description": "online voice (ElevenLabs)", "credit": "Voice of the user's ElevenLabs account", "own": True,
-            "online": "elevenlabs", "online_id": voice_id, "created": time.strftime("%Y-%m-%d %H:%M")}
+            "online": "elevenlabs", "online_id": voice_id, **({"library_id": library_id} if library_id else {}), "created": time.strftime("%Y-%m-%d %H:%M")}
     json.dump(info, open(d / "voice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     return {"id": d.name, **info}
 
@@ -314,6 +315,22 @@ def set_pitch(voice: str, shift: int) -> dict:
     except OSError:
         pass
     return {"id": d.name, **info}
+
+
+def set_fit(voice: str, fit: dict | None) -> None:
+    """what services/voicefit.py measured for this voice; None: forget it (the voice was trained again)"""
+    d = voice_dir(voice)
+    if d is None:
+        raise ValueError("No such voice.")
+    info = json.load(open(d / "voice.json", encoding="utf-8"))
+    info.pop("fit", None)
+    if fit:
+        info["fit"] = fit
+    tmp = d / "voice.json.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(info, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, d / "voice.json")
+    (d / "test.wav").unlink(missing_ok=True)             # the sample was made with the other setting
 
 
 def delete(voice: str) -> bool:

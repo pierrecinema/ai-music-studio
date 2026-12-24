@@ -219,7 +219,8 @@ export const api = {
     // the online way (ElevenLabs, the user's own account): the key is stored by the server and never comes back
     online: () => get<{ connected: boolean; credits: { used: number; limit: number } | null }>('/myvoice/elevenlabs'),
     onlineKey: (key: string) => post<{ connected: boolean; voices: AccountVoice[] }>('/myvoice/elevenlabs/key', { key }),
-    onlineVoices: () => get<{ voices: AccountVoice[] }>('/myvoice/elevenlabs/voices'),
+    onlineVoices: (collection = '') => get<{ voices: AccountVoice[] }>(`/myvoice/elevenlabs/voices?collection=${encodeURIComponent(collection)}`),
+    onlineCollections: () => get<{ collections: Array<{ id: string; title: string }> }>('/myvoice/elevenlabs/collections'),
     onlineSample: (voiceId: string) => post<{ file: string }>(`/myvoice/elevenlabs/voices/${encodeURIComponent(voiceId)}/sample`, {}),
     onlineLibrary: (q: LibraryQuery) => get<{ voices: LibraryVoice[]; more: boolean }>(`/myvoice/elevenlabs/library?${new URLSearchParams({ ...q, page: String(q.page) }).toString()}`),
     onlineLibraryAdd: (voiceId: string) => post<MyVoice>(`/myvoice/elevenlabs/library/${encodeURIComponent(voiceId)}/add`, {}),

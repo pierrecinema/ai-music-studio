@@ -2848,5 +2848,7 @@
  "Loading the voice exchange (once, up to a few minutes)": "Stimmentausch wird geladen (einmalig, bis zu einigen Minuten)",
  "Mixing the new voice with the music": "Die neue Stimme wird mit der Musik gemischt",
  "The graphics card stopped answering, trying once more": "Die Grafikkarte antwortet nicht mehr, neuer Versuch",
- "The graphics card failed, the processor goes on (slower)": "Die Grafikkarte ist ausgefallen, der Prozessor macht weiter (langsamer)"
+ "The graphics card failed, the processor goes on (slower)": "Die Grafikkarte ist ausgefallen, der Prozessor macht weiter (langsamer)",
+ "Collection": "Sammlung",
+ "Your collections from elevenlabs.io": "Deine Sammlungen von elevenlabs.io"
 }

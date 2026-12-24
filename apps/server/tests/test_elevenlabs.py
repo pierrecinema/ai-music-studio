@@ -227,3 +227,19 @@ def test_a_described_voice(home, monkeypatch):
     v = elevenlabs.design("a raspy woman of about forty, soul")
     assert v[0]["id"] == "g1" and open(v[0]["file"], "rb").read() == b"abc"
     assert elevenlabs.design_add("g1", "Soul", "a raspy woman of about forty, soul", "female") == "d1" and calls[-1][2]["json"]["labels"] == {"gender": "female"}
+
+
+def test_collections_of_the_account(home, monkeypatch):
+    from api.routes import myvoice as routes
+    elevenlabs.set_key("secret")
+
+    def handler(m, u, k):
+        if u.endswith("/collections"):
+            return httpx.Response(200, json={"collections": [{"collection_id": "k1", "title": "Rap", "icon": "x", "permission_on_resource": "admin"}]})
+        inside = k["params"].get("collection_id") == "k1"
+        return httpx.Response(200, json={"voices": [{"voice_id": "a", "name": "A"}] + ([] if inside else [{"voice_id": "b", "name": "B"}]), "has_more": False})
+    answer(monkeypatch, handler)
+    assert routes.elevenlabs_collections() == {"collections": [{"id": "k1", "title": "Rap"}]}
+    assert [v["voice_id"] for v in routes.elevenlabs_voices("k1")["voices"]] == ["a"] and len(routes.elevenlabs_voices()["voices"]) == 2
+    answer(monkeypatch, lambda m, u, k: httpx.Response(401, json={"detail": {"status": "missing_permissions", "message": "x"}}))
+    assert routes.elevenlabs_collections() == {"collections": []}

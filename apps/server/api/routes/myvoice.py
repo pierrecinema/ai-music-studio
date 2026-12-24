@@ -57,11 +57,17 @@ def elevenlabs_key(req: KeyRequest):
     return {"connected": bool(k), "voices": voices}
 
 
+@router.get("/elevenlabs/collections")
+def elevenlabs_collections():
+    from services import elevenlabs
+    return {"collections": elevenlabs.collections()}
+
+
 @router.get("/elevenlabs/voices")
-def elevenlabs_voices():
+def elevenlabs_voices(collection: str = ""):
     from services import elevenlabs
     try:
-        return {"voices": elevenlabs.account_voices()}
+        return {"voices": elevenlabs.account_voices(collection=collection)}
     except RuntimeError as e:
         raise HTTPException(400, str(e))
 

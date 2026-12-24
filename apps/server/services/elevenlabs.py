@@ -15,6 +15,7 @@ import io
 import json
 import os
 import re
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -92,11 +93,21 @@ def _request(method: str, path: str, k: str | None = None, timeout: float = 30.0
     return r
 
 
-def account_voices(k: str | None = None) -> list[dict]:
-    """the voices of the user's account, the own (cloned) ones first"""
+def collections() -> list[dict]:
+    """the user's own collections of voices: [{"id", "title"}]. An account or key without them: none"""
+    try:
+        got = _request("GET", "/v1/voices/collections").json().get("collections", [])
+        return [{"id": str(c["collection_id"]), "title": str(c.get("title") or "?")} for c in got]
+    except (RuntimeError, KeyError, ValueError, AttributeError) as e:
+        print(f"[elevenlabs] collections: {e}", file=sys.stderr, flush=True)
+        return []
+
+
+def account_voices(k: str | None = None, collection: str = "") -> list[dict]:
+    """the voices of the user's account (or of one of its collections), the own (cloned) ones first"""
     out, token = [], None
     for _ in range(10):                                   # 100 per page
-        q = {"page_size": 100, **({"next_page_token": token} if token else {})}
+        q = {"page_size": 100, **({"collection_id": collection} if collection else {}), **({"next_page_token": token} if token else {})}
         j = _request("GET", "/v2/voices", k, params=q).json()
         for v in j.get("voices", []):
             g = str((v.get("labels") or {}).get("gender", "")).lower()

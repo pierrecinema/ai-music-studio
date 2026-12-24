@@ -2217,3 +2217,16 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 2. „Download-Seite“ öffnet bei jedem die Release-Seite auf GitHub.
 3. ZL Equalizer 2 auf dem PC mit i7-3930K: den Windows-Installer **ohne** „AVX2“ im Namen nehmen.
 4. Nach der Installation „Nach Plugins suchen“: Der Eintrag bekommt einen grünen Haken.
+
+## 243. Version 1.0.180: Automation aufnehmen und zeichnen, tiefere neue Songs
+
+1. Studio: neben Record auf **A** klicken („A · Touch“), Play, einen Lautstärkeregler bewegen und loslassen: Die Spur für die Lautstärke geht auf und zeigt die Bewegung. Danach läuft die alte Linie weiter.
+2. Nochmals **A** („A · Latch“): Play, Pan bewegen, loslassen: Der Wert bleibt bis Stopp aufgenommen.
+3. Von vorne abspielen: Regler und Pan bewegen sich von selbst, im Studio und im Mixer.
+4. VST-Plugin auf eine Spur legen, Fenster öffnen, **A** an, Play, einen Regler im Plugin drehen: Es entsteht eine Spur mit dem Namen des Reglers. Abspielen: Der Regler im Plugin dreht sich mit.
+5. Im Plugin ein Preset laden, während A an ist: Es entstehen keine neuen Spuren.
+6. Dasselbe mit einem eingebauten Effekt (Filter, Frequenz).
+7. In einer Automationsspur ✎ anklicken und eine Kurve zeichnen; Strg+Z nimmt sie zurück.
+8. Erstellen: gesungener Song, Singer = deine Stimme, **Tonart leer**. Log: „new song: sung … music moved by …“ (steht nur da, wenn verschoben wurde). Klingt er mehr nach dir, und klingt die Musik sauber?
+9. Denselben Song mit gewählter Tonart: Er wird nicht verschoben.
+10. AudioLDM 2, 5 Sekunden: Es entsteht ein Stück (gntaxxl-cpu, #428). DiffRhythm mit NVIDIA-Karte: startet wieder.

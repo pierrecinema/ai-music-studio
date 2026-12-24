@@ -95,6 +95,18 @@ assert.ok(Math.abs(oa[255] - 0.4) < 1e-6 && Math.abs(oa[256] - 0.8) < 1e-6 && Ma
 console.log('automation inside a block: ok')
 assert.equal((await call('setParam', { instance: ld.instance, index: 0, value: 0.25 })).ok, true)
 { const o = new Float32Array(await block(ld.instance, [L, R]), 24, n); assert.ok(Math.abs(o[10] - 0.2) < 1e-6, `setParam 0.25: ${o[10]}`) }
+// recording automation: the knob that was moved is told with its name and value; the automation of a lane is not
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+await wait(200)
+{
+  const mv = events.filter((e) => e.event === 'moved' && e.instance === ld.instance)
+  const q = mv.at(-1)?.params?.[0]
+  assert.ok(q && q.i === 0 && q.name === 'Gain' && Math.abs(q.value - 0.25) < 1e-6 && q.held === false, 'moved: ' + JSON.stringify(mv))
+  const before = events.filter((e) => e.event === 'moved').length
+  await block(ld.instance, [L, R], 0, [], [[0, 0, 0.7], [200, 0, 0.8]]); await wait(200)
+  assert.equal(events.filter((e) => e.event === 'moved').length, before, 'automation of a lane is no movement by hand')
+  console.log('moved knobs: ok')
+}
 await call('setParam', { instance: ld.instance, index: 0, value: 0.5 })
 // a long block (larger than the block size) is processed in parts
 const big = new Float32Array(3000).fill(1)

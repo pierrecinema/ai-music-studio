@@ -1,12 +1,13 @@
 // Recording automation: while the song plays, moving a fader, a knob, a send or the setting of a built-in effect writes
 // the movement into the lane of that value. It watches the project, not the controls, so it works the same from the
 // Studio, the Mixer, the Channel tab, the effect rack and MIDI controllers.
+// The knobs of plugins are not in the project: the plugin host tells which one was moved (pluginMoved).
 //   touch: writes while the control is moved or held, then the lane goes on as before
 //   latch: writes from the first movement until the song stops; the control stays where it was left
 import { create } from 'zustand'
 import { useProjectStore } from '../stores/project.store'
 import { useAudioStore } from '../stores/audio.store'
-import type { AutoParam, AutoPoint, Project, Track } from '../types'
+import type { AutoParam, AutoPoint, InsertFx, Project, Track } from '../types'
 import { rangeOf, replacePart, valueAt } from './automation'
 import { AUTOMATABLE, INSERT_LABEL, INSERT_PARAMS, toUnit } from './fx'
 
@@ -18,7 +19,7 @@ export const touchKey = (trackId: string, param: string): string => `${trackId}|
 export const isTouched = (trackId: string, param: string): boolean => !!useAutoWrite.getState().touched[touchKey(trackId, param)]
 export const toleranceOf = (param: AutoParam): number => { const [lo, hi] = rangeOf(param); return (hi - lo) * 0.006 }
 
-interface Pass { trackId: string; param: AutoParam; from: number; last: number; value: number; base: number; points: AutoPoint[]; at: number }
+interface Pass { trackId: string; param: AutoParam; from: number; last: number; value: number; base: number; points: AutoPoint[]; at: number; name?: string; held?: boolean }
 
 const RELEASE_MS = 350        // no movement for this long and no mouse button down: the control was let go
 const JUMP_BEATS = 4          // further ahead between two frames than playing can be: the playhead was moved
@@ -51,7 +52,11 @@ function commit(p: Pass, to: number): void {
   const lanes = t.autoLanes ?? (t.showAutomation ? [t.showAutomation] : [])
   const patch: Partial<Track> = { automation: { ...(t.automation ?? {}), [p.param]: points }, autoLanes: lanes.includes(p.param) ? lanes : [...lanes, p.param], showAutomation: null }
   const fx = /^fx:([^:]+):(.+)$/.exec(p.param)
-  if (fx) {                                       // the name of the lane
+  if (fx && p.name !== undefined) {               // a plugin: an effect or the instrument of the track
+    const named = (f: InsertFx): InsertFx => (f.id === fx[1] ? { ...f, paramNames: { ...(f.paramNames ?? {}), [fx[2]]: p.name! } } : f)
+    if (t.instrument?.id === fx[1]) patch.instrument = named(t.instrument)
+    else patch.fx = (t.fx ?? []).map(named)
+  } else if (fx) {                                       // the name of the lane
     patch.fx = (t.fx ?? []).map((f) => {
       const d = f.id === fx[1] && f.type !== 'vst' ? INSERT_PARAMS[f.type].find((x) => x.key === fx[2]) : undefined
       return d ? { ...f, paramNames: { ...(f.paramNames ?? {}), $: INSERT_LABEL[f.type], [d.key]: d.label } } : f
@@ -87,15 +92,43 @@ function changed(project: Project, before: Project): void {
     for (const [param, value] of automatableValues(t)) {
       const prev = was.get(param) ?? (param.startsWith('send:') ? 0 : undefined)
       if (prev === undefined || Math.abs(prev - value) < 1e-9) continue
-      const key = touchKey(t.id, param)
-      let p = passes.get(key)
-      if (!p) { p = { trackId: t.id, param, from: beat, last: beat, value, base: prev, points: [], at: 0 }; passes.set(key, p); started = true }
-      // a control that was held still for a while: the line stays level until it moves again
-      const tail = p.points[p.points.length - 1]
-      if (tail && p.last > tail.beat + 0.02 && Date.now() - p.at > 150) p.points.push({ beat: p.last, value: tail.value })
-      if (tail && Math.abs(tail.beat - beat) < 1e-6) tail.value = value; else p.points.push({ beat, value })
-      p.value = value; p.last = beat; p.at = Date.now()
+      if (write(t.id, param, beat, value, prev)) started = true
     }
+  }
+  if (started) showTouched()
+}
+
+/** one movement of a control; true: it is the first one of a new part */
+function write(trackId: string, param: AutoParam, beat: number, value: number, base: number): boolean {
+  const key = touchKey(trackId, param)
+  let p = passes.get(key)
+  const first = !p
+  if (!p) { p = { trackId, param, from: beat, last: beat, value, base, points: [], at: 0 }; passes.set(key, p) }
+  // a control that was held still for a while: the line stays level until it moves again
+  const tail = p.points[p.points.length - 1]
+  if (tail && p.last > tail.beat + 0.02 && Date.now() - p.at > 150) p.points.push({ beat: p.last, value: tail.value })
+  if (tail && Math.abs(tail.beat - beat) < 1e-6) tail.value = value; else p.points.push({ beat, value })
+  p.value = value; p.last = beat; p.at = Date.now()
+  return first
+}
+
+const MANY = 6                // so many knobs at once is a preset that was loaded, not a hand
+
+/** knobs of a plugin of the Studio were moved in its window (or by a MIDI controller) */
+export function pluginMoved(fxId: string, params: Array<{ i: number; name: string; value: number; held: boolean }>): void {
+  const { mode } = useAutoWrite.getState()
+  const audio = useAudioStore.getState()
+  if (mode === 'off' || !audio.isPlaying || params.length >= MANY) return
+  const t = useProjectStore.getState().project.tracks.find((x) => x.instrument?.id === fxId || x.fx?.some((f) => f.id === fxId))
+  if (!t) return
+  let started = false
+  for (const q of params) {
+    const param = `fx:${fxId}:${q.i}` as AutoParam
+    const p = passes.get(touchKey(t.id, param))
+    if (p && Math.abs(p.value - q.value) < 1e-6) { p.held = q.held; continue }       // let go, or held still
+    if (write(t.id, param, audio.currentBeat, q.value, q.value)) started = true
+    const now = passes.get(touchKey(t.id, param))!
+    now.name = q.name; now.held = q.held
   }
   if (started) showTouched()
 }
@@ -108,14 +141,14 @@ function moved(beat: number): void {
     if (beat < p.last - 0.05 || beat > p.last + JUMP_BEATS) {     // the loop starts again, or the playhead was moved
       end(key, p.last)
       const t = useProjectStore.getState().project.tracks.find((x) => x.id === p.trackId)
-      if (t && (mode === 'latch' || pointerDown)) {
+      if (t && (mode === 'latch' || pointerDown || p.held)) {
         passes.set(key, { ...p, from: beat, last: beat, points: [{ beat, value: p.value }], base: valueAt(t.automation?.[p.param], beat, p.base) })
       }
       any = true
       continue
     }
     p.last = Math.max(p.last, beat)
-    if (mode === 'touch' && !pointerDown && Date.now() - p.at > RELEASE_MS) { end(key, beat); any = true }
+    if (mode === 'touch' && !pointerDown && !p.held && Date.now() - p.at > RELEASE_MS) { end(key, beat); any = true }
   }
   if (any) showTouched()
 }

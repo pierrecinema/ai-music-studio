@@ -106,11 +106,11 @@ The line in the accent colour shows where the song plays. **Click or double-clic
 
 **Pencil (✎ in the lane, since 1.0.180):** hold the mouse button and draw the curve freely. Only the part you draw over is replaced, the lane before and after it stays. Click ✎ again to edit single points.
 
-**Record automation (A next to the Record button, since 1.0.180):** press Play and move a control; its movement is written into its lane, which opens by itself. It works with volume, pan, sends and the settings of the built-in effects, in the Studio, the [[Mixer]], the *Channel* panel and with MIDI faders and knobs that are linked to them. Click **A** to change the mode:
+**Record automation (A next to the Record button, since 1.0.180):** press Play and move a control; its movement is written into its lane, which opens by itself. It works with volume, pan, sends, the settings of the built-in effects and **the knobs in the window of a VST effect or instrument** on a track, in the Studio, the [[Mixer]], the *Channel* panel and with MIDI faders and knobs that are linked to them. Click **A** to change the mode:
 - **Touch:** records while you move or hold the control. When you let go, the lane goes on as before.
 - **Latch:** records from the first movement until you stop; the control stays where you left it.
 
-Recording again replaces that part, Ctrl+Z takes it back. Parameters of VST plugins are not recorded yet: draw them in their lane. The normal Record button records sound and notes, not controls.
+Recording again replaces that part, Ctrl+Z takes it back. Loading a preset in a plugin (many knobs at once) is not recorded. Plugins on the master have no lanes. The normal Record button records sound and notes, not controls.
 
 Faders and pan knobs **move with their lane** while the song plays. While a lane has points, its control is locked unless you record automation.
 

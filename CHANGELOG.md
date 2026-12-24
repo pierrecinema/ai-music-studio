@@ -3,6 +3,15 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.180
+
+- **Record automation (Studio, Mixer):** new button **A** next to Record. Press Play and move a fader, pan, a send, a knob of a built-in effect or **a knob in the window of a VST plugin**: the movement is written into its automation lane, which opens by itself. **Touch** records while you move or hold the control, **Latch** from the first movement until you stop.
+- **Pencil ✎** in every automation lane: draw the curve freely with the mouse held down.
+- **Faders, pan and sends move with their automation** while the song plays, in the Studio, the Mixer and the Channel panel. A changed volume, pan or send lane is heard at once, without a short restart of the sound.
+- **New songs with your own voice** (Create → Singer → My voices): the app measures how high the song is sung and moves the new song by up to 4 semitones, together with an octave for the singing if needed, to the height where your voice sounds most like you. The drums stay unchanged. Songs with a chosen **key**, remixes and finished songs stay as they are.
+- **Fixed: AudioLDM 2** stopped with "'GPT2Model' object has no attribute '_update_model_kwargs_for_generation'" with newer library versions.
+- **Fixed: DiffRhythm** did not start after a new installation because of a newer language detection library. An existing installation is repaired at the next song.
+
 ## 1.0.179
 
 - **Free plugins (Settings → Plugins):** three new effects in the list, all without an account. **Download page** opens the maker's releases:

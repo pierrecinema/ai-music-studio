@@ -154,7 +154,7 @@ const automator = (type: InsertType, set: Record<string, Setter>) => (events: Ar
 }
 
 // one insert: input -> effect -> output. Delay and reverb mix their wet sound with the dry one (Mix).
-export function makeInsert(ctx: BaseAudioContext, fx: InsertFx, secPerBeat: number): { input: AudioNode; output: AudioNode; dispose?: () => void; automate?: (events: Array<[number, number, number | string, number]>) => void } {
+export function makeInsert(ctx: BaseAudioContext, fx: InsertFx, secPerBeat: number): { input: AudioNode; output: AudioNode; dispose?: () => void; automate?: (events: Array<[number, number, number | string, number]>) => void; hold?: (params: number[]) => void } {
   // a VST plugin: through the plugin host; switched off it still keeps its delay, so the track stays in time
   if (fx.type === 'vst') {
     try { return makeVstInsert(ctx, fx) } catch { const g = ctx.createGain(); return { input: g, output: g } }

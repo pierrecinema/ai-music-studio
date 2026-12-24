@@ -87,6 +87,7 @@ class AmsVst extends AudioWorkletProcessor {
       }
       if ('on' in d) this.link.on = !!d.on
       if (d.events) { for (const e of d.events) this.pending.push(e); this.place() }
+      if (d.hold) this.link.held = d.hold
       if (d.dispose) { this.alive = false; if (this.wport) this.wport.close() }
     }
   }

@@ -16,7 +16,7 @@ def test_the_prompt_asks_for_a_near_singer(monkeypatch):
     from api.routes.music_gen import GenerateMusicRequest, _compose_prompt
     monkeypatch.setattr(revoice, "voice_info", lambda v: {"gender": "male", "f0": 95})
     base = dict(prompt="rap", lyrics="hello", voice="male")
-    assert "deep male vocals" in _compose_prompt(GenerateMusicRequest(**base, singer_voice="my-x"))
+    assert "deep bass-baritone male vocals, low register" in _compose_prompt(GenerateMusicRequest(**base, singer_voice="my-x"))
     assert "deep" not in _compose_prompt(GenerateMusicRequest(**base))
 
 

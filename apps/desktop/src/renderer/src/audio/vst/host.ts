@@ -426,6 +426,16 @@ export async function vstStateOf(id: string): Promise<string | undefined> {
   try { return (await l.client.call<{ state: string }>('getState', { instance: l.instance })).state } catch { return undefined }
 }
 
+export interface MovedParam { i: number; name: string; value: number; held: boolean }
+/** knobs moved in a plugin's window or by setParam, not by the lanes of the song (about 25 times a second) */
+export function onVstMoved(fn: (id: string, params: MovedParam[]) => void): () => void {
+  const offs = clients.map((c) => c.onEvent((m) => {
+    if (m.event !== 'moved') return
+    for (const [id, l] of live) if (l.client === c && l.instance === m.instance && l.scope === 'studio') fn(id, m.params ?? [])
+  }))
+  return () => offs.forEach((o) => o())
+}
+
 /** a plugin's settings were changed in its window: the id of its insert / slot */
 export function onVstEdited(fn: (id: string, scope: 'studio' | 'master') => void): () => void {
   const offs = clients.map((c) => c.onEvent((m) => {
@@ -567,7 +577,7 @@ function instanceFor(ctx: BaseAudioContext, fx: InsertFx): { instance: number; l
   return live.get(fx.id)
 }
 
-export function makeVstInsert(ctx: BaseAudioContext, fx: InsertFx): { input: AudioNode; output: AudioNode; dispose: () => void; automate: (events: Array<[number, number, number | string, number]>) => void } {
+export function makeVstInsert(ctx: BaseAudioContext, fx: InsertFx): { input: AudioNode; output: AudioNode; dispose: () => void; automate: (events: Array<[number, number, number | string, number]>) => void; hold: (params: number[]) => void } {
   const inst = instanceFor(ctx, fx)
   const node = new AudioWorkletNode(ctx, 'ams-vst', {
     numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit',
@@ -580,6 +590,7 @@ export function makeVstInsert(ctx: BaseAudioContext, fx: InsertFx): { input: Aud
     input: node, output: node,
     // automation: [context time in seconds, 0xF4, parameter index, value 0..1]
     automate: (events: Array<[number, number, number | string, number]>) => { if (events.length) node.port.postMessage({ events }) },
+    hold: (params) => node.port.postMessage({ hold: params }),
     dispose: () => { node.port.postMessage({ dispose: true }); inst?.client.detach(key) },
   }
 }
@@ -592,7 +603,7 @@ export function projectHasVst(project: Project): boolean {
 /** the host instance a plugin of the Studio runs in right now (0: not loaded) */
 export function liveInstance(fxId: string): number { return live.get(fxId)?.instance ?? 0 }
 
-export function makeVstInstrument(ctx: BaseAudioContext, fx: InsertFx): { output: AudioNode; play: (events: number[][]) => void; dispose: () => void; instance: number } | null {
+export function makeVstInstrument(ctx: BaseAudioContext, fx: InsertFx): { output: AudioNode; play: (events: number[][]) => void; hold: (params: number[]) => void; dispose: () => void; instance: number } | null {
   const inst = instanceFor(ctx, fx)
   if (!inst || !fx.on) return null
   const node = new AudioWorkletNode(ctx, 'ams-vst', {
@@ -606,6 +617,7 @@ export function makeVstInstrument(ctx: BaseAudioContext, fx: InsertFx): { output
     instance: inst.instance,
     // events: [context time in seconds, status, data1, data2]
     play: (events) => { if (events.length) node.port.postMessage({ events }) },
+    hold: (params) => node.port.postMessage({ hold: params }),
     dispose: () => {
       // all notes off on every channel, so nothing hangs when playback stops
       const t = ctx.currentTime

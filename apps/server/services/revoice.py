@@ -74,16 +74,16 @@ def problem_with(voice: str, song: bool = True) -> str | None:
     return Converter.available()
 
 
-def change(voice: str, source: str, out: str, steps, report, cancelled, move: int | None = None) -> str:
+def change(voice: str, source: str, out: str, steps, report, cancelled, move: int | None = None, singing: bool = False) -> str:
     """the vocals in `source` sung by `voice`: at ElevenLabs for an online voice, else with Seed-VC on this PC.
-    `move`: semitones from rap_shift(); None = only whole octaves (auto_shift)"""
+    `move`: semitones from rap_shift(), or with `singing` from song_fit(); None = only whole octaves (auto_shift)"""
     el = online_id(voice)
     if el:
         from services import elevenlabs
         return elevenlabs.convert(source, el, out, report, cancelled, voice_shift(voice))
     return converter.convert(source, str(soulx.voice_dir(voice) / "prompt.wav"), out, steps, False, report, cancelled,
                              max(-12, min(12, voice_shift(voice) + (auto_shift(source, voice) if move is None else move))),
-                             SUNG_TRAINING if move is None and is_sung(source) else 1.0)
+                             SUNG_TRAINING if (move is None or singing) and is_sung(source) else 1.0)
 
 
 SUNG_TRAINING = 0.5         # The training is made of speech, far below the height of singing. At its full strength sung notes got
@@ -165,6 +165,42 @@ def auto_shift(source: str, voice: str) -> int:
         return 0
 
 
+LIKE_YOU = 6.5              # Semitones above the speaking pitch where an own voice was most like its owner and still sang well (24.12.2026:
+                            # a song at 6.5 was "so good", at 11 to 13 clearly less like them, near 0 it sounded like a vocoder)
+FIT_MAX = 4                 # the music of a new song is moved by at most this much
+
+
+def song_fit(voice: str, vocals: np.ndarray, sr: int) -> tuple[int, int] | None:
+    """For a NEW song: (semitones for the music, semitones for the vocals) that bring its singing to the height where an own voice
+    sounds most like its owner. The music and the vocals differ only by whole octaves, so the song stays in tune. The music model
+    can hardly be told how high it sings (measured: 'deep' or 'low register' change 1 to 2 semitones). None: leave it as it is -
+    a built-in voice, an octave set by the user, an unknown pitch, or nothing to gain."""
+    from services import singstyle
+    try:
+        f0v = float(voice_info(voice).get("f0", 0))
+        if not f0v or voice_shift(voice) or online_id(voice):
+            return None
+        m = singstyle.notes(vocals, sr)
+        m = m[m > 0]
+        if len(m) < 50:
+            return None
+        above = float(np.median(m)) - (12 * np.log2(f0v / 440) + 69)
+
+        def cost(music: int, octave: int) -> float:
+            at = above + music + octave
+            bad = (octave < 0 and at < 5) or abs(music + octave) > 12
+            return abs(at - LIKE_YOU) + 0.35 * abs(music) + (99 if bad else 0)
+        best = min(((s, o) for s in range(-FIT_MAX, FIT_MAX + 1) for o in (-12, 0, 12)), key=lambda q: cost(*q))
+        now = above + (-12 if above > SUNG_TO else 12 if above < SUNG_FROM else 0)
+        if not best[0] or abs(now - LIKE_YOU) - cost(*best) < 1.5:
+            return None
+        print(f"[revoice] new song: sung {above:.1f} semitones above the speaking voice, music moved by {best[0]}, vocals by {sum(best)}", flush=True)
+        return best[0], sum(best)
+    except Exception as e:  # noqa: BLE001 - only a better height: without it as before
+        print(f"[revoice] the height of the song could not be found out: {e}", flush=True)
+        return None
+
+
 def rap_shift(voice: str, vocals: np.ndarray, sr: int, words: str) -> int | None:
     """Semitones that bring a rapped song to the height of an own voice (`words`: prompt and tags of the song). None when the
     song is sung, has a sung part, or a pitch is unknown: then the singing has to stay in the key of the music."""
@@ -212,8 +248,8 @@ def voice_words(voice: str) -> str:
 
 # ── the steps ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-def separate(path: str) -> tuple[np.ndarray, np.ndarray, int]:
-    """(vocals, music, sample rate) of a song, both (samples, 2)"""
+def separate(path: str, drums: list | None = None) -> tuple[np.ndarray, np.ndarray, int]:
+    """(vocals, music, sample rate) of a song, both (samples, 2). `drums`: a list that gets the drums, which are also in the music"""
     import soundfile as sf
     import torch
     import torchaudio
@@ -240,6 +276,8 @@ def separate(path: str) -> tuple[np.ndarray, np.ndarray, int]:
     out = out * std + mean
     vocals = out[model.sources.index("vocals")]
     music = out.sum(0) - vocals
+    if drums is not None:
+        drums.append(out[model.sources.index("drums")].T.numpy())
     return vocals.T.numpy(), music.T.numpy(), model.samplerate
 
 
@@ -605,24 +643,36 @@ def sing_with(voice: str, vocals: np.ndarray, music: np.ndarray, sr: int, steps=
     return mix(m, sr, new, vsr, v)
 
 
-def revoice(path: str, voice: str, steps=25, report=lambda p, t: None, cancelled=lambda: False, words: str = "") -> None:
-    """Turn the vocals of the song at `path` into the built-in voice `voice` (the file is replaced)."""
+def revoice(path: str, voice: str, steps=25, report=lambda p, t: None, cancelled=lambda: False, words: str = "",
+            new_song: bool = False) -> None:
+    """Turn the vocals of the song at `path` into the voice `voice` (the file is replaced). `new_song`: just made and free in its
+    key, so the whole song may be moved to the height of an own voice (song_fit)"""
     import soundfile as sf
     problem = problem_with(voice)
     if problem:
         raise RuntimeError(problem)
     report(5, "Separating the vocals from the music")
-    vocals, music, sr = separate_cached(path)             # kept: a second try with the same song does not separate again
+    drums: list = []
+    if new_song:
+        vocals, music, sr = separate(path, drums)
+    else:
+        vocals, music, sr = separate_cached(path)         # kept: a second try with the same song does not separate again
     if not _has_vocals(vocals, music):
         raise RuntimeError("The song has no vocals to sing with another voice.")
     t0 = time.time()
     with tempfile.TemporaryDirectory() as tmp:
         src, out = os.path.join(tmp, "vocals.wav"), os.path.join(tmp, "new.wav")
         sf.write(src, vocals, sr)
+        rap = rap_shift(voice, vocals, sr, words)
+        fit = song_fit(voice, vocals, sr) if new_song and rap is None else None
         report(30, "Changing the voice")
         change(voice, src, out, steps, lambda t, f=None: report(30 + int(62 * f) if f is not None else 30, t), cancelled,
-               rap_shift(voice, vocals, sr, words))
+               fit[1] if fit else rap, singing=bool(fit))
         new, vsr = sf.read(out, dtype="float32", always_2d=True)
         report(95, "Mixing the new voice with the music")
+        if fit:                                           # the drums have no key: unchanged they keep their punch
+            from services.transpose import transpose
+            hits = drums[0] if drums else np.zeros_like(music)
+            music = transpose(music - hits, sr, fit[0]) + hits
         sf.write(path, mix(music, sr, new, vsr, vocals), sr, subtype="PCM_16")
     print(f"[revoice] {voice}: {time.time() - t0:.0f} s", flush=True)

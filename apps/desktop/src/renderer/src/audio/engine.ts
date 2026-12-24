@@ -16,10 +16,10 @@ import { encodeWav, peakOf } from './wav'
 import { MAX_STRETCH_SECONDS, stretchBuffer } from './stretch'
 import { beatToSec, bpmAt, barAt, isDownbeat, secToBeat, tempoPoints } from './timemap'
 import { fxParamOf, hasAutomation, paramEvents, scheduleLane } from './automation'
-import { isTouched, useAutoWrite } from './autoWrite'
+import { isTouched, pluginMoved, useAutoWrite } from './autoWrite'
 import { makeEffect, makeInsert } from './fx'
 import { applyOutput, audioSettings, outputBus, contextOptions, inputConstraints, onAudioSettings, stopTests } from './output'
-import { liveInstance, makeVstInstrument, prepareMidiFx, prepareOne, prepareVst, prepareVstOffline, projectHasVst, pumpOffline, releaseVstOffline, vstDelaySeconds } from './vst/host'
+import { liveInstance, makeVstInstrument, onVstMoved, prepareMidiFx, prepareOne, prepareVst, prepareVstOffline, projectHasVst, pumpOffline, releaseVstOffline, vstDelaySeconds } from './vst/host'
 import { loadWorklets } from './master/worklets'
 import { exportSampleRate } from '../lib/sampleRate'
 import { beatOfSrc, renderWarped } from './warp'
@@ -246,7 +246,7 @@ interface Strip {
   sends: Map<string, GainNode>
   lanes: Map<string, AutoPoint[]>   // the lane (volume, pan, send) that was written into its AudioParam
   dispose: Array<() => void>  // plugin inserts: tell them to stop when the track is freed
-  automate: Map<string, { send: (events: Array<[number, number, number | string, number]>) => void; before: number }>   // VST inserts: automation in, and the plugin delay before them
+  automate: Map<string, { send: (events: Array<[number, number, number | string, number]>) => void; before: number; hold?: (params: number[]) => void }>   // VST inserts: automation in, and the plugin delay before them
 }
 
 function makeStrip(ctx: BaseAudioContext, dest: AudioNode, inserts: InsertFx[] = [], secPerBeat = 0.5): Strip {
@@ -266,7 +266,7 @@ function makeStrip(ctx: BaseAudioContext, dest: AudioNode, inserts: InsertFx[] =
     head.connect(ins.input)
     head = ins.output
     if (ins.dispose) dispose.push(ins.dispose)
-    if (ins.automate) automate.set(fx.id, { send: ins.automate, before })
+    if (ins.automate) automate.set(fx.id, { send: ins.automate, before, hold: ins.hold })
     if (fx.type === 'vst') before += vstDelaySeconds(ctx, fx)
   }
   head.connect(mute).connect(gain).connect(pan).connect(analyser).connect(dest)
@@ -446,6 +446,7 @@ export function scheduleProject(
     const midi: number[][] = []
     if (instrument) {
       instrument.output.connect(strip.bus); strip.dispose.push(instrument.dispose)
+      strip.automate.set(track.instrument!.id, { send: () => {}, before: 0, hold: instrument.hold })
       // the song's tempo and position for the plugin and its MIDI effects (arpeggiators and sequencers play in time)
       const at = when + earliest
       const bpm0 = bpmAt(project, fromBeat)
@@ -539,7 +540,7 @@ export function scheduleProject(
     // automation of plugin parameters (lanes "fx:<insert>:<index>"): events at the time the sound reaches the plugin
     for (const [key, points] of Object.entries(track.automation ?? {})) {
       const fp = fxParamOf(key as AutoParam)
-      if (!fp || !points?.length) continue
+      if (!fp || !points?.length || (live && isTouched(track.id, key))) continue        // being recorded: the hand decides
       const last = Math.max(...points.map((p) => p.beat))
       const toBeat = Math.min(until, Math.max(fromBeat, last))
       if (instrument && track.instrument?.id === fp.fxId) {
@@ -954,7 +955,17 @@ useProjectStore.subscribe((s, prev) => {
   else applyMix()
 })
 
-useAutoWrite.subscribe((s, prev) => { if (s.touched !== prev.touched) applyMix() })
+// a control is being recorded: its lane stays silent until it is let go
+useAutoWrite.subscribe((s, prev) => {
+  if (s.touched === prev.touched) return
+  applyMix()
+  const plugins = (key: string): RegExpExecArray | null => /^([^|]+)\|fx:([^:]+):(\d+)$/.exec(key)
+  for (const [, track, fx] of new Set([...Object.keys(s.touched), ...Object.keys(prev.touched)].map(plugins).filter((m) => !!m))) {
+    const held = Object.keys(s.touched).map(plugins).filter((m) => m?.[1] === track && m[2] === fx).map((m) => Number(m![3]))
+    for (const sched of [current, pendingLoop?.sched]) sched?.strips.get(track)?.automate.get(fx)?.hold?.(held)
+  }
+})
+onVstMoved(pluginMoved)
 
 useAudioStore.subscribe((s, prev) => {
   if (s.masterVolume !== prev.masterVolume && master && ctx) {

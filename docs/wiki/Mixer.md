@@ -14,7 +14,7 @@ A full page since 0.99.13: a **card for every track**, the **master**, and on th
 <details>
 <summary><b>A track card</b> &nbsp;<sub>From top to bottom:</sub></summary>
 
-From top to bottom: the **name** in the track colour and its type (Audio / MIDI), **M** (mute) and **S** (solo), a **⚠ hint** when the mix assistant has a suggestion for this track (hover for the details), the **fader** with a dB scale and the **LED level meter**, the fader value and the last peak in dB, the **pan** knob, one **send** slider per return (reverb / delay), a **FX** chip (how many effects; a click opens them in the [[Studio]]) and where the sound goes (*→ Master* or the group). Everything has a tooltip.
+From top to bottom: the **name** in the track colour and its type (Audio / MIDI), **M** (mute) and **S** (solo), a **⚠ hint** when the mix assistant has a suggestion for this track (hover for the details), the **fader** with a dB scale and the **LED level meter**, the fader value and the last peak in dB, the **pan** knob, one **send** slider per return (reverb / delay), a **FX** chip (how many effects; a click opens them in the [[Studio]]) and where the sound goes (*→ Master* or the group). Everything has a tooltip. A fader, pan or send with an automation lane moves with it while the song plays and is locked; switch on **A** next to Record to record a new movement ([[Studio]] → Automation).
 
 </details>
 

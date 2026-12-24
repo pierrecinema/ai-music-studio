@@ -3,6 +3,13 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.179
+
+- **Free plugins (Settings → Plugins):** three new effects in the list, all without an account. **Download page** opens the maker's releases:
+  - **ZL Equalizer 2** by ZL Audio, an open-source dynamic equalizer, also good for sharp s sounds in vocals (Windows, Mac, Linux).
+  - **oXygen** by Wamphyre, an open-source mastering suite. It is packaged for Linux; whether there is a ready build for Windows or Mac is on its releases page.
+  - **Clampit Raw** by Remi Blaze, a free limiter with one knob (Windows, Mac).
+
 ## 1.0.178
 
 - **My Voice, three trainings:** Short (about 2 minutes), Medium (about 3½) and Detailed (about 5). Every step says exactly what to do.

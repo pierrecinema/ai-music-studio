@@ -2210,3 +2210,10 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 5. „Stimme erstellen“: Das Training startet von selbst. Zeit aufschreiben (Ziel: unter 10 Minuten).
 6. Gesungenen Song (Original) mit der neuen Stimme tauschen, gleicher Ausschnitt wie bisher: Klingt er mehr nach dir als mit der alten Stimme?
 7. Stimme exportieren und die Datei zum Messen schicken (enthält jetzt alle Aufnahmen).
+
+## 242. Version 1.0.179: Drei neue Gratis-Plugins
+
+1. Einstellungen → Plugins → Gratis-Plugins, Filter „Effekte“: „ZL Equalizer 2“, „oXygen“ und „Clampit Raw“ stehen in der Liste, mit Hinweis auf Deutsch.
+2. „Download-Seite“ öffnet bei jedem die Release-Seite auf GitHub.
+3. ZL Equalizer 2 auf dem PC mit i7-3930K: den Windows-Installer **ohne** „AVX2“ im Namen nehmen.
+4. Nach der Installation „Nach Plugins suchen“: Der Eintrag bekommt einen grünen Haken.

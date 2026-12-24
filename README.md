@@ -47,9 +47,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.178: a better training for your own voice
+### New in 1.0.179: three more free plugins
 
-- **My Voice** has three trainings (about 2, 3½ and 5 minutes) with clear instructions: read sentences in the language of the app, then **sing la la la up the stairs**, from your lowest to your highest note, each three times. The training uses everything you record.
+- **Settings → Plugins → Free plugins** now also lists **ZL Equalizer 2** (dynamic EQ), **oXygen** (mastering suite, packaged for Linux) and **Clampit Raw** (one-knob limiter).
+- Since 1.0.178: **My Voice** has three trainings (about 2, 3½ and 5 minutes) with clear instructions: read sentences in the language of the app, then **sing la la la up the stairs**, from your lowest to your highest note, each three times. The training uses everything you record.
 - Since 1.0.177: **MusicLDM** works again with newer library versions, and **DiffRhythm** installs a PyTorch version for RTX 50 cards.
 - Since 1.0.176: **Sung songs with your own voice** are no longer moved down an octave without need, which sounded like a vocoder, and the training of the voice works more gently on them. Rap stays as it was.
 - Since 1.0.175: **COLONY** by 13x Audio, a free multi-effect, is now in Settings → Plugins → **Free plugins**.

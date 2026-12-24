@@ -22,6 +22,8 @@ The owner: rap is great, singing "does not sound like me at all", still a little
 - OpenVoice V2 pulls the melody down to speaking height: unusable. Voicebox only has text-to-speech engines; Qwen3-TTS is close when speaking (0.80 to 0.90), cannot sing, and took minutes per sentence on the processor.
 - So real sung notes are needed: 1.0.178 records them (staircase, every note three times) and trains on all of it (`train.wav`). **Next:** the owner exports the new voice and sends it; measure the strength for sung songs (`SUNG_TRAINING`, now 0.5) with it. Then: choose a fitting key when a new song is made.
 
+**A good example** (owner, 24.12.2026): with 1.0.177 and the old short training, an English song made with ACE-Step 1.5 XL Turbo and "40 steps" sounds clearly like the owner. Prompt: "Fusion of industrial rock and flamenco, raw male vocal with rhythmic spoken verses and intense melodic hooks, ... 115 bpm". Likely reasons (not measured yet): spoken verses near the speaking height, a raw voice without much reverb, 40 steps. Ask for the original and the exchanged song and measure pitch, `is_sung` and similarity, then compare 25 with 40 steps.
+
 ## Voice exchange on old AMD cards (state 23.12.2026, night)
 
 - Owner's card: Radeon R9 290, 4 GB; 50 minutes per song on the processor. acestep.cpp runs on it through Vulkan, so the card can compute.

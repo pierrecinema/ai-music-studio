@@ -254,8 +254,9 @@ def import_voice(path: str) -> dict:
     return {"id": d.name, **out}
 
 
-def add_online(voice_id: str, name: str, gender: str = "") -> dict:
-    """a voice of the user's ElevenLabs account as one of the own voices: no recording here, only its number"""
+def add_online(voice_id: str, name: str, gender: str = "", library_id: str = "") -> dict:
+    """a voice of the user's ElevenLabs account as one of the own voices: no recording here, only its number. `library_id`: its
+    number in the public library, when it came from there"""
     if not re.fullmatch(r"[A-Za-z0-9]+", voice_id or ""):
         raise ValueError("No such voice.")
     name = re.sub(r"\s+", " ", name).strip()[:40] or "ElevenLabs"
@@ -263,7 +264,7 @@ def add_online(voice_id: str, name: str, gender: str = "") -> dict:
     d.mkdir(parents=True, exist_ok=True)
     info = {"name": name, "singer": name, "gender": gender if gender in ("male", "female") else "", "kind": "own", "style": "own",
             "description": "online voice (ElevenLabs)", "credit": "Voice of the user's ElevenLabs account", "own": True,
-            "online": "elevenlabs", "online_id": voice_id, "created": time.strftime("%Y-%m-%d %H:%M")}
+            "online": "elevenlabs", "online_id": voice_id, **({"library_id": library_id} if library_id else {}), "created": time.strftime("%Y-%m-%d %H:%M")}
     json.dump(info, open(d / "voice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     return {"id": d.name, **info}
 

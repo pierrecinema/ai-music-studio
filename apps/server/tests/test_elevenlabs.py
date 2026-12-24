@@ -169,3 +169,61 @@ def test_the_example_of_a_voice_is_loaded_once_and_without_the_key(home, monkeyp
         elevenlabs.sample("v2")
     with pytest.raises(RuntimeError, match="damaged"):
         elevenlabs.sample("../x")
+
+
+def shared(i, name, description="", **kw):
+    return {"voice_id": i, "public_owner_id": f"o{i}", "name": name, "description": description, "gender": "male", "age": "young", "language": "en",
+            "accent": "american", "descriptive": "raspy", "preview_url": f"https://x.test/{i}.mp3", "rate": 1.0, **kw}
+
+
+def test_library_finds_real_rappers_only_and_adds_one(home, monkeypatch):
+    elevenlabs.set_key("secret")
+
+    def handler(m, u, k):
+        if u.endswith("/v1/shared-voices"):
+            return httpx.Response(200, json={"has_more": True, "voices": [
+                shared("a1", "Just Yapping"), shared("a2", "Rick Rapier"), shared("a3", "Big D", "deep tone, Rapper"), shared("a4", "Dear", "rap", rate=3.0)]})
+        if "/v1/voices/add/" in u:
+            return httpx.Response(200, json={"voice_id": "new1"})
+        return httpx.Response(200, content=b"mp3")
+    calls = answer(monkeypatch, handler)
+    r = elevenlabs.library(kind="rapper", gender="male")
+    assert [v["voice_id"] for v in r["voices"]] == ["a3"] and not r["more"]
+    assert calls[0][2]["params"]["gender"] == "male" and "age" not in calls[0][2]["params"]
+    assert [v["voice_id"] for v in elevenlabs.library("x")["voices"]] == ["a1", "a2", "a3"]
+    calls.clear()
+    assert open(elevenlabs.sample("a3"), "rb").read() == b"mp3" and calls == [("GET", "https://x.test/a3.mp3", calls[0][2])] and "headers" not in calls[0][2]
+    from api.routes import myvoice as routes
+    v = routes.elevenlabs_library_add("a3")
+    assert v["online_id"] == "new1" and v["library_id"] == "a3" and v["gender"] == "male" and calls[-1][1].endswith("/v1/voices/add/oa3/a3")
+
+
+def test_clone_sends_the_recording_only_after_consent(home, monkeypatch):
+    from fastapi import HTTPException
+    from api.routes import myvoice as routes
+    elevenlabs.set_key("secret")
+    d = home / "my-voices" / "my-me"
+    d.mkdir(parents=True)
+    sf.write(d / "prompt.wav", singing(25), SR)
+    sf.write(d / "train.wav", singing(130), SR)
+    (d / "voice.json").write_text(json.dumps({"name": "Me", "gender": "female"}))
+    calls = answer(monkeypatch, lambda m, u, k: httpx.Response(200, json={"voice_id": "c9", "requires_verification": False}))
+    with pytest.raises(HTTPException):
+        routes.elevenlabs_clone(routes.CloneRequest(voice="my-me"))
+    assert not calls
+    v = routes.elevenlabs_clone(routes.CloneRequest(voice="my-me", consent=True))
+    sent = calls[0][2]["files"]
+    assert v["id"] == "el-c9" and v["name"] == "Me" and calls[0][1].endswith("/v1/voices/add") and len(sent) == 3
+    assert all(n == "files" and len(f[1]) < 8e6 for n, f in sent) and abs(sum(len(sf.read(io.BytesIO(f[1]))[0]) for _, f in sent) - 130 * SR) < 2
+
+
+def test_a_described_voice(home, monkeypatch):
+    import base64
+    elevenlabs.set_key("secret")
+    calls = answer(monkeypatch, lambda m, u, k: httpx.Response(200, json={"voice_id": "d1"} if u.endswith("/text-to-voice") else {
+        "previews": [{"generated_voice_id": "g1", "audio_base_64": base64.b64encode(b"abc").decode(), "duration_secs": 4.2, "media_type": "audio/mpeg"}]}))
+    with pytest.raises(RuntimeError):
+        elevenlabs.design("short")
+    v = elevenlabs.design("a raspy woman of about forty, soul")
+    assert v[0]["id"] == "g1" and open(v[0]["file"], "rb").read() == b"abc"
+    assert elevenlabs.design_add("g1", "Soul", "a raspy woman of about forty, soul", "female") == "d1" and calls[-1][2]["json"]["labels"] == {"gender": "female"}

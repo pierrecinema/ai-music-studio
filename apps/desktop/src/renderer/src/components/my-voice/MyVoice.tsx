@@ -217,7 +217,7 @@ export function MyVoicePage(): React.ReactElement {
         </button>
       </div>
 
-      {online && <OnlineVoice added={voices.flatMap((v) => (v.online_id ? [v.online_id] : []))} onAdded={(v) => { refresh(); setMsg({ ok: true, text: trf('The online voice “{n}” was added. Choose it in Create → Singer, or press Test sung to hear it.', { n: v.name }) }) }} />}
+      {online && <OnlineVoice added={voices.flatMap((v) => [v.online_id, v.library_id].filter((x): x is string => !!x))} mine={voices.filter((v) => !v.online)} onAdded={(v) => { refresh(); setMsg({ ok: true, text: trf('The online voice “{n}” was added. Choose it in Create → Singer, or press Test sung to hear it.', { n: v.name }) }) }} />}
 
       {adding && <Recording sentences={sentences} onDone={(v) => {
         setAdding(false); refresh()

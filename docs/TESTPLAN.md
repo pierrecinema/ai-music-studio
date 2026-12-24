@@ -2275,3 +2275,4 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 2. Eine Sammlung wählen: Die Liste zeigt nur ihre Stimmen. „Alle“ zeigt wieder das ganze Konto.
 3. Auf elevenlabs.io eine Stimme in die Sammlung legen, in der App ↻ drücken und die Sammlung neu wählen: Die Stimme ist da.
 4. Ein Konto ohne Sammlungen zeigt das Feld nicht.
+5. Fenster schmal und breit ziehen: Der ElevenLabs-Bereich nutzt immer die ganze Breite.

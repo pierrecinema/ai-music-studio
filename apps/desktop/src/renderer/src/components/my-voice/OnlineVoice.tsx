@@ -4,6 +4,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { api, type AccountVoice, type LibraryQuery, type LibraryVoice, type MyVoice } from '../../lib/api'
 import { useUIStore } from '../../stores/ui.store'
+import i18n from '../../i18n'
 import { tr, trf } from '../../i18n/tr'
 
 const LANGUAGES: Array<[string, string]> = [['de', 'Deutsch'], ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['it', 'Italiano'], ['pt', 'Português'], ['ru', 'Русский'], ['tr', 'Türkçe'], ['pl', 'Polski'], ['ja', '日本語'], ['zh', '中文']]
@@ -16,8 +17,14 @@ const START: LibraryQuery = { search: '', gender: '', age: '', language: '', kin
 const box: React.CSSProperties = { border: '1px solid var(--border-mid)', borderRadius: 10, padding: 10, background: 'var(--bg-primary)', display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }
 const genderWord = (g: string): string => (g === 'female' ? tr('Woman') : g === 'male' ? tr('Man') : '')
 const ageWord = (a: string): string => (AGES.some(([k]) => k && k === a) ? tr(AGES.find(([k]) => k === a)![1]) : '')
+/** the name of a language, also of one that is not in the filter ("hi" → Hindi) */
+const languageName = (code: string): string => {
+  const known = LANGUAGES.find(([k]) => k === code)
+  if (known) return known[1]
+  try { return new Intl.DisplayNames([i18n.language || 'en'], { type: 'language' }).of(code) ?? code } catch { return code }
+}
 const details = (v: Partial<LibraryVoice>): string =>
-  [genderWord(v.gender ?? ''), ageWord((v.age ?? '').replace('-', '_')), LANGUAGES.find(([k]) => k === v.language)?.[1] ?? v.language].filter(Boolean).join(' · ')
+  [genderWord(v.gender ?? ''), ageWord((v.age ?? '').replace('-', '_')), v.language ? languageName(v.language) : ''].filter(Boolean).join(' · ')
 
 function Face({ id, name, size }: { id: string; name: string; size: number }): React.ReactElement {
   return <span aria-hidden style={{ width: size, height: size, borderRadius: '50%', background: colorOf(id), color: '#fff', fontWeight: 800, fontSize: size * 0.42, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{[...name.trim()][0]?.toUpperCase() ?? '?'}</span>
@@ -137,7 +144,7 @@ export function OnlineVoice({ added, mine, onAdded }: { added: string[]; mine: M
   )
 
   return (
-    <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-mid)', borderRadius: 12, padding: 16, display: 'flex', flexDirection: 'column', gap: 10, maxWidth: connected ? 1180 : 720, fontSize: 12.5, color: 'var(--text-secondary)' }}>
+    <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-mid)', borderRadius: 12, padding: 16, display: 'flex', flexDirection: 'column', gap: 10, maxWidth: connected ? undefined : 720, fontSize: 12.5, color: 'var(--text-secondary)' }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <b style={{ fontSize: 14, color: 'var(--text-primary)', flex: 1 }}>☁ {tr('Online voice (ElevenLabs)')}</b>
         {connected && (
@@ -207,7 +214,7 @@ export function OnlineVoice({ added, mine, onAdded }: { added: string[]; mine: M
 
           {(panel === 'library' || panel === 'account') && (
             <>
-              <div style={{ ...box, flex: '1 1 300px' }}>
+              <div style={{ ...box, flex: '100 1 300px' }}>
                 <input value={text} onChange={(e) => setText(e.target.value)} placeholder={tr('Search: name or style')} aria-label={tr('Search: name or style')} style={{ fontSize: 12.5 }} />
                 <div style={{ height: 380, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {list.map((v) => (
@@ -228,7 +235,7 @@ export function OnlineVoice({ added, mine, onAdded }: { added: string[]; mine: M
                 </div>
                 {panel === 'library' && query.kind && <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tr('ElevenLabs has no list of singers and rappers: these are the voices whose name or description says so.')}</div>}
               </div>
-              <div style={{ ...box, flex: '0 1 230px', minWidth: 200, alignItems: 'center', textAlign: 'center', gap: 10 }}>
+              <div style={{ ...box, flex: '1 0 clamp(200px, 24%, 420px)', alignItems: 'center', textAlign: 'center', gap: 10 }}>
                 {chosen ? (
                   <>
                     <Face id={chosen.voice_id} name={chosen.name} size={72} />

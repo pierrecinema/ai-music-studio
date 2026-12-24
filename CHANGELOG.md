@@ -6,6 +6,7 @@ on its GitHub release page, so every version needs a `## <version>` section here
 ## 1.0.186
 
 - **Online voice (ElevenLabs) → My account:** choose one of your **collections** from elevenlabs.io to see only the voices in it.
+- The ElevenLabs page uses the whole width of the window, and languages are shown by name.
 
 ## 1.0.185
 

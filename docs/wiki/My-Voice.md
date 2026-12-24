@@ -6,10 +6,22 @@ Make a voice profile of **your own voice** and let a song be sung with it.
 
 1. Open **My Voice** in the sidebar and press **Make a new voice**.
 2. Choose your microphone. Record in a quiet room, the microphone about a hand away, and keep the level meter in the green part. The app listens to the chosen microphone at once: the meter moves and a line says whether the microphone works.
-3. Read each sentence aloud (press the red button, read, press again). The sentences are in the **language of the app**. **Listen** plays the take; the app warns you when a take is too loud, too quiet or noisy, and you can record it again.
-4. Read at least 4 sentences (about 30 seconds is best). Optional: sing a few notes ("aah" low, middle, high); this helps for singing.
-5. Give the voice a name (and its type, or let the app find it out) and press **Make the voice**.
-6. If the voice exchange is installed, the **training** starts by itself (see below).
+3. Choose how detailed the recording should be:
+
+   | | Time | Sentences | Notes (each three times) |
+   |---|---|---|---|
+   | **Short** | about 2 min | 6 | 5 |
+   | **Medium** | about 3½ min | 12 | 8 |
+   | **Detailed** (recommended for singing) | about 5 min | 20 | 10 |
+
+4. **Read the sentences** aloud (press the red button, read, press again). They are in the **language of the app**. **Listen** plays the take; the app warns you when a take is too loud, too quiet or noisy, and you can record it again. At least 4 sentences are needed; **Straight to the singing** skips the others.
+5. **Sing la la la up the stairs:** press **Start singing**. The app plays a note: only listen. When the bar runs, sing "laaa" at the same height. Every note comes three times, then it goes one step higher by itself, from the lowest to the highest la.
+   - The notes are chosen from the height of your speaking voice, so a deep voice gets deeper notes than a high one.
+   - **Too high for me** leaves out the rest. What you sang is kept.
+   - Off-key does not matter: the app learns the sound of your voice, not the melody. Do not strain your voice.
+   - Click a step to hear yourself or to sing that note again. A yellow step was too quiet, too loud or not heard.
+6. Give the voice a name (and its type, or let the app find it out) and press **Make the voice**. The singing can be left out, but it matters for sung songs.
+7. If the voice exchange is installed, the **training** starts by itself (see below).
 
 ## Train the voice
 
@@ -19,7 +31,8 @@ The voice exchange learns your voice from the sentences and notes you recorded. 
 - It is done **once per voice**, on your PC; nothing is uploaded. The card shows the percent and the time left. The learning itself stops after 5 to 6 minutes at the latest: a slow PC makes fewer steps instead of taking longer. Loading the models and listening to the recording come on top.
 - You can leave the page meanwhile. **Cancel** stops it; the voice then stays as it was. Songs that need the voice exchange wait until the training is over.
 - A trained voice shows **✓ trained** and is used everywhere by itself: *Test sung*, Create → Singer and 🎤 Change the voice, with NVIDIA and AMD cards and on the processor.
-- **Export** takes the training along, so that the other PC does not have to do it again.
+- Since 1.0.178 the training uses **everything you recorded**. A voice made earlier has only a short recording: make it new for the better training.
+- **Export** takes the training and all recordings along, so that the other PC does not have to do it again.
 - The training needs about 4 GB of free memory: close big programs if it stops.
 
 ## Use it

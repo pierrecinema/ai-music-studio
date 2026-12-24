@@ -11,7 +11,8 @@ import type { Project, Track } from '../src/renderer/src/types'
 import { matchesQuery, tagCounts } from '../src/renderer/src/lib/librarySearch'
 import type { LibraryTrack } from '../src/renderer/src/lib/api'
 import { alignStarts, leadBeats, phaseAlign } from '../src/renderer/src/beatmatch/store'
-import { SENTENCES, SING_HINT, sentencesFor, singHintFor } from '../src/renderer/src/components/my-voice/sentences'
+import { LENGTHS, singingOrder, speakingNote, stairs } from '../src/renderer/src/components/my-voice/plan'
+import { SENTENCES, sentencesFor } from '../src/renderer/src/components/my-voice/sentences'
 import { stemFile, pianoFocus, deleteBelongsToNotes } from '../src/renderer/src/components/timeline/studioOps'
 import { pickPythonAsset } from '../src/main/macPythonLogic'
 import { useMasteringStore } from '../src/renderer/src/stores/mastering.store'
@@ -1112,9 +1113,14 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   {
     // My Voice: the sentences are read in the language of the app, every language has the same number of them
     const langs = ['en', 'de', 'es', 'fr', 'it', 'pt', 'ru', 'zh']
-    check('my voice: every app language has 8 sentences and a singing hint', langs.every((l) => SENTENCES[l]?.length === 8 && !!SING_HINT[l]))
-    check('my voice: the sentences follow the language, with a region code too', sentencesFor('de')[0].startsWith('Der schnelle') && sentencesFor('de-CH') === SENTENCES.de && singHintFor('fr').includes('aah'))
-    check('my voice: an unknown language falls back to English', sentencesFor('xx') === SENTENCES.en && sentencesFor(undefined) === SENTENCES.en && singHintFor('xx') === SING_HINT.en)
+    check('my voice: every app language has enough different sentences for the longest training', langs.every((l) => new Set(SENTENCES[l]).size === Math.max(...LENGTHS.map((x) => x.sentences))))
+    check('my voice: the sentences follow the language, with a region code too', sentencesFor('de')[0].startsWith('Der schnelle') && sentencesFor('de-CH') === SENTENCES.de)
+    check('my voice: an unknown language falls back to English', sentencesFor('xx') === SENTENCES.en && sentencesFor(undefined) === SENTENCES.en)
+    const long = LENGTHS[2]
+    check('my voice: the stairs start at a deep speaking voice', speakingNote([103, 0, 99, 110]) === 44 && stairs(long, 44)[0] === 44 && stairs(long, 44)[9] === 65)
+    check('my voice: a high voice also gets notes below its speaking voice', stairs(long, 56)[0] === 51 && speakingNote([]) === 48)
+    check('my voice: up the stairs, every note three times', singingOrder(2).map((o) => `${o.step}${o.turn}`).join() === '00,01,02,10,11,12')
+    check('my voice: too high leaves the upper steps out ', singingOrder(10, 4).length === 12 && Math.max(...singingOrder(10, 4).map((o) => o.step)) === 3)
   }
   {
     const r = (a: number, b: number, t = 45): string => rangeFrom(a, b, t).join('-')

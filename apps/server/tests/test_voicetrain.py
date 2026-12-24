@@ -150,3 +150,12 @@ def test_training_reports_and_can_be_cancelled(tmp_path, monkeypatch):
         v.train(str(tmp_path / "prompt.wav"), lambda *a: None, lambda: time.time() - t0 > 0.5)
     assert time.time() - t0 < 10
     assert not __import__("services.revoice", fromlist=["x"]).converter.lock.locked()
+
+
+def test_all_that_was_recorded_is_learnt_from(tmp_path):
+    p = tmp_path / "prompt.wav"
+    sf.write(p, np.zeros(44100), 44100)
+    assert v.material(str(p)) == (str(p), 0.0, v.STEPS)                  # a voice made before 1.0.178
+    sf.write(tmp_path / "train.wav", np.zeros(44100 * 140), 44100)
+    (tmp_path / "voice.json").write_text('{"train_sung": 60.5}')
+    assert v.material(str(p)) == (str(tmp_path / "train.wav"), 60.5, 182)

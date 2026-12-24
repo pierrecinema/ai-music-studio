@@ -10,6 +10,17 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
    - a list of the problem spots with timestamps, a click jumps to the spot; show the owner 5 layout proposals first;
    - checks in the order gntaxxl-cpu named: frequency balance per band, low end and mono stability, then the technical checks (inter-sample peaks, clicks, transients, phase of the upper bands);
    - masking between separate tracks later, in the Studio. They mostly analyse finished stereo mixes.
+   - **the same analysis goes into the Mix section too** (owner, 24.12.2026: decided; wish of gntaxxl-cpu): build the checks once and use them in Mastering and in Mix. Order they named for the mix: frequency balance of the whole, clashing tracks / masking, phase, LUFS per track, stereo balance. New there: masking and the level per track, because Mix has the separate tracks.
+
+**Videos for 1.1: use HyperFrames** (owner, 24.12.2026; HTML rendered to MP4, Apache-2.0, github.com/heygen-com/hyperframes). It is gone when a cloud session ends; again: clone the repository, copy `skills/hyperframes`, `hyperframes-cli`, `hyperframes-registry` and `media-use` to `~/.claude/skills/`. Run it with `HYPERFRAMES_NO_TELEMETRY=1` and `--cli-version 0.10.67` (tested: 4 s in Full HD rendered in 18 s). No usage notes to HeyGen, no paid HeyGen functions without asking.
+
+## Singing with the own voice: what was tried (24.12.2026)
+
+The owner: rap is great, singing "does not sound like me at all", still a little vocoder. A finished song must stay as it is (no transposing); the key may only be chosen when a new song is made. Their first recording had only 5 s of singing. Measured on two sung vocals (similarity = resemblyzer, harmonic part 0.57 in the original):
+
+- training at half strength 0.79 / 0.58, full 0.82 / 0.50; training with recordings raised by calculation: no gain; a raised recording as the reference 0.74, only "la" as the reference 0.72;
+- OpenVoice V2 pulls the melody down to speaking height: unusable. Voicebox only has text-to-speech engines; Qwen3-TTS is close when speaking (0.80 to 0.90), cannot sing, and took minutes per sentence on the processor.
+- So real sung notes are needed: 1.0.178 records them (staircase, every note three times) and trains on all of it (`train.wav`). **Next:** the owner exports the new voice and sends it; measure the strength for sung songs (`SUNG_TRAINING`, now 0.5) with it. Then: choose a fitting key when a new song is made.
 
 ## Voice exchange on old AMD cards (state 23.12.2026, night)
 

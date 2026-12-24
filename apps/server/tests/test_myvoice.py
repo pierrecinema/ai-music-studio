@@ -164,13 +164,26 @@ def test_voice_remembers_its_speaking_pitch_and_the_song_is_brought_to_it(home, 
         assert revoice.auto_shift(str(song), "f1-clear") == 0                          # a built-in voice: nothing
 
 
-def test_sung_notes_up_to_20_seconds_stay_in_the_reference(home):
+def test_the_reference_has_some_sung_notes_and_then_speech(home):
     from services import revoice
     speech = [wav(home, f"s{i}.wav", tone(120, 5.0)) for i in range(5)]
-    sung = [wav(home, "n.wav", tone(300, 25.0))]
+    sung = [wav(home, f"n{i}.wav", tone(hz, 3.5)) for i, hz in enumerate((300, 330, 390, 600))]
     v = myvoice.build("Me", speech, sung)
-    assert v["sung_seconds"] == pytest.approx(20.0, abs=0.5)
+    assert v["sung_seconds"] == pytest.approx(6.0, abs=0.5)
     ref = revoice.reference_clip(str(myvoice.OWN / v["id"] / "prompt.wav"), 20.0)
     import soundfile as sf
     x, sr = sf.read(ref)
-    assert len(x) / sr == pytest.approx(20.0, abs=0.2) and myvoice.median_f0(x, sr) > 250     # the sung part, not the speech
+    assert len(x) / sr == pytest.approx(20.0, abs=0.2)
+    assert myvoice.median_f0(x[: 5 * sr], sr) > 250 and myvoice.median_f0(x[7 * sr:], sr) < 150        # singing, then speech
+    # everything is kept for the training, and the sung notes are known
+    assert sf.info(str(myvoice.OWN / v["id"] / "train.wav")).duration == pytest.approx(v["recorded"], abs=0.1) and v["recorded"] > 38
+    assert v["train_sung"] == pytest.approx(4 * 3.7, abs=0.5) and v["sung_notes"][0] == pytest.approx(62.4, abs=0.3) and len(v["sung_notes"]) == 4
+    assert v["sung_notes"][3] == pytest.approx(74.4, abs=0.3)
+
+
+def test_a_held_note_is_not_a_loud_room(home):
+    assert myvoice.quality(tone(220, 3.0))["hint"] == "noisy"
+    q = myvoice.quality(tone(220, 3.0), sung=True)
+    assert q["hint"] == "" and q["f0"] == pytest.approx(220, abs=3)
+    rng = np.random.default_rng(1)
+    assert myvoice.quality((rng.normal(size=SR * 2) * 0.05).astype(np.float32), sung=True)["hint"] == "empty"

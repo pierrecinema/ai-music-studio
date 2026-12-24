@@ -45,6 +45,7 @@ The voice exchange learns your voice from the sentences and notes you recorded. 
 - **Update:** the app replaces the program for the AMD card by itself at the start when a new version needs it (22 MB; the 3.1 GB stay).
 - **Voice type** (male / female): the song is first sung by a model singer of this type. A wrong type sounds squeaky or too deep.
 - **Rap and singing** (own voices): the app finds out by itself which one it is. A **rapped** song is moved to the height of your own speaking voice, up to 8 semitones. A **sung** song stays in the key of the music and is moved by a whole octave only when it lies far above or below your voice, and so does a rap song with a sung hook. For this the prompt or the tags of the song have to say rap, hip hop, trap or similar.
+- **New songs** (Create → Singer, since 1.0.180): a sung song that was just made is moved to the height where your voice sounds most like you, about 6 semitones above your speaking pitch: the whole song by up to 4 semitones, and the singing by an octave if needed. The drums stay as they are. It does not happen when you choose a **key**, for remixes, after **Pitch − / +**, or when you change the voice of a finished song.
 - **Pitch − / +** moves the singing by a whole octave, for a voice that sounds far too high or too deep.
 - **Rename:** the **✎** button on a card gives the voice your own name.
 - **Another PC:** **Export** on a voice card saves it as one `.amsvoice` file; copy it over and use **Import a voice file…** there.

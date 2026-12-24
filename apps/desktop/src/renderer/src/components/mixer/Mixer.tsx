@@ -7,6 +7,8 @@ import { useAudioStore } from '../../stores/audio.store'
 import { masterLevel, trackLevel } from '../../audio/engine'
 import { tr } from '../../i18n/tr'
 import { MasterFxBar } from '../timeline/StudioLanes'
+import { LOCKED_HINT } from '../timeline/HeaderParts'
+import { useMixNow } from '../../audio/autoWrite'
 import { useUIStore } from '../../stores/ui.store'
 import { applySuggestion, contribution, db as toDb, measureMix, suggest, type MixReport, type MixSuggestion } from '../../audio/mixAssist'
 import { trf } from '../../i18n/tr'
@@ -213,6 +215,8 @@ const panText = (v: number): string => (Math.abs(v) < 0.01 ? 'C' : v > 0 ? `R${M
 
 function Card({ track, height, returns, hints, groupName }: { track: Track; height: number; returns: ReturnTrack[]; hints: MixSuggestion[]; groupName?: string }): React.ReactElement {
   const updateTrack = useProjectStore((s) => s.updateTrack)
+  const now = useMixNow(track)                         // automated values move with their lanes
+  const volume = now.value('volume', track.volume)
   const setSend = useProjectStore((s) => s.setSend)
   const peak = useRef<HTMLSpanElement>(null)
   const fx = track.fx ?? []
@@ -230,23 +234,25 @@ function Card({ track, height, returns, hints, groupName }: { track: Track; heig
       <div style={{ height: 22, padding: '0 8px' }}>
         {hints.length > 0 && <span title={hints.map((h) => `${h.text}\n${h.why}`).join('\n\n')} style={{ display: 'inline-block', fontSize: 10, color: '#fde68a', border: '1px solid #a16207', borderRadius: 999, padding: '1px 7px', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>⚠ {hints[0].text}</span>}
       </div>
-      <div style={{ display: 'flex', justifyContent: 'center', gap: 4, padding: '4px 4px 6px', background: 'rgba(0,0,0,0.14)', borderTop: '1px solid rgba(0,0,0,0.3)' }}>
-        <Fader value={track.volume} onChange={(v) => updateTrack(track.id, { volume: Math.min(1, v) })} height={height} />
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 4, padding: '4px 4px 6px', background: 'rgba(0,0,0,0.14)', borderTop: '1px solid rgba(0,0,0,0.3)' }} title={now.locked('volume') ? tr(LOCKED_HINT) : undefined}>
+        <div style={now.locked('volume') ? { pointerEvents: 'none' } : undefined}>
+          <Fader value={volume} onChange={(v) => updateTrack(track.id, { volume: Math.min(1, v) })} height={height} />
+        </div>
         <LedMeter read={() => trackLevel(track.id)} peakRef={peak} height={height} />
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-around', padding: '3px 6px', fontSize: 10.5, color: C.text, fontVariantNumeric: 'tabular-nums' }}>
-        <span title={tr('Fader (dB)')}>{fmtDb(gainToDb(track.volume))}</span>
+        <span title={tr('Fader (dB)')}>{fmtDb(gainToDb(volume))}</span>
         <span ref={peak} title={tr('Peak (dB)')} style={{ color: C.orange }}>-∞</span>
       </div>
-      <div style={{ padding: '2px 0 4px', display: 'flex', justifyContent: 'center', background: C.panel, borderTop: '1px solid #11161b' }}>
-        <PanKnob value={track.pan ?? 0} onChange={(v) => updateTrack(track.id, { pan: v })} />
+      <div style={{ padding: '2px 0 4px', display: 'flex', justifyContent: 'center', background: C.panel, borderTop: '1px solid #11161b' }} title={now.locked('pan') ? tr(LOCKED_HINT) : undefined}>
+        <div style={now.locked('pan') ? { pointerEvents: 'none' } : undefined}><PanKnob value={now.value('pan', track.pan ?? 0)} onChange={(v) => updateTrack(track.id, { pan: v })} /></div>
       </div>
       {returns.length > 0 && (
         <div style={{ padding: '4px 8px', display: 'flex', flexDirection: 'column', gap: 3, background: C.panel, borderTop: '1px solid #11161b' }} title={tr('Sends: how much of this track goes into the reverb or delay (after the fader)')}>
           {returns.map((r, k) => (
             <label key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 9.5, color: C.label }}>
               <span style={{ width: 34, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.effect === 'reverb' ? tr('Reverb') : tr('Delay')} {String.fromCharCode(65 + k)}</span>
-              <input type="range" min={0} max={1} step={0.01} value={track.sends?.[r.id] ?? 0} onChange={(e) => setSend(track.id, r.id, Number(e.target.value))} style={{ flex: 1, minWidth: 0, accentColor: '#0ea5e9', height: 12 }} />
+              <input type="range" min={0} max={1} step={0.01} value={now.value(`send:${r.id}`, track.sends?.[r.id] ?? 0)} disabled={now.locked(`send:${r.id}`)} onChange={(e) => setSend(track.id, r.id, Number(e.target.value))} style={{ flex: 1, minWidth: 0, accentColor: '#0ea5e9', height: 12 }} />
             </label>
           ))}
         </div>

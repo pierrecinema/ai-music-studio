@@ -47,9 +47,12 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.179: three more free plugins
+### New in 1.0.180: record and draw automation
 
-- **Settings → Plugins → Free plugins** now also lists **ZL Equalizer 2** (dynamic EQ), **oXygen** (mastering suite, packaged for Linux) and **Clampit Raw** (one-knob limiter).
+- **A** next to Record writes every movement of a fader, pan, send, effect knob or **VST plugin knob** into its automation lane while the song plays (**Touch** or **Latch**), and the **pencil ✎** draws curves freely. Faders now move with their automation.
+- **New songs with your own voice** are moved to the height where your voice sounds most like you.
+- **AudioLDM 2** and **DiffRhythm** work again with newer library versions.
+- Since 1.0.179: **Settings → Plugins → Free plugins** also lists **ZL Equalizer 2** (dynamic EQ), **oXygen** (mastering suite, packaged for Linux) and **Clampit Raw** (one-knob limiter).
 - Since 1.0.178: **My Voice** has three trainings (about 2, 3½ and 5 minutes) with clear instructions: read sentences in the language of the app, then **sing la la la up the stairs**, from your lowest to your highest note, each three times. The training uses everything you record.
 - Since 1.0.177: **MusicLDM** works again with newer library versions, and **DiffRhythm** installs a PyTorch version for RTX 50 cards.
 - Since 1.0.176: **Sung songs with your own voice** are no longer moved down an octave without need, which sounded like a vocoder, and the training of the voice works more gently on them. Rap stays as it was.

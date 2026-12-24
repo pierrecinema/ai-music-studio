@@ -315,6 +315,21 @@ def _plain_text_features(encoder) -> None:
     encoder.get_text_features = features
 
 
+def _next_token_kwargs(model) -> None:
+    """transformers 5 took this method out of GPT2Model, AudioLDM 2 of diffusers still calls it after every token (issue #428).
+    Only the attention mask has to grow: without a cache the model reads the whole sequence again."""
+    if hasattr(model, "_update_model_kwargs_for_generation"):
+        return
+
+    def update(outputs, kwargs, *a, **k):
+        import torch
+        mask = kwargs.get("attention_mask")
+        if mask is not None:
+            kwargs["attention_mask"] = torch.cat([mask, mask.new_ones((mask.shape[0], 1))], dim=-1)
+        return kwargs
+    model._update_model_kwargs_for_generation = update
+
+
 def generate_diffusers(engine_id: str, prompt: str, seconds: int, seed: int, wav_path: str,
                        guidance: float = 3.5, on_step=None, steps: int = 40) -> float:
     import numpy as np
@@ -336,6 +351,8 @@ def generate_diffusers(engine_id: str, prompt: str, seconds: int, seed: int, wav
             _df["pipe"] = Pipe.from_pretrained(info.hf_repo, torch_dtype=dtype).to(device)
             if engine_id == "musicldm":
                 _plain_text_features(_df["pipe"].text_encoder)
+            else:
+                _next_token_kwargs(_df["pipe"].language_model)
             _df["device"] = device
             _df["id"] = engine_id
         pipe, device = _df["pipe"], _df["device"]
@@ -605,6 +622,20 @@ def dr_python() -> str | None:
     return p if p and os.path.exists(p) else None
 
 
+def _repair_dr(py: str, log=print) -> None:
+    """py3langid 0.4.0 dropped a function that DiffRhythm calls (issue #428): an environment installed with it gets 0.3.0"""
+    import subprocess
+    from pathlib import Path
+    env = Path(py).parents[1]
+    if not [*env.glob("[Ll]ib/site-packages/py3langid-0.4*"), *env.glob("lib/python3*/site-packages/py3langid-0.4*")]:
+        return
+    log("DiffRhythm: replacing a library whose new version does not fit (py3langid)")
+    r = subprocess.run([py, "-m", "pip", "install", "py3langid==0.3.0"], capture_output=True, text=True, errors="replace", timeout=300,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if r.returncode:
+        raise RuntimeError("DiffRhythm needs another version of the library py3langid, and it could not be installed: " + (r.stderr or r.stdout)[-300:])
+
+
 def dr_repo() -> str | None:
     p = os.environ.get("AMS_DR_REPO")
     return p if p and os.path.exists(os.path.join(p, "infer", "infer.py")) else None
@@ -657,6 +688,7 @@ def generate_diffrhythm(prompt: str, lyrics: str, seconds: int, wav_path: str, o
     if not lrc:
         raise RuntimeError("DiffRhythm sings your lyrics: please enter lyrics (one line per sung line).")
     seconds = 95 if seconds <= 95 else min(seconds, 285)          # the model takes exactly 95 or 96 to 285 s
+    _repair_dr(py, log)
     work = tempfile.mkdtemp(prefix="ams_dr_")
     lrc_path = os.path.join(work, "lyrics.lrc")
     with open(lrc_path, "w", encoding="utf-8") as f:

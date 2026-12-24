@@ -42,11 +42,39 @@ struct HostPlayHead : public juce::AudioPlayHead
     }
 };
 
+// a parameter as the plugin last reported it; the reports can come from any thread, also from the audio one: no locks
+struct ParamMove
+{
+    std::atomic<float> value { 0 }, automated { -1 };        // reported by the plugin / last set by a lane of the song
+    std::atomic<bool> moved { false }, held { false };       // to be told to the app / the mouse button is still down on it
+};
+
 struct PluginInstance : public juce::AudioProcessorListener
 {
     HostPlayHead head;                    // before the plugin: it is destroyed after it
-    std::atomic<bool> changed { false };
-    void audioProcessorParameterChanged (juce::AudioProcessor*, int, float) override { changed = true; }
+    std::atomic<bool> changed { false }, anyMoved { false };
+    std::unique_ptr<ParamMove[]> moves;   // one per parameter, made before the plugin is listened to
+    int moveCount = 0;
+    void makeMoves (int n) { moves = std::make_unique<ParamMove[]> ((size_t) juce::jmax (1, n)); moveCount = n; }
+    void audioProcessorParameterChanged (juce::AudioProcessor*, int i, float v) override
+    {
+        changed = true;
+        if (i < 0 || i >= moveCount) return;
+        auto& m = moves[(size_t) i];
+        // some plugins report what a lane has just set: that is not a movement by hand
+        if (! m.held && std::abs (m.automated.load() - v) < 0.002f) return;
+        m.value = v; m.moved = true; anyMoved = true;
+    }
+    void audioProcessorParameterChangeGestureBegin (juce::AudioProcessor*, int i) override { gesture (i, true); }
+    void audioProcessorParameterChangeGestureEnd (juce::AudioProcessor*, int i) override { gesture (i, false); }
+    void gesture (int i, bool down)
+    {
+        if (i < 0 || i >= moveCount) return;
+        auto& m = moves[(size_t) i];
+        m.held = down;
+        if (! down) { m.moved = true; anyMoved = true; }     // tells the app that it was let go
+        else if (plugin && i < plugin->getParameters().size()) m.value = plugin->getParameters()[i]->getValue();
+    }
     void audioProcessorChanged (juce::AudioProcessor*, const ChangeDetails& d) override { if (d.parameterInfoChanged || d.programChanged || d.nonParameterStateChanged) changed = true; }
     ~PluginInstance() override { if (plugin) plugin->removeListener (this); }
     std::unique_ptr<juce::AudioPluginInstance> plugin;
@@ -125,11 +153,46 @@ static juce::String binaryArch (const juce::File& f)
 PluginHost::PluginHost (juce::String t) : token (std::move (t))
 {
     formats.addDefaultFormats();
-    startTimer (500);
+    startTimer (40);
+}
+
+// the knobs moved since the last call: {event: "moved", instance, params: [{i, name, value, held}]}
+void PluginHost::tellMoves()
+{
+    std::vector<juce::String> texts;
+    {
+        std::lock_guard<std::mutex> l (instancesLock);
+        for (auto& [id, inst] : instances)
+        {
+            if (! inst->anyMoved.exchange (false)) continue;
+            auto& ps = inst->plugin->getParameters();
+            juce::Array<juce::var> list;
+            for (int i = 0; i < juce::jmin (inst->moveCount, ps.size()); ++i)
+            {
+                auto& m = inst->moves[(size_t) i];
+                if (! m.moved.exchange (false) || ! ps[i]->isAutomatable()) continue;
+                auto o = obj(); auto* p = o.getDynamicObject();
+                p->setProperty ("i", i);
+                p->setProperty ("name", ps[i]->getName (64));
+                p->setProperty ("value", m.value.load());
+                p->setProperty ("held", m.held.load());
+                list.add (o);
+            }
+            if (list.isEmpty()) continue;
+            auto ev = obj(); auto* p = ev.getDynamicObject();
+            p->setProperty ("event", "moved"); p->setProperty ("instance", id); p->setProperty ("params", list);
+            texts.push_back (juce::JSON::toString (ev, true));
+        }
+    }
+    if (texts.empty()) return;
+    std::lock_guard<std::mutex> l (clientsLock);
+    for (auto& w : clients) if (auto c = w.lock()) if (c->isOpen()) for (auto& t : texts) c->sendText (t);
 }
 
 void PluginHost::timerCallback()
 {
+    tellMoves();
+    if (++ticks % 12 != 0) return;        // about twice a second
     std::vector<int> ids;
     {
         std::lock_guard<std::mutex> l (instancesLock);
@@ -242,6 +305,7 @@ juce::var PluginHost::handle (std::shared_ptr<WsConnection>, const juce::var& ms
         inst->sampleRate = sr; inst->maxBlock = block; inst->desc = desc;
         inst->buffer.setSize (juce::jmax (2, plugin->getTotalNumInputChannels(), plugin->getTotalNumOutputChannels()), block);
         inst->plugin = std::move (plugin);
+        inst->makeMoves (inst->plugin->getParameters().size());
         inst->plugin->addListener (inst.get());
         inst->plugin->setPlayHead (&inst->head);
         int iid;
@@ -502,7 +566,12 @@ void PluginHost::onBinary (std::shared_ptr<WsConnection> conn, const juce::Memor
             {
                 auto* e = bytes + paramsAt + 4 + (size_t) nextParam * 12;
                 uint32_t index; float value; memcpy (&index, e + 4, 4); memcpy (&value, e + 8, 4);
-                if ((int) index < params.size()) params[(int) index]->setValue (juce::jlimit (0.0f, 1.0f, value));
+                if ((int) index < params.size())
+                {
+                    value = juce::jlimit (0.0f, 1.0f, value);
+                    if ((int) index < inst->moveCount) inst->moves[index].automated = value;
+                    params[(int) index]->setValue (value);
+                }
                 ++nextParam;
             }
             int n = juce::jmin (inst->maxBlock, frames - pos);

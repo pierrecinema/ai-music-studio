@@ -6,6 +6,7 @@ import { useAudioStore } from '../../stores/audio.store'
 import { useProjectStore } from '../../stores/project.store'
 import { masterLevel, pause, play, stop } from '../../audio/engine'
 import { startAnyRecording } from '../../audio/midiRecord'
+import { nextWriteMode, useAutoWrite } from '../../audio/autoWrite'
 import { stopAction } from '../../audio/transport'
 import { historySize, redo, undo } from '../../shortcuts/history'
 import { FileMenu } from './FileMenu'
@@ -106,6 +107,7 @@ export function TopBar(): React.ReactElement {
   }
   const stepBpm = (d: number): void => applyBpm(Math.round((curBpm + d) * 10) / 10)
 
+  const write = useAutoWrite((s) => s.mode)
   const toggleRecord = async (): Promise<void> => {
     if (isRecording) { pause(); return }
     const problem = await startAnyRecording()                    // MIDI on a MIDI track / in the Piano Roll
@@ -182,6 +184,14 @@ export function TopBar(): React.ReactElement {
           <svg width="11" height="11" viewBox="0 0 11 11" fill="currentColor">
             <circle cx="5.5" cy="5.5" r="4.5" />
           </svg>
+        </button>
+
+        {/* Automation recording: off, touch, latch */}
+        <button className={`tb-btn${write !== 'off' ? ' record active' : ''}`} data-autowrite={write} onClick={() => nextWriteMode()}
+          title={write === 'off' ? tr('Record automation: off. Click for Touch') : write === 'touch' ? tr('Touch: while the song plays, moving a fader or knob is recorded as long as you move or hold it. Click for Latch')
+            : tr('Latch: recorded from the first movement until you stop. Click to switch off')}
+          style={{ fontSize: 10, fontWeight: 700, width: write === 'off' ? undefined : 'auto', padding: write === 'off' ? undefined : '0 7px' }}>
+          {write === 'off' ? 'A' : write === 'touch' ? 'A · Touch' : 'A · Latch'}
         </button>
       </div>
 

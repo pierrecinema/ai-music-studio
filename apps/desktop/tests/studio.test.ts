@@ -3,7 +3,9 @@
 // Run: pnpm --filter ai-music-studio-desktop test   (bundled with esbuild, run with node)
 import { barAt, bars, beatToSec, bpmAt, formatPosition, isDownbeat, secToBeat } from '../src/renderer/src/audio/timemap'
 import { applyGain, lowShare, mixTracks, peakScan, sumParts } from '../src/renderer/src/audio/dsp/kernels'
-import { valueAt } from '../src/renderer/src/audio/automation'
+import { replacePart, thinPoints, valueAt } from '../src/renderer/src/audio/automation'
+import { pluginMoved, useAutoWrite } from '../src/renderer/src/audio/autoWrite'
+import { useAudioStore } from '../src/renderer/src/stores/audio.store'
 import { beatOfSrc, srcOfBeat, validMarkers, warpSegments } from '../src/renderer/src/audio/warp'
 import { isAudible, recordingPieces } from '../src/renderer/src/audio/engine'
 import { useProjectStore } from '../src/renderer/src/stores/project.store'
@@ -1127,6 +1129,66 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
     check('excerpt: dragging in both directions marks the same part', r(10, 22) === '10-22' && r(22, 10) === '10-22')
     check('excerpt: a click marks 12 seconds, a short drag 3, a long one 30', r(10, 10) === '10-22' && r(10, 11) === '10-13' && r(2, 44) === '2-32')
     check('excerpt: the mark stays inside the song', r(44, 60) === '42-45' && r(-5, 8) === '0-8' && r(1, 1, 2) === '0-2')
+  }
+  {
+    // drawn and recorded automation
+    const ramp = Array.from({ length: 101 }, (_, i) => ({ beat: i / 25, value: i / 100 }))
+    check('automation: a straight line keeps its two ends', thinPoints(ramp, 0.006).length === 2)
+    const lane = [{ beat: 0, value: 0.2 }, { beat: 16, value: 0.2 }]
+    const cut = replacePart(lane, ramp, 4, 8, 0.8, 0.006).length && replacePart(lane, ramp.map((q) => ({ beat: q.beat + 4, value: q.value })), 4, 8, 0.8, 0.006)
+    check('automation: a drawn part replaces only its place', !!cut && near(valueAt(cut, 3, 0), 0.2) && near(valueAt(cut, 6, 0), 0.5) && near(valueAt(cut, 9, 0), 0.2) && near(valueAt(cut, 16, 0), 0.2))
+    const fresh = replacePart(undefined, [{ beat: 2, value: 0.1 }, { beat: 3, value: 0.1 }], 2, 3, 0.8, 0.006)
+    check('automation: outside of the first drawn part the fader value stays', near(valueAt(fresh, 1, 0), 0.8) && near(valueAt(fresh, 2.5, 0), 0.1) && near(valueAt(fresh, 4, 0), 0.8))
+
+    const st = useProjectStore.getState
+    st().addTrack('audio')
+    const id = st().project.tracks[st().project.tracks.length - 1].id
+    const track = (): Track => st().project.tracks.find((q) => q.id === id)!
+    const at = (beat: number): void => useAudioStore.setState({ currentBeat: beat })
+    st().updateTrack(id, { volume: 0.8, automation: {}, autoLanes: [] })
+    const play = (from: number): void => { at(from); useAudioStore.setState({ isPlaying: true }) }
+    const stopIt = (): void => useAudioStore.setState({ isPlaying: false })
+    play(0); st().updateTrack(id, { volume: 0.7 }); stopIt()
+    check('automation recording: nothing is written while it is off', !track().automation?.volume?.length)
+    useAutoWrite.setState({ mode: 'latch' })
+    st().updateTrack(id, { volume: 0.8 })
+    check('automation recording: nothing is written while the song stands', !track().automation?.volume?.length)
+    play(0); at(4); st().updateTrack(id, { volume: 0.5 }); at(5); st().updateTrack(id, { volume: 0.2 }); at(8)
+    check('automation recording: the hand decides while it is written', !!useAutoWrite.getState().touched[`${id}|volume`])
+    stopIt()
+    const v = track().automation?.volume
+    check('automation recording (latch): the movement is in the lane, held until stop', near(valueAt(v, 2, 0), 0.8) && near(valueAt(v, 4, 0), 0.5) && near(valueAt(v, 7.9, 0), 0.2) && near(valueAt(v, 9, 0), 0.8), JSON.stringify(v))
+    check('automation recording: the lane is shown and nothing stays touched', track().autoLanes!.includes('volume') && !Object.keys(useAutoWrite.getState().touched).length)
+    play(0); at(2); st().updateTrack(id, { pan: -1 }); at(3); at(0.5); at(1); stopIt()
+    check('automation recording: a loop writes its end and goes on at its start', near(valueAt(track().automation?.pan, 2.5, 0), -1) && near(valueAt(track().automation?.pan, 0.7, 0), -1), JSON.stringify(track().automation?.pan))
+    st().updateTrack(id, { fx: [{ id: 'e1', type: 'filter', on: true, p: { freq: 1000 } }] as Track['fx'] })
+    play(0); at(1); st().updateTrack(id, { fx: track().fx!.map((f) => ({ ...f, p: { ...f.p, freq: 200 } })) }); at(3); stopIt()
+    const lanes = Object.keys(track().automation ?? {}).filter((k) => k.startsWith('fx:e1:'))
+    check('automation recording: the knob of a built-in effect gets a lane with its name', lanes.length === 1 && track().automation![lanes[0] as 'volume']!.length > 1 && !!track().fx![0].paramNames?.freq, JSON.stringify([lanes, track().fx]))
+    st().updateTrack(id, { fx: [...track().fx!, { id: 'v1', type: 'vst', on: true, p: {} }] as Track['fx'] })
+    const knob = (value: number, held = true, i = 7): void => pluginMoved('v1', [{ i, name: 'Cutoff', value, held }])
+    knob(0.9); check('automation recording: a plugin knob is not written while the song stands', !track().automation!['fx:v1:7' as 'volume'])
+    play(0); at(1); knob(0.3); at(2); knob(0.6); at(4)
+    pluginMoved('v1', Array.from({ length: 20 }, (_, i) => ({ i: i + 20, name: 'P' + i, value: 0.1, held: false })))
+    stopIt()
+    const kl = track().automation!['fx:v1:7' as 'volume']
+    check('automation recording: a plugin knob gets its lane and name', near(valueAt(kl, 1, 0), 0.3) && near(valueAt(kl, 3.5, 0), 0.6) && track().fx!.find((f) => f.id === 'v1')!.paramNames!['7'] === 'Cutoff', JSON.stringify(kl))
+    check('automation recording: a loaded preset makes no lanes', !Object.keys(track().automation!).some((k) => k.startsWith('fx:v1:2')))
+    {
+      const got: number[][] = []
+      const link = new VstLink({ block: 128, delay: 128, send: (_s, _b, ev) => got.push(...ev) })
+      link.addEvents([[1, 0xf4, 7, 0.1], [2, 0xf4, 8, 0.2], [3, 0x90, 7, 100]]); link.held = [7]
+      const z = [new Float32Array(128), new Float32Array(128)]; link.process(z, [new Float32Array(128), new Float32Array(128)], 128)
+      check('automation recording: the lane of the moved plugin knob is silent, the others and the notes play', got.length === 2 && got[0][2] === 8 && got[1][1] === 0x90, JSON.stringify(got))
+    }
+    useAutoWrite.setState({ mode: 'touch' })
+    play(0); at(1); knob(0.4, true); { const r = Date.now; const t1 = r(); Date.now = () => t1 + 5000; at(2); check('automation recording (touch): a plugin knob held still stays recorded', !!useAutoWrite.getState().touched[`${id}|fx:v1:7`]); knob(0.4, false); at(2.1); check('automation recording (touch): letting go of the plugin knob ends it', !Object.keys(useAutoWrite.getState().touched).length); Date.now = r }
+    stopIt()
+    const now = Date.now
+    play(0); at(10); st().updateTrack(id, { volume: 0.4 }); at(10.5); const t0 = now(); Date.now = () => t0 + 1000; at(11); Date.now = now
+    check('automation recording (touch): letting go ends it, the lane goes on', near(valueAt(track().automation?.volume, 10.8, 0), 0.4) && near(valueAt(track().automation?.volume, 11.5, 0), 0.8), JSON.stringify(track().automation?.volume))
+    stopIt(); useAutoWrite.setState({ mode: 'off' })
+    st().removeTrack(id)
   }
 console.log(`${passed} passed, ${failed} failed`)
 if (failed) process.exit(1)

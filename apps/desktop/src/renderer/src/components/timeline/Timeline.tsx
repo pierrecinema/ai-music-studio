@@ -8,7 +8,7 @@ import { useProjectStore } from '../../stores/project.store'
 import { useUIStore } from '../../stores/ui.store'
 import { useAudioStore } from '../../stores/audio.store'
 import { minMax } from '../../audio/wave'
-import { dbOf, PanKnob, SquareBtn } from './HeaderParts'
+import { HeaderMix, SquareBtn } from './HeaderParts'
 import { bufferOf, failedFiles, loadBuffer, onBuffersChanged, projectEndBeat, secToBeats, seek } from '../../audio/engine'
 import type { Clip, Track } from '../../types'
 import { makeMaster, retune, runSyncAll, runSyncSelected, syncOne, useBeatMatch } from '../../beatmatch/store'
@@ -697,18 +697,7 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
             {canRecordAudio(track) && <TrackInput track={track} />}
-            <input type="range" min={0} max={1} step={0.01} value={track.volume} title={`${tr('Volume')}: ${dbOf(track.volume)} dB`} onClick={(e) => e.stopPropagation()}
-              onDoubleClick={(e) => { e.stopPropagation(); updateTrack(track.id, { volume: 0.8 }) }}
-              onChange={(e) => updateTrack(track.id, { volume: parseFloat(e.target.value) })} style={{ flex: 1, minWidth: 40, accentColor: track.color }} />
-            <span style={{ fontSize: 10, fontFamily: 'ui-monospace, Consolas, monospace', color: 'var(--text-secondary)', width: 38, textAlign: 'right', flexShrink: 0 }}>{dbOf(track.volume)}</span>
-            <PanKnob value={track.pan ?? 0} color={track.color} onChange={(v) => updateTrack(track.id, { pan: v })} />
-            {returns.map((r, k) => (
-              <label key={r.id} title={`Send to ${r.name}`} onClick={(e) => e.stopPropagation()} style={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: 9, color: 'var(--text-muted)' }}>
-                {String.fromCharCode(65 + k)}
-                <input type="range" min={0} max={1} step={0.01} value={track.sends?.[r.id] ?? 0} style={{ width: 26, accentColor: '#0ea5e9' }}
-                  onChange={(e) => useProjectStore.getState().setSend(track.id, r.id, Number(e.target.value))} />
-              </label>
-            ))}
+            <HeaderMix track={track} returns={returns} />
           </div>
           <div style={{ position: 'absolute', right: 3, top: 6, bottom: 6, width: 4 }}><MiniMeter id={track.id} vertical /></div>
         </>

@@ -22,7 +22,27 @@ The owner: rap is great, singing "does not sound like me at all", still a little
 - OpenVoice V2 pulls the melody down to speaking height: unusable. Voicebox only has text-to-speech engines; Qwen3-TTS is close when speaking (0.80 to 0.90), cannot sing, and took minutes per sentence on the processor.
 - So real sung notes are needed: 1.0.178 records them (staircase, every note three times) and trains on all of it (`train.wav`). **Next:** the owner exports the new voice and sends it; measure the strength for sung songs (`SUNG_TRAINING`, now 0.5) with it. Then: choose a fitting key when a new song is made.
 
-**A good example** (owner, 24.12.2026): with 1.0.177 and the old short training, an English song made with ACE-Step 1.5 XL Turbo and "40 steps" sounds clearly like the owner. Prompt: "Fusion of industrial rock and flamenco, raw male vocal with rhythmic spoken verses and intense melodic hooks, ... 115 bpm". Likely reasons (not measured yet): spoken verses near the speaking height, a raw voice without much reverb, 40 steps. Ask for the original and the exchanged song and measure pitch, `is_sung` and similarity, then compare 25 with 40 steps.
+**A good example** (owner, 24.12.2026): with 1.0.177 and the old short training, an English song made with ACE-Step 1.5 XL Turbo and "40 steps" sounds clearly like the owner. Prompt: "Fusion of industrial rock and flamenco, raw male vocal with rhythmic spoken verses and intense melodic hooks, ... 115 bpm". 
+
+  Measured (24.12.2026, original and exchanged song from the owner; similarity = resemblyzer against a held-out recording of the owner, whose speaking pitch is MIDI 44):
+
+  | Song | Height after the exchange (MIDI) | Similarity |
+  |---|---|---|
+  | Ballad "velvet rain", not moved | 67 | 0.74 |
+  | Same ballad, an octave down | 55 | 0.81 |
+  | Indie rock duet, not moved | 55 | 0.82 |
+  | Indie rock duet, 7 semitones down | 50 | 0.85 |
+  | **Flamenco rock (this song), an octave down** | **50** | **0.89** |
+  | Indie rock duet, an octave down | 45 | 0.90 |
+
+  The lower the vocals, the more they sound like the owner. The original was at 62 (18 semitones above the speaking pitch), so it was moved down an octave. The raw voice also hides the roughness that such a move causes; in the ballad it was audible. **Next step:** ask the music model for a low song from the start (about 6 semitones above the speaking pitch of the chosen voice) when a new song is created with an own voice, so that nothing has to be moved.
+
+## Issue #428, comment of 24.12.2026 (built in 1.0.180: DiffRhythm, AudioLDM 2, faders follow, pencil, Touch / Latch also for VST knobs; still open: last-touched parameter, Write)
+
+- DiffRhythm: `py3langid` 0.4.0 has no `from_pickled_model`; pin `py3langid==0.3.0` in `installDiffRhythm` (requirements-ams.txt) and repair existing installs.
+- AudioLDM 2: with transformers 5 `GPT2Model` has no `_update_model_kwargs_for_generation`; adding a small one that extends the attention mask works (4 s generated on the processor with transformers 5.13.1, diffusers 0.43.0).
+- Volume / pan: fader and knob (Timeline, Mixer, Channel) do not follow their lane at the playhead; `useAutomatedP` in StudioLanes.tsx does this for effects.
+- Ideas: last-touched parameter, pencil tool, recording automation (Touch / Latch / Write).
 
 ## Voice exchange on old AMD cards (state 23.12.2026, night)
 
@@ -359,3 +379,9 @@ The big milestone video: the owner wants to remake the "best video" when 1.1 com
 No big engine changes and no tests on the 4 GB Radeon R9 until the owner has the 3060 ("tests with my card are pointless").
 - **XL Turbo fast on 4 GB:** the other program "ACE-Step Studio" renders XL Turbo Q4 for a 186 s song fully on the GPU in about 8 minutes (8 steps); our app ran out of Vulkan memory at 184 s. Ideas: newer acestep.cpp (our build is commit 973517b from 17.11.2026, upstream was dea01b4 on 14.12.2026, mostly robustness fixes plus newer ggml/Vulkan); finer memory settings for XL. A newer build must NOT simply become the default: the app takes the newest pre-release tag `acestep-cpp-*` (see `pickBuild` in `acecpp-files.ts`), so test it as a separate, hand-chosen build first. Ask the owner for a backend log of the XL failure if he wants it looked at.
 - Vocal versions (1.0.135) and the "change the voice of a finished song" button: the button on a finished take is not built yet; first see how the Seed-VC quality sounds.
+
+## Height of new songs for an own voice (24.12.2026, 1.0.180)
+
+- 8 clips of ACE-Step 1.5 (ballad, house; one seed each): "male vocals" sang at MIDI 57.5 / 58, "deep male vocals" 57.1 / 60, "deep bass-baritone male vocals, low register" 56 / 56.2, half-spoken wording 56.1 / 48.5. Words alone are not enough, so `revoice.song_fit` moves the new song (music at most 4 semitones, drums unchanged, vocals plus an octave if needed) to about 6.5 semitones above the speaking pitch.
+- `services/transpose.py` is our own phase vocoder: noise beside the notes -44 dB, attacks within 2.5 ms; ffmpeg's rubberband was far worse with held chords.
+- Not yet heard by the owner: how the moved music sounds, and whether ending at 5 semitones is too low.

@@ -447,7 +447,9 @@ def _compose_prompt(req: GenerateMusicRequest) -> str:
             if req.singer_voice:                 # an own voice: a singer of about the same height
                 from services.revoice import voice_words
                 word = voice_words(req.singer_voice)
-            parts.append(f"{word} {req.voice} vocals".strip())
+            # "deep" alone changed nothing, a register did, a little (measured 24.12.2026 with ACE-Step 1.5)
+            low = {("deep", "male"): "deep bass-baritone", ("low", "female"): "low alto"}.get((word, req.voice))
+            parts.append(f"{low} {req.voice} vocals, low register" if low else f"{word} {req.voice} vocals".strip())
         elif req.lyrics.strip() and not _VOCAL_WORDS.search(", ".join(parts)):
             # Without a vocal tag ACE-Step often renders lyrics as an instrumental: ask for the voice explicitly.
             parts.append("vocals")
@@ -556,7 +558,8 @@ def _revoice(job: dict, wav: str, req: GenerateMusicRequest, label: str, warning
     try:
         revoice.revoice(wav, req.singer_voice, req.singer_steps or revoice.default_steps,
                         lambda p, t: _stage(job, "finish", f"{label}{name} sings: {t}", int(p * 10), 1000),
-                        lambda: bool(job.get("cancel")), words=_style_words(req.prompt, req.tags))
+                        lambda: bool(job.get("cancel")), words=_style_words(req.prompt, req.tags),
+                        new_song=not req.key and not req.source_track)
     except Exception as e:  # noqa: BLE001
         warnings.append(f"The song could not be sung by {name}: {e} The song keeps the voice of the music model.")
     return wav

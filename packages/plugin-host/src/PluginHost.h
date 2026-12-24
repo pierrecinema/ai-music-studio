@@ -11,6 +11,8 @@
 //   editor {instance, show, title, parent}   parent: native handle of the app window (Windows), keeps it above the app
 //   reset {instance}                   clears tails (after a jump in the song)
 //   stats                              -> {instances, cpu}  (cpu: processing time / real time of the last second)
+//   events: {event: "moved", instance, params: [{i, name, value 0..1, held}]}  knobs moved in the plugin's window or by
+//           setParam, not by the lanes of the song (recording automation)
 //   events: {event: "changed", instance}  the plugin's settings changed (in its window): the project has unsaved changes
 //   audioDevices                       -> {types: [{type ("ASIO", "Windows Audio", ...), devices: [..]}]}
 //   audioOpen {type, device, sampleRate, buffer, channel}  -> {sampleRate, buffer, outputLatency, sampleRates, buffers, channels, hasPanel}
@@ -66,6 +68,8 @@ private:
     std::unique_ptr<juce::Thread> scanThread;
     // a plugin's settings changed (in its window): told to the app twice a second as {event: "changed", instance}
     void timerCallback() override;
+    void tellMoves();                     // knobs moved by hand, about 25 times a second (recording automation)
+    int ticks = 0;
     std::vector<std::weak_ptr<WsConnection>> clients;
     std::mutex clientsLock;
     AudioOut audioOut;

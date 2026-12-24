@@ -598,9 +598,10 @@ async function installDiffRhythm(py: PythonCmd | null, log: (l: string) => void)
   if (await run(drPython(), ['-m', 'pip', 'install', `torch==${torchVer}`, `torchaudio==${torchVer}`, `torchvision==${blackwell ? '0.22.1' : '0.21.0'}`, '--index-url', cudaIndexUrl(blackwell ? 'cu128' : 'cu124')], log) !== 0) {
     return { ok: false, error: 'Installing PyTorch for DiffRhythm failed (see log).' }
   }
+  // py3langid: 0.4.0 dropped a function that DiffRhythm calls (issue #428)
   // its list pins torchaudio 2.6.0: the version installed above goes in, or pip would replace it by one without CUDA
   const list = join(drDir(), 'requirements-ams.txt')
-  writeFileSync(list, readFileSync(join(drRepo(), 'requirements.txt'), 'utf8').split(/\r?\n/).filter((l) => !/^torch(audio)?\b/i.test(l.trim())).concat(`torch==${torchVer}`, `torchaudio==${torchVer}`).join('\n'))
+  writeFileSync(list, readFileSync(join(drRepo(), 'requirements.txt'), 'utf8').split(/\r?\n/).filter((l) => !/^(torch(audio)?|py3langid)\b/i.test(l.trim())).concat(`torch==${torchVer}`, `torchaudio==${torchVer}`, 'py3langid==0.3.0').join('\n'))
   if (await run(drPython(), ['-m', 'pip', 'install', '-r', list], log) !== 0) {
     return { ok: false, error: 'Installing the DiffRhythm packages failed (see log).' }
   }

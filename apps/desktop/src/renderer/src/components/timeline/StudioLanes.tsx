@@ -8,10 +8,11 @@ import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useProjectStore } from '../../stores/project.store'
 import { snapBeat } from '../../edit/grid'
-import { rangeOf, sortedPoints, valueAt, AUTO_LABEL } from '../../audio/automation'
+import { rangeOf, replacePart, sortedPoints, valueAt, AUTO_LABEL } from '../../audio/automation'
+import { toleranceOf, touchKey, useAutoWrite } from '../../audio/autoWrite'
 import { tempoPoints } from '../../audio/timemap'
 import { trackLevel } from '../../audio/engine'
-import type { AutoParam, InsertFx, InsertType, ReturnTrack, TakeLane, Track } from '../../types'
+import type { AutoParam, AutoPoint, InsertFx, InsertType, ReturnTrack, TakeLane, Track } from '../../types'
 import { AUTO_HEIGHT, AUTO_MIN_HEIGHT, FX_HEIGHT, HEADER_WIDTH, openLanes, RETURN_HEIGHT, TAKE_HEIGHT, TEMPO_HEIGHT, trackPointer } from './studioLayout'
 import { AUTOMATABLE, fromUnit, INSERT_LABEL, INSERT_PARAMS, insertDefaults, toUnit } from '../../audio/fx'
 import { useAudioStore } from '../../stores/audio.store'
@@ -32,6 +33,7 @@ export function AutomationHeader({ track, param, min }: { track: Track; param: A
   const returns = useProjectStore((s) => s.project.returns ?? [])
   const waiting = useMidiHw((s) => s.learning?.target.kind === 'param' && s.learning.target.trackId === track.id && s.learning.target.key === param)
   const { updateTrack, setAutomation } = useProjectStore.getState()
+  const pencil = useAutoWrite((s) => s.pencil)
   const lanes = openLanes(track)
   const options: AutoParam[] = ['volume', 'pan', ...returns.map((r) => `send:${r.id}` as AutoParam)]
   const nameOf = (id: string): string => returns.find((r) => r.id === id)?.name ?? ''
@@ -118,6 +120,8 @@ export function AutomationHeader({ track, param, min }: { track: Track; param: A
       {!min && (
         <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
           <span style={{ flex: 1 }}>{count ? `${count} point${count > 1 ? 's' : ''}` : tr('no points yet')}</span>
+          <button className="btn btn-ghost" data-pencil="1" aria-pressed={pencil} style={{ ...small, ...(pencil ? { background: 'var(--accent)', color: '#fff' } : {}) }}
+            title={tr('Pencil: draw the curve freely with the mouse held down. Click again to edit single points.')} onClick={() => useAutoWrite.setState({ pencil: !pencil })}>✎</button>
           <button className="btn btn-ghost" style={small} title={tr('Remove all points of this lane')} onClick={() => setAutomation(track.id, param, [])}>{tr('Clear')}</button>
         </div>
       )}
@@ -131,7 +135,9 @@ export function AutomationLane({ track, param, beatWidth, min = false }: { track
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const [lo, hi] = rangeOf(param)
   const fallback = param === 'volume' ? track.volume : param === 'pan' ? track.pan : param.startsWith('fx:') ? 0.5 : track.sends?.[param.slice(5)] ?? 0
-  const pts = sortedPoints(track.automation?.[param])
+  const pencil = useAutoWrite((s) => s.pencil)
+  const [drawn, setDrawn] = useState<AutoPoint[] | null>(null)       // the lane while the pencil is down
+  const pts = sortedPoints(drawn ?? track.automation?.[param])
   const h = (min ? AUTO_MIN_HEIGHT : AUTO_HEIGHT) - 8
   const yOf = (v: number): number => 4 + (1 - (v - lo) / (hi - lo)) * h
   const valueOfY = (y: number): number => Math.max(lo, Math.min(hi, lo + (1 - (y - 4) / h) * (hi - lo)))
@@ -145,9 +151,24 @@ export function AutomationLane({ track, param, beatWidth, min = false }: { track
     ? [`0,${yOf(pts[0].value)}`, ...pts.map((p) => `${p.beat * beatWidth},${yOf(p.value)}`), `${Math.max(width, endBeat * beatWidth)},${yOf(pts[pts.length - 1].value)}`].join(' ')
     : ''
 
+  // the pencil: the line follows the mouse, also backwards; the lane outside of the drawn part stays
+  const draw = (start: AutoPoint): void => {
+    let line = [start], last = start
+    const result = (): AutoPoint[] => replacePart(track.automation?.[param], line, line[0].beat, line[line.length - 1].beat, fallback, toleranceOf(param))
+    setDrawn(result())
+    trackPointer((ev) => {
+      const p = pos(ev)
+      const lo = Math.min(p.beat, last.beat), hi = Math.max(p.beat, last.beat)
+      line = [...line.filter((x) => x === last || x.beat < lo || x.beat > hi), p].filter((x) => x === p || x.beat !== p.beat).sort((a, b) => a.beat - b.beat)
+      last = p
+      setDrawn(result())
+    }, () => { setAutomation(track.id, param, result()); setDrawn(null) })
+  }
+
   const down = (e: React.PointerEvent): void => {
     if (e.button !== 0 || e.target !== e.currentTarget || min) return
     const p = pos(e)
+    if (pencil) { draw(p); return }
     const point = { beat: snapBeat(p.beat, e.altKey), value: pts.length ? p.value : p.value }
     const next = [...pts, point]
     setAutomation(track.id, param, next)
@@ -166,7 +187,7 @@ export function AutomationLane({ track, param, beatWidth, min = false }: { track
 
   return (
     <div ref={ref} onPointerDown={down} onContextMenu={(e) => { e.preventDefault(); setMenu({ x: Math.min(e.clientX, window.innerWidth - 240), y: Math.min(e.clientY, window.innerHeight - 50) }) }}
-      title={min ? tr('Minimized: open it (▸) to edit the points') : tr('Click: add a point. Drag a point to move it (Shift: only in time, Alt: off the grid). Double-click a point to delete it.')}
+      title={min ? tr('Minimized: open it (▸) to edit the points') : pencil ? tr('Pencil: draw the curve freely with the mouse held down. Click again to edit single points.') : tr('Click: add a point. Drag a point to move it (Shift: only in time, Alt: off the grid). Double-click a point to delete it.')}
       style={{ position: 'absolute', inset: 0, cursor: min ? 'default' : 'crosshair', background: 'color-mix(in srgb, var(--accent) 4%, transparent)' }}>
       {!pts.length && !min && <span style={{ position: 'absolute', left: 8, top: AUTO_HEIGHT / 2 - 8, fontSize: 10, color: 'var(--text-muted)', pointerEvents: 'none' }}>
         {tr('No automation yet: click to add the first point. Now:')} {param === 'pan' ? fallback.toFixed(2) : `${Math.round(fallback * 100)} %`}
@@ -185,7 +206,7 @@ export function AutomationLane({ track, param, beatWidth, min = false }: { track
       {!min && pts.map((p, i) => (
         <div key={i} onPointerDown={(e) => dragPoint(e, i)} onDoubleClick={(e) => { e.stopPropagation(); remove(i) }}
           title={`${param === 'pan' ? p.value.toFixed(2) : `${Math.round(p.value * 100)} %`} at beat ${p.beat.toFixed(2)}`}
-          style={{ position: 'absolute', left: p.beat * beatWidth - 5, top: yOf(p.value) - 5, width: 10, height: 10, borderRadius: 5, background: '#fff', border: `2px solid ${track.color}`, cursor: 'grab' }} />
+          style={{ position: 'absolute', left: p.beat * beatWidth - 5, top: yOf(p.value) - 5, width: 10, height: 10, borderRadius: 5, background: '#fff', border: `2px solid ${track.color}`, cursor: 'grab', ...(pencil ? { pointerEvents: 'none', transform: 'scale(0.6)' } : {}) }} />
       ))}
     </div>
   )
@@ -320,9 +341,11 @@ export function FxHeader({ track }: { track: Track }): React.ReactElement {
 export function useAutomatedP(track: Track, fx: InsertFx): Record<string, number> {
   const keys = fx.type === 'vst' ? [] : (AUTOMATABLE[fx.type] ?? []).filter((k) => (track.automation?.[`fx:${fx.id}:${k}` as AutoParam]?.length ?? 0) > 0)
   const beat = useAudioStore((s) => (keys.length ? s.currentBeat : 0))
+  const touched = useAutoWrite((s) => s.touched)
   if (!keys.length) return fx.p
   const p = { ...fx.p }
   for (const k of keys) {
+    if (touched[touchKey(track.id, `fx:${fx.id}:${k}`)]) continue        // being recorded: the knob is where the hand puts it
     const d = INSERT_PARAMS[fx.type].find((x) => x.key === k)
     if (!d) continue
     const v = fromUnit(fx.type, k, valueAt(track.automation?.[`fx:${fx.id}:${k}` as AutoParam], beat, toUnit(fx.type, k, fx.p[k] ?? d.def)))

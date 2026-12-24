@@ -17,6 +17,7 @@ export class VstLink {
   done: Map<number, Float32Array[]>
   underruns: number
   sent: number
+  held: number[]                               // parameters moved by hand right now: their automation is not sent
   events: number[][]                           // MIDI waiting to be sent: [input frame, status, data1, data2], sorted
   send: (seq: number, block: Float32Array[], midi: number[][]) => void
 
@@ -34,6 +35,7 @@ export class VstLink {
     this.underruns = 0
     this.sent = 0
     this.events = []
+    this.held = []
   }
 
   /** MIDI for an instrument: [input frame, status, data1, data2]; each goes out with the block that holds its frame
@@ -49,8 +51,7 @@ export class VstLink {
     let n = 0
     while (n < this.events.length && this.events[n][0] < end) n++
     if (!n) return []
-    const out = this.events.splice(0, n).map((e) => [Math.max(0, e[0] - start), e[1], e[2], e[3]])
-    return out
+    return this.events.splice(0, n).filter((e) => e[1] !== 0xf4 || !this.held.includes(e[2])).map((e) => [Math.max(0, e[0] - start), e[1], e[2], e[3]])
   }
 
   fresh(): Float32Array[] {

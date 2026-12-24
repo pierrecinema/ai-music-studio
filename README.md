@@ -47,9 +47,11 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.183: no more silent results
+### New in 1.0.184: a new voice without the mouse
 
-- **MusicLDM** and **AudioLDM 2** try again when a result has no sound, and a slow PC no longer shows a running AI backend as not running.
+- **My Voice:** read a sentence, press **Continue** or the **space bar**, and the next one is recorded at once.
+- **Online voice (ElevenLabs):** listen to a voice before you add it, without using credits.
+- Since 1.0.183: **MusicLDM** and **AudioLDM 2** try again when a result has no sound, and a slow PC no longer shows a running AI backend as not running.
 - Since 1.0.182: **Feedback → Report on GitHub** asks for one sentence about what happened, and the report lists your last actions (without prompts, lyrics or names) and why the AI backend started again.
 - Since 1.0.181: **My Voice:** the **✎** button on a voice card did nothing, now it opens a window for the new name.
 - Since 1.0.180: **A** next to Record writes every movement of a fader, pan, send, effect knob or **VST plugin knob** into its automation lane while the song plays (**Touch** or **Latch**), and the **pencil ✎** draws curves freely. Faders now move with their automation.

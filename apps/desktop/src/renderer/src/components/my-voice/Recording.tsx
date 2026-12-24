@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { api, type MyVoice } from '../../lib/api'
 import { tr, trf } from '../../i18n/tr'
+import { spaceKey } from '../../shortcuts/registry'
 import { LENGTHS, singingOrder, speakingNote, stairs, TAKES, type Length } from './plan'
 import { inputDevices, startMonitor, startRecording, type Recorder, type Recording as Sound } from './recorder'
 import { Stairs, takeKey, type Take } from './Stairs'
@@ -39,11 +40,18 @@ export function Recording({ sentences: every, onDone, onCancel }: { sentences: s
   const [bars, setBars] = useState<number[]>(() => new Array(BARS).fill(0))
   const [level, setLevel] = useState(0)
   const [secs, setSecs] = useState(0)
+  const [opening, setOpening] = useState(false)                         // between two sentences: the microphone is being opened
+  const [saving, setSaving] = useState(0)                               // recordings that are still being stored and checked
+  const [warn, setWarn] = useState<{ step: number; hint: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [mic, setMic] = useState<'opening' | 'ok' | 'silent' | 'error'>('opening')   // the microphone check before recording
   const [micError, setMicError] = useState('')
   const rec = useRef<Recorder | null>(null)
+  const run = useRef(0)                                                 // a new number: what an older start still does is dropped
+  const got = useRef(new Set<number>())                                 // the sentences that are recorded
+  const bad = useRef(0)                                                 // recordings in a row with a warning
+  const main = useRef<() => void>(() => {})
   const t0 = useRef(0)
   const top = useRef<HTMLDivElement | null>(null)
   const audio = useRef<HTMLAudioElement | null>(null)
@@ -53,12 +61,12 @@ export function Recording({ sentences: every, onDone, onCancel }: { sentences: s
 
   useEffect(() => { void inputDevices().then(setDevices) }, [])
   useEffect(() => { top.current?.scrollIntoView({ block: 'start' }) }, [length, part])       // every part starts at its instructions
-  useEffect(() => () => { rec.current?.cancel(); audio.current?.pause() }, [])
+  useEffect(() => () => { run.current++; rec.current?.cancel(); audio.current?.pause() }, [])
   useEffect(() => {
-    if (!recording) return
+    if (!recording || opening) return
     const id = setInterval(() => setSecs((Date.now() - t0.current) / 1000), 200)
     return () => clearInterval(id)
-  }, [recording])
+  }, [recording, opening])
 
   // while nothing is recorded, the chosen microphone is listened to: the meter moves, so you see that it works
   useEffect(() => {
@@ -90,27 +98,55 @@ export function Recording({ sentences: every, onDone, onCancel }: { sentences: s
     setPart('sing')
   }
 
-  const start = async (): Promise<void> => {
-    setError('')
-    try {
-      setBars(new Array(BARS).fill(0)); setSecs(0)
-      rec.current = await startRecording(device, (p) => { setLevel(p); setBars((b) => [...b.slice(1), p]) })
-      t0.current = Date.now()
-      setRecording(true)
-      void inputDevices().then(setDevices)                             // now the names are known
-    } catch (e) { setError(trf('The microphone could not be opened: {m}', { m: (e as Error).message })) }
+  /** the next sentence without a recording, after `i` first; -1 when all are recorded */
+  const missing = (i: number): number => {
+    const open = sentences.map((_, k) => k).filter((k) => k !== i && !got.current.has(k))
+    return open.find((k) => k > i) ?? open[0] ?? -1
   }
-  const stop = async (): Promise<void> => {
-    const r = rec.current
+  const idle = (): void => { run.current++; rec.current?.cancel(); rec.current = null; setRecording(false); setOpening(false); setLevel(0) }
+
+  /** shows sentence `i` and records it */
+  const record = async (i: number): Promise<void> => {
+    const me = ++run.current
+    audio.current?.pause()
+    setError(''); setStep(i); setSecs(0); setBars(new Array(BARS).fill(0)); setOpening(true); setRecording(true)
+    try {
+      const r = await startRecording(device, (p) => { setLevel(p); setBars((b) => [...b.slice(1), p]) })
+      if (run.current !== me) { r.cancel(); return }
+      rec.current = r
+      t0.current = Date.now()
+      setOpening(false)
+      void inputDevices().then(setDevices)                             // now the names are known
+    } catch (e) {
+      if (run.current !== me) return
+      idle(); setError(trf('The microphone could not be opened: {m}', { m: (e as Error).message }))
+    }
+  }
+  const store = async (i: number, out: Sound): Promise<void> => {
+    setSaving((k) => k + 1)
+    try {
+      const next = await keep(out, false)
+      setTakes((t) => { if (t[i]) URL.revokeObjectURL(t[i].url); return { ...t, [i]: next } })
+      bad.current = next.hint ? bad.current + 1 : 0
+      setWarn((w) => (next.hint ? { step: i, hint: next.hint } : w?.step === i ? null : w))
+      if (bad.current >= 2) { bad.current = 0; idle(); setStep(i) }      // something is wrong with the level: do not go on like this
+    } catch (e) { got.current.delete(i); idle(); setStep(i); setError((e as Error).message) } finally { setSaving((k) => k - 1) }
+  }
+  /** ends the recording; `on`: the next sentence follows and is recorded at once */
+  const finish = async (on: boolean): Promise<void> => {
+    const r = rec.current, i = step
     if (!r) return
     rec.current = null
-    setRecording(false); setLevel(0); setBusy(true)
+    setOpening(true); setLevel(0)
     try {
       const out = await r.stop()
-      if (out.seconds < 0.8) { setError(tr('That was too short: record it again.')); return }
-      const next = await keep(out, false)
-      setTakes((t) => { if (t[step]) URL.revokeObjectURL(t[step].url); return { ...t, [step]: next } })
-    } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
+      if (out.seconds < 0.8) { idle(); setError(tr('That was too short: record it again.')); return }
+      got.current.add(i)
+      const next = on ? missing(i) : -1
+      if (next >= 0) void record(next)
+      else idle()
+      void store(i, out)
+    } catch (e) { idle(); setError((e as Error).message) }
   }
   const play = (): void => {
     if (!take) return
@@ -121,7 +157,24 @@ export function Recording({ sentences: every, onDone, onCancel }: { sentences: s
 
   const done = sentences.map((_, i) => takes[i]).filter(Boolean) as Take[]
   const total = done.reduce((s, t) => s + t.seconds, 0)
-  const ready = done.length >= MIN_TAKES && total >= 12 && !recording && !singing && !busy && name.trim().length > 0
+  const ready = done.length >= MIN_TAKES && total >= 12 && !recording && !singing && !busy && !saving && name.trim().length > 0
+
+  // one button for everything, always in the same place, and the space bar does the same
+  const left = missing(step), last = left < 0
+  const go = (): void => {
+    if (opening || busy) return
+    if (recording) void finish(true)
+    else if (!take && !got.current.has(step)) void record(step)
+    else if (!last) void record(left)
+    else if (!saving) toSinging()
+  }
+  main.current = go
+  const reading = !!length && part === 'read'
+  useEffect(() => {
+    if (!reading) return
+    spaceKey.run = () => main.current()
+    return () => { spaceKey.run = null }
+  }, [reading])
 
   const notes = length ? stairs(length, speaking) : []
   const sungTakes = length ? singingOrder(notes.length).sort((a, b) => a.turn - b.turn || a.step - b.step).map((o) => sung[takeKey(o)]).filter((t) => t && t.hint !== 'empty') : []
@@ -174,9 +227,9 @@ export function Recording({ sentences: every, onDone, onCancel }: { sentences: s
       {length && part === 'read' && <div style={{ flex: '1 1 480px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {head(2, tr('Read the sentences aloud'), trf('Sentence {a} of {b}', { a: step + 1, b: n }))}
         {guide([
-          tr('Press the red button and wait a moment.'),
+          tr('Press Record and wait until the line says Recording.'),
           tr('Read the sentence in your normal voice, not too fast.'),
-          tr('Press the button again, then Next sentence. If you slipped, just record it again.'),
+          tr('Press Continue or the space bar: the next sentence comes and is recorded at once. If you slipped, press Again.'),
         ])}
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
           {sentences.map((s, i) => (
@@ -189,17 +242,22 @@ export function Recording({ sentences: every, onDone, onCancel }: { sentences: s
         <div style={{ height: 64, borderRadius: 8, background: 'var(--bg-tertiary)', display: 'flex', alignItems: 'center', gap: 2, padding: '0 10px', overflow: 'hidden' }}>
           {bars.map((b, i) => <i key={i} style={{ width: 3, flexShrink: 0, borderRadius: 2, background: b > 0.95 ? 'var(--red)' : 'var(--accent-light)', height: Math.max(3, Math.min(54, b * 120)) }} />)}
         </div>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          <button onClick={() => void (recording ? stop() : start())} disabled={busy} title={recording ? tr('Stop') : tr('Record')}
-            style={{ width: 52, height: 52, borderRadius: '50%', border: '4px solid rgba(255,255,255,.25)', background: 'var(--red)', color: '#fff', fontSize: 18, cursor: 'pointer' }}>{recording ? '■' : '●'}</button>
-          <span style={{ fontSize: 12, color: recording ? 'var(--red)' : 'var(--text-secondary)', minWidth: 80 }}>{recording ? `${tr('Recording')} ${secs.toFixed(1)} s` : take ? `${take.seconds.toFixed(1)} s` : tr('Press the red button')}</span>
-          <button className="btn btn-ghost" disabled={!take || recording} onClick={play}>▶ {tr('Listen')}</button>
-          <span style={{ flex: 1 }} />
-          <button className="btn btn-ghost" disabled={recording || busy} onClick={() => (step === 0 ? setLength(null) : setStep(step - 1))}>←</button>
-          {step < n - 1 && done.length >= MIN_TAKES && total >= 12 && <button className="btn btn-ghost" disabled={recording || busy} onClick={toSinging}>{tr('Straight to the singing')}</button>}
-          <button className="btn btn-primary" disabled={recording || busy} onClick={() => (step === n - 1 ? toSinging() : setStep(step + 1))}>{step === n - 1 ? tr('On to the singing →') : tr('Next sentence →')}</button>
+        <div style={{ fontSize: 13, fontWeight: 600, color: recording && !opening ? 'var(--red)' : 'var(--text-secondary)' }}>
+          {opening ? tr('Get ready…') : recording ? `● ${tr('Recording')} ${secs.toFixed(1)} s` : take ? `✓ ${take.seconds.toFixed(1)} s` : tr('Press Record, or the space bar')}
         </div>
-        {take?.hint && <div style={{ fontSize: 12, color: '#eab308' }}>{hintText(take.hint)}</div>}
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <button onClick={go} disabled={opening || busy || (last && !recording && !!saving)} title={tr('Space bar')}
+            style={{ fontFamily: 'inherit', minWidth: 210, height: 52, borderRadius: 12, border: 'none', padding: '0 18px', background: !recording && !take ? 'var(--red)' : 'var(--accent)', color: '#fff', fontSize: 16, fontWeight: 800, cursor: 'pointer', opacity: opening || busy ? 0.6 : 1 }}>
+            {recording ? (last ? tr('Done') : tr('Continue →')) : !take ? `● ${tr('Record')}` : last ? tr('On to the singing →') : tr('Continue →')}</button>
+          {(recording || take) && <button className="btn btn-ghost" disabled={opening || busy} onClick={() => { rec.current?.cancel(); rec.current = null; void record(step) }} title={tr('Record this sentence again')}>↺ {tr('Again')}</button>}
+          {recording && <button className="btn btn-ghost" disabled={opening} onClick={() => void finish(false)} title={tr('Keeps this sentence and stops')}>■ {tr('Pause')}</button>}
+          {!recording && take && <button className="btn btn-ghost" onClick={play}>▶ {tr('Listen')}</button>}
+          <span style={{ flex: 1 }} />
+          {!recording && <button className="btn btn-ghost" disabled={busy} onClick={() => (step === 0 ? setLength(null) : setStep(step - 1))}>←</button>}
+          {!recording && !last && done.length >= MIN_TAKES && total >= 12 && <button className="btn btn-ghost" disabled={busy || !!saving} onClick={toSinging}>{tr('Straight to the singing')}</button>}
+        </div>
+        {warn && <div style={{ fontSize: 12, color: '#eab308' }}>{trf('Sentence {a}:', { a: warn.step + 1 })} {hintText(warn.hint)}</div>}
+        {!warn && take?.hint && !recording && <div style={{ fontSize: 12, color: '#eab308' }}>{hintText(take.hint)}</div>}
         {error && <div style={{ fontSize: 12, color: 'var(--red)', wordBreak: 'break-word' }}>{error}</div>}
       </div>}
 

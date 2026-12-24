@@ -2248,3 +2248,12 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 1. NVIDIA: mit MusicLDM „RAIN SOUND“ erstellen: Die Wellenform ist nicht flach und man hört etwas.
 2. Langsamer PC: App starten, etwa eine Minute warten, Einstellungen → AI-Engines: Das Backend wird als laufend angezeigt.
 3. Meine Stimme: neue Stimme aufnehmen und trainieren. Im Log stehen „making a voice from …“, „voice saved“, „[voice training] starts … GB memory free“ und „finished“.
+
+## 247. Version 1.0.184: Sätze ohne Maus aufnehmen, Online-Stimmen vorhören
+
+1. Meine Stimme → Neue Stimme → Länge wählen: „Aufnahme“ drücken und den ersten Satz lesen.
+2. Leertaste (oder „Weiter“): Der nächste Satz erscheint und wird sofort aufgenommen. Das Studio beginnt dabei nicht zu spielen.
+3. „Nochmal“ nimmt den Satz neu auf, „Pause“ hält an, „Anhören“ spielt ihn ab.
+4. Nach dem letzten Satz: „Weiter zum Singen“. Die ganze Treppe singen: kein Absturz, kein Aussetzer.
+5. Mikrofon rechts wechseln: Der Pegel zeigt das neue Mikrofon.
+6. Online-Stimme (ElevenLabs): Stimme wählen, „Anhören“: Das Beispiel spielt, das Guthaben bleibt gleich.

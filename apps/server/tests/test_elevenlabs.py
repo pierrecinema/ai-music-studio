@@ -149,3 +149,23 @@ def test_an_answer_at_another_rate_is_resampled(home, monkeypatch):
     elevenlabs.convert(src, "Voice123", out)
     y, sr = sf.read(out)
     assert sr == 48000 and len(y) == 2 * 48000
+
+
+def test_the_example_of_a_voice_is_loaded_once_and_without_the_key(home, monkeypatch):
+    elevenlabs.set_key("abc")
+
+    def handler(method, url, kw):
+        if url.endswith("/v1/voices/v1"):
+            return httpx.Response(200, json={"preview_url": "https://files.example/v1.mp3"})
+        if url.endswith("/v1/voices/v2"):
+            return httpx.Response(200, json={"preview_url": None})
+        assert "headers" not in kw                       # a public file: the key stays here
+        return httpx.Response(200, content=b"mp3")
+    calls = answer(monkeypatch, handler)
+    f = elevenlabs.sample("v1")
+    assert open(f, "rb").read() == b"mp3" and len(calls) == 2
+    assert elevenlabs.sample("v1") == f and len(calls) == 2
+    with pytest.raises(RuntimeError, match="no example"):
+        elevenlabs.sample("v2")
+    with pytest.raises(RuntimeError, match="damaged"):
+        elevenlabs.sample("../x")

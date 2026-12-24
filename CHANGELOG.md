@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.184
+
+- **My Voice, reading the sentences:** one big button that stays in its place. **Record** starts, **Continue** (or the **space bar**) keeps the sentence, shows the next one and records it at once. **Again** repeats a sentence, **Pause** stops. After two recordings in a row with a warning (too quiet, too loud, noisy) the app stops, so that you do not read on for nothing.
+- **Online voice (ElevenLabs):** **Listen** plays the example of a voice before you add it. It costs no credits.
+- **My Voice:** the microphone is opened once for the whole recording, no longer again for every sentence and every note. This is quicker and easier on the sound driver.
+
 ## 1.0.183
 
 - **MusicLDM and AudioLDM 2:** a result without any sound is no longer shown as finished. On an NVIDIA card the app makes it once more with full precision, and if it is still silent you get a message.

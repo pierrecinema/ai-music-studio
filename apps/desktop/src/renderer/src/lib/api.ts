@@ -216,6 +216,7 @@ export const api = {
     online: () => get<{ connected: boolean; credits: { used: number; limit: number } | null }>('/myvoice/elevenlabs'),
     onlineKey: (key: string) => post<{ connected: boolean; voices: AccountVoice[] }>('/myvoice/elevenlabs/key', { key }),
     onlineVoices: () => get<{ voices: AccountVoice[] }>('/myvoice/elevenlabs/voices'),
+    onlineSample: (voiceId: string) => post<{ file: string }>(`/myvoice/elevenlabs/voices/${encodeURIComponent(voiceId)}/sample`, {}),
     onlineAdd: (v: AccountVoice) => post<MyVoice>('/myvoice/elevenlabs/add', { voice_id: v.voice_id, name: v.name, gender: v.gender }),
     test: (id: string, steps = 20) => post<{ jobId: string }>(`/myvoice/${encodeURIComponent(id)}/test`, { steps }),
     train: (id: string) => post<{ jobId: string }>(`/myvoice/${encodeURIComponent(id)}/train`, {}),

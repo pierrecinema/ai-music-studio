@@ -101,6 +101,30 @@ def account_voices(k: str | None = None) -> list[dict]:
     return sorted(out, key=lambda v: (v["category"] not in ("cloned", "professional"), v["name"].lower()))
 
 
+def sample(voice_id: str) -> str:
+    """the example ElevenLabs has for a voice of the account, as a file on this PC. It costs no credits: nothing is generated."""
+    if not re.fullmatch(r"[A-Za-z0-9]+", voice_id or ""):
+        raise RuntimeError("This online voice is damaged: remove it and connect it again.")
+    f = _file().with_name("elevenlabs-samples") / f"{voice_id}.mp3"
+    if f.is_file():
+        return str(f)
+    url = str(_request("GET", f"/v1/voices/{voice_id}").json().get("preview_url") or "")
+    if not url.startswith("https://"):
+        raise RuntimeError("ElevenLabs has no example of this voice. Play it once on elevenlabs.io, or add it and press Test sung.")
+    import httpx
+    try:
+        r = httpx.request("GET", url, timeout=httpx.Timeout(30.0, connect=15.0), follow_redirects=True)      # a public file: without the key
+    except httpx.HTTPError:
+        raise RuntimeError("ElevenLabs cannot be reached. Is this PC online?") from None
+    if r.status_code != 200 or not r.content:
+        raise RuntimeError(f"The example of this voice could not be loaded ({r.status_code}).")
+    f.parent.mkdir(parents=True, exist_ok=True)
+    part = f.with_suffix(".part")
+    part.write_bytes(r.content)
+    os.replace(part, f)
+    return str(f)
+
+
 def credits() -> dict | None:
     """{"used", "limit"} of the account, None if the key may not read it (it is only a hint on the screen)"""
     try:

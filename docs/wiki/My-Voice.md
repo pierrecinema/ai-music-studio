@@ -14,7 +14,7 @@ Make a voice profile of **your own voice** and let a song be sung with it.
    | **Medium** | about 3½ min | 12 | 8 |
    | **Detailed** (recommended for singing) | about 5 min | 20 | 10 |
 
-4. **Read the sentences** aloud (press the red button, read, press again). They are in the **language of the app**. **Listen** plays the take; the app warns you when a take is too loud, too quiet or noisy, and you can record it again. At least 4 sentences are needed; **Straight to the singing** skips the others.
+4. **Read the sentences** aloud (press **Record** and read). **Continue** or the **space bar** keeps the sentence, shows the next one and records it at once. **Again** repeats the sentence, **Pause** stops, and **Listen** then plays the take. The sentences are in the **language of the app**. The app warns you when a take is too loud, too quiet or noisy, and you can record it again. At least 4 sentences are needed; **Straight to the singing** skips the others.
 5. **Sing la la la up the stairs:** press **Start singing**. The app plays a note: only listen. When the bar runs, sing "laaa" at the same height. Every note comes three times, then it goes one step higher by itself, from the lowest to the highest la.
    - The notes are chosen from the height of your speaking voice, so a deep voice gets deeper notes than a high one.
    - **Too high for me** leaves out the rest. What you sang is kept.
@@ -59,7 +59,7 @@ A paid service of another company, with your own account. It is quick on every P
 
 1. Make your voice in your ElevenLabs account (elevenlabs.io) and create an API key there. The key needs the permissions **Voices** (read) and **Voice Changer**; **User** (read) only shows your credits in the app.
 2. **My Voices → Online voice (ElevenLabs):** paste the key and press **Connect**. The key is stored only on this PC.
-3. Choose a voice of your account and press **Add**. It becomes a card with ☁.
+3. Choose a voice of your account. **Listen** plays the example ElevenLabs has for it (no credits). Press **Add**. It becomes a card with ☁.
 4. **Test sung** sends a 10 second example. Then choose the voice in **Create → Singer → Online voices**.
 
 The Stem Splitter must be installed (it separates the vocals from the music on your PC). **Disconnect** removes the key from this PC. **×** on the card only takes the voice off the list; it stays in your ElevenLabs account.

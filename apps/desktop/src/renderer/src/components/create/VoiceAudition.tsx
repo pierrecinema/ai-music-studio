@@ -26,7 +26,7 @@ const MANY = 5            // from here on a note says that it takes long
 function savedChoice(): string[] | null {
   try { const v = JSON.parse(localStorage.getItem(KEY) ?? 'null'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : null } catch { return null }
 }
-const voiceLabel = (v: SingerVoice): string => `${v.singer ?? v.name}${v.id.endsWith('-2') ? ' 2' : ''} · ${v.description}`
+const voiceLabel = (v: SingerVoice): string => v.online ? `☁ ${v.singer ?? v.name} (ElevenLabs)` : `${v.singer ?? v.name}${v.id.endsWith('-2') ? ' 2' : ''} · ${v.description}`
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
@@ -64,8 +64,7 @@ export function VoiceAudition({ path, libraryId, title, folded }: { path: string
   const mine = voices.filter((v) => v.own && !v.online).map((v) => v.id)
   const picked = chosen === null ? (mine.length === 1 ? mine : []) : chosen.filter((x) => ids.includes(x))
   const groups: Array<[string, SingerVoice[]]> = [
-    ['My voices', voices.filter((v) => v.own && !v.online)],
-    ['Online voices (ElevenLabs)', voices.filter((v) => v.online)],
+    ['My voices', [...voices.filter((v) => v.own && !v.online), ...voices.filter((v) => v.online)]],
     ['Women', voices.filter((v) => !v.own && v.gender === 'female')],
     ['Men', voices.filter((v) => !v.own && v.gender !== 'female')]
   ]

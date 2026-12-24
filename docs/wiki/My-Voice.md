@@ -60,7 +60,7 @@ A paid service of another company, with your own account. It is quick on every P
 1. Make your voice in your ElevenLabs account (elevenlabs.io) and create an API key there. The key needs the permissions **Voices** (read) and **Voice Changer**; **User** (read) only shows your credits in the app.
 2. **My Voices → Online voice (ElevenLabs):** paste the key and press **Connect**. The key is stored only on this PC.
 3. Choose a voice of your account. **Listen** plays the example ElevenLabs has for it (no credits). Press **Add**. It becomes a card with ☁.
-4. **Test sung** sends a 10 second example. Then choose the voice in **Create → Singer → Online voices**.
+4. **Test sung** sends a 10 second example. Then choose the voice in **Create → Singer → My voices**, or under 🎤 **Change the voice** of a finished song. Online voices have a ☁ and "(ElevenLabs)" behind the name.
 
 The Stem Splitter must be installed (it separates the vocals from the music on your PC). **Disconnect** removes the key from this PC. **×** on the card only takes the voice off the list; it stays in your ElevenLabs account.
 

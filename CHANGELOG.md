@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.177
+
+- **MusicLDM works again:** it stopped with "'BaseModelOutputWithPooling' object has no attribute 'to'" when a newer version of a library was installed. Reported by gntaxxl-cpu.
+- **DiffRhythm on RTX 50 cards:** the installation now takes a PyTorch version that supports these cards. Not yet confirmed on a real RTX 50 card.
+
 ## 1.0.176
 
 - **Singing with your own voice sounds cleaner:** for a deep voice, many sung songs were moved down a whole octave and then sounded rough, like a vocoder. Singing now stays at its height unless it is really far above your voice.

@@ -2195,3 +2195,8 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 2. Erwartet: weniger rau, weniger Vocoder, sauber zur Musik. Die Stimme darf höher sein als vorher.
 3. Ist sie zu hoch: Tonhöhe − bei der Stimme (eine Oktave tiefer) zum Vergleich.
 4. Den Rap-Ausschnitt nochmals: klingt wie in 1.0.174 / 1.0.175.
+
+## 240. Version 1.0.177: MusicLDM und DiffRhythm
+
+1. Erstellen → Modell MusicLDM, 5 Sekunden, Instrumental: Es entsteht ein Stück, ohne Fehler „BaseModelOutputWithPooling“.
+2. DiffRhythm mit RTX-50-Karte (testet gntaxxl-cpu, #428): Einstellungen → AI Engines → installieren. Falls es scheitert: Log schicken.

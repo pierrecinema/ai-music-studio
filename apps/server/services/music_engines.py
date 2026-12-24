@@ -305,6 +305,16 @@ _df: dict = {"id": None, "pipe": None, "device": "cpu"}
 _df_lock = threading.Lock()
 
 
+def _plain_text_features(encoder) -> None:
+    """transformers 5 answers get_text_features() with an object, MusicLDM of diffusers expects the tensor in it (issue #428)"""
+    ask = encoder.get_text_features
+
+    def features(*a, **k):
+        r = ask(*a, **k)
+        return getattr(r, "pooler_output", r)
+    encoder.get_text_features = features
+
+
 def generate_diffusers(engine_id: str, prompt: str, seconds: int, seed: int, wav_path: str,
                        guidance: float = 3.5, on_step=None, steps: int = 40) -> float:
     import numpy as np
@@ -324,6 +334,8 @@ def generate_diffusers(engine_id: str, prompt: str, seconds: int, seed: int, wav
             device = "cuda" if torch.cuda.is_available() else "cpu"
             dtype = torch.float16 if device == "cuda" else torch.float32
             _df["pipe"] = Pipe.from_pretrained(info.hf_repo, torch_dtype=dtype).to(device)
+            if engine_id == "musicldm":
+                _plain_text_features(_df["pipe"].text_encoder)
             _df["device"] = device
             _df["id"] = engine_id
         pipe, device = _df["pipe"], _df["device"]

@@ -2277,12 +2277,8 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 4. Ein Konto ohne Sammlungen zeigt das Feld nicht.
 5. Fenster schmal und breit ziehen: Der ElevenLabs-Bereich nutzt immer die ganze Breite.
 
-## 250. Version 1.0.187: Songzeilen für Meine Stimme
+## 250. Version 1.0.187: Ähnlichkeit fairer messen
 
-1. Meine Stimme → Karte einer eigenen Stimme → „Songzeilen ergänzen“: Der Bereich erscheint, der Pegel bewegt sich beim Sprechen.
-2. „Melodie anhören“ spielt eine einfache Melodie in deiner Tonhöhe. Jede andere Melodie ist auch recht.
-3. „Aufnehmen“, die Zeile singen, „Weiter“ oder Leertaste: Die nächste Zeile kommt und wird sofort aufgenommen. „Nochmal“ wiederholt, „Pause“ hält an.
-4. Ab 3 Zeilen geht „Speichern und trainieren“: Das Training startet, danach misst die App die Ähnlichkeit neu.
-5. „Gesungen testen“ und einen neuen Song machen: Mit vorher vergleichen, vor allem bei Wörtern und hohen Stellen.
-6. Neue Stimme erstellen: Nach den Tönen kommt „Weiter zu den Songzeilen“. Der Schritt ist freiwillig, „Stimme erstellen“ geht auch ohne ihn.
-7. Stimme mit altem Wert (vor 1.0.187): „Beste Einstellung finden“ steht wieder auf der Karte und misst neu.
+1. Meine Stimme → Karte mit altem Wert: „Beste Einstellung finden“ steht wieder da. Drücken und warten.
+2. Danach steht der neue Wert auf der Karte und der Knopf ist weg. Der alte Wert ist nicht vergleichbar.
+3. Das Training selbst ist unverändert: Sätze und „la la la“, keine Songzeilen.

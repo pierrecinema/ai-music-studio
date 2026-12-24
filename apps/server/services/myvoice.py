@@ -197,40 +197,6 @@ def build(name: str, speech: list[str], sung: list[str] | None = None, gender: s
     return {"id": d.name, **info}
 
 
-MAX_PHRASES = 90.0         # seconds of sung lines kept for the training
-
-
-def add_phrases(voice: str, files: list[str]) -> dict:
-    """Lines sung with words, for the training: they go in front of what train.wav has (singing first, then speech). Lines that
-    were added before are replaced. The voice has to be trained again afterwards. A voice made before 1.0.178 has no train.wav:
-    its reference is taken."""
-    import soundfile as sf
-    d = voice_dir(voice)
-    if d is None or not (d / "prompt.wav").exists():
-        raise ValueError("No such voice.")
-    clips = [trim(_load(p)) for p in files]
-    clips = [c / (float(np.max(np.abs(c))) or 1.0) * 0.9 for c in clips if len(c) > SR * 0.8]
-    if sum(len(c) for c in clips) < 5 * SR:
-        raise ValueError("That is too little singing: sing at least three lines.")
-    info = json.load(open(d / "voice.json", encoding="utf-8"))
-    old = float(info.get("phrases") or 0)
-    if (d / "train.wav").is_file():
-        rest, sung = _load(str(d / "train.wav"))[round(old * SR):], float(info.get("train_sung") or 0) - old
-    else:
-        rest, sung = _load(str(d / "prompt.wav")), float(info.get("sung_seconds") or 0)
-    new = _join(clips, MAX_PHRASES)
-    tmp = d / "train.tmp.wav"
-    sf.write(str(tmp), np.concatenate([new, rest]), SR, subtype="PCM_16")
-    os.replace(tmp, d / "train.wav")
-    seconds = len(new) / SR
-    info.update(phrases=round(seconds, 5), train_sung=round(seconds + max(0.0, sung), 5), recorded=round(seconds + len(rest) / SR, 1))
-    tmp = d / "voice.json.tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(info, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, d / "voice.json")
-    return {"id": d.name, **info}
-
-
 def export_voice(voice: str, path: str) -> str:
     """the voice as one file (a zip with prompt.wav and voice.json) to copy to another PC"""
     import zipfile
@@ -281,7 +247,7 @@ def import_voice(path: str) -> dict:
         (d / "trained.npz").write_bytes(learnt)
         if not voicetrain.valid(str(d / "trained.npz")):
             (d / "trained.npz").unlink()
-    keep = {k: info[k] for k in ("gender", "seconds", "sung", "sung_seconds", "f0", "shift", "created", "recorded", "train_sung", "sung_notes", "fit", "phrases") if k in info}
+    keep = {k: info[k] for k in ("gender", "seconds", "sung", "sung_seconds", "f0", "shift", "created", "recorded", "train_sung", "sung_notes", "fit") if k in info}
     out = {"name": name, "singer": name, "kind": "own", "style": "own", "description": "your own voice", "credit": "Own voice, recorded by the user",
            "own": True, **keep}
     json.dump(out, open(d / "voice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)

@@ -47,10 +47,9 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.187: song lines for My Voice
+### New in 1.0.187: fairer likeness in My Voice
 
-- **My Voice → Add song lines:** sing eight short lines, to any melody. The training then also learns how you sing words. For a voice you already have, nothing else has to be recorded again.
-- The **likeness** is measured more fairly: with two different singers, at the height a new song would have.
+- The **likeness** of your own voice is measured with two different singers, at the height a new song would have.
 - Since 1.0.186: **Online voice (ElevenLabs) → My account:** choose one of your collections to find your voices again.
 - Since 1.0.185: **Online voice (ElevenLabs):** search the voice library, also for **singers** and **rappers**, clone a voice from your My Voice recording, or describe a voice that does not exist yet.
 - **My Voice** measures after the training which setting sounds most like you and shows the **likeness** in percent.

@@ -14,7 +14,7 @@ const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms)
 const stepName = (step: number, count: number): string => (step === 0 ? tr('Lowest la') : step === count - 1 ? tr('Highest la') : trf('La {n}', { n: step + 1 }))
 
 /** the note as a soft voice-like tone with overtones, so that small loudspeakers can play low notes too */
-export async function playNote(ctx: AudioContext, midi: number, seconds: number): Promise<void> {
+async function playNote(ctx: AudioContext, midi: number, seconds: number): Promise<void> {
   if (ctx.state === 'suspended') await ctx.resume()
   const t = ctx.currentTime + 0.05
   const osc = ctx.createOscillator(), low = ctx.createBiquadFilter(), gain = ctx.createGain()
@@ -166,7 +166,7 @@ export function Stairs({ notes, speaking, device, takes, level, onLevel, onTake,
         </div>
         {!busy && bad && <div style={{ fontSize: 12, color: '#eab308' }}>{hintText(bad.hint)}</div>}
         {note && <div style={{ fontSize: 12, color: '#eab308' }}>{note}</div>}
-        {all && !busy && <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--green)' }}>{tr('All notes are recorded. Go on with the song lines, or press Make the voice on the right.')}</div>}
+        {all && !busy && <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--green)' }}>{tr('All notes are recorded. Now press Make the voice on the right.')}</div>}
         <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{tr('Off-key does not matter: the app learns the sound of your voice, not the melody. Do not strain your voice.')}</div>
       </div>
     </div>

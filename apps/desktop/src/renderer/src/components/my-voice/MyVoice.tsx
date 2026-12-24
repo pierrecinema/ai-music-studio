@@ -6,8 +6,7 @@ import { api, type MyVoice } from '../../lib/api'
 import { tr, trf } from '../../i18n/tr'
 import { askText } from '../common/AskText'
 import { OnlineVoice } from './OnlineVoice'
-import { hintText, Recording } from './Recording'
-import { AddPhrases } from './Phrases'
+import { Recording } from './Recording'
 import { sentencesFor } from './sentences'
 
 const card: React.CSSProperties = { background: 'var(--bg-secondary)', border: '1px solid var(--border-mid)', borderRadius: 12, padding: 16 }
@@ -80,7 +79,6 @@ export function MyVoicePage(): React.ReactElement {
     try { const { jobId } = await api.myvoice.train(v.id); void follow(v.id, jobId) } catch (e) { setMsg({ ok: false, text: (e as Error).message }) }
   }
 
-  const [lines, setLines] = useState<MyVoice | null>(null)             // the voice that gets song lines
   // after a training the engine measures in the background which setting is most like the recording (services/voicefit.py)
   const [fitting, setFitting] = useState<Array<{ id: string; fit: string; progress: number }>>([])
   const measured = useRef(0)
@@ -204,8 +202,6 @@ export function MyVoicePage(): React.ReactElement {
               </button>
               {!v.online && <button className={v.trained ? 'btn btn-ghost' : 'btn btn-primary'} style={{ fontSize: 11 }} disabled={blocked(v) || !!testing || !!training} onClick={() => void train(v)}
                 title={tr('The voice exchange learns your voice from your recording: it then sounds much more like you. Once per voice, a few minutes, on this PC. No new recording is needed.')}>🎓 {v.trained ? tr('Train again') : tr('Train the voice')}</button>}
-              {!v.online && <button className={v.phrases ? 'btn btn-ghost' : 'btn btn-primary'} style={{ fontSize: 11 }} disabled={!!training || adding} onClick={() => setLines(v)}
-                title={tr('Sing eight short song lines. The training then also learns how you sing words. Nothing else has to be recorded again.')}>🎶 {v.phrases ? tr('Song lines again') : tr('Add song lines')}</button>}
               {!v.online && <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => void exportVoice(v)} title={tr('Save this voice as one file to copy it to another PC')}>⤓ {tr('Export')}</button>}
               {v.sample && <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={blocked(v) || !!testing || !!training} onClick={() => void test(v, true)} title={tr('Make the sample new')}>↻</button>}
               <button className="btn btn-ghost" style={{ fontSize: 11, color: 'var(--red)' }} disabled={training?.id === v.id} onClick={() => void remove(v)} title={tr('Delete this voice')}>×</button>
@@ -249,13 +245,6 @@ export function MyVoicePage(): React.ReactElement {
       </div>
 
       {online && <OnlineVoice added={voices.flatMap((v) => [v.online_id, v.library_id].filter((x): x is string => !!x))} mine={voices.filter((v) => !v.online)} onAdded={(v) => { refresh(); setMsg({ ok: true, text: trf('The online voice “{n}” was added. Choose it in Create → Singer, or press Test sung to hear it.', { n: v.name }) }) }} />}
-
-      {lines && <AddPhrases key={lines.id} voice={lines} hintText={hintText} onCancel={() => setLines(null)} onDone={() => {
-        const v = lines
-        setLines(null); refresh()
-        if (!convert) void train(v)
-        else setMsg({ ok: true, text: tr('The song lines are saved. Train the voice as soon as the voice exchange is installed.') })
-      }} />}
 
       {adding && <Recording sentences={sentences} onDone={(v) => {
         setAdding(false); refresh()

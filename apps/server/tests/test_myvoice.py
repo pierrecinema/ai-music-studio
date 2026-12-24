@@ -187,32 +187,3 @@ def test_a_held_note_is_not_a_loud_room(home):
     assert q["hint"] == "" and q["f0"] == pytest.approx(220, abs=3)
     rng = np.random.default_rng(1)
     assert myvoice.quality((rng.normal(size=SR * 2) * 0.05).astype(np.float32), sung=True)["hint"] == "empty"
-
-
-def test_sung_lines_go_in_front_and_are_replaced(tmp_path, monkeypatch):
-    import json
-    import numpy as np
-    import soundfile as sf
-    import pytest
-    from services import myvoice, voicetrain
-    monkeypatch.setattr(myvoice, "OWN", tmp_path / "own")
-    d = tmp_path / "own" / "my-a"
-    d.mkdir(parents=True)
-    sr = myvoice.SR
-    tone = lambda s, a: (a * np.sin(2 * np.pi * 220 * np.arange(int(s * sr)) / sr)).astype(np.float32)      # noqa: E731
-    base = np.concatenate([tone(4, 0.3), tone(9, 0.2)])
-    sf.write(d / "prompt.wav", base, sr)
-    sf.write(d / "train.wav", base, sr)
-    (d / "voice.json").write_text(json.dumps({"name": "A", "gender": "female", "train_sung": 4.0, "recorded": 13.0}))
-    files = []
-    for i in range(3):
-        files.append(str(tmp_path / f"p{i}.wav"))
-        sf.write(files[-1], tone(3, 0.4), sr)
-    for _ in range(2):                                   # the second time replaces the first
-        v = myvoice.add_phrases("my-a", files)
-        x, _sr = sf.read(d / "train.wav", dtype="float32")
-        assert abs(v["phrases"] - 9.6) < 0.1 and abs(v["train_sung"] - 13.6) < 0.1 and abs(len(x) / sr - 22.6) < 0.1
-        assert np.abs(x[-len(base):] - base).max() < 1e-3
-    assert voicetrain.material(str(d / "prompt.wav"))[1] == v["train_sung"]
-    with pytest.raises(ValueError):
-        myvoice.add_phrases("my-a", files[:1])

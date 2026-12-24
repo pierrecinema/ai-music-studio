@@ -2242,3 +2242,9 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 2. Bericht kopieren und einfügen: Unter „Last actions“ stehen Seite und letzte Aktionen, ohne Prompt, Liedtext oder Namen.
 3. Eine Engine installieren, danach das Log ansehen: „backend stopped by the app: installing …“ und „backend start … after: installing …“.
 4. App mit geladenem VST-Plugin schließen und neu öffnen: kein neuer Eintrag „[plugin-host] … stopped“ im Fehlerlog.
+
+## 246. Version 1.0.183: Stille Ergebnisse, langsamer Start, Log beim Stimmtraining
+
+1. NVIDIA: mit MusicLDM „RAIN SOUND“ erstellen: Die Wellenform ist nicht flach und man hört etwas.
+2. Langsamer PC: App starten, etwa eine Minute warten, Einstellungen → AI-Engines: Das Backend wird als laufend angezeigt.
+3. Meine Stimme: neue Stimme aufnehmen und trainieren. Im Log stehen „making a voice from …“, „voice saved“, „[voice training] starts … GB memory free“ und „finished“.

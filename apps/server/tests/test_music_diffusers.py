@@ -34,3 +34,28 @@ def test_diffrhythm_replaces_only_the_wrong_library(tmp_path, monkeypatch):
     (site / "py3langid-0.4.0.dist-info").mkdir()
     _repair_dr(py, lambda t: None)
     assert calls[0][-1] == "py3langid==0.3.0"
+
+
+@pytest.mark.parametrize("sound_with, tries", [("half", 1), ("full", 2), ("never", 2)])
+def test_silence_is_made_again_with_full_precision(sound_with, tries, tmp_path, monkeypatch):
+    np, torch = pytest.importorskip("numpy"), pytest.importorskip("torch")
+    from services import music_engines as m
+
+    class Pipe:
+        dtype, calls = torch.float16, 0
+
+        def to(self, dtype):
+            self.dtype = dtype
+
+        def __call__(self, *a, **k):
+            self.calls += 1
+            good = sound_with == "half" or (sound_with == "full" and self.dtype == torch.float32)
+            return SimpleNamespace(audios=[np.full(16000, 0.5 if good else np.nan, np.float32)])
+    pipe = Pipe()
+    monkeypatch.setattr(m, "_df", {"id": "musicldm", "pipe": pipe, "device": "cpu"})
+    if sound_with == "never":
+        with pytest.raises(RuntimeError, match="only silence"):
+            m.generate_diffusers("musicldm", "rain", 2, 1, str(tmp_path / "a.wav"))
+    else:
+        assert m.generate_diffusers("musicldm", "rain", 2, 1, str(tmp_path / "a.wav")) == 1.0
+    assert pipe.calls == tries

@@ -131,23 +131,23 @@ export class ServerManager {
     await this.waitForReady()
   }
 
+  // resolves after 20 s at the latest, so that the app goes on; a slow PC may need longer, so it keeps asking until the backend answers or ends
   private waitForReady(): Promise<void> {
+    const proc = this.process
     return new Promise((resolve) => {
       const started = Date.now()
       const interval = setInterval(async () => {
         try {
           const r = await fetch(`${this.serverUrl}/health`)
-          if (r.ok) {
+          if (r.ok && this.process === proc) {
             this.ready = true
             clearInterval(interval)
             resolve()
             return
           }
         } catch { /* not up yet */ }
-        if (Date.now() - started > 20000 || !this.process) {
-          clearInterval(interval)
-          resolve()
-        }
+        if (this.process !== proc) clearInterval(interval)
+        if (Date.now() - started > 20000 || this.process !== proc) resolve()
       }, 500)
     })
   }

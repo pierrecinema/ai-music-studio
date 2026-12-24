@@ -2188,3 +2188,10 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 1. Einstellungen → Plugins → Gratis-Plugins, Filter „Effekte“: „COLONY · 13x Audio · Multi-Effekt“ steht in der Liste.
 2. „Download-Seite“ öffnet 13x.audio im Browser.
 3. Nach der Installation „Nach Plugins suchen“ drücken: Der Eintrag bekommt einen grünen Haken.
+
+## 239. Version 1.0.176: Gesang mit eigener Stimme sauberer
+
+1. Den gesungenen Song (Original, ohne deine Stimme) in der Bibliothek wählen → Stimme tauschen → deine Stimme → Ausschnitt. Kein neues Training nötig.
+2. Erwartet: weniger rau, weniger Vocoder, sauber zur Musik. Die Stimme darf höher sein als vorher.
+3. Ist sie zu hoch: Tonhöhe − bei der Stimme (eine Oktave tiefer) zum Vergleich.
+4. Den Rap-Ausschnitt nochmals: klingt wie in 1.0.174 / 1.0.175.

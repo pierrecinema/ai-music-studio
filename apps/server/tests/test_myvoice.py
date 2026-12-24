@@ -158,7 +158,7 @@ def test_voice_remembers_its_speaking_pitch_and_the_song_is_brought_to_it(home, 
     assert 100 < v["f0"] < 120 and v["sung_seconds"] == 0.0
     t = np.arange(int(44100 * 4)) / 44100
     song = home / "song.wav"
-    for hz, want in ((147, 0), (185, 0), (220, 0), (350, -12), (60 * 1.25, 12)):       # only whole octaves: the music is not moved
+    for hz, want in ((147, 0), (185, 0), (220, 0), (260, 0), (350, -12), (60 * 1.25, 12)):       # only whole octaves: the music is not moved
         sf.write(str(song), (0.4 * np.sin(2 * np.pi * hz * t)).astype("float32"), 44100)
         assert revoice.auto_shift(str(song), v["id"]) == want, hz
         assert revoice.auto_shift(str(song), "f1-clear") == 0                          # a built-in voice: nothing

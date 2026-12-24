@@ -22,7 +22,7 @@ def voice(tmp_path, monkeypatch):
     (d / "voice.json").write_text(json.dumps({"name": "A", "gender": "female", "f0": 0, "own": True, "train_sung": 10}))
     demo = tmp_path / "demo.wav"
     sf.write(demo, x, 22050)
-    monkeypatch.setattr(soulx, "voices", lambda: [{"id": i, "gender": g, "demo": str(demo)} for i, g in (("m", "male"), ("f", "female"), ("f2", "female"))])
+    monkeypatch.setattr(soulx, "voices", lambda: [{"id": i, "gender": g, "demo": str(demo)} for i, g in (("m1-a", "male"), ("f1-a", "female"), ("f1-b", "female"), ("f2-a", "female"))])
     monkeypatch.setattr(soulx, "voice_dir", lambda v: d)
     monkeypatch.setattr(revoice, "auto_shift", lambda a, b: 0)
     return d
@@ -79,3 +79,8 @@ def test_a_training_in_between_wins(voice, monkeypatch):
     with pytest.raises(RuntimeError, match="Cancelled"):
         voicefit.fit("my-a", lambda p, t: None, lambda: False)
     assert "fit" not in json.loads((voice / "voice.json").read_text())
+
+
+def test_the_examples_are_two_singers(monkeypatch):
+    monkeypatch.setattr(soulx, "voices", lambda: [{"id": i, "gender": i[0], "demo": i} for i in ("f1-clear", "f1-power", "f2-power", "f3-clear", "m1-x")])
+    assert voicefit._examples("f") == ["f1-clear", "f2-power"]

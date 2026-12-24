@@ -20,8 +20,9 @@ Make a voice profile of **your own voice** and let a song be sung with it.
    - **Too high for me** leaves out the rest. What you sang is kept.
    - Off-key does not matter: the app learns the sound of your voice, not the melody. Do not strain your voice.
    - Click a step to hear yourself or to sing that note again. A yellow step was too quiet, too loud or not heard.
-6. Give the voice a name (and its type, or let the app find it out) and press **Make the voice**. The singing can be left out, but it matters for sung songs.
-7. If the voice exchange is installed, the **training** starts by itself (see below).
+6. **Sing song lines** (since 1.0.187, optional, recommended for singing): eight short lines with words, low and calm first, then higher. Sing them, do not speak them; **any melody will do**, and **Hear a melody** plays an idea at the height of your voice. **Continue** or the **space bar** records the next line at once. At least 3 lines are needed for them to count.
+7. Give the voice a name (and its type, or let the app find it out) and press **Make the voice**. The singing can be left out, but it matters for sung songs.
+8. If the voice exchange is installed, the **training** starts by itself (see below).
 
 ## Train the voice
 
@@ -31,7 +32,8 @@ The voice exchange learns your voice from the sentences and notes you recorded. 
 - It is done **once per voice**, on your PC; nothing is uploaded. The card shows the percent and the time left. The learning itself stops after 5 to 6 minutes at the latest: a slow PC makes fewer steps instead of taking longer. Loading the models and listening to the recording come on top.
 - You can leave the page meanwhile. **Cancel** stops it; the voice then stays as it was. Songs that need the voice exchange wait until the training is over.
 - A trained voice shows **✓ trained** and is used everywhere by itself: *Test sung*, Create → Singer and 🎤 Change the voice, with NVIDIA and AMD cards and on the processor.
-- **Best setting** (since 1.0.185): after the training the app turns a few sung examples into your voice, measures which setting sounds most like your recording without getting hoarse, and uses it for sung songs. The card then shows the **likeness** in percent: a stranger reaches about 30 to 40 %, 70 % or more is good. It runs in the background for some minutes, and songs go first. For a voice trained earlier press **🎯 Find the best setting**. It needs a graphics card that does the voice exchange.
+- **Best setting** (since 1.0.185): after the training the app turns a few sung examples into your voice, measures which setting sounds most like your recording without getting hoarse, and uses it for sung songs. The card then shows the **likeness** in percent: a stranger reaches about 30 to 45 %, about 65 % or more is good. High singing always gets less, even your own. Since 1.0.187 it is measured with two different singers at the height a new song would have, so older values cannot be compared: measure again. It runs in the background for some minutes, and songs go first. For a voice trained earlier press **🎯 Find the best setting**. It needs a graphics card that does the voice exchange.
+- **Add song lines** (since 1.0.187): for a voice you already have, press **🎶 Add song lines** on its card, sing the lines and press **Save and train**. Nothing else has to be recorded again. **Song lines again** replaces them.
 - Since 1.0.178 the training uses **everything you recorded**. A voice made earlier has only a short recording: make it new for the better training.
 - **Export** takes the training and all recordings along, so that the other PC does not have to do it again.
 - The training needs about 4 GB of free memory: close big programs if it stops.

@@ -193,6 +193,25 @@ async def create(req: BuildRequest):
         raise HTTPException(400, str(e))
 
 
+class PhrasesRequest(BaseModel):
+    files: list[str]                # WAV files, lines sung with words
+
+
+@router.post("/{voice_id}/phrases")
+def add_phrases(voice_id: str, req: PhrasesRequest):
+    from services import myvoice
+    if any(j.get("train") == voice_id and j["status"] == "running" for j in _jobs.values()):
+        raise HTTPException(409, "A voice is being trained already.")
+    if not all(os.path.isfile(p) for p in req.files):
+        raise HTTPException(404, "A recording is not there any more: record it again.")
+    try:
+        made = myvoice.add_phrases(voice_id, req.files)
+        print(f"[myvoice] {len(req.files)} sung lines added, {made['recorded']} s of recordings", file=sys.stderr, flush=True)
+        return made
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 class RenameRequest(BaseModel):
     name: str
 

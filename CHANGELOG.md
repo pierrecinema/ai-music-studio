@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.187
+
+- **My Voice, song lines:** sing eight short lines with words, to any melody (**Hear a melody** plays an idea at the height of your voice). The training then also learns how you sing words, not only "la la la". It is the last, optional step of a new voice.
+- **Add song lines** on the card of a voice you already have: only the lines are recorded, then the voice is trained again. Nothing else has to be repeated.
+- **Likeness, fairer measurement:** it now uses two different singers, at the height a new song would have. Values of earlier versions cannot be compared with the new ones; press **Find the best setting** to measure again.
+
 ## 1.0.186
 
 - **Online voice (ElevenLabs) → My account:** choose one of your **collections** from elevenlabs.io to see only the voices in it.

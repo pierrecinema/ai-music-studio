@@ -51,7 +51,7 @@ import { buildMultiBank, noteNumber } from '../src/renderer/src/audio/soundbank'
 import { bassist, bassRoot, chordName, detectChords, drummer, DRUM, DRUM_STYLES, fillChords, guitarist, guitarVoicing, parseChord, parseProgression, BASS_STYLES, GUITAR_STYLES } from '../src/renderer/src/lib/band'
 import { analyze, BiquadBank, CompressorCore, crossover, LimiterCore, MultibandCore, StereoCore, truePeakTaps } from '../src/renderer/src/audio/master/dsp'
 import { HELP_TEXTS } from '../src/renderer/src/components/create/createHelpTexts'
-import { readFileSync } from 'fs'
+import { readdirSync, readFileSync } from 'fs'
 import { dropFolders } from '../src/main/archive'
 import { glideSources } from '../src/renderer/src/audio/glide'
 import { isDrumSound, playMachineDrum, TIMBRES } from '../src/renderer/src/audio/synth'
@@ -1190,6 +1190,12 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
     stopIt(); useAutoWrite.setState({ mode: 'off' })
     st().removeTrack(id)
   }
+{
+  // Electron has no window.prompt: such a button does nothing (renaming a voice, up to 1.0.180)
+  const root = 'src/renderer/src'
+  const bad = (readdirSync(root, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && /window\.prompt\(/.test(readFileSync(`${root}/${f}`, 'utf-8')))
+  check('no window.prompt in the app', bad.length === 0, bad.join(', '))
+}
 console.log(`${passed} passed, ${failed} failed`)
 if (failed) process.exit(1)
 })()

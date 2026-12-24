@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type MyVoice } from '../../lib/api'
 import { tr, trf } from '../../i18n/tr'
+import { askText } from '../common/AskText'
 import { OnlineVoice } from './OnlineVoice'
 import { Recording } from './Recording'
 import { sentencesFor } from './sentences'
@@ -94,7 +95,7 @@ export function MyVoicePage(): React.ReactElement {
     try { await api.myvoice.setPitch(v.id, shift); refresh() } catch (e) { setMsg({ ok: false, text: (e as Error).message }) }
   }
   const renameVoice = async (v: MyVoice): Promise<void> => {
-    const name = window.prompt(tr('New name of the voice:'), v.name)?.trim()
+    const name = (await askText(tr('Rename this voice'), tr('New name of the voice:'), v.name))?.trim()
     if (!name || name === v.name) return
     try { await api.myvoice.rename(v.id, name); refresh() } catch (e) { setMsg({ ok: false, text: (e as Error).message }) }
   }

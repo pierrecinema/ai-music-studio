@@ -3,6 +3,10 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.181
+
+- **Fixed: renaming a voice** (My Voice, the ✎ button on a voice card) did nothing. It now opens a small window for the new name.
+
 ## 1.0.180
 
 - **Record automation (Studio, Mixer):** new button **A** next to Record. Press Play and move a fader, pan, a send, a knob of a built-in effect or **a knob in the window of a VST plugin**: the movement is written into its automation lane, which opens by itself. **Touch** records while you move or hold the control, **Latch** from the first movement until you stop.

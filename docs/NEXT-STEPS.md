@@ -10,6 +10,7 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
    - a list of the problem spots with timestamps, a click jumps to the spot; show the owner 5 layout proposals first;
    - checks in the order gntaxxl-cpu named: frequency balance per band, low end and mono stability, then the technical checks (inter-sample peaks, clicks, transients, phase of the upper bands);
    - masking between separate tracks later, in the Studio. They mostly analyse finished stereo mixes.
+   - **the same analysis goes into the Mix section too** (owner, 24.12.2026: decided; wish of gntaxxl-cpu): build the checks once and use them in Mastering and in Mix. Order they named for the mix: frequency balance of the whole, clashing tracks / masking, phase, LUFS per track, stereo balance. New there: masking and the level per track, because Mix has the separate tracks.
 
 ## Voice exchange on old AMD cards (state 23.12.2026, night)
 

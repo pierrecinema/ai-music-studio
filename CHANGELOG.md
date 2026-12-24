@@ -3,6 +3,10 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.186
+
+- **Online voice (ElevenLabs) → My account:** choose one of your **collections** from elevenlabs.io to see only the voices in it.
+
 ## 1.0.185
 
 - **Online voice (ElevenLabs), new page:** search the public **voice library** by name, gender, age and language, with a filter for **singers** and **rappers**. Listen without using credits and add a voice with one click.

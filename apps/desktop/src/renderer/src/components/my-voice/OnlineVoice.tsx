@@ -44,6 +44,9 @@ export function OnlineVoice({ added, mine, onAdded }: { added: string[]; mine: M
   const [key, setKey] = useState('')
   const [panel, setPanel] = useState<Panel>('library')
   const [account, setAccount] = useState<AccountVoice[]>([])
+  const [collections, setCollections] = useState<Array<{ id: string; title: string }>>([])      // made by the user on elevenlabs.io
+  const [collection, setCollection] = useState('')
+  const [inside, setInside] = useState<AccountVoice[] | null>(null)                            // the voices of the chosen one
   const [query, setQuery] = useState<LibraryQuery>(START)
   const [text, setText] = useState('')                     // the search field; searched a moment after the last key
   const [found, setFound] = useState<LibraryVoice[]>([])
@@ -69,12 +72,15 @@ export function OnlineVoice({ added, mine, onAdded }: { added: string[]; mine: M
   const load = useCallback(async (): Promise<void> => {
     const s = await api.myvoice.online()
     setConnected(s.connected); setCredits(s.credits)
-    if (s.connected) setAccount((await api.myvoice.onlineVoices()).voices)
+    if (!s.connected) return
+    setAccount((await api.myvoice.onlineVoices()).voices)
+    setCollections((await api.myvoice.onlineCollections()).collections)
+    setCollection(''); setInside(null)
   }, [])
   useEffect(() => { void run(load) }, [run, load])
 
   const connect = (): Promise<void> => run(async () => { await api.myvoice.onlineKey(key.trim()); setKey(''); await load() })
-  const disconnect = (): Promise<void> => run(async () => { quiet(); await api.myvoice.onlineKey(''); setAccount([]); setFound([]); setPick(null); await load() })
+  const disconnect = (): Promise<void> => run(async () => { quiet(); await api.myvoice.onlineKey(''); setAccount([]); setCollections([]); setCollection(''); setInside(null); setFound([]); setPick(null); await load() })
 
   useEffect(() => {
     const t = setTimeout(() => setQuery((q) => (q.search === text.trim() ? q : { ...q, search: text.trim(), page: 0 })), 500)
@@ -91,6 +97,11 @@ export function OnlineVoice({ added, mine, onAdded }: { added: string[]; mine: M
       .finally(() => { if (mineNow === asked.current) setSearching(false) })
   }, [connected, panel, query])
   const filter = (part: Partial<LibraryQuery>): void => setQuery((q) => ({ ...q, ...part, page: 0 }))
+
+  const openCollection = (id: string): Promise<void> => run(async () => {
+    setCollection(id); setInside(id ? [] : null); setPick(null)
+    if (id) setInside((await api.myvoice.onlineVoices(id)).voices)
+  })
 
   const quiet = (): void => { if (playing) { void import('../../audio/engine').then((m) => m.stopPreview()); setPlaying('') } }
   /** an example made by ElevenLabs: playing it costs nothing */
@@ -117,7 +128,7 @@ export function OnlineVoice({ added, mine, onAdded }: { added: string[]; mine: M
   const show = (p: Panel): void => { quiet(); setPanel(p); setPick(null); setError(''); setDone('') }
 
   const needle = text.trim().toLowerCase()
-  const list: Array<AccountVoice & Partial<LibraryVoice>> = panel === 'library' ? found : account.filter((v) => (!needle || v.name.toLowerCase().includes(needle)) && (!query.gender || v.gender === query.gender))
+  const list: Array<AccountVoice & Partial<LibraryVoice>> = panel === 'library' ? found : (inside ?? account).filter((v) => (!needle || v.name.toLowerCase().includes(needle)) && (!query.gender || v.gender === query.gender))
   const chosen = list.find((v) => v.voice_id === pick) ?? null
   const seconds = (v: MyVoice): number => v.recorded ?? v.seconds ?? 0
   const source = mine.find((v) => v.id === cloneOf)
@@ -169,6 +180,14 @@ export function OnlineVoice({ added, mine, onAdded }: { added: string[]; mine: M
             {tab('design', `✨ ${tr('Describe a voice')}`)}
             {(panel === 'library' || panel === 'account') && (
               <div style={{ ...box, marginTop: 4 }}>
+                {panel === 'account' && collections.length > 0 && (
+                  <label style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tr('Collection')}
+                    <select value={collection} disabled={busy} onChange={(e) => void openCollection(e.target.value)} title={tr('Your collections from elevenlabs.io')} style={{ width: '100%', marginTop: 4, fontSize: 12 }}>
+                      <option value="">{tr('All')}</option>
+                      {collections.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+                    </select>
+                  </label>
+                )}
                 {panel === 'library' && <Choice label="Kind of voice" options={KINDS} value={query.kind} onChange={(kind) => filter({ kind })} />}
                 <Choice label="Gender" options={GENDERS} value={query.gender} onChange={(gender) => filter({ gender })} />
                 {panel === 'library' && (
@@ -203,8 +222,8 @@ export function OnlineVoice({ added, mine, onAdded }: { added: string[]; mine: M
                       <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={busy} onClick={() => { setPick(v.voice_id); void hear(v.voice_id) }} title={tr('Plays the example ElevenLabs has for this voice. It costs no credits.')} aria-label={`${playing === v.voice_id ? tr('Stop') : tr('Listen')}: ${v.name}`}>{playing === v.voice_id ? '■' : '▶'}</button>
                     </div>
                   ))}
-                  {searching && <div style={{ color: 'var(--text-muted)', padding: 8 }}>{tr('Searching…')}</div>}
-                  {!searching && !list.length && !error && <div style={{ color: 'var(--text-muted)', padding: 8 }}>{tr('No voice found. Take away a filter or search for something else.')}</div>}
+                  {(searching || (busy && panel === 'account' && !list.length)) && <div style={{ color: 'var(--text-muted)', padding: 8 }}>{tr('Searching…')}</div>}
+                  {!searching && !(busy && panel === 'account') && !list.length && !error && <div style={{ color: 'var(--text-muted)', padding: 8 }}>{tr('No voice found. Take away a filter or search for something else.')}</div>}
                   {panel === 'library' && more && !searching && <button className="btn btn-ghost" style={{ fontSize: 12 }} onClick={() => setQuery((q) => ({ ...q, page: q.page + 1 }))}>{tr('More voices')}</button>}
                 </div>
                 {panel === 'library' && query.kind && <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tr('ElevenLabs has no list of singers and rappers: these are the voices whose name or description says so.')}</div>}

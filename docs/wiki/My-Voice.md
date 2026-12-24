@@ -62,7 +62,7 @@ A paid service of another company, with your own account. It is quick on every P
 2. **My Voices → Online voice (ElevenLabs):** paste the key and press **Connect**. The key is stored only on this PC.
 3. Get a voice in one of four ways. It becomes a card with ☁:
    - **Voice library:** the public voices of ElevenLabs. Search by name or style, or filter by singers, rappers, gender, age and language. ElevenLabs has no list of singers and rappers, so the app shows the voices whose name or description says so. **▶** plays an example (no credits), **Add** puts the voice into your account and your voices. Voices with a price of their own are left out. ElevenLabs may ask for a paid plan to use library voices.
-   - **My account:** the voices you already have at ElevenLabs.
+   - **My account:** the voices you already have at ElevenLabs. If you made **collections** on elevenlabs.io, choose one on the left to see only its voices. **↻** reads the account again.
    - **Clone a voice:** ElevenLabs makes a voice from a recording you made in My Voice; no new recording is needed. The recording is **sent to ElevenLabs**, so you have to confirm that it is your own voice or that the person agreed.
    - **Describe a voice:** write how the voice should sound (English works best), listen to the suggestions and keep one. This costs credits.
 4. **Test sung** sends a 10 second example. Then choose the voice in **Create → Singer → My voices**, or under 🎤 **Change the voice** of a finished song. Online voices have a ☁ and "(ElevenLabs)" behind the name.

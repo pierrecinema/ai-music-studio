@@ -47,9 +47,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.185: more voices, and the best setting for yours
+### New in 1.0.186: your ElevenLabs collections
 
-- **Online voice (ElevenLabs):** search the voice library, also for **singers** and **rappers**, clone a voice from your My Voice recording, or describe a voice that does not exist yet.
+- **Online voice (ElevenLabs) → My account:** choose one of your collections to find your voices again.
+- Since 1.0.185: **Online voice (ElevenLabs):** search the voice library, also for **singers** and **rappers**, clone a voice from your My Voice recording, or describe a voice that does not exist yet.
 - **My Voice** measures after the training which setting sounds most like you and shows the **likeness** in percent.
 - **Changing the voice of a song** shows its name and real progress.
 - Since 1.0.184: **My Voice:** read a sentence, press **Continue** or the **space bar**, and the next one is recorded at once.

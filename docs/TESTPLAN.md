@@ -2268,3 +2268,10 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 6. Trainierte Stimme ohne Messung: „Beste Einstellung finden“. Der Fortschritt läuft, danach steht „Ähnlichkeit … %“ auf der Karte. Im Log steht „[voice fit] strength, likeness, clean tone: …“.
 7. Während der Messung einen Song erstellen: Der Song geht vor, die Messung macht danach weiter.
 8. Bibliothek → Stimme tauschen → ganzer Song: Unter „Musik erstellen“ steht „Stimmentausch: <Name>“ mit Prozent.
+
+## 249. Version 1.0.186: ElevenLabs-Sammlungen
+
+1. Meine Stimme → Online-Stimme (ElevenLabs) → Mein Konto: Links steht „Sammlung“ mit deinen Sammlungen von elevenlabs.io.
+2. Eine Sammlung wählen: Die Liste zeigt nur ihre Stimmen. „Alle“ zeigt wieder das ganze Konto.
+3. Auf elevenlabs.io eine Stimme in die Sammlung legen, in der App ↻ drücken und die Sammlung neu wählen: Die Stimme ist da.
+4. Ein Konto ohne Sammlungen zeigt das Feld nicht.

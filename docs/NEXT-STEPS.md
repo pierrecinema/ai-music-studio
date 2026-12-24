@@ -12,6 +12,8 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
    - masking between separate tracks later, in the Studio. They mostly analyse finished stereo mixes.
    - **the same analysis goes into the Mix section too** (owner, 24.12.2026: decided; wish of gntaxxl-cpu): build the checks once and use them in Mastering and in Mix. Order they named for the mix: frequency balance of the whole, clashing tracks / masking, phase, LUFS per track, stereo balance. New there: masking and the level per track, because Mix has the separate tracks.
 
+**Videos for 1.1: use HyperFrames** (owner, 24.12.2026; HTML rendered to MP4, Apache-2.0, github.com/heygen-com/hyperframes). It is gone when a cloud session ends; again: clone the repository, copy `skills/hyperframes`, `hyperframes-cli`, `hyperframes-registry` and `media-use` to `~/.claude/skills/`. Run it with `HYPERFRAMES_NO_TELEMETRY=1` and `--cli-version 0.10.67` (tested: 4 s in Full HD rendered in 18 s). No usage notes to HeyGen, no paid HeyGen functions without asking.
+
 ## Voice exchange on old AMD cards (state 23.12.2026, night)
 
 - Owner's card: Radeon R9 290, 4 GB; 50 minutes per song on the processor. acestep.cpp runs on it through Vulkan, so the card can compute.

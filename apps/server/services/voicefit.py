@@ -19,13 +19,18 @@ from pathlib import Path
 
 STRENGTHS = (0.5, 1.0)      # the first one is what a voice without a measurement gets (revoice.SUNG_TRAINING)
 CLEAN = 0.9                 # a strength is not taken when less than this part of the first one's clean tone is left
+SAME = 0.01                 # likeness that close counts as the same (two runs of one example differed by 0.01 to 0.03)
 CLIPS, SECONDS, STEPS = 2, 10.0, 15
 
 
 def choose(tries: list[list[float]]) -> list[float]:
-    """the [strength, likeness, harmonic part] to use: the most alike of those that are clean enough"""
-    least = CLEAN * tries[0][2]
-    return max((t for t in tries if t is tries[0] or t[2] >= least), key=lambda t: t[1])
+    """The [strength, likeness, harmonic part] to use: the most alike of those that are clean enough. Within SAME the stronger one:
+    a second, finer model preferred it every time where this one saw hardly a difference."""
+    best = tries[0]
+    for t in tries[1:]:
+        if t[2] >= CLEAN * tries[0][2] and t[1] >= best[1] - SAME:
+            best = t
+    return best
 
 
 def _examples(gender: str) -> list[str]:

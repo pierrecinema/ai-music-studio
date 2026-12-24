@@ -31,6 +31,7 @@ The voice exchange learns your voice from the sentences and notes you recorded. 
 - It is done **once per voice**, on your PC; nothing is uploaded. The card shows the percent and the time left. The learning itself stops after 5 to 6 minutes at the latest: a slow PC makes fewer steps instead of taking longer. Loading the models and listening to the recording come on top.
 - You can leave the page meanwhile. **Cancel** stops it; the voice then stays as it was. Songs that need the voice exchange wait until the training is over.
 - A trained voice shows **✓ trained** and is used everywhere by itself: *Test sung*, Create → Singer and 🎤 Change the voice, with NVIDIA and AMD cards and on the processor.
+- **Best setting** (since 1.0.185): after the training the app turns a few sung examples into your voice, measures which setting sounds most like your recording without getting hoarse, and uses it for sung songs. The card then shows the **likeness** in percent: a stranger reaches about 30 to 40 %, 70 % or more is good. It runs in the background for some minutes, and songs go first. For a voice trained earlier press **🎯 Find the best setting**. It needs a graphics card that does the voice exchange.
 - Since 1.0.178 the training uses **everything you recorded**. A voice made earlier has only a short recording: make it new for the better training.
 - **Export** takes the training and all recordings along, so that the other PC does not have to do it again.
 - The training needs about 4 GB of free memory: close big programs if it stops.

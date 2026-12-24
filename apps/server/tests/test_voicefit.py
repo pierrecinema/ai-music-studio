@@ -31,7 +31,8 @@ def voice(tmp_path, monkeypatch):
 def test_the_most_alike_of_the_clean_ones():
     assert voicefit.choose([[0.5, 0.70, 0.60], [1.0, 0.75, 0.57]])[0] == 1.0
     assert voicefit.choose([[0.5, 0.70, 0.60], [1.0, 0.80, 0.50]])[0] == 0.5        # more alike, but hoarse
-    assert voicefit.choose([[0.5, 0.70, 0.60], [1.0, 0.69, 0.60]])[0] == 0.5
+    assert voicefit.choose([[0.5, 0.70, 0.60], [1.0, 0.67, 0.60]])[0] == 0.5
+    assert voicefit.choose([[0.5, 0.70, 0.60], [1.0, 0.695, 0.60]])[0] == 1.0       # as good as the same: the stronger one
 
 
 def test_it_is_measured_stored_and_used(voice, monkeypatch):

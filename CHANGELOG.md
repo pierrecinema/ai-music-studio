@@ -3,6 +3,14 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.178
+
+- **My Voice, three trainings:** Short (about 2 minutes), Medium (about 3½) and Detailed (about 5). Every step says exactly what to do.
+- **Sing la la la up the stairs:** new part of the recording. The app plays a note, you sing it three times, then it goes one step higher by itself, from your lowest to your highest la. The notes are chosen for your voice. **Too high for me** leaves the rest out. You do not have to be able to sing.
+- **The training uses everything you record**, not only a short piece of it, and learns from the sung notes as often as from the sentences. It still takes only some minutes.
+- **The sentences are always in the language of the app**, now 20 per language. The whole recording is translated into all languages of the app.
+- To use it, make a new voice; voices you already have stay as they are. How much closer sung songs come to your voice is still being tested: tell us how it sounds.
+
 ## 1.0.177
 
 - **MusicLDM works again:** it stopped with "'BaseModelOutputWithPooling' object has no attribute 'to'" when a newer version of a library was installed. Reported by gntaxxl-cpu.

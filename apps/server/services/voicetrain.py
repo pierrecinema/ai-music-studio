@@ -153,7 +153,7 @@ def put_into(model: Path, trained: str | None) -> None:
 
 # ── the training ──
 
-STEPS = 100
+STEPS, MORE_STEPS = 100, 200            # MORE_STEPS with a lot of recorded material (as far as the time allows)
 AT_MOST = 330               # seconds for the steps: a slow PC makes fewer of them (at least LEAST) instead of taking longer
 LEAST = 30
 
@@ -163,6 +163,19 @@ def left(i: int, of: int, seconds: float) -> tuple[float, float]:
     each = seconds / max(1, i)
     n = max(LEAST, min(of, int(AT_MOST / max(each, 1e-6)) + 1))
     return min(1.0, i / n), max(0.0, (n - i) * each)
+
+
+def material(prompt: str) -> tuple[str, float, int]:
+    """(recording to learn from, seconds of singing at its start, steps): all that was recorded (train.wav, since 1.0.178),
+    or the reference itself for a voice made earlier"""
+    f = Path(prompt).with_name("train.wav")
+    try:
+        import soundfile as sf
+        info = json.loads(f.with_name("voice.json").read_text(encoding="utf-8"))
+        long = sf.info(str(f)).duration
+        return str(f), min(long, max(0.0, float(info.get("train_sung") or 0))), int(max(STEPS, min(MORE_STEPS, long * 1.3)))
+    except Exception:  # noqa: BLE001 - no such file, or not readable
+        return prompt, 0.0, STEPS
 
 
 def train(prompt: str, report, cancelled) -> str:
@@ -175,11 +188,12 @@ def train(prompt: str, report, cancelled) -> str:
         if cancelled():
             raise RuntimeError("Cancelled")
     proc, over = None, threading.Event()
+    source, sung, steps = material(prompt)
     try:
         converter.stop()                                 # its models would take the memory the training needs
         env = {**os.environ, "PYTHONUTF8": "1", "HF_HUB_OFFLINE": "1", "HF_HOME": os.path.join(d, "hf")}
         proc = subprocess.Popen([os.environ["AMS_SINGER_PYTHON"], "-u", str(Path(__file__).with_name("seedvc_train.py")), os.path.join(d, "repo"),
-                                 os.path.join(d, "models"), prompt, str(out), str(STEPS), str(AT_MOST), str(LEAST)], stdin=subprocess.DEVNULL,
+                                 os.path.join(d, "models"), source, str(out), str(steps), str(AT_MOST), str(LEAST), str(sung)], stdin=subprocess.DEVNULL,
                                 stdout=subprocess.PIPE, stderr=None, text=True, encoding="utf-8", errors="replace", env=env, cwd=str(SERVER))
 
         def watch() -> None:

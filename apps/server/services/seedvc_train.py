@@ -1,6 +1,7 @@
 """Training of one voice for the voice exchange (Seed-VC, GPL-3): runs in the singer's Python environment, then ends.
 
-argv: <Seed-VC code dir> <models dir> <prompt.wav of the voice> <trained.npz to write> <steps> <seconds the steps may take> <least steps>
+argv: <Seed-VC code dir> <models dir> <recording of the voice> <trained.npz to write> <steps> <seconds the steps may take> <least steps>
+      <seconds of singing at the start of the recording>
 Answers on stdout, one JSON per line: {"stage": "load" | "listen" | "train"}, {"step": i, "of": n, "loss": x}, {"done": true} or {"error": ...}.
 
 What is trained: small additions (LoRA, rank 16) to the diffusion model, services/voicetrain.py says how they are used. The
@@ -21,6 +22,8 @@ import types
 
 RANK, RATE, PIECE, FRAMES = 16, 1e-3, 6.0, 350
 MOVES = (-5, -3, 3, 5)              # semitones
+MANY = 10                           # from this many pieces on every piece is moved only up once and down once (it takes time)
+SUNG_ENOUGH = 12.0                  # with so many seconds of singing every second step learns from it
 
 
 def say(**kw) -> None:
@@ -29,6 +32,7 @@ def say(**kw) -> None:
 
 def main() -> None:
     (repo, models, prompt, out), steps, limit, least = sys.argv[1:5], int(sys.argv[5]), float(sys.argv[6]), int(sys.argv[7])
+    sung = float(sys.argv[8]) if len(sys.argv) > 8 else 0.0
     here = os.path.dirname(os.path.abspath(__file__))
     prompt, out = os.path.abspath(prompt), os.path.abspath(out)
     say(stage="load")
@@ -72,16 +76,23 @@ def main() -> None:
     say(stage="listen")
     x, _ = librosa.load(prompt, sr=44100)
     n = int(PIECE * 44100)
-    parts = [x[i:i + n] for i in range(0, len(x), n)]
-    if len(parts) > 1 and len(parts[-1]) < 2 * 44100:
-        parts[-2] = np.concatenate([parts[-2], parts.pop()])
+
+    def cut(y):
+        c = [y[i:i + n] for i in range(0, len(y), n)]
+        if len(c) > 1 and len(c[-1]) < 2 * 44100:
+            c[-2] = np.concatenate([c[-2], c.pop()])
+        return c
+    at = int(sung * 44100) if sung >= SUNG_ENOUGH else 0
+    notes = cut(x[:at])
+    parts = notes + cut(x[at:])
     data = []
     with torch.no_grad():
         for i, p in enumerate(parts, 1):
             w16 = torch.from_numpy(librosa.resample(p, orig_sr=44100, target_sr=16000)).float()[None].to(dev)
             mel = to_mel(torch.from_numpy(p).float()[None].to(dev))
             f0 = torch.from_numpy(np.asarray(pitch(w16[0], thred=0.03))).float()[None].to(dev)
-            moved = [words(torch.from_numpy(librosa.effects.pitch_shift(w16[0].cpu().numpy(), sr=16000, n_steps=s)).float()[None].to(dev)) for s in MOVES]
+            moved = [words(torch.from_numpy(librosa.effects.pitch_shift(w16[0].cpu().numpy(), sr=16000, n_steps=s)).float()[None].to(dev))
+                     for s in (MOVES if len(parts) < MANY else (MOVES[i % 2], MOVES[2 + i % 2]))]
             fb = kaldi.fbank(w16, num_mel_bins=80, dither=0, sample_frequency=16000)
             style = speaker((fb - fb.mean(0, keepdim=True))[None])
             data.append((mel, torch.LongTensor([mel.size(2)]).to(dev), words(w16), f0, moved, style))
@@ -115,7 +126,8 @@ def main() -> None:
     say(stage="train")
     t0, losses = time.time(), []
     for i in range(1, steps + 1):
-        mel, length, own, f0, moved, style = random.choice(data)
+        sing, talk = data[:len(notes)], data[len(notes):]
+        mel, length, own, f0, moved, style = random.choice(sing if sing and (i % 2 or not talk) else talk)
         with torch.no_grad():
             far = model.length_regulator(random.choice(moved), ylens=length, f0=f0)[0]
             near = model.length_regulator(own, ylens=length, f0=f0)[0]

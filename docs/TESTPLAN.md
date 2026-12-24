@@ -2200,3 +2200,13 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 
 1. Erstellen → Modell MusicLDM, 5 Sekunden, Instrumental: Es entsteht ein Stück, ohne Fehler „BaseModelOutputWithPooling“.
 2. DiffRhythm mit RTX-50-Karte (testet gntaxxl-cpu, #428): Einstellungen → AI Engines → installieren. Falls es scheitert: Log schicken.
+
+## 241. Version 1.0.178: Drei Trainings und La-la-Treppe
+
+1. Meine Stimme → Neue Stimme erstellen: drei Karten (Kurz, Mittel, Ausführlich). „Ausführlich“ wählen.
+2. 20 Sätze in der eingestellten Sprache vorlesen. Sprache in den Einstellungen umstellen: Die Sätze wechseln mit.
+3. Treppe: „Singen starten“. Die App spielt einen Ton, dann läuft der Balken, dann singst du. Jeder Ton kommt dreimal, danach geht es von selbst eine Stufe höher. Es stehen keine Notennamen da.
+4. „Zu hoch für mich“ drücken: Die oberen Stufen werden grau, das Gesungene bleibt.
+5. „Stimme erstellen“: Das Training startet von selbst. Zeit aufschreiben (Ziel: unter 10 Minuten).
+6. Gesungenen Song (Original) mit der neuen Stimme tauschen, gleicher Ausschnitt wie bisher: Klingt er mehr nach dir als mit der alten Stimme?
+7. Stimme exportieren und die Datei zum Messen schicken (enthält jetzt alle Aufnahmen).

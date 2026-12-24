@@ -25,8 +25,12 @@ HOME = Path(os.environ.get("AMS_HOME", Path.home() / ".ai-music-studio"))
 OWN = Path(os.environ.get("AMS_MY_VOICES", HOME / "my-voices"))
 SR = 44100
 MAX_SPEECH = 25.0          # seconds of speech in the reference (Seed-VC uses about 25 s of it)
-MAX_SUNG = 20.0            # seconds of sung notes (kept in addition, they help a lot for singing; the pitch of them does not matter)
+MAX_SUNG = 6.0             # seconds of sung notes in the reference: with nothing but "la" in it a song sounded less like the voice
+                           # than with some notes and speech (24.12.2026: similarity 0.72 against 0.79)
+MAX_NOTE = 2.0             # seconds of one sung note in the reference, so that several notes fit
+MAX_TRAIN = 150.0          # seconds of speech, and of singing, kept for the training (train.wav): all that was recorded
 MIN_SPEECH = 8.0           # less than this is too little to copy a voice
+SUNG_TOP = 1100            # Hz, the highest sung note that is looked for
 GAP = 0.2                  # pause between the clips, in seconds
 
 
@@ -84,10 +88,11 @@ def trim(x: np.ndarray, sr: int = SR) -> np.ndarray:
     return x[a:b]
 
 
-def median_f0(x: np.ndarray, sr: int = SR, every: int = 1) -> float:
-    """typical pitch in Hz of the voiced parts (0.0 if none); `every`: look only at every n-th frame (faster for a long song)"""
+def median_f0(x: np.ndarray, sr: int = SR, every: int = 1, top: float = 400) -> float:
+    """typical pitch in Hz of the voiced parts (0.0 if none); `every`: look only at every n-th frame (faster for a long song);
+    `top`: the highest pitch looked for (400 for speech, more for sung notes)"""
     frame, hop = int(sr * 0.04), int(sr * 0.02) * max(1, every)
-    lo, hi = int(sr / 400), int(sr / 70)
+    lo, hi = int(sr / top), int(sr / 70)
     pitches = []
     for i in range(0, len(x) - frame - hi, hop):
         f = x[i:i + frame]
@@ -110,24 +115,29 @@ def estimate_gender(x: np.ndarray, sr: int = SR) -> str:
     return "" if not f0 else "male" if f0 < 165 else "female"
 
 
-def quality(x: np.ndarray, sr: int = SR) -> dict:
-    """simple checks of one recording for the screen: level (peak, dBFS), clipping and the noise floor"""
+def quality(x: np.ndarray, sr: int = SR, sung: bool = False) -> dict:
+    """simple checks of one recording for the screen: level (peak, dBFS), clipping, the noise floor and the pitch in Hz.
+    `sung`: a held note (it has no pauses, so nothing can be said about the noise of the room, but there must be a tone)"""
     if len(x) == 0:
-        return {"seconds": 0.0, "peak": -120.0, "clipped": False, "noise": -120.0, "ok": False, "hint": "empty"}
+        return {"seconds": 0.0, "peak": -120.0, "clipped": False, "noise": -120.0, "ok": False, "hint": "empty", "f0": 0.0}
     peak = float(np.max(np.abs(x)))
     win = sr // 50
     n = max(1, len(x) // win)
     e = np.sqrt((x[: n * win].reshape(n, win) ** 2).mean(1)) + 1e-9
     noise = 20 * np.log10(float(np.percentile(e, 10)))
     peak_db = 20 * np.log10(peak + 1e-9)
+    f0 = median_f0(x, sr, 2, SUNG_TOP if sung else 400)
     hint = ""
     if peak >= 0.99:
         hint = "clipped"            # too loud
     elif peak_db < -30:
         hint = "quiet"              # too quiet
+    elif sung:
+        hint = "" if f0 else "empty"    # no tone was heard
     elif noise > -40:
         hint = "noisy"              # a loud room
-    return {"seconds": round(len(x) / sr, 2), "peak": round(peak_db, 1), "clipped": peak >= 0.99, "noise": round(float(noise), 1), "ok": not hint, "hint": hint}
+    return {"seconds": round(len(x) / sr, 2), "peak": round(peak_db, 1), "clipped": peak >= 0.99, "noise": round(float(noise), 1), "ok": not hint, "hint": hint,
+            "f0": round(f0, 1)}
 
 
 def _join(clips: list[np.ndarray], limit: float) -> np.ndarray:
@@ -157,11 +167,15 @@ def build(name: str, speech: list[str], sung: list[str] | None = None, gender: s
         raise ValueError(f"The recordings are too short ({total:.0f} s): read at least {MIN_SPEECH:.0f} seconds, better 30.")
     sg = [trim(_load(p)) for p in (sung or [])]
     sg = [c for c in sg if len(c) > SR * 0.5]
-    parts = [_join(sg, MAX_SUNG)] if sg else []
+    parts = [_join([c[: int(MAX_NOTE * SR)] for c in sg] if len(sg) > 1 else sg, MAX_SUNG)] if sg else []
     parts.append(_join(sp, MAX_SPEECH))
     ref = np.concatenate(parts)
     peak = float(np.max(np.abs(ref))) or 1.0
     ref = ref * (0.9 / peak)                          # the level of the reference is made the same for every voice
+    # everything that was recorded, for the training: the singing first, then the speech
+    all_sung, all_speech = _join(sg, MAX_TRAIN), _join(sp, MAX_TRAIN)
+    material = np.concatenate([all_sung, all_speech])
+    material = material * (0.9 / (float(np.max(np.abs(material))) or 1.0))
     vid = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "voice"
     vid = f"my-{vid}"
     d = OWN / vid
@@ -171,11 +185,14 @@ def build(name: str, speech: list[str], sung: list[str] | None = None, gender: s
         n += 1
     d.mkdir(parents=True)
     sf.write(str(d / "prompt.wav"), ref, SR, subtype="PCM_16")
+    sf.write(str(d / "train.wav"), material, SR, subtype="PCM_16")
+    notes = [round(69 + 12 * float(np.log2(f / 440)), 1) for f in (median_f0(c, SR, 2, SUNG_TOP) for c in sg) if f]
     g = gender if gender in ("male", "female") else estimate_gender(np.concatenate(sp))
     info = {"name": name, "singer": name, "gender": g, "kind": "own", "style": "own", "description": "your own voice",
             "credit": "Own voice, recorded by the user", "own": True, "created": time.strftime("%Y-%m-%d %H:%M"),
             "seconds": round(len(ref) / SR, 1), "sung": bool(sg),
-            "sung_seconds": round(len(parts[0]) / SR, 1) if sg else 0.0, "f0": round(median_f0(np.concatenate(sp)), 1)}
+            "sung_seconds": round(len(parts[0]) / SR, 1) if sg else 0.0, "f0": round(median_f0(np.concatenate(sp)), 1),
+            "recorded": round(len(material) / SR, 1), "train_sung": round(len(all_sung) / SR, 2), "sung_notes": notes}
     json.dump(info, open(d / "voice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     return {"id": d.name, **info}
 
@@ -191,8 +208,9 @@ def export_voice(voice: str, path: str) -> str:
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(d / "prompt.wav", "prompt.wav")
         z.write(d / "voice.json", "voice.json")
-        if (d / "trained.npz").exists():
-            z.write(d / "trained.npz", "trained.npz")
+        for more in ("trained.npz", "train.wav"):        # the training, and what it was made of (to train again there)
+            if (d / more).exists():
+                z.write(d / more, more)
     return path
 
 
@@ -206,6 +224,9 @@ def import_voice(path: str) -> dict:
         info = json.loads(z.read("voice.json").decode("utf-8"))
         raw = z.read("prompt.wav")
         sf.info(io.BytesIO(raw))
+        material = z.read("train.wav") if "train.wav" in z.namelist() and z.getinfo("train.wav").file_size < 60 * 1024 * 1024 else b""
+        if material:
+            sf.info(io.BytesIO(material))
         learnt = z.read("trained.npz") if "trained.npz" in z.namelist() and z.getinfo("trained.npz").file_size < 100 * 1024 * 1024 else b""
     except Exception:  # noqa: BLE001
         raise ValueError("This is not a voice file of AI Music Studio.")
@@ -219,12 +240,14 @@ def import_voice(path: str) -> dict:
         n += 1
     d.mkdir(parents=True)
     (d / "prompt.wav").write_bytes(raw)
+    if material:
+        (d / "train.wav").write_bytes(material)
     if learnt:                                           # trained on the other PC: no need to do it again
         from services import voicetrain
         (d / "trained.npz").write_bytes(learnt)
         if not voicetrain.valid(str(d / "trained.npz")):
             (d / "trained.npz").unlink()
-    keep = {k: info[k] for k in ("gender", "seconds", "sung", "sung_seconds", "f0", "shift", "created") if k in info}
+    keep = {k: info[k] for k in ("gender", "seconds", "sung", "sung_seconds", "f0", "shift", "created", "recorded", "train_sung", "sung_notes") if k in info}
     out = {"name": name, "singer": name, "kind": "own", "style": "own", "description": "your own voice", "credit": "Own voice, recorded by the user",
            "own": True, **keep}
     json.dump(out, open(d / "voice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)

@@ -229,3 +229,13 @@ def test_a_thin_high_note_is_named(home):
     assert q(600, thin) == ""                   # so high it is so in a strong voice too
     x = np.concatenate([np.zeros(SR, np.float32), sung(300, strong), np.zeros(SR // 2, np.float32)])
     assert myvoice.quality(x, sung=True, open_a=True)["hint"] == ""
+
+
+@pytest.mark.parametrize("f0", [100, 155, 196, 330, 700, 1000])
+def test_the_height_of_a_soft_low_note(home, f0):
+    """a tone with almost no overtones was taken for the highest note that is looked for (1102 Hz)"""
+    assert myvoice.median_f0(sung(f0, [1, 0.05]), SR, 2, myvoice.SUNG_TOP) == pytest.approx(f0, rel=0.03)
+
+
+def test_a_very_thin_low_note_is_named_too(home):
+    assert myvoice.quality(sung(155, [1, 0.05, 0.02, 0.01]), sung=True, open_a=True)["hint"] == "soft"

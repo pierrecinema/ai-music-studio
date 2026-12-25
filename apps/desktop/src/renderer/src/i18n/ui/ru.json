@@ -2403,7 +2403,6 @@
  "style tags, e.g. deep house, warm bass, 122 bpm": "теги стиля, например deep house, тёплый бас, 122 bpm",
  "tab, grouped by song.": ", сгруппированные по песням.",
  "tab.": ".",
- "tags, separated by commas": "теги через запятую",
  "take": "дубль",
  "takes": "дублей",
  "target": "цель",
@@ -2614,5 +2613,10 @@
  "Five vowels on the same note, then it goes one step higher by itself, from the lowest to the highest.": "Пять звуков на одной ноте, затем само на ступень выше, от самой низкой до самой высокой.",
  "Sing notes on {v}: the app plays each note first. You do not have to be able to sing.": "Пой ноты на {v}: приложение сначала играет каждую ноту. Уметь петь не нужно.",
  "Repairing the singer's packages (once, needs the internet)": "Восстановление пакетов певца (один раз, нужен интернет)",
- "The graphics card could not compute this song with 16-bit numbers; it was made again with 32-bit numbers (slower, needs more graphics memory).": "Видеокарта не смогла рассчитать эту песню с 16-битными числами; она создана заново с 32-битными числами (медленнее, нужно больше видеопамяти)."
+ "The graphics card could not compute this song with 16-bit numbers; it was made again with 32-bit numbers (slower, needs more graphics memory).": "Видеокарта не смогла рассчитать эту песню с 16-битными числами; она создана заново с 32-битными числами (медленнее, нужно больше видеопамяти).",
+ "New tag, then Enter": "Новый тег, затем Enter",
+ "Used before:": "Уже использовались:",
+ "Click: add this tag to the song": "Щелчок: добавить этот тег к песне",
+ "Remove the tag \"{tag}\"": "Убрать тег «{tag}»",
+ "Forget the tag \"{tag}\"": "Забыть тег «{tag}»"
 }

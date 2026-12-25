@@ -12,7 +12,8 @@ import { importAudioFiles } from '../timeline/Timeline'
 import { SamplesTab } from './SamplesTab'
 import { VoiceAudition } from '../create/VoiceAudition'
 import { seedAnalysis } from '../../beatmatch/store'
-import { ExportDialog, parseTags } from '../common/ExportDialog'
+import { ExportDialog } from '../common/ExportDialog'
+import { TagEditor } from './TagEditor'
 import { matchesQuery, tagCounts, type SearchScope } from '../../lib/librarySearch'
 import { tr, trf } from '../../i18n/tr'
 
@@ -253,9 +254,8 @@ export function Library(): React.ReactElement {
             )}
             <div style={{ ...muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={t.prompt}>{t.prompt || '—'}</div>
             {editTags === t.id ? (
-              <input autoFocus defaultValue={(t.tags ?? []).join(', ')} placeholder={tr('tags, separated by commas')} style={{ width: '100%', fontSize: 11, marginTop: 2 }}
-                onBlur={(e) => { setEditTags(null); void act(() => api.library.patch(t.id, { tags: parseTags(e.target.value) })) }}
-                onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setEditTags(null) }} />
+              <TagEditor tags={t.tags ?? []} inUse={tracks.flatMap((x) => x.tags ?? [])} onClose={() => setEditTags(null)}
+                onSave={(tags) => act(() => api.library.patch(t.id, { tags }))} />
             ) : (t.tags?.length ?? 0) > 0 && (
               <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 2 }}>
                 {t.tags!.map((g) => <span key={g} style={chip} title={tr('Show everything with this tag')} onClick={() => toggleTag(g)}>{g}</span>)}
@@ -269,7 +269,7 @@ export function Library(): React.ReactElement {
         {/* the buttons in their own row, so the name and the details get the whole width */}
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', paddingLeft: 50 }}>
           <button className="btn btn-ghost" style={{ fontSize: 11 }} title={tr('Rename this song')} onClick={() => setRenaming(t.id)}>{tr('Rename')}</button>
-          <button className="btn btn-ghost" style={{ fontSize: 11 }} title={tr('Tags: genre, mood or anything you want to search for')} onClick={() => setEditTags(t.id)}>{tr('Tags')}</button>
+          <button className="btn btn-ghost" style={{ fontSize: 11 }} title={tr('Tags: genre, mood or anything you want to search for')} onClick={() => setEditTags(editTags === t.id ? null : t.id)}>{tr('Tags')}</button>
           {(t.prompt || t.lyrics) && (
             <button className={`btn ${details === t.id ? 'btn-primary' : 'btn-ghost'}`} style={{ fontSize: 11 }} title={tr('Show the prompt and the lyrics this song was made with')} onClick={() => setDetails(details === t.id ? null : t.id)}>📝 {tr('Prompt & lyrics')}</button>
           )}

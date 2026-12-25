@@ -3,6 +3,10 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.199
+
+- **Library: tags are boxes now, and the app remembers them.** Press **Tags** under a song, type a tag and press Enter: it becomes a box, **✕** removes it. Below, **Used before** shows every tag you have used; one click adds it to the song. This also works for stems.
+
 ## 1.0.198
 
 - **Fast ACE-Step: the highest peaks of a song are no longer cut off** (#478). The engine made every song as loud as possible and clipped its loudest moments, which could be heard as crackling. New songs can be a little quieter now; **Mastering** brings them to full loudness. Crackling that the music model itself makes can still happen.

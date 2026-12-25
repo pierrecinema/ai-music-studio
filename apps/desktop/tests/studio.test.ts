@@ -10,6 +10,7 @@ import { beatOfSrc, srcOfBeat, validMarkers, warpSegments } from '../src/rendere
 import { isAudible, recordingPieces } from '../src/renderer/src/audio/engine'
 import { useProjectStore } from '../src/renderer/src/stores/project.store'
 import type { Project, Track } from '../src/renderer/src/types'
+import { forgetTag, joinTags, offeredTags, rememberTags, rememberedTags } from '../src/renderer/src/lib/tagMemory'
 import { matchesQuery, tagCounts } from '../src/renderer/src/lib/librarySearch'
 import type { LibraryTrack } from '../src/renderer/src/lib/api'
 import { alignStarts, leadBeats, phaseAlign } from '../src/renderer/src/beatmatch/store'
@@ -1256,6 +1257,17 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   useMasteringStore.getState().clearLists()
   const s = useMasteringStore.getState()
   check('new project: the lists of Mastering are emptied, settings and recent files stay', !s.files.length && s.current === null && !s.album.songs.length && s.album.title === '' && s.album.artist === '' && s.album.gapSec === 3 && s.album.whole === false && s.recent[0]?.path === '/a.wav')
+}
+{
+  check('tags: cleaned and only once', joinTags([' House', 'deep', ''], ['HOUSE', 'funk']).join() === 'house,deep,funk')
+  check('tags: offered are the known ones the song does not have', offeredTags(['house', 'deep', 'funk'], ['Deep'], '').join() === 'funk,house' && offeredTags(['house', 'deep'], [], 'HO').join() === 'house')
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'), kept = new Map<string, string>()
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v) } } })
+  rememberTags(['House']); rememberTags(['deep', 'house'])
+  const both = rememberedTags().join(); forgetTag('House')
+  check('tags: remembered and forgotten', both === 'deep,house' && rememberedTags().join() === 'deep')
+  kept.set('ams-library-tags', '{broken'); check('tags: a broken memory is an empty one', rememberedTags().length === 0)
+  if (before) Object.defineProperty(globalThis, 'localStorage', before); else delete (globalThis as { localStorage?: unknown }).localStorage
 }
 console.log(`${passed} passed, ${failed} failed`)
 if (failed) process.exit(1)

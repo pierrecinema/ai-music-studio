@@ -2386,7 +2386,6 @@
  "style tags, e.g. deep house, warm bass, 122 bpm": "风格标签，例如 deep house，温暖的贝斯，122 bpm",
  "tab, grouped by song.": "，按歌曲分组。",
  "tab.": "。",
- "tags, separated by commas": "标签，用逗号分隔",
  "take": "录音",
  "takes": "个录音",
  "target": "目标",
@@ -2597,5 +2596,10 @@
  "Five vowels on the same note, then it goes one step higher by itself, from the lowest to the highest.": "同一个音唱五个元音，然后自动升高一级，从最低到最高。",
  "Sing notes on {v}: the app plays each note first. You do not have to be able to sing.": "用 {v} 唱音：应用会先播放每个音。不需要会唱歌。",
  "Repairing the singer's packages (once, needs the internet)": "正在修复歌手组件（仅一次，需要联网）",
- "The graphics card could not compute this song with 16-bit numbers; it was made again with 32-bit numbers (slower, needs more graphics memory).": "显卡无法用 16 位数计算这首歌；已改用 32 位数重新生成（较慢，需要更多显存）。"
+ "The graphics card could not compute this song with 16-bit numbers; it was made again with 32-bit numbers (slower, needs more graphics memory).": "显卡无法用 16 位数计算这首歌；已改用 32 位数重新生成（较慢，需要更多显存）。",
+ "New tag, then Enter": "新标签，然后按回车",
+ "Used before:": "用过的标签：",
+ "Click: add this tag to the song": "点击：将此标签添加到歌曲",
+ "Remove the tag \"{tag}\"": "移除标签“{tag}”",
+ "Forget the tag \"{tag}\"": "忘记标签“{tag}”"
 }

@@ -22,7 +22,7 @@ Songs and loops from [[Create Music]] and files you added. Each song shows its f
 | **Search** | by name, tag or BPM: `124` finds 123–125 BPM, `120-130` a range; click a tag to show everything with it |
 | **☆ Favourite** | marks the song |
 | **Rename** (or double-click the name) | renames it |
-| **Tags** | genre, mood or anything to search for (commas between tags) |
+| **Tags** | genre, mood or anything to search for. Type a tag and press **Enter** (or a comma): it becomes a box, **✕** removes it. **Used before** shows every tag you have used; one click adds it to the song, and typing narrows the list. **✕** on a tag that no song has any more makes the app forget it |
 | **Add to project** | puts it into the [[Studio]], always on a **new audio track** (at bar 1, or at the playhead) |
 | **Mastering** | opens the song in [[Mastering]] |
 | **Stem Splitter** | opens the song in the [[Stem Splitter]], ready to split |

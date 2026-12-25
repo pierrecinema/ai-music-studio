@@ -2444,7 +2444,6 @@
  "style tags, e.g. deep house, warm bass, 122 bpm": "Stil-Tags, z. B. deep house, warm bass, 122 bpm",
  "tab, grouped by song.": ", nach Song gruppiert.",
  "tab.": ".",
- "tags, separated by commas": "Tags, durch Kommas getrennt",
  "take": "Take",
  "takes": "Takes",
  "target": "Ziel",
@@ -2883,5 +2882,10 @@
  "Five vowels on the same note, then it goes one step higher by itself, from the lowest to the highest.": "Fünf Laute auf dem gleichen Ton, dann geht es von selbst eine Stufe höher, vom tiefsten bis zum höchsten.",
  "Sing notes on {v}: the app plays each note first. You do not have to be able to sing.": "Sing Töne auf {v}: Die App spielt jeden Ton zuerst vor. Du musst nicht singen können.",
  "Repairing the singer's packages (once, needs the internet)": "Die Pakete des Sängers werden repariert (einmalig, braucht Internet)",
- "The graphics card could not compute this song with 16-bit numbers; it was made again with 32-bit numbers (slower, needs more graphics memory).": "Die Grafikkarte konnte diesen Song nicht mit 16-Bit-Zahlen berechnen; er wurde nochmals mit 32-Bit-Zahlen erstellt (langsamer, braucht mehr Grafikspeicher)."
+ "The graphics card could not compute this song with 16-bit numbers; it was made again with 32-bit numbers (slower, needs more graphics memory).": "Die Grafikkarte konnte diesen Song nicht mit 16-Bit-Zahlen berechnen; er wurde nochmals mit 32-Bit-Zahlen erstellt (langsamer, braucht mehr Grafikspeicher).",
+ "New tag, then Enter": "Neuer Tag, dann Enter",
+ "Used before:": "Schon benutzt:",
+ "Click: add this tag to the song": "Klick: diesen Tag zum Song hinzufügen",
+ "Remove the tag \"{tag}\"": "Tag „{tag}“ entfernen",
+ "Forget the tag \"{tag}\"": "Tag „{tag}“ vergessen"
 }

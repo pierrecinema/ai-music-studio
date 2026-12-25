@@ -105,8 +105,11 @@ def median_f0(x: np.ndarray, sr: int = SR, every: int = 1, top: float = 400) -> 
         ac = np.correlate(f, f, mode="full")[frame - 1:]
         if ac[0] <= 0:
             continue
-        seg = ac[lo:hi]
-        k = int(np.argmax(seg)) + lo
+        below = np.flatnonzero(ac[:hi] <= 0)         # the hill around lag 0 must be over: a soft low "uuuh" was taken for 1100 Hz
+        start = max(lo, int(below[0])) if len(below) else hi
+        if start >= hi:
+            continue
+        k = int(np.argmax(ac[start:hi])) + start
         if ac[k] / ac[0] > 0.45:
             pitches.append(sr / k)
     return float(np.median(pitches)) if pitches else 0.0

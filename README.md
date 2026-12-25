@@ -47,9 +47,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.192: microphone volume in My Voice
+### New in 1.0.193: soft low notes are heard
 
-- **My Voice:** a slider makes your **microphone** louder or quieter while you record a voice. The app remembers it for each microphone.
+- **My Voice:** the app now also notices when a **low** note was sung too softly, and records it once more.
+- Since 1.0.192: **My Voice:** a slider makes your **microphone** louder or quieter while you record a voice. The app remembers it for each microphone.
 - Since 1.0.191: **My Voice:** you now call the notes out loud instead of singing them nicely, and the app repeats a note that was too soft. Also in **🎵 Add singing**.
 - Since 1.0.190: **Remix:** long songs now run on the graphics card, also with 4 GB of memory, instead of taking hours on the processor.
 - Since 1.0.189: **Remix** takes **FLAC**, OGG, AIFF and M4A files again, not only WAV and MP3.

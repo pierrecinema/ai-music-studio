@@ -31,6 +31,9 @@ MAX_NOTE = 2.0             # seconds of one sung note in the reference, so that 
 MAX_TRAIN = 150.0          # seconds of speech, and of singing, kept for the training (train.wav): all that was recorded
 MIN_SPEECH = 8.0           # less than this is too little to copy a voice
 SUNG_TOP = 1100            # Hz, the highest sung note that is looked for
+SOFT_DB = 5.0              # a sung note is soft when its first harmonic is so much louder than the next three (measured: strong
+                           # singing -11 to +2 dB, thin head voice +5 to +11)
+SOFT_TOP = 450             # Hz, above this the first harmonic is the loudest one in a strong voice too: nothing can be said
 GAP = 0.2                  # pause between the clips, in seconds
 
 
@@ -109,15 +112,37 @@ def median_f0(x: np.ndarray, sr: int = SR, every: int = 1, top: float = 400) -> 
     return float(np.median(pitches)) if pitches else 0.0
 
 
+def softness(x: np.ndarray, f0: float, sr: int = SR) -> float:
+    """How thin a sung "aaah" is: the first harmonic against the strongest of the next three, in dB. A strong voice, as in speaking
+    or calling, has more overtones (below 0), a soft head voice nearly none. Only for an open "a": in "oooh" and "uuuh" the
+    mouth itself makes the first harmonic loud."""
+    n = int(0.08 * sr)
+    if not f0 or len(x) < n:
+        return 0.0
+    level = float(np.sqrt(np.mean(x ** 2)))
+    freq = np.fft.rfftfreq(8 * n, 1 / sr)
+    bands = [np.flatnonzero((freq > (k - 0.3) * f0) & (freq < (k + 0.3) * f0)) for k in (1, 2, 3, 4)]
+    out = []
+    for i in range(0, len(x) - n + 1, n):
+        w = x[i:i + n]
+        if np.sqrt(np.mean(w ** 2)) < level * 0.25:
+            continue
+        s = np.abs(np.fft.rfft(w * np.hanning(n), 8 * n)) + 1e-9
+        h = [float(s[b].max()) for b in bands]
+        out.append(20 * np.log10(h[0] / max(h[1:])))
+    return float(np.median(out)) if out else 0.0
+
+
 def estimate_gender(x: np.ndarray, sr: int = SR) -> str:
     """'male' or 'female' from the typical pitch of the voiced parts (below about 165 Hz: male)"""
     f0 = median_f0(x, sr)
     return "" if not f0 else "male" if f0 < 165 else "female"
 
 
-def quality(x: np.ndarray, sr: int = SR, sung: bool = False) -> dict:
+def quality(x: np.ndarray, sr: int = SR, sung: bool = False, open_a: bool = False) -> dict:
     """simple checks of one recording for the screen: level (peak, dBFS), clipping, the noise floor and the pitch in Hz.
-    `sung`: a held note (it has no pauses, so nothing can be said about the noise of the room, but there must be a tone)"""
+    `sung`: a held note (it has no pauses, so nothing can be said about the noise of the room, but there must be a tone);
+    `open_a`: the note is sung on "aaah", so it can be heard whether it was sung with a strong or a thin voice"""
     if len(x) == 0:
         return {"seconds": 0.0, "peak": -120.0, "clipped": False, "noise": -120.0, "ok": False, "hint": "empty", "f0": 0.0}
     peak = float(np.max(np.abs(x)))
@@ -134,6 +159,8 @@ def quality(x: np.ndarray, sr: int = SR, sung: bool = False) -> dict:
         hint = "quiet"              # too quiet
     elif sung:
         hint = "" if f0 else "empty"    # no tone was heard
+        if open_a and 0 < f0 <= SOFT_TOP and softness(x, f0, sr) > SOFT_DB:
+            hint = "soft"           # a thin head voice: songs need the strong voice
     elif noise > -40:
         hint = "noisy"              # a loud room
     return {"seconds": round(len(x) / sr, 2), "peak": round(peak_db, 1), "clipped": peak >= 0.99, "noise": round(float(noise), 1), "ok": not hint, "hint": hint,

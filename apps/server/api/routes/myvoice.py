@@ -16,6 +16,7 @@ _jobs: dict[str, dict] = {}
 class CheckRequest(BaseModel):
     file: str                       # a WAV recorded by the app
     sung: bool = False              # a held note, not speech
+    open_a: bool = False            # the note is sung on "aaah": say too when it was sung with a thin voice
 
 
 @router.get("")
@@ -166,7 +167,7 @@ async def check(req: CheckRequest):
     if not os.path.isfile(req.file):
         raise HTTPException(404, "The recording is not there.")
     try:
-        return myvoice.quality(myvoice._load(req.file), sung=req.sung)
+        return myvoice.quality(myvoice._load(req.file), sung=req.sung, open_a=req.open_a)
     except Exception as e:  # noqa: BLE001
         raise HTTPException(400, f"The recording could not be read: {e}")
 

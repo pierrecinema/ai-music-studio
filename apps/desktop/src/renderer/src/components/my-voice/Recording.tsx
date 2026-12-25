@@ -16,6 +16,7 @@ const HINTS: Record<string, string> = {
   quiet: 'Too quiet: speak closer to the microphone or turn the input level up, then record it again.',
   noisy: 'The room is loud: close the window, switch off fans and music, then record it again.',
   empty: 'No sung note was heard: record it again, a little louder.',
+  soft: 'This note was sung very softly. Call it out, as if to somebody across the street. If your voice gets thin up there, press “Too high for me”.',
 }
 const hintText = (h: string): string => tr(HINTS[h] ?? '')
 const TITLE: Record<string, () => string> = { short: () => tr('Short'), medium: () => tr('Medium'), long: () => tr('Detailed') }
@@ -83,14 +84,14 @@ export function Recording({ sentences: every, extend, onDone, onCancel }: { sent
     return () => { dead = true; clearTimeout(timer); stop?.(); setLevel(0) }
   }, [device, recording, singing])
 
-  const keep = async (out: Sound, sing: boolean): Promise<Take> => {
+  const keep = async (out: Sound, sing: boolean, openA = false): Promise<Take> => {
     const path = await window.api.files.saveTemp(out.wav, `my-voice-${Date.now()}.wav`)
     let hint = '', f0 = 0
-    try { const c = await api.myvoice.check(path, sing); hint = c.hint; f0 = c.f0 ?? 0 } catch { /* the check is only a help */ }
+    try { const c = await api.myvoice.check(path, sing, openA); hint = c.hint; f0 = c.f0 ?? 0 } catch { /* the check is only a help */ }
     return { path, seconds: out.seconds, hint, f0, url: URL.createObjectURL(new Blob([out.wav as BlobPart], { type: 'audio/wav' })) }
   }
-  const keepSung = async (key: string, out: Sound): Promise<string> => {
-    const next = await keep(out, true)
+  const keepSung = async (key: string, out: Sound, openA: boolean): Promise<string> => {
+    const next = await keep(out, true, openA)
     setSung((t) => { if (t[key]) URL.revokeObjectURL(t[key].url); return { ...t, [key]: next } })
     return next.hint
   }
@@ -268,9 +269,9 @@ export function Recording({ sentences: every, extend, onDone, onCancel }: { sent
         {extend && <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{tr('The sentences are kept: you only sing. Then the voice is trained again with the old and the new recordings.')}</div>}
         {guide([
           tr('Press Start singing. The app plays a note: only listen.'),
-          trf('When the bar runs, sing the same height, first “{a}”, then “{b}”, then “{c}”: the app shows which one. Loud and relaxed, as in the shower.', { a: tr(VOWELS[0]), b: tr(VOWELS[1]), c: tr(VOWELS[2]) }),
+          trf('When the bar runs, sing the same height, first “{a}”, then “{b}”, then “{c}”: the app shows which one. Do not sing nicely: call it out loud, as if to somebody across the street.', { a: tr(VOWELS[0]), b: tr(VOWELS[1]), c: tr(VOWELS[2]) }),
           tr('Three times the same note, then it goes one step higher by itself, from the lowest to the highest.'),
-          tr('Too high? Press “Too high for me”: the rest is left out, what you sang before is kept.'),
+          tr('Too high, or your voice gets thin? Press “Too high for me”: the rest is left out, what you sang before is kept.'),
         ])}
         <Stairs notes={notes} speaking={speaking} device={device} takes={sung} level={singing ? level : 0} onLevel={setLevel} onTake={keepSung} onActive={setSinging} hintText={hintText} button={makeText} />
         {!extend && <div><button className="btn btn-ghost" disabled={singing} onClick={() => setPart('read')}>← {tr('Back to the sentences')}</button></div>}

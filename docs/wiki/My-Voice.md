@@ -16,10 +16,11 @@ Make a voice profile of **your own voice** and let a song be sung with it.
 
 4. **Read the sentences** aloud (press **Record** and read). **Continue** or the **space bar** keeps the sentence, shows the next one and records it at once. **Again** repeats the sentence, **Pause** stops, and **Listen** then plays the take. The sentences are in the **language of the app**. The app warns you when a take is too loud, too quiet or noisy, and you can record it again. At least 4 sentences are needed; **Straight to the singing** skips the others.
 5. **Sing up the stairs:** press **Start singing**. The app plays a note: only listen. When the bar runs, sing the same height. Every note comes three times, first "aaah", then "oooh", then "uuuh" (since 1.0.188; the app shows which one), then it goes one step higher by itself, from the lowest to the highest.
+   - **Call, do not sing nicely** (since 1.0.191): loud, as if to somebody across the street. Songs need strong high notes, and a soft, thin voice up there often sounds like somebody else. When an "aaah" was very soft, the app says so and records it once more.
    - The notes are chosen from the height of your speaking voice, so a deep voice gets deeper notes than a high one.
-   - **Too high for me** leaves out the rest. What you sang is kept.
-   - Off-key does not matter: the app learns the sound of your voice, not the melody. Do not strain your voice.
-   - Click a step to hear yourself or to sing that note again. A yellow step was too quiet, too loud or not heard.
+   - **Too high for me** leaves out the rest. Press it too when your voice gets thin. What you sang is kept.
+   - Off-key does not matter: the app learns the sound of your voice, not the melody. Loud is good, but it must not hurt.
+   - Click a step to hear yourself or to sing that note again. A yellow step was too quiet, too loud, too soft or not heard.
 6. Give the voice a name (and its type, or let the app find it out) and press **Make the voice**. The singing can be left out, but it matters for sung songs.
 7. If the voice exchange is installed, the **training** starts by itself (see below).
 

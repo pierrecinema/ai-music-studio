@@ -2320,3 +2320,12 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 2. Links unten bei „Dieser Computer jetzt“ geht die GPU hoch. In der Zeile darunter steht nicht „auf dem Prozessor“.
 3. Zeit aufschreiben, bis der Remix fertig ist.
 4. Dasselbe mit XL Turbo: Passt der Song nicht, steht dort, dass das kleinere Turbo-Modell auf der Grafikkarte genommen wird.
+
+## 256. Version 1.0.191: Töne rufen statt schön singen
+
+1. Zur Sicherheit die Stimme zuerst exportieren.
+2. Meine Stimme → „🎵 Gesang ergänzen“ → „Singen starten“. Unter dem Ton steht „Jetzt laut rufen“.
+3. Absichtlich ein „aaaah“ ganz weich und hauchig singen (etwas über der Sprechstimme): Die App meldet „Das war sehr weich“ und nimmt den Ton einmal neu auf.
+4. Dann laut rufen, wie zu jemandem über die Straße: Es kommt keine Meldung, und es geht von selbst weiter.
+5. Wird die Stimme oben dünn: „Zu hoch für mich“ drücken.
+6. „Zur Stimme hinzufügen“, das Training abwarten, dann den gleichen Ausschnitt wie bei 252 machen und vergleichen.

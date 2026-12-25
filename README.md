@@ -47,9 +47,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.190: long remixes on the graphics card
+### New in 1.0.191: stronger notes for My Voice
 
-- **Remix:** long songs now run on the graphics card, also with 4 GB of memory, instead of taking hours on the processor.
+- **My Voice:** you now call the notes out loud instead of singing them nicely, and the app repeats a note that was too soft. Also in **🎵 Add singing**.
+- Since 1.0.190: **Remix:** long songs now run on the graphics card, also with 4 GB of memory, instead of taking hours on the processor.
 - Since 1.0.189: **Remix** takes **FLAC**, OGG, AIFF and M4A files again, not only WAV and MP3.
 - Since 1.0.188: **low voices, high songs:** the singing is moved one octave down when a song lies far above your speaking voice. The music stays in its key.
 - **My Voice** now records "aaah", "oooh" and "uuuh" instead of only "la", in the same time.

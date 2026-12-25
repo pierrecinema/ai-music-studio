@@ -211,3 +211,21 @@ def test_a_held_note_is_not_a_loud_room(home):
     assert q["hint"] == "" and q["f0"] == pytest.approx(220, abs=3)
     rng = np.random.default_rng(1)
     assert myvoice.quality((rng.normal(size=SR * 2) * 0.05).astype(np.float32), sung=True)["hint"] == "empty"
+
+
+def sung(f0, harmonics, seconds=2.0):
+    t = np.arange(int(seconds * SR)) / SR
+    x = sum(a * np.sin(2 * np.pi * f0 * (k + 1) * t) for k, a in enumerate(harmonics))
+    return (0.3 * x / np.abs(x).max()).astype(np.float32)
+
+
+def test_a_thin_high_note_is_named(home):
+    thin, strong = [1, 0.3, 0.1, 0.05], [0.5, 1, 0.8, 0.5]          # +10 dB and -6 dB
+    assert myvoice.softness(sung(300, thin), 300) == pytest.approx(10.5, abs=1)
+    assert myvoice.softness(sung(300, strong), 300) == pytest.approx(-6, abs=1)
+    q = lambda f0, h, a=True: myvoice.quality(sung(f0, h), sung=True, open_a=a)["hint"]
+    assert q(300, thin) == "soft" and q(180, thin) == "soft" and q(300, strong) == "" and q(110, strong) == ""
+    assert q(300, thin, False) == ""            # "oooh" and "uuuh" always have a loud first harmonic
+    assert q(600, thin) == ""                   # so high it is so in a strong voice too
+    x = np.concatenate([np.zeros(SR, np.float32), sung(300, strong), np.zeros(SR // 2, np.float32)])
+    assert myvoice.quality(x, sung=True, open_a=True)["hint"] == ""

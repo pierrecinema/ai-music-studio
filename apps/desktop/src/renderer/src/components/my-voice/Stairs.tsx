@@ -31,7 +31,7 @@ async function playNote(ctx: AudioContext, midi: number, seconds: number): Promi
 
 export function Stairs({ notes, speaking, device, takes, level, onLevel, onTake, onActive, hintText, button }: {
   notes: number[]; speaking: number; device: string; takes: Record<string, Take>; level: number
-  onLevel: (p: number) => void; onTake: (key: string, r: Recording) => Promise<string>; onActive: (on: boolean) => void; hintText: (hint: string) => string; button: string
+  onLevel: (p: number) => void; onTake: (key: string, r: Recording, openA: boolean) => Promise<string>; onActive: (on: boolean) => void; hintText: (hint: string) => string; button: string
 }): React.ReactElement {
   const [at, setAt] = useState(0)                         // place in the order
   const [top, setTop] = useState(notes.length)            // the steps that are comfortable ("too high" makes it smaller)
@@ -73,7 +73,7 @@ export function Stairs({ notes, speaking, device, takes, level, onLevel, onTake,
     halt()
     const me = run.current, list = order
     const gone = (): boolean => run.current !== me
-    let silent = 0
+    let silent = 0, again = -1                             // `again`: the place that is sung a second time because it was too soft
     setNote(''); onActive(true)
     try {
       for (let i = from; i < list.length; i++) {
@@ -90,10 +90,18 @@ export function Stairs({ notes, speaking, device, takes, level, onLevel, onTake,
         if (gone()) return
         rec.current = null
         setPhase('check'); onLevel(0)
-        const hint = await onTake(takeKey(o), await r.stop())
+        const hint = await onTake(takeKey(o), await r.stop(), o.turn === 0)      // the first vowel is the open one
         if (gone()) return
         silent = hint === 'empty' || hint === 'quiet' ? silent + 1 : 0
         if (silent >= 2) { setNote(tr('I could not hear you twice. Check the microphone, move closer and press Go on.')); break }
+        if (hint === 'soft' && again !== i) {                    // once more, louder; the second time it is kept as it is
+          again = i--
+          setNote(tr('That was very soft. Once more, louder: call it out, as if to somebody across the street.'))
+          await wait(1800)
+          if (gone()) return
+          continue
+        }
+        setNote('')
         if (only && o.turn === TAKES - 1) break
         await wait(o.turn === TAKES - 1 ? 400 : 150)
         if (gone()) return
@@ -145,7 +153,7 @@ export function Stairs({ notes, speaking, device, takes, level, onLevel, onTake,
           {trf('Step {a} of {b}, {c}. time of {d}', { a: now.step + 1, b: Math.min(top, notes.length), c: now.turn + 1, d: TAKES })}{left > 0 ? ` · ${trf('about {n} s left', { n: left })}` : ''}
         </div>
         <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-          {phase === 'hear' ? trf('This is the note. Do not sing yet. Next comes “{v}”.', { v: vowel }) : phase === 'sing' ? tr('Sing now, as long as the bar runs:') : trf('Every note is sung three times: {a}, {b}, {c}.', { a: tr(VOWELS[0]), b: tr(VOWELS[1]), c: tr(VOWELS[2]) })}
+          {phase === 'hear' ? trf('This is the note. Do not sing yet. Next comes “{v}”.', { v: vowel }) : phase === 'sing' ? tr('Call it out loud, as long as the bar runs:') : trf('Every note is sung three times: {a}, {b}, {c}.', { a: tr(VOWELS[0]), b: tr(VOWELS[1]), c: tr(VOWELS[2]) })}
         </div>
         <div style={{ fontSize: 46, fontWeight: 800, lineHeight: 1.1, color: phase === 'sing' ? 'var(--accent-light)' : 'var(--text-primary)' }}>{big}</div>
         <div style={{ width: '100%', height: 10, borderRadius: 5, background: 'var(--bg-tertiary)', overflow: 'hidden' }}>
@@ -168,7 +176,7 @@ export function Stairs({ notes, speaking, device, takes, level, onLevel, onTake,
         {!busy && bad && <div style={{ fontSize: 12, color: '#eab308' }}>{hintText(bad.hint)}</div>}
         {note && <div style={{ fontSize: 12, color: '#eab308' }}>{note}</div>}
         {all && !busy && <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--green)' }}>{trf('All notes are recorded. Now press “{b}” on the right.', { b: button })}</div>}
-        <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{tr('Off-key does not matter: the app learns the sound of your voice, not the melody. Do not strain your voice.')}</div>
+        <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{tr('Off-key does not matter: the app learns the sound of your voice, not the melody. Loud is good, but it must not hurt.')}</div>
       </div>
     </div>
   )

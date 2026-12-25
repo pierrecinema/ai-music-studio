@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.191
+
+- **My Voice, singing part: call instead of singing nicely.** Songs need strong high notes, but many people switch to a soft, thin voice up there, which sounds unlike them. The app now asks you to call each note out loud, as if to somebody across the street.
+- **The app hears it:** when an "aaah" was sung with a thin voice, it says so and records this note once more by itself. If it is still soft, the note is kept and marked yellow. Above about 450 Hz this cannot be measured, so there is no warning.
+- This also applies to **🎵 Add singing** for a voice you already have.
+
 ## 1.0.190
 
 - **Remix of long songs on the graphics card (fast ACE-Step engines):** the app sent every song over about 90 seconds to the processor on a 4 GB card (150 seconds on 8 GB), which takes hours. The limit was far too careful. The app now works out how much memory the song really needs: by our measurements of the model, Turbo has room for a song of up to 10 minutes on a 4 GB card.

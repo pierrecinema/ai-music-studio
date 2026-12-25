@@ -207,7 +207,7 @@ export const api = {
   // the user's own voices for the voice exchange (apps/server/api/routes/myvoice.py)
   myvoice: {
     list: () => get<{ voices: MyVoice[]; convert: string | null; quick?: boolean; folder: string }>('/myvoice'),
-    check: (file: string, sung = false) => post<{ seconds: number; peak: number; clipped: boolean; noise: number; ok: boolean; hint: string; f0?: number }>('/myvoice/check', { file, sung }),
+    check: (file: string, sung = false, openA = false) => post<{ seconds: number; peak: number; clipped: boolean; noise: number; ok: boolean; hint: string; f0?: number }>('/myvoice/check', { file, sung, open_a: openA }),
     create: (body: { name: string; speech: string[]; sung?: string[]; gender?: string }) => post<MyVoice>('/myvoice', body),
     addSinging: (id: string, sung: string[]) => post<MyVoice>(`/myvoice/${encodeURIComponent(id)}/singing`, { sung }),
     remove: (id: string) => send<{ deleted: string }>('DELETE', `/myvoice/${encodeURIComponent(id)}`),

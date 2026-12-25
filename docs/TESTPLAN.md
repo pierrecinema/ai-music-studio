@@ -2329,3 +2329,12 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 4. Dann laut rufen, wie zu jemandem über die Straße: Es kommt keine Meldung, und es geht von selbst weiter.
 5. Wird die Stimme oben dünn: „Zu hoch für mich“ drücken.
 6. „Zur Stimme hinzufügen“, das Training abwarten, dann den gleichen Ausschnitt wie bei 252 machen und vergleichen.
+
+## 257. Version 1.0.192: Mikrofon-Lautstärke
+
+1. Meine Stimme → „Neue Stimme erstellen“ oder „🎵 Gesang ergänzen“. Rechts unter dem Pegel ist der Regler „Mikrofon-Lautstärke“.
+2. Sprechen und den Regler bewegen: Der Balken wird größer und kleiner.
+3. Mit 200 % einen Satz aufnehmen und anhören: Er ist lauter als mit 100 %.
+4. Seite verlassen und wieder öffnen: Der Wert ist noch da. Ein anderes Mikrofon hat seinen eigenen Wert.
+5. Doppelklick auf den Regler: wieder 100 %.
+6. Ganz nah und sehr laut rufen, bis der Balken rot ist: Die App sagt, dass das Mikrofon selbst übersteuert ist, auch wenn der Regler tief steht.

@@ -2638,8 +2638,8 @@
  "You can record your voice now; it can be used as soon as the voice exchange is installed.": "Du kannst deine Stimme schon aufnehmen; sie lässt sich nutzen, sobald der Stimmentausch installiert ist.",
  "with sung notes": "mit gesungenen Tönen",
  "{a} sentences recorded · {s} s": "{a} Sätze aufgenommen · {s} s",
- "Too loud: move away from the microphone or turn the input level down, then record it again.": "Zu laut: geh weiter vom Mikrofon weg oder drehe den Eingangspegel herunter und nimm es noch einmal auf.",
- "Too quiet: speak closer to the microphone or turn the input level up, then record it again.": "Zu leise: sprich näher am Mikrofon oder drehe den Eingangspegel hoch und nimm es noch einmal auf.",
+ "Too loud: move away from the microphone or turn the microphone volume down, then record it again.": "Zu laut: geh weiter vom Mikrofon weg oder stell die Mikrofon-Lautstärke tiefer und nimm es noch einmal auf.",
+ "Too quiet: speak closer to the microphone or turn the microphone volume up, then record it again.": "Zu leise: sprich näher am Mikrofon oder stell die Mikrofon-Lautstärke höher und nimm es noch einmal auf.",
  "The room is loud: close the window, switch off fans and music, then record it again.": "Der Raum ist laut: schließe das Fenster, schalte Lüfter und Musik aus und nimm es noch einmal auf.",
  "The microphone works: speak and watch the meter.": "Das Mikrofon funktioniert: sprich und beobachte den Pegel.",
  "Opening the microphone…": "Mikrofon wird geöffnet…",
@@ -2875,5 +2875,8 @@
  "Sing notes for this voice, about 2 minutes. The sentences are kept, and the voice is trained again. To be safe, export the voice first.": "Töne für diese Stimme singen, etwa 2 Minuten. Die Sätze bleiben erhalten, und die Stimme wird neu trainiert. Zur Sicherheit die Stimme vorher exportieren.",
  "The singing was added. Press Train again, so that the voice learns it.": "Der Gesang ist hinzugefügt. Drück „Neu trainieren“, damit die Stimme ihn lernt.",
  "This note was sung very softly. Call it out, as if to somebody across the street. If your voice gets thin up there, press “Too high for me”.": "Dieser Ton war sehr leise und weich gesungen. Ruf ihn laut, wie zu jemandem über die Straße. Wird deine Stimme dort oben dünn, drücke „Zu hoch für mich“.",
- "That was very soft. Once more, louder: call it out, as if to somebody across the street.": "Das war sehr weich. Noch einmal, lauter: Ruf, wie zu jemandem über die Straße."
+ "That was very soft. Once more, louder: call it out, as if to somebody across the street.": "Das war sehr weich. Noch einmal, lauter: Ruf, wie zu jemandem über die Straße.",
+ "Microphone volume": "Mikrofon-Lautstärke",
+ "Turn it up when the bar hardly moves, down when it gets red. Double click: back to 100 %.": "Höher stellen, wenn der Balken sich kaum bewegt, tiefer, wenn er rot wird. Doppelklick: zurück auf 100 %.",
+ "The microphone itself is overloaded, so the volume here does not help: move further away, or turn the microphone down in the sound settings of your computer. Then record it again.": "Das Mikrofon selbst ist übersteuert, die Lautstärke hier hilft dann nicht: Geh weiter weg oder stell das Mikrofon in den Klangeinstellungen deines Computers leiser. Dann nimm es noch einmal auf."
 }

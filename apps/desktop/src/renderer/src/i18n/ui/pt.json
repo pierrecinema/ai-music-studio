@@ -2565,8 +2565,8 @@
  "The recordings stay on your PC. Please record only your own voice, or a voice you have the permission to use.": "As gravações ficam no seu PC. Grave apenas a sua própria voz ou uma voz que você tenha permissão para usar.",
  "Voice type": "Tipo de voz",
  "{a} sentences recorded · {s} s": "{a} frases gravadas · {s} s",
- "Too loud: move away from the microphone or turn the input level down, then record it again.": "Alto demais: afaste-se do microfone ou reduza o nível de entrada e grave de novo.",
- "Too quiet: speak closer to the microphone or turn the input level up, then record it again.": "Baixo demais: aproxime-se do microfone ou aumente o nível de entrada e grave de novo.",
+ "Too loud: move away from the microphone or turn the microphone volume down, then record it again.": "Alto demais: afaste-se do microfone ou diminua o volume do microfone e grave de novo.",
+ "Too quiet: speak closer to the microphone or turn the microphone volume up, then record it again.": "Baixo demais: aproxime-se do microfone ou aumente o volume do microfone e grave de novo.",
  "The room is loud: close the window, switch off fans and music, then record it again.": "O ambiente está barulhento: feche a janela, desligue ventiladores e música e grave de novo.",
  "aaaah": "aaaah",
  "ohhhh": "ooooh",
@@ -2589,5 +2589,8 @@
  "Sing notes for this voice, about 2 minutes. The sentences are kept, and the voice is trained again. To be safe, export the voice first.": "Cantar notas para esta voz, cerca de 2 minutos. As frases são mantidas e a voz é treinada de novo. Por segurança, exporte antes a voz.",
  "The singing was added. Press Train again, so that the voice learns it.": "O canto foi adicionado. Pressione «Treinar de novo» para que a voz o aprenda.",
  "This note was sung very softly. Call it out, as if to somebody across the street. If your voice gets thin up there, press “Too high for me”.": "Esta nota foi cantada muito suavemente. Chame em voz alta, como alguém do outro lado da rua. Se lá em cima sua voz fica fina, pressione “Alto demais para mim”.",
- "That was very soft. Once more, louder: call it out, as if to somebody across the street.": "Foi muito suave. Mais uma vez, mais forte: chame como alguém do outro lado da rua."
+ "That was very soft. Once more, louder: call it out, as if to somebody across the street.": "Foi muito suave. Mais uma vez, mais forte: chame como alguém do outro lado da rua.",
+ "Microphone volume": "Volume do microfone",
+ "Turn it up when the bar hardly moves, down when it gets red. Double click: back to 100 %.": "Aumente se a barra quase não se mexe, diminua se ficar vermelha. Clique duplo: volta a 100 %.",
+ "The microphone itself is overloaded, so the volume here does not help: move further away, or turn the microphone down in the sound settings of your computer. Then record it again.": "O próprio microfone está saturado, o volume daqui não ajuda: afaste-se mais ou diminua o microfone nas configurações de som do computador. Depois grave de novo."
 }

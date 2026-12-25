@@ -2,8 +2,35 @@
 import { inputConstraints } from '../../audio/output'
 import { encodeWav } from '../../audio/wav'
 
-export interface Recording { wav: Uint8Array; seconds: number }
+/** `overload`: the microphone itself was too loud; making it quieter afterwards does not repair that */
+export interface Recording { wav: Uint8Array; seconds: number; overload: boolean }
 export interface Recorder { stop: () => Promise<Recording>; cancel: () => void }
+
+// The volume of the microphone (1 = as it comes). It is applied here to the samples, so it works with every microphone and driver.
+export const GAIN_MIN = 0.1, GAIN_MAX = 4
+const FULL = 0.99                        // from here on the microphone itself is overloaded
+let volume = 1
+const store = (deviceId: string): string => `ams-mic-volume:${deviceId || 'default'}`
+const inRange = (g: number): number => (g >= GAIN_MIN && g <= GAIN_MAX ? g : 1)
+/** takes the stored volume of this microphone and returns it */
+export function loadVolume(deviceId: string): number {
+  try { volume = inRange(Number(localStorage.getItem(store(deviceId)) ?? 1)) } catch { volume = 1 }
+  return volume
+}
+export function setVolume(deviceId: string, g: number): void {
+  volume = inRange(g)
+  try { localStorage.setItem(store(deviceId), String(volume)) } catch { /* it works for this time */ }
+}
+/** a copy of the block with the volume, sliding from `from` to `to` (a jump would click); `raw` = peak before, `peak` = after */
+export function amplify(d: Float32Array, from: number, to: number): { out: Float32Array; raw: number; peak: number } {
+  const out = new Float32Array(d.length)
+  let raw = 0, peak = 0
+  for (let i = 0; i < d.length; i++) {
+    out[i] = d[i] * (from + ((to - from) * (i + 1)) / d.length)
+    raw = Math.max(raw, Math.abs(d[i])); peak = Math.max(peak, Math.abs(out[i]))
+  }
+  return { out, raw, peak }
+}
 
 // One open microphone for the meter and for all recordings. Opening it again for every sentence and every note (more than
 // 60 times for a detailed voice) is slow and hard on the sound driver.
@@ -59,12 +86,13 @@ export async function startRecording(deviceId: string | undefined, onLevel: (pea
   const { ctx, src } = mic
   const proc = ctx.createScriptProcessor(4096, 1, 1)
   const chunks: Float32Array[] = []
+  let last = volume, overload = false
   proc.onaudioprocess = (e) => {
-    const d = e.inputBuffer.getChannelData(0)
-    chunks.push(new Float32Array(d))
-    let m = 0
-    for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > m) m = a }
-    onLevel(m)
+    const { out, raw, peak } = amplify(e.inputBuffer.getChannelData(0), last, volume)
+    last = volume
+    chunks.push(out)
+    if (raw >= FULL) overload = true
+    onLevel(raw >= FULL ? 1 : peak)
   }
   const mute = ctx.createGain(); mute.gain.value = 0          // the processor must be connected to run, but nothing is played
   src.connect(proc); proc.connect(mute); mute.connect(ctx.destination)
@@ -85,7 +113,7 @@ export async function startRecording(deviceId: string | undefined, onLevel: (pea
       const out = buf.getChannelData(0)
       let at = 0
       for (const c of chunks) { out.set(c, at); at += c.length }
-      return { wav: encodeWav(buf, 16), seconds: length / sr }
+      return { wav: encodeWav(buf, 16), seconds: length / sr, overload }
     },
     cancel: () => { void close() },
   }
@@ -109,7 +137,7 @@ export async function startMonitor(deviceId: string | undefined, onLevel: (peak:
     an.getFloatTimeDomainData(buf)
     let m = 0
     for (let i = 0; i < buf.length; i++) { const a = Math.abs(buf[i]); if (a > m) m = a }
-    onLevel(m)
+    onLevel(m >= FULL ? 1 : m * volume)
   }, 60)
   let over = false
   return () => {

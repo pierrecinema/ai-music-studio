@@ -13,6 +13,7 @@ import type { Project, Track } from '../src/renderer/src/types'
 import { matchesQuery, tagCounts } from '../src/renderer/src/lib/librarySearch'
 import type { LibraryTrack } from '../src/renderer/src/lib/api'
 import { alignStarts, leadBeats, phaseAlign } from '../src/renderer/src/beatmatch/store'
+import { amplify, loadVolume } from '../src/renderer/src/components/my-voice/recorder'
 import { LENGTHS, singingOrder, speakingNote, stairs } from '../src/renderer/src/components/my-voice/plan'
 import { SENTENCES, sentencesFor } from '../src/renderer/src/components/my-voice/sentences'
 import { stemFile, pianoFocus, deleteBelongsToNotes } from '../src/renderer/src/components/timeline/studioOps'
@@ -1237,6 +1238,14 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   const root = 'src/renderer/src'
   const bad = (readdirSync(root, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && /window\.prompt\(/.test(readFileSync(`${root}/${f}`, 'utf-8')))
   check('no window.prompt in the app', bad.length === 0, bad.join(', '))
+}
+{
+  const d = new Float32Array([0.1, -0.2, 0.1, 0.05])
+  const a = amplify(d, 2, 2), b = amplify(d, 1, 2), near = (x: number, y: number): boolean => Math.abs(x - y) < 1e-6
+  check('microphone volume: twice as loud, the original peak is known', near(a.peak, 0.4) && near(a.raw, 0.2) && near(a.out[0], 0.2) && near(d[0], 0.1))
+  check('microphone volume: a change slides', near(b.out[0], 0.125) && near(b.out[3], 0.1))
+  check('microphone volume: an overloaded microphone stays known when it is made quieter', amplify(new Float32Array([1, -1]), 0.5, 0.5).raw === 1)
+  check('microphone volume: 100 % without a stored value', loadVolume('none') === 1)
 }
 console.log(`${passed} passed, ${failed} failed`)
 if (failed) process.exit(1)

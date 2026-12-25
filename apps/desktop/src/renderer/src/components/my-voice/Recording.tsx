@@ -5,15 +5,16 @@ import { api, type MyVoice } from '../../lib/api'
 import { tr, trf } from '../../i18n/tr'
 import { spaceKey } from '../../shortcuts/registry'
 import { LENGTHS, singingOrder, speakingNote, stairs, TAKES, type Length, VOWELS } from './plan'
-import { inputDevices, startMonitor, startRecording, type Recorder, type Recording as Sound } from './recorder'
+import { GAIN_MAX, GAIN_MIN, inputDevices, loadVolume, setVolume, startMonitor, startRecording, type Recorder, type Recording as Sound } from './recorder'
 import { Stairs, takeKey, type Take } from './Stairs'
 
 const MIN_TAKES = 4                      // sentences needed before the voice can be made (about 20 s)
 const BARS = 96
 const card: React.CSSProperties = { background: 'var(--bg-secondary)', border: '1px solid var(--border-mid)', borderRadius: 12, padding: 16 }
 const HINTS: Record<string, string> = {
-  clipped: 'Too loud: move away from the microphone or turn the input level down, then record it again.',
-  quiet: 'Too quiet: speak closer to the microphone or turn the input level up, then record it again.',
+  clipped: 'Too loud: move away from the microphone or turn the microphone volume down, then record it again.',
+  overload: 'The microphone itself is overloaded, so the volume here does not help: move further away, or turn the microphone down in the sound settings of your computer. Then record it again.',
+  quiet: 'Too quiet: speak closer to the microphone or turn the microphone volume up, then record it again.',
   noisy: 'The room is loud: close the window, switch off fans and music, then record it again.',
   empty: 'No sung note was heard: record it again, a little louder.',
   soft: 'This note was sung very softly. Call it out, as if to somebody across the street. If your voice gets thin up there, press “Too high for me”.',
@@ -33,6 +34,7 @@ export function Recording({ sentences: every, extend, onDone, onCancel }: { sent
   const [gender, setGender] = useState('')
   const [devices, setDevices] = useState<Array<{ id: string; label: string }>>([])
   const [device, setDevice] = useState('')
+  const [gain, setGain] = useState(() => loadVolume(''))                // the volume of the chosen microphone
   const [step, setStep] = useState(0)                                   // the sentence
   const [takes, setTakes] = useState<Record<number, Take>>({})
   const [sung, setSung] = useState<Record<string, Take>>({})
@@ -88,6 +90,7 @@ export function Recording({ sentences: every, extend, onDone, onCancel }: { sent
     const path = await window.api.files.saveTemp(out.wav, `my-voice-${Date.now()}.wav`)
     let hint = '', f0 = 0
     try { const c = await api.myvoice.check(path, sing, openA); hint = c.hint; f0 = c.f0 ?? 0 } catch { /* the check is only a help */ }
+    if (out.overload) hint = 'overload'
     return { path, seconds: out.seconds, hint, f0, url: URL.createObjectURL(new Blob([out.wav as BlobPart], { type: 'audio/wav' })) }
   }
   const keepSung = async (key: string, out: Sound, openA: boolean): Promise<string> => {
@@ -280,7 +283,7 @@ export function Recording({ sentences: every, extend, onDone, onCancel }: { sent
 
       <div style={{ flex: '0 0 250px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 4 }}>{tr('Microphone')}
-          <select value={device} onChange={(e) => setDevice(e.target.value)} disabled={recording || singing}>
+          <select value={device} onChange={(e) => { setDevice(e.target.value); setGain(loadVolume(e.target.value)) }} disabled={recording || singing}>
             <option value="">{tr('Default input (Settings → Audio)')}</option>
             {devices.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
           </select>
@@ -288,6 +291,11 @@ export function Recording({ sentences: every, extend, onDone, onCancel }: { sent
         <div style={{ height: 10, borderRadius: 5, background: 'var(--bg-tertiary)', overflow: 'hidden' }} title={tr('Level')}>
           <div style={{ height: '100%', width: `${Math.min(100, level * 100)}%`, background: 'linear-gradient(90deg, var(--green), #eab308 80%, var(--red))', transition: 'width .08s' }} />
         </div>
+        <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 4 }} title={tr('Turn it up when the bar hardly moves, down when it gets red. Double click: back to 100 %.')}>
+          <span style={{ display: 'flex', justifyContent: 'space-between' }}><span>{tr('Microphone volume')}</span><b style={{ color: 'var(--text-primary)' }}>{Math.round(gain * 100)} %</b></span>
+          <input type="range" min={GAIN_MIN * 100} max={GAIN_MAX * 100} step={5} value={Math.round(gain * 100)} style={{ width: '100%' }}
+            onChange={(e) => { const g = Number(e.target.value) / 100; setGain(g); setVolume(device, g) }} onDoubleClick={() => { setGain(1); setVolume(device, 1) }} />
+        </label>
         <div style={{ fontSize: 12, fontWeight: 600, color: mic === 'ok' ? 'var(--green)' : mic === 'opening' ? 'var(--text-muted)' : '#eab308' }}>
           {recording || singing ? '' : mic === 'ok' ? `● ${tr('The microphone works: speak and watch the meter.')}` : mic === 'opening' ? tr('Opening the microphone…')
             : mic === 'silent' ? tr('No signal yet: speak, check that the microphone is not muted, or choose another one.') : trf('The microphone could not be opened: {m}', { m: micError })}

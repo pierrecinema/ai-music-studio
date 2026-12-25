@@ -2592,5 +2592,6 @@
  "That was very soft. Once more, louder: call it out, as if to somebody across the street.": "刚才太轻柔了。再来一次，大声一点：就像喊街对面的人。",
  "Microphone volume": "麦克风音量",
  "Turn it up when the bar hardly moves, down when it gets red. Double click: back to 100 %.": "电平条几乎不动时调高，变红时调低。双击：恢复 100 %。",
- "The microphone itself is overloaded, so the volume here does not help: move further away, or turn the microphone down in the sound settings of your computer. Then record it again.": "麦克风本身已经过载，这里的音量帮不上忙：离远一点，或在电脑的声音设置里调低麦克风，然后重录。"
+ "The microphone itself is overloaded, so the volume here does not help: move further away, or turn the microphone down in the sound settings of your computer. Then record it again.": "麦克风本身已经过载，这里的音量帮不上忙：离远一点，或在电脑的声音设置里调低麦克风，然后重录。",
+ "Also empty the song lists in Mastering ({n} songs). The files stay.": "同时清空母带处理中的歌曲列表（{n} 首）。文件会保留。"
 }

@@ -1247,6 +1247,13 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   check('microphone volume: an overloaded microphone stays known when it is made quieter', amplify(new Float32Array([1, -1]), 0.5, 0.5).raw === 1)
   check('microphone volume: 100 % without a stored value', loadVolume('none') === 1)
 }
+{
+  const m = useMasteringStore.getState()
+  m.open({ path: '/a.wav', name: 'a' }); m.setAlbum({ songs: [{ path: '/b.wav', name: 'b' }], title: 'T', artist: 'A', gapSec: 3, whole: false })
+  useMasteringStore.getState().clearLists()
+  const s = useMasteringStore.getState()
+  check('new project: the lists of Mastering are emptied, settings and recent files stay', !s.files.length && s.current === null && !s.album.songs.length && s.album.title === '' && s.album.artist === '' && s.album.gapSec === 3 && s.album.whole === false && s.recent[0]?.path === '/a.wav')
+}
 console.log(`${passed} passed, ${failed} failed`)
 if (failed) process.exit(1)
 })()

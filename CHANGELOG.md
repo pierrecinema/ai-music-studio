@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.194
+
+- **New project** can now empty the song lists in **Mastering** too: when songs are open there, the dialog has a box for it. The app remembers your last choice. Your files, presets and the settings of each song stay.
+- **Mastering, album:** the box **Also the whole album as one file** is remembered.
+- **Mac (beta):** operations that PyTorch lacks on the graphics part of the Mac now run on the processor instead of stopping the job. This should fix "The operator 'aten::_fft_r2c' is not currently implemented for the MPS device" in My Voice. We have no Mac to test it on, so please tell us whether it works.
+
 ## 1.0.193
 
 - **Fixed in My Voice:** the app got the height of a low note wrong when it was sung very softly, and then did not say that the note was too soft. Now it does, and records the note once more.

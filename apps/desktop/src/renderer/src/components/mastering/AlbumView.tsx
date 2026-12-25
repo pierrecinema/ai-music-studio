@@ -341,7 +341,9 @@ export function AlbumView({ target, onTarget, onOpenSong }: { target: string; on
   const toTransition = (i: number): void => { void playFrom(starts[i + 1] - album.gapSec - 8) }
 
   // export: every song through its chain as "01 - Title", and the whole album as one file if wanted
-  const [whole, setWhole] = useState(true)
+  const whole = album.whole ?? true
+  const setWhole = (on: boolean): void => setAlbum({ whole: on })
+  useEffect(() => { if (!songs.length) stop() }, [songs.length])       // emptied from outside (File, New project)
   const exportAll = (): Promise<void> => run(async () => {
     // the folder: the remembered base folder (asked once) + a subfolder named after the album
     let root = album.exportRoot ?? ''

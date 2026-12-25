@@ -1,8 +1,9 @@
 // Saving, opening and autosaving projects (.ams = JSON), recent projects, and the window title.
 import { collectVstStates } from '../audio/vst/host'
-import { tr } from '../i18n/tr'
-import { askText } from '../components/common/AskText'
+import { tr, trf } from '../i18n/tr'
+import { askTextAnd } from '../components/common/AskText'
 import { useProjectStore } from '../stores/project.store'
+import { useMasteringStore } from '../stores/mastering.store'
 import { useAudioStore } from '../stores/audio.store'
 import { resetHistory } from '../shortcuts/history'
 import { stop } from '../audio/engine'
@@ -12,6 +13,7 @@ export { parseProject }
 
 const FORMAT = 'ams-project'
 const VERSION = 1
+const EMPTY_KEY = 'ams-new-project-empties-mastering'      // the last answer
 const RECENT_KEY = 'ams-recent-projects'
 
 interface ProjectFile { format: string; version: number; savedWith: string; project: Project }
@@ -115,8 +117,14 @@ function confirmDiscard(): boolean {
 /** A new, empty project: first asks for its name (Cancel keeps the current project). */
 export async function newProject(): Promise<boolean> {
   if (!confirmDiscard()) return false
-  const name = await askText(tr('New project'), tr('Name of the project'), tr('Untitled Project'), tr('Create'))
-  if (!name) return false
+  const { files, album } = useMasteringStore.getState()            // Mastering has lists of its own: whoever only masters expects them to be empty too
+  const songs = new Set([...files, ...album.songs].map((f) => f.path)).size
+  const answer = await askTextAnd(tr('New project'), tr('Name of the project'), tr('Untitled Project'), tr('Create'),
+    songs ? { label: trf('Also empty the song lists in Mastering ({n} songs). The files stay.', { n: songs }), on: localStorage.getItem(EMPTY_KEY) === '1' } : undefined)
+  if (!answer) return false
+  const name = answer.text
+  if (songs) localStorage.setItem(EMPTY_KEY, answer.on ? '1' : '0')
+  if (songs && answer.on) useMasteringStore.getState().clearLists()
   stop()
   useProjectStore.getState().newProject()
   useProjectStore.getState().updateProject({ name })

@@ -500,21 +500,16 @@ def vae_chunk_for(vram_gb: float) -> int:
     return 1024
 
 
-def remix_cap_seconds(vram_gb: float) -> float:
-    """Longest source song a remix can take on this card (the source is part of the music model's working memory and
-    grows with its length: 480 s needed a 1.5 GB buffer on top of the model and failed on a 4 GB card).
-    Small cards (4-8 GB) work with shorter songs and take longer; unknown memory: the engine's own error is shown if it fails."""
-    if vram_gb <= 0:
-        return 600.0
-    if vram_gb < 6:
-        return 90.0
-    if vram_gb < 8:
-        return 120.0
-    if vram_gb <= 12.5:
-        return 150.0
-    if vram_gb <= 16.5:
-        return 240.0
-    return 600.0
+DESKTOP_MB = 600            # graphics memory that is left for Windows, the browser and the driver
+
+
+def remix_needs_mb(xl: bool, seconds: float, no_fa: bool, model_mb: float) -> float:
+    """Graphics memory of a remix of `seconds` in MB: the music model and its working memory. The source song itself needs almost
+    nothing (measured 25.12.2026 with the 4-bit models: encoding it 1 GB at most, tile by tile, before the music model is loaded).
+    Working memory measured: Turbo 579 MB for 240 s and 1512 MB for 600 s, XL 855 and 2200 MB; without flash attention (older
+    cards) 959 and 4491 MB, XL 1673 and 8364 MB."""
+    per, square, plain = (3.42, 0.0004, 0.0172) if xl else (2.3, 0.0004, 0.0083)
+    return model_mb + per * seconds + (square + (plain if no_fa else 0)) * seconds ** 2
 
 
 def explain(tail: str) -> str:
@@ -560,19 +555,40 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
                    "and press Install selected once more. The song was made without it and may sound less like your style.")
     state: dict = {"srv": None, "lm": "", "dit": "", "adapter": adapter, "lm_cpu": lm_on_cpu_remembered(), "no_fa": no_fa_enabled(), "chunk": int(os.environ.get("AMS_ACECPP_VAE_CHUNK") or vae_chunk_for(gpu_vram_gb())),
              }
+    state["file"] = dit
+
+    def smaller_step(why: str) -> bool:
+        """A remix that is too big for the graphics card: first the smaller Turbo model on the card (minutes), only then the
+        processor (hours). False when there is nothing left to try."""
+        turbo = pick_dit(names, "ace-step-cpp")
+        if state.get("synth_cpu"):
+            return False
+        if turbo and "-xl-" in (state["file"] or "").lower():
+            state["file"] = turbo
+            msg = why + ": the remix is made with the smaller Turbo model on the graphics card."
+            if state["adapter"]:
+                state["adapter"] = ""
+                msg += " The LoRA belongs to the big model and is left out."
+        else:
+            state["synth_cpu"] = True
+            msg = why + ": the remix is made on the processor (this can take hours). A shorter part of the song is much quicker."
+        log("[acestep.cpp] " + msg)
+        if on_warning:
+            on_warning(msg)
+        return True
+
     source_bytes = source_wav(source_audio) if source_audio else b""       # before the engine starts: a file that cannot be read is said at once
     if source_audio:
-        vram = gpu_vram_gb()
-        cap, secs_src = remix_cap_seconds(vram), float(song.get("source_seconds") or song.get("seconds") or 0)
-        if secs_src > cap * 1.05:
-            # one track in one piece, as the model makes it: the song does not fit this card's memory, so the music model runs on the
-            # processor and the main memory (much slower, but the same result as on a big card)
-            state["synth_cpu"] = True
-            msg = ("This song is %d s long; a card with %.0f GB graphics memory takes about %d s at once. The remix runs on the processor "
-                   "in one piece (it takes much longer, up to hours)." % (secs_src, vram, cap))
-            log("[acestep.cpp] " + msg)
-            if on_warning:
-                on_warning(msg)
+        vram, secs_src = gpu_vram_gb(), float(song.get("source_seconds") or song.get("seconds") or 0)
+
+        def fits(file: str) -> bool:
+            try:
+                size = os.path.getsize(os.path.join(folder, file if file.lower().endswith(".gguf") else file + ".gguf")) / 1048576
+            except OSError:
+                return True
+            return vram <= 0 or remix_needs_mb("-xl-" in file.lower(), secs_src, state["no_fa"], size) <= vram * 1024 - DESKTOP_MB
+        while dit and not state.get("synth_cpu") and not fits(state["file"]):
+            smaller_step("This song (%d s) does not fit the %.0f GB graphics memory with this model" % (secs_src, vram))
 
     def start() -> Server:
         old = state["srv"]
@@ -598,7 +614,7 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
                     return entry
             return file
 
-        state["lm"], state["dit"] = spell(lm, "lm"), spell(dit, "dit")
+        state["lm"], state["dit"] = spell(lm, "lm"), spell(state["file"], "dit")
         if srv.fp16 is False and not state["lm_cpu"] and os.environ.get("AMS_ACECPP_LM_GPU", "") != "1":
             # A card without fast 16-bit maths (old Radeons) calculates the language model wrongly: it writes audio codes of the
             # right number but without meaning, and the music model turns them into babble. The processor plans correctly.
@@ -736,13 +752,14 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
             t0 = time.time()
             if state["srv"] is None:
                 srv = start()
-            for attempt in range(1, TRIES_PER_TAKE + 1):
+            tries = TRIES_PER_TAKE + (2 if source_audio else 0)      # a remix has two more ways: the smaller model and the processor
+            for attempt in range(1, tries + 1):
                 try:
                     secs = one_take(i, take, prefix)
                     break
                 except RuntimeError as e:
                     text = (str(e) + " " + srv.tail()).lower()
-                    retry = not ((cancelled and cancelled()) or str(e) == "Stopped." or attempt == TRIES_PER_TAKE
+                    retry = not ((cancelled and cancelled()) or str(e) == "Stopped." or attempt == tries
                                  or not any(w in text for w in GPU_LOST_WORDS))
                     if not retry:
                         why = explain(srv.tail())
@@ -763,6 +780,11 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
                     memory = any(w in text for w in MEMORY_WORDS)
                     if memory and state["chunk"] > 128:
                         state["chunk"] = max(128, state["chunk"] // 2)
+                    if source_audio and attempt >= 2 and smaller_step("The graphics card failed twice"):
+                        stage("load", prefix + "restarting the engine after a graphics card error")
+                        time.sleep(2)
+                        srv = start()
+                        continue
                     msg = "The graphics card failed during song %d (%s); the engine was started again%s and the song is tried again." % (
                         i + 1, "out of memory" if memory else "device lost",
                         " with smaller tiles for the last step" if memory else "")

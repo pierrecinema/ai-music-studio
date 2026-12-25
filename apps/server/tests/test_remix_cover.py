@@ -22,11 +22,13 @@ def test_multipart_has_every_part_and_the_audio_bytes():
     assert body.endswith(b"--" + boundary + b"--\r\n")
 
 
-def test_remix_limits_the_song_length_by_the_card():
-    from services.acecpp import remix_cap_seconds
-    assert remix_cap_seconds(4) == 90                     # small cards: shorter songs, slower
-    assert remix_cap_seconds(7) == 120
-    assert remix_cap_seconds(8) == 150
-    assert remix_cap_seconds(24) == 600
-    assert remix_cap_seconds(0) == 600                    # unknown memory: the engine's own error is shown if it fails
+def test_the_memory_of_a_remix():
+    from services.acecpp import remix_needs_mb
+    for xl, no_fa, secs, measured in ((0, 0, 240, 579), (0, 0, 600, 1512), (1, 0, 240, 855), (1, 0, 600, 2200),
+                                      (0, 1, 240, 959), (0, 1, 600, 4491), (1, 1, 600, 8364)):
+        got = remix_needs_mb(bool(xl), secs, bool(no_fa), 0)
+        assert 0.97 * measured < got < 1.15 * measured, (xl, no_fa, secs, got)
+    assert remix_needs_mb(False, 600, False, 1379) < 4096 - 600                 # ten minutes with Turbo on a 4 GB card
+    assert remix_needs_mb(True, 240, False, 2851) > 4096 - 600                  # XL: too big there
+
 

@@ -2592,5 +2592,6 @@
  "That was very soft. Once more, louder: call it out, as if to somebody across the street.": "Eso fue muy suave. Otra vez, más fuerte: llama como a alguien al otro lado de la calle.",
  "Microphone volume": "Volumen del micrófono",
  "Turn it up when the bar hardly moves, down when it gets red. Double click: back to 100 %.": "Súbelo si la barra apenas se mueve, bájalo si se pone roja. Doble clic: vuelve al 100 %.",
- "The microphone itself is overloaded, so the volume here does not help: move further away, or turn the microphone down in the sound settings of your computer. Then record it again.": "El propio micrófono está saturado, el volumen de aquí no ayuda: aléjate más o baja el micrófono en los ajustes de sonido del ordenador. Luego graba otra vez."
+ "The microphone itself is overloaded, so the volume here does not help: move further away, or turn the microphone down in the sound settings of your computer. Then record it again.": "El propio micrófono está saturado, el volumen de aquí no ayuda: aléjate más o baja el micrófono en los ajustes de sonido del ordenador. Luego graba otra vez.",
+ "Also empty the song lists in Mastering ({n} songs). The files stay.": "Vaciar también las listas de canciones de Mastering ({n} canciones). Los archivos se conservan."
 }

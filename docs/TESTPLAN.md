@@ -2344,3 +2344,11 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 1. Meine Stimme → „🎵 Gesang ergänzen“ → „Singen starten“.
 2. Den tiefsten Ton als „aaaah“ absichtlich ganz weich singen: Die App meldet „Das war sehr weich“ und nimmt ihn einmal neu auf.
 3. Dann alle Töne laut rufen: Es kommt keine Meldung mehr.
+
+## 259. Version 1.0.194: Neues Projekt leert Mastering, Album-Häkchen
+
+1. Im Mastering einen oder mehrere Songs öffnen, dann Datei → Neues Projekt: Unter dem Namen steht das Kästchen „Auch die Songlisten im Mastering leeren“.
+2. Ankreuzen → Erstellen: Im Mastering sind keine Songs mehr offen, auch das Album ist leer. Die Dateien sind noch da.
+3. Wieder einen Song im Mastering öffnen und nochmals „Neues Projekt“: Das Kästchen steht so wie beim letzten Mal. Abbrechen lässt alles, wie es ist.
+4. Mastering → Album: „Auch das ganze Album als eine Datei“ ausschalten, Seite wechseln und die App neu starten: Es bleibt aus.
+5. Nur Mac (topcheese, #481): Meine Stimme erstellen und trainieren, ohne Fehler „aten::_fft_r2c“.

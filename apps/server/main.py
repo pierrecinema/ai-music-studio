@@ -13,6 +13,11 @@ for _stream in (sys.stdout, sys.stderr):
     except (AttributeError, ValueError):
         pass
 
+# Mac: PyTorch lacks some operations on the graphics part (MPS), for example the Fourier transform the voice exchange needs. With this
+# they run on the processor instead of ending the job. It must be set before torch is loaded; the worker programs inherit it.
+if sys.platform == "darwin":
+    os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
+
 # Hardware-aware thread tuning for older CPUs (e.g. dual-core)
 # Must happen before any torch/numpy imports
 def cpu_threads_for_ai(logical: int, physical: int | None = None, override: str | None = None) -> int:

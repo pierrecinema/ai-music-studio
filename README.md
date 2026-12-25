@@ -47,9 +47,11 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.193: soft low notes are heard
+### New in 1.0.194: a clean start with New project
 
-- **My Voice:** the app now also notices when a **low** note was sung too softly, and records it once more.
+- **New project** can also empty the song lists in **Mastering**, and the album export remembers **Also the whole album as one file**.
+- **Mac (beta):** My Voice should no longer stop with an error about a missing MPS operation.
+- Since 1.0.193: **My Voice:** the app now also notices when a **low** note was sung too softly, and records it once more.
 - Since 1.0.192: **My Voice:** a slider makes your **microphone** louder or quieter while you record a voice. The app remembers it for each microphone.
 - Since 1.0.191: **My Voice:** you now call the notes out loud instead of singing them nicely, and the app repeats a note that was too soft. Also in **🎵 Add singing**.
 - Since 1.0.190: **Remix:** long songs now run on the graphics card, also with 4 GB of memory, instead of taking hours on the processor.

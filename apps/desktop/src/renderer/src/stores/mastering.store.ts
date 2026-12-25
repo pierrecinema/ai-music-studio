@@ -16,6 +16,7 @@ export interface AlbumSettings {
   title: string                   // the album's name (file name and tag)
   artist: string
   exportRoot?: string             // the folder the albums are exported into (one subfolder per album, named after it)
+  whole?: boolean                 // the export also writes the whole album as one file (yes when never changed)
   autoEven?: boolean              // even the album out by itself before every export
 }
 const defaultAlbum = (): AlbumSettings => ({ songs: [], gapSec: 2, keep: 0.3, tone: true, title: '', artist: '', exportRoot: '', autoEven: false })
@@ -35,6 +36,8 @@ interface MasteringState {
   open: (f: MasterFile) => void
   close: (path: string) => void
   closeAll: () => void
+  /** for a new project: no open songs and an empty album; presets, recent files, and the settings of the songs stay */
+  clearLists: () => void
   select: (path: string) => void
   setChain: (c: Chain) => void
   savePreset: (name: string) => void
@@ -71,6 +74,7 @@ export const useMasteringStore = create<MasteringState>()(
         return { files, current: s.current === path ? (files.at(-1)?.path ?? null) : s.current }
       }),
       closeAll: () => set({ files: [], current: null }),
+      clearLists: () => set((s) => ({ files: [], current: null, album: { ...s.album, songs: [], title: '', artist: '' } })),
       select: (path) => set((s) => ({ current: path, chain: s.chains[path] ?? defaultChain() })),
       setChain: (chain) => set((s) => ({ chain, chains: s.current ? { ...s.chains, [s.current]: chain } : s.chains })),
       savePreset: (name) => set((s) => ({ presets: { ...s.presets, [name]: get().chain } })),

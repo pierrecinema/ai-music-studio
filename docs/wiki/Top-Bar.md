@@ -13,7 +13,7 @@ The top bar holds the file menu, the transport (stop, play, record), the positio
 
 | Entry | What it does |
 |---|---|
-| **New project** | Asks for a name and starts an empty project (asks first if the open one has unsaved changes). |
+| **New project** | Asks for a name and starts an empty project (asks first if the open one has unsaved changes). When songs are open in Mastering, a box in the same dialog empties those lists too (since 1.0.194; the files stay, and the app remembers your choice). |
 | **Open…** | Opens a project file (`.ams`; a double-click on a project in the file manager opens it here too). If audio files of the project are missing (moved or deleted), the app tells you how many and that they stay silent; the rest of the project opens normally. |
 | **Recent** | The last projects you had open. |
 | **Save** / **Save as…** | Saves the project as an `.ams` file. Closing the app with unsaved changes asks: **Save**, **Don't save** or **Cancel**. |

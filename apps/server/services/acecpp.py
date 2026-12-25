@@ -253,6 +253,7 @@ def build_request(song: dict, *, lm_model: str = "", synth_model: str = "", adap
         "duration": float(song.get("seconds") or 0),
         "seed": int(song["seed"]) if song.get("seed") is not None else -1,
         "output_format": "wav16",
+        "peak_clip": 0,      # by default the engine makes the song louder and cuts off its highest peaks: heard as crackling (issue #478)
         "task_type": "text2music",
         # the language model keeps the style text exactly as typed: with the default (true) it rewrites it ("enriches" it)
         # and the music model gets the rewritten text, which turned techno into something much softer
@@ -720,7 +721,7 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
                 log("[acestep.cpp] " + msg)
                 if on_warning:
                     on_warning(msg)
-        item.update(output_format="wav16", synth_model=state["dit"], seed=body["seed"])
+        item.update(output_format="wav16", peak_clip=0, synth_model=state["dit"], seed=body["seed"])
         if body.get("inference_steps"):
             item["inference_steps"] = body["inference_steps"]
         item.pop("lm_model", None)

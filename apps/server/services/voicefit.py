@@ -18,6 +18,7 @@ import time
 from pathlib import Path
 
 STRENGTHS = (0.5, 1.0)      # the first one is what a voice without a measurement gets (revoice.SUNG_TRAINING)
+VERSION = 2                 # 2: two different singers, at the height of a new song (since 1.0.187)
 CLEAN = 0.9                 # a strength is not taken when less than this part of the first one's clean tone is left
 SAME = 0.01                 # likeness that close counts as the same (two runs of one example differed by 0.01 to 0.03)
 CLIPS, SECONDS, STEPS = 2, 10.0, 15
@@ -36,7 +37,10 @@ def choose(tries: list[list[float]]) -> list[float]:
 def _examples(gender: str) -> list[str]:
     from services import soulx
     demos = [v for v in soulx.voices() if not v.get("own") and v.get("demo")]
-    return [v["demo"] for v in ([v for v in demos if v.get("gender") == gender] or demos)[:CLIPS]]
+    people = {}
+    for v in [v for v in demos if v.get("gender") == gender] or demos:
+        people.setdefault(v["id"].partition("-")[0], v["demo"])              # f1-clear, f1-power ... are one singer
+    return list(people.values())[:CLIPS]
 
 
 def _speech(folder: Path, info: dict, out: str) -> None:
@@ -88,7 +92,8 @@ def fit(voice: str, report, cancelled, busy=lambda: False) -> dict:
             x, sr = sf.read(demo, dtype="float32", always_2d=True)
             a, b = revoice.pick_excerpt(x, sr, SECONDS)
             sf.write(src, x[a:b], sr)
-            shift = revoice.auto_shift(src, voice)
+            new = revoice.song_fit(voice, x[a:b], sr)                    # at the height of a new song: high singing is never very alike
+            shift = new[1] if new else revoice.auto_shift(src, voice)
             for s in STRENGTHS:
                 i, out = len(made), os.path.join(tmp, f"o{n}-{s}.wav")
                 while True:
@@ -120,6 +125,6 @@ def fit(voice: str, report, cancelled, busy=lambda: False) -> dict:
             raise RuntimeError("Cancelled")              # trained again in the meantime
     except OSError:
         raise RuntimeError("Cancelled") from None        # deleted in the meantime
-    result = {"strength": best[0], "like": max(0, min(100, round(best[1] * 100))), "tries": tries}
+    result = {"strength": best[0], "like": max(0, min(100, round(best[1] * 100))), "tries": tries, "v": VERSION}
     myvoice.set_fit(voice, result)
     return result

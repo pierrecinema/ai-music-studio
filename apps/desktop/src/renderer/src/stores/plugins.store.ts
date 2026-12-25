@@ -3,7 +3,7 @@
 // The search runs on the first start of a version with plugin support, then only when the user presses the button.
 import { create } from 'zustand'
 import { host, vstInUse, type FailedPlugin, type PluginInfo } from '../audio/vst/host'
-import { cleanFailed, cleanPlugins } from '../lib/pluginList'
+import { cleanFailed, cleanPlugins, usedNow } from '../lib/pluginList'
 
 interface Saved { plugins: PluginInfo[]; failed: FailedPlugin[]; off: string[]; folders: string[]; scannedAt: number }
 
@@ -20,6 +20,10 @@ interface PluginsState extends Saved {
   addFolder: (path: string) => void
   removeFolder: (path: string) => void
   enabled: () => PluginInfo[]
+  favs: string[]                      // favorites and last used: at the top of the plugin menus
+  recent: string[]
+  toggleFav: (id: string) => void
+  used: (id: string) => void
 }
 
 // the folders plugins are usually installed in (the host also searches its own default places)
@@ -36,6 +40,11 @@ export const DEFAULT_FOLDERS = [
   'C:\\Program Files (x86)\\Common Files\\VST2',
   'C:\\Program Files (x86)\\Common Files\\Steinberg\\VST2',
 ]
+
+const readIds = (key: string): string[] => {
+  try { const v: unknown = JSON.parse(localStorage.getItem(key) ?? '[]'); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [] } catch { return [] }
+}
+const writeIds = (key: string, ids: string[]): void => { try { localStorage.setItem(key, JSON.stringify(ids)) } catch { /* no storage */ } }
 
 const persist = (s: Saved): void => {
   void window.api?.plugins?.listWrite?.({ plugins: s.plugins, failed: s.failed, off: s.off, folders: s.folders, scannedAt: s.scannedAt })
@@ -100,5 +109,13 @@ export const usePluginsStore = create<PluginsState>()((set, get) => ({
   setAll: (on) => { set({ off: on ? [] : get().plugins.map((p) => p.id) }); persist(get()) },
   addFolder: (path) => { if (!get().folders.includes(path)) { set({ folders: [...get().folders, path] }); persist(get()) } },
   removeFolder: (path) => { set({ folders: get().folders.filter((f) => f !== path) }); persist(get()) },
+  favs: readIds('ams-plugin-favs'),
+  recent: readIds('ams-plugin-recent'),
+  toggleFav: (id) => {
+    const favs = get().favs.includes(id) ? get().favs.filter((x) => x !== id) : [...get().favs, id]
+    set({ favs })
+    writeIds('ams-plugin-favs', favs)
+  },
+  used: (id) => { const recent = usedNow(get().recent, id); set({ recent }); writeIds('ams-plugin-recent', recent) },
   enabled: () => get().plugins.filter((p) => !get().off.includes(p.id)),
 }))

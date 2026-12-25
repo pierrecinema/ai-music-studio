@@ -92,3 +92,40 @@ export function formatPosition(p: TimeProject, beat: number): string {
   const inBar = Math.floor(((beat - b.beat) * b.den) / 4 + 1e-6) + 1
   return `${b.index + 1}.${inBar}`
 }
+
+// ── the ruler in time, and the pencil on the tempo track ─────────────────────
+
+const TIME_STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600]
+
+/** the marks of a ruler that shows the time: round times at least `minPx` apart, at the beat they fall on */
+export function timeTicks(p: TimeProject, untilBeat: number, pxPerBeat: number, minPx = 58): Array<{ sec: number; beat: number; label: string }> {
+  const slowest = Math.min(...tempoPoints(p).map((t) => t.bpm))
+  const step = TIME_STEPS.find((s) => (s * slowest / 60) * pxPerBeat >= minPx) ?? 3600
+  const end = beatToSec(p, untilBeat)
+  const out: Array<{ sec: number; beat: number; label: string }> = []
+  for (let i = 0; i * step < end && i < 20000; i++) {
+    const sec = Math.round(i * step * 10) / 10
+    const whole = Math.floor(sec + 1e-6)
+    const label = `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}${step < 1 ? `.${Math.round((sec - whole) * 10)}` : ''}`
+    out.push({ sec, beat: secToBeat(p, sec), label })
+  }
+  return out
+}
+
+/** A tempo line drawn with the pencil: `cells` holds the BPM of every grid step that was drawn (step number → BPM).
+ *  The line outside of the drawn part stays as it was, and steps without a change get no point. */
+export function drawTempo(p: TimeProject, cells: Map<number, number>, step: number): { bpm: number; tempoMap: TempoPoint[] } {
+  const keys = [...cells.keys()].sort((a, b) => a - b)
+  if (!keys.length) return { bpm: p.bpm, tempoMap: p.tempoMap ?? [] }
+  const from = keys[0] * step, to = (keys[keys.length - 1] + 1) * step
+  const old = tempoPoints(p)
+  const before = old.filter((t) => t.beat < from - 1e-9), after = old.filter((t) => t.beat > to + 1e-9)
+  let last = before.length ? before[before.length - 1].bpm : NaN
+  const drawn: TempoPoint[] = []
+  for (const t of [...keys.map((k) => ({ beat: k * step, bpm: cells.get(k)! })), { beat: to, bpm: bpmAt(p, to) }]) {
+    if (t.bpm !== last) drawn.push(t)
+    last = t.bpm
+  }
+  const all = [...before, ...drawn, ...after]
+  return { bpm: all[0].bpm, tempoMap: all.slice(1) }
+}

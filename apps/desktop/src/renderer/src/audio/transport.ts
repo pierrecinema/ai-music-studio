@@ -6,11 +6,28 @@ export function mmss(sec: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-/** What the Stop button does. Default: stop and jump back to the start. "Stay" mode (right-click on Stop):
- *  while playing it stops where it is, and a second press (already stopped) goes back to the start, as in
- *  other DAWs. */
-export function stopAction(playing: boolean, stays: boolean): 'pause' | 'start' {
-  return stays && playing ? 'pause' : 'start'
+/** What Stop does with the playhead (right-click on Stop):
+ *  start: back to the start of the song; stay: it stays where it is; from: back to where Play was pressed;
+ *  clip: back to the start of the clip before the playhead. Pressing Stop again while stopped goes to the start of
+ *  the song ("clip": to the clip before that one). */
+export type StopMode = 'start' | 'stay' | 'from' | 'clip'
+
+export function stopTarget(mode: StopMode, playing: boolean, beat: number, playedFrom: number, clipStarts: number[]): number {
+  if (mode === 'clip') return Math.max(0, ...clipStarts.filter((b) => b < beat - 0.01))
+  if (!playing || mode === 'start') return 0
+  return mode === 'stay' ? beat : Math.max(0, playedFrom)
+}
+
+export function stopMode(): StopMode {
+  try {
+    const m = localStorage.getItem('ams-stop-mode')
+    if (m === 'start' || m === 'stay' || m === 'from' || m === 'clip') return m
+    return localStorage.getItem('ams-stop-stays') === '1' ? 'stay' : 'start'      // the switch up to 1.0.186
+  } catch { return 'start' }
+}
+
+export function setStopMode(m: StopMode): void {
+  try { localStorage.setItem('ams-stop-mode', m) } catch { /* no storage */ }
 }
 
 /** The ruler shows the time next to a bar number when the bars it shows are at least this wide (px) */

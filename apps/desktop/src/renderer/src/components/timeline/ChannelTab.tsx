@@ -5,6 +5,10 @@ import { useProjectStore } from '../../stores/project.store'
 import { AUTO_LABEL, hasAutomation } from '../../audio/automation'
 import { useMixNow } from '../../audio/autoWrite'
 import type { AutoParam, InsertFx } from '../../types'
+import { dbText, panOf, panRaw, percentOf, volumeOf } from '../../lib/typedValue'
+import { newTrackVolume } from '../../lib/trackDefaults'
+import { PluginStar } from '../common/PluginOptions'
+import { ValueText } from '../common/ValueText'
 import { AutomateButton, FxAddSelect, FxCopySelect, FxReplaceSelect, InstrumentSelect, MiniMeter, openPlugin, PresetSelect } from './StudioLanes'
 import { INSERT_LABEL } from '../../audio/fx'
 import { openLanes } from './studioLayout'
@@ -123,15 +127,15 @@ export function ChannelTab({ onClose }: { onClose: () => void }): React.ReactEle
           <MiniMeter id={t.id} />
           <label style={row}>{tr('Volume')}
             <input type="range" min={0} max={1} step={0.01} value={now.value('volume', t.volume)} disabled={now.locked('volume')} style={{ flex: 1 }}
-              onChange={(e) => updateTrack(t.id, { volume: Number(e.target.value) })} onDoubleClick={() => updateTrack(t.id, { volume: 0.8 })} />
-            <span style={{ width: 40, textAlign: 'right' }}>{db(now.value('volume', t.volume))}</span>
+              onChange={(e) => updateTrack(t.id, { volume: Number(e.target.value) })} onDoubleClick={() => updateTrack(t.id, { volume: newTrackVolume() })} />
+            <ValueText text={db(now.value('volume', t.volume))} raw={dbText(now.value('volume', t.volume))} parse={volumeOf} disabled={now.locked('volume')} onSet={(v) => updateTrack(t.id, { volume: v })} style={{ width: 40, textAlign: 'right' }} />
           </label>
           <label style={row} title={tr('Pan: where the track sits between the left and the right speaker. Double-click: center')}>{tr('Pan')}
             <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>L</span>
             <input type="range" min={-1} max={1} step={0.01} value={pan} disabled={now.locked('pan')} style={{ flex: 1 }}
               onChange={(e) => updateTrack(t.id, { pan: Number(e.target.value) })} onDoubleClick={() => updateTrack(t.id, { pan: 0 })} />
             <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>R</span>
-            <span style={{ width: 52, textAlign: 'right' }}>{Math.abs(pan) < 0.005 ? tr('Center') : pan > 0 ? `${Math.round(pan * 100)} % R` : `${Math.round(-pan * 100)} % L`}</span>
+            <ValueText text={Math.abs(pan) < 0.005 ? tr('Center') : pan > 0 ? `${Math.round(pan * 100)} % R` : `${Math.round(-pan * 100)} % L`} raw={panRaw(pan)} parse={panOf} disabled={now.locked('pan')} onSet={(v) => updateTrack(t.id, { pan: v })} style={{ width: 52, textAlign: 'right' }} editWidth={52} />
           </label>
           {(hasAutomation(t, 'pan') || hasAutomation(t, 'volume')) && (
             <span style={{ fontSize: 10, color: '#eab308' }}>{tr('Volume or pan follows its automation lane (A on the track): change the points there, or delete the lane to use the slider.')}</span>
@@ -179,6 +183,7 @@ export function ChannelTab({ onClose }: { onClose: () => void }): React.ReactEle
                     {f.type === 'vst'
                       ? <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 5px' }} title={tr('Open the plugin window')} onClick={() => void openPlugin(f, t.name)}>{tr('Open')}</button>
                       : <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 5px' }} title={tr('Show the settings in the effects lane under the track')} onClick={() => updateTrack(t.id, { showFx: true })}>{tr('Edit')}</button>}
+                    {f.vst && <PluginStar id={f.vst.pluginId} />}
                     <FxCopySelect track={t} fx={f} /><FxReplaceSelect track={t} fx={f} />
                     <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 3px' }} disabled={i === 0} title={tr('Earlier in the chain')} onClick={() => move(-1)}>▲</button>
                     <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 3px' }} disabled={i === list.length - 1} title={tr('Later in the chain')} onClick={() => move(1)}>▼</button>
@@ -196,6 +201,7 @@ export function ChannelTab({ onClose }: { onClose: () => void }): React.ReactEle
             <label key={r.id} style={row}><span style={{ width: 70, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
               <input type="range" min={0} max={1} step={0.01} value={now.value(`send:${r.id}`, t.sends?.[r.id] ?? 0)} disabled={now.locked(`send:${r.id}`)} style={{ flex: 1 }}
                 onChange={(e) => setSend(t.id, r.id, Number(e.target.value))} onDoubleClick={() => setSend(t.id, r.id, 0)} />
+              <ValueText text={`${Math.round(now.value(`send:${r.id}`, t.sends?.[r.id] ?? 0) * 100)} %`} raw={String(Math.round(now.value(`send:${r.id}`, t.sends?.[r.id] ?? 0) * 100))} parse={percentOf} disabled={now.locked(`send:${r.id}`)} onSet={(v) => setSend(t.id, r.id, v)} style={{ width: 36, textAlign: 'right' }} editWidth={36} />
             </label>
           ))}
 

@@ -51,3 +51,5 @@ From top to bottom: the **name** in the track colour and its type (Audio / MIDI)
 The master has a limiter so the mix does not clip hard. Shortcut: Ctrl+Alt+M (Ableton) / F3 (Cubase).
 
 </details>
+
+Click a number (fader dB, pan, the name of a send, the level of a return) to type the value; Enter takes it, Esc keeps the old one.

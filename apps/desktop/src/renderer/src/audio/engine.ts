@@ -24,6 +24,7 @@ import { loadWorklets } from './master/worklets'
 import { exportSampleRate } from '../lib/sampleRate'
 import { beatOfSrc, renderWarped } from './warp'
 import { armedTrack, canRecordAudio, inputChannel, pickInput } from './recInput'
+import { stopMode, stopTarget } from './transport'
 
 // ── files → buffers ──────────────────────────────────────────────────────────
 
@@ -826,8 +827,11 @@ function metronomeTick(): void {
   }
 }
 
+let playedFrom = 0                 // where Play was pressed, or where the playhead was put while playing
+
 export async function play(): Promise<void> {
   if (playing) return
+  playedFrom = useAudioStore.getState().currentBeat
   await startAt(useAudioStore.getState().currentBeat)
 }
 
@@ -864,9 +868,21 @@ export function stop(): void {
   useAudioStore.setState({ currentBeat: 0 })
 }
 
+/** Stop as the user chose it (right-click on the Stop button). The keys (Space, Stop) have always left the playhead
+ *  where it is; they follow the two ways that go back into the song. */
+export function stopByChoice(key = false): void {
+  const mode = stopMode()
+  const was = playing
+  pause()
+  if (key && (mode === 'start' || mode === 'stay')) return
+  const starts = useProjectStore.getState().project.tracks.flatMap((t) => t.clips.map((c) => c.startTime))
+  useAudioStore.setState({ currentBeat: stopTarget(mode, was, useAudioStore.getState().currentBeat, playedFrom, starts) })
+}
+
 export function seek(beat: number): void {
   const b = Math.max(0, beat)
   if (playing) {
+    playedFrom = b
     halt()
     void startAt(b)
   } else {

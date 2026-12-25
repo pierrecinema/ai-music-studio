@@ -47,9 +47,14 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.186: your ElevenLabs collections
+### New in 1.0.187: type values, plugin favorites, tempo pencil
 
-- **Online voice (ElevenLabs) → My account:** choose one of your collections to find your voices again.
+- **Click a number** (volume, pan, send, effect knob) and type the value.
+- **Favorite** and **last used** plugins are at the top of the plugin menus.
+- The **ruler** can show the time, the **pencil ✎** draws the tempo, and **Stop** has two more ways (right-click it).
+- **Start volume** for new tracks: Settings → Audio.
+- The **likeness** of your own voice is measured with two different singers, at the height a new song would have.
+- Since 1.0.186: **Online voice (ElevenLabs) → My account:** choose one of your collections to find your voices again.
 - Since 1.0.185: **Online voice (ElevenLabs):** search the voice library, also for **singers** and **rappers**, clone a voice from your My Voice recording, or describe a voice that does not exist yet.
 - **My Voice** measures after the training which setting sounds most like you and shows the **likeness** in percent.
 - **Changing the voice of a song** shows its name and real progress.

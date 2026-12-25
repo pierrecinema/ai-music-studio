@@ -7,12 +7,12 @@ import { TIMBRES } from '../../audio/synth'
 import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useProjectStore } from '../../stores/project.store'
-import { snapBeat } from '../../edit/grid'
+import { snapBeat, snapStep } from '../../edit/grid'
 import { rangeOf, replacePart, sortedPoints, valueAt, AUTO_LABEL } from '../../audio/automation'
 import { toleranceOf, touchKey, useAutoWrite } from '../../audio/autoWrite'
-import { tempoPoints } from '../../audio/timemap'
+import { drawTempo, tempoPoints } from '../../audio/timemap'
 import { trackLevel } from '../../audio/engine'
-import type { AutoParam, AutoPoint, InsertFx, InsertType, ReturnTrack, TakeLane, Track } from '../../types'
+import type { AutoParam, AutoPoint, InsertFx, InsertType, ReturnTrack, TakeLane, TempoPoint, Track } from '../../types'
 import { AUTO_HEIGHT, AUTO_MIN_HEIGHT, FX_HEIGHT, HEADER_WIDTH, openLanes, RETURN_HEIGHT, TAKE_HEIGHT, TEMPO_HEIGHT, trackPointer } from './studioLayout'
 import { AUTOMATABLE, fromUnit, INSERT_LABEL, INSERT_PARAMS, insertDefaults, toUnit } from '../../audio/fx'
 import { useAudioStore } from '../../stores/audio.store'
@@ -21,6 +21,9 @@ import type { PopoverSpec } from './Popover'
 import { useMidiHw, mapAutomationLane } from '../../midi/hardware'
 import { tr, trf } from '../../i18n/tr'
 import { askText } from '../common/AskText'
+import { PluginOptions } from '../common/PluginOptions'
+import { ValueText } from '../common/ValueText'
+import { dbText, percentOf, rangeValueOf, volumeOf } from '../../lib/typedValue'
 import { useSoundPack } from '../../lib/useSoundPack'
 import { PACK_INSTRUMENTS, packOf } from '../../audio/soundbank'
 const PACK_NAMES: Record<string, string> = { salamander: 'Salamander', vsco: 'VSCO-2', musescore: 'MuseScore', generaluser: 'GeneralUser' }
@@ -233,6 +236,7 @@ export function FxAddSelect({ track, style, onSet }: { track: Track; style?: Rea
   const addPlugin = (id: string): void => {
     const p = plugins.find((x) => x.id === id)
     if (!p) return
+    usePluginsStore.getState().used(p.id)
     const fx: InsertFx = { id: nanoid(), type: 'vst', on: true, p: {}, vst: { pluginId: p.id, name: p.name, vendor: p.vendor, format: p.format, xml: p.xml, arch: p.arch } }
     updateTrack(track.id, { fx: [...(track.fx ?? []), fx] })
     void openPlugin(fx, track.name)                    // the plugin window opens right away
@@ -246,16 +250,12 @@ export function FxAddSelect({ track, style, onSet }: { track: Track; style?: Rea
         e.target.value = ''; e.target.blur()
       }}>
       <option value="">{tr('+ Effect…')}</option>
-      {instruments.length > 0 && <optgroup label={tr('VST instruments (play the notes of this track)')}>
-        {instruments.map((p) => <option key={p.id} value={`inst:${p.id}`}>{p.name}{p.vendor ? ` (${p.vendor})` : ''} · {p.format}{p.arch === 'x86' ? ' · 32-bit' : ''}</option>)}
-      </optgroup>}
+      <PluginOptions plugins={instruments} prefix="inst:" label={tr('VST instruments (play the notes of this track)')} shortcuts={false} />
       <optgroup label={tr('Built in')}>
         {FX_TYPES.map((t) => <option key={t} value={t}>{tr(INSERT_LABEL[t])}</option>)}
       </optgroup>
-      <optgroup label={tr('VST plugins')}>
-        {plugins.map((p) => <option key={p.id} value={`vst:${p.id}`}>{p.name}{p.vendor ? ` (${p.vendor})` : ''} · {p.format}{p.arch === 'x86' ? ' · 32-bit' : ''}</option>)}
-        {!plugins.length && <option value="" disabled>{tr('None yet: Settings → Plugins')}</option>}
-      </optgroup>
+      <PluginOptions plugins={plugins} prefix="vst:" label={tr('VST plugins')} />
+      {!plugins.length && <optgroup label={tr('VST plugins')}><option value="" disabled>{tr('None yet: Settings → Plugins')}</option></optgroup>}
     </select>
   )
 }
@@ -310,7 +310,7 @@ export function FxReplaceSelect({ track, fx, style }: { track: Track; fx: Insert
     const t = st.project.tracks.find((x) => x.id === track.id)
     if (!t) return
     st.updateTrack(t.id, { fx: (t.fx ?? []).map((x) => (x.id === fx.id ? next : x)) })
-    if (next.type === 'vst') void openPlugin(next, track.name)
+    if (next.vst) { usePluginsStore.getState().used(next.vst.pluginId); void openPlugin(next, track.name) }
   }
   return (
     <select value="" style={{ fontSize: 10, width: 22, padding: 0, ...style }} title={tr('Replace this effect with another one (asks first)')}
@@ -319,9 +319,7 @@ export function FxReplaceSelect({ track, fx, style }: { track: Track; fx: Insert
       <optgroup label={tr('Built in')}>
         {FX_TYPES.filter((t) => t !== fx.type).map((t) => <option key={t} value={t}>{tr(INSERT_LABEL[t])}</option>)}
       </optgroup>
-      <optgroup label={tr('VST plugins')}>
-        {plugins.filter((p) => !(fx.vst && fx.vst.pluginId === p.id)).map((p) => <option key={p.id} value={`vst:${p.id}`}>{p.name}{p.vendor ? ` (${p.vendor})` : ''} · {p.format}</option>)}
-      </optgroup>
+      <PluginOptions plugins={plugins.filter((p) => !(fx.vst && fx.vst.pluginId === p.id))} prefix="vst:" label={tr('VST plugins')} />
     </select>
   )
 }
@@ -373,7 +371,8 @@ function FxParams({ track, fx, set }: { track: Track; fx: InsertFx; set: (patch:
             <input type="range" min={d.min} max={d.max} step={d.step} value={v} style={{ width: 56 }}
               onChange={(e) => set({ p: { ...fx.p, [d.key]: Number(e.target.value) } })}
               onDoubleClick={() => set({ p: { ...fx.p, [d.key]: d.def } })} />
-            <span style={{ minWidth: 30 }}>{d.key === 'mix' || d.key === 'feedback' ? `${Math.round(v * 100)}%` : `${label}${d.unit && d.unit !== 'beats' ? d.unit : ''}`}</span>
+            <ValueText style={{ minWidth: 30 }} text={d.key === 'mix' || d.key === 'feedback' ? `${Math.round(v * 100)}%` : `${label}${d.unit && d.unit !== 'beats' ? d.unit : ''}`} raw={d.key === 'mix' || d.key === 'feedback' ? String(Math.round(v * 100)) : String(label)}
+              parse={(x) => (d.key === 'mix' || d.key === 'feedback' ? percentOf(x, d.max) : rangeValueOf(x, d.min, d.max))} onSet={(n) => set({ p: { ...fx.p, [d.key]: n } })} />
           </label>
         )
       })}
@@ -574,9 +573,7 @@ export function InstrumentSelect({ track, style }: { track: Track; style?: React
         <option value="builtin:">{tr('Built-in synth')}</option>
         {TIMBRES.map((s) => <option key={s.id} value={`builtin:${s.id}`}>{tr(s.label)}</option>)}
       </optgroup>
-      {plugins.length > 0 && <optgroup label={tr('VST instruments')}>
-        {plugins.map((p) => <option key={p.id} value={p.id}>{p.name}{p.vendor ? ` (${p.vendor})` : ''} · {p.format}{p.arch === 'x86' ? ' · 32-bit' : ''}</option>)}
-      </optgroup>}
+      <PluginOptions plugins={plugins} label={tr('VST instruments')} />
       {cur && ![...plugins, ...others].some((p) => p.id === cur) && <option value={cur}>{track.instrument?.vst?.name} ({tr('not found')})</option>}
       {!plugins.length && <option value="" disabled>{tr('No VST instruments yet: Settings → Plugins')}</option>}
       {others.length > 0 && <optgroup label={tr('Other plugins (only if they can play notes)')}>
@@ -591,6 +588,7 @@ export function InstrumentSelect({ track, style }: { track: Track; style?: React
 
 /** make a VST plugin the instrument of a MIDI track and open its window */
 export function setInstrument(track: Track, p: PluginInfo): void {
+  usePluginsStore.getState().used(p.id)
   const fx: InsertFx = { id: nanoid(), type: 'vst', on: true, p: {}, vst: { pluginId: p.id, name: p.name, vendor: p.vendor, format: p.format, xml: p.xml, arch: p.arch } }
   useProjectStore.getState().updateTrack(track.id, { instrument: fx })
   void openPlugin(fx, track.name).then(() => {
@@ -606,14 +604,29 @@ export async function openPlugin(fx: InsertFx, trackName: string): Promise<void>
 
 // ── tempo track ──────────────────────────────────────────────────────────────
 
+/** ✎ in the header of the tempo track (the same pencil as on the automation lanes) */
+export function TempoPencil(): React.ReactElement {
+  const pencil = useAutoWrite((s) => s.pencil)
+  return (
+    <button className="btn btn-ghost" data-tempo-pencil="1" aria-pressed={pencil} style={{ ...small, ...(pencil ? { background: 'var(--accent)', color: '#fff' } : {}) }}
+      title={tr('Pencil: draw the tempo with the mouse held down, one step per beat (or per grid step, if it is longer)')} onClick={() => useAutoWrite.setState({ pencil: !pencil })}>✎</button>
+  )
+}
+
 export function TempoLane({ beatWidth, popover }: { beatWidth: number; popover: (p: PopoverSpec) => void }): React.ReactElement {
   const project = useProjectStore((s) => s.project)
   const updateProject = useProjectStore((s) => s.updateProject)
   const setBpm = useProjectStore((s) => s.setBpm)
   const ref = useRef<HTMLDivElement>(null)
-  const pts = tempoPoints(project)
-  const lo = Math.min(60, ...pts.map((p) => p.bpm)) - 10
-  const hi = Math.max(180, ...pts.map((p) => p.bpm)) + 10
+  const pencil = useAutoWrite((s) => s.pencil)
+  const [drawn, setDrawn] = useState<{ bpm: number; tempoMap: TempoPoint[]; at: { x: number; bpm: number } } | null>(null)   // while the pencil is down
+  const saved = tempoPoints(project)
+  const pts = drawn ? tempoPoints({ ...project, bpm: drawn.bpm, tempoMap: drawn.tempoMap }) : saved
+  // with the pencil the lane shows only the tempos around the line, so one pixel is about one BPM; the scale stays
+  // as it is while drawing
+  const range = saved.map((p) => p.bpm)
+  const lo = pencil ? Math.max(20, Math.min(...range) - 20) : Math.min(60, ...range) - 10
+  const hi = pencil ? Math.min(300, Math.max(...range) + 20) : Math.max(180, ...range) + 10
   const h = TEMPO_HEIGHT - 10
   const yOf = (bpm: number): number => 5 + (1 - (bpm - lo) / (hi - lo)) * h
   const beatAt = (clientX: number): number => Math.max(0, (clientX - ref.current!.getBoundingClientRect().left) / beatWidth)
@@ -634,6 +647,33 @@ export function TempoLane({ beatWidth, popover }: { beatWidth: number; popover: 
     })
   }
 
+  // the pencil: every grid step (one beat or more) under the mouse gets the tempo at its height
+  const draw = (e: React.PointerEvent): void => {
+    if (!pencil || e.button !== 0 || e.target !== e.currentTarget) return
+    const step = Math.max(1, snapStep())
+    const at = (ev: { clientX: number; clientY: number }): { cell: number; bpm: number; x: number } => {
+      const y = ev.clientY - ref.current!.getBoundingClientRect().top
+      const beat = beatAt(ev.clientX)
+      return { cell: Math.floor(beat / step + 1e-6), bpm: Math.round(Math.max(lo, Math.min(hi, lo + (1 - (y - 5) / h) * (hi - lo)))), x: beat * beatWidth }
+    }
+    const cells = new Map<number, number>()
+    let last = at(e)
+    const put = (ev: { clientX: number; clientY: number }): void => {
+      const p = at(ev)
+      const n = Math.abs(p.cell - last.cell)
+      for (let i = 0; i <= n; i++) cells.set(last.cell + Math.sign(p.cell - last.cell) * i, Math.round(n ? last.bpm + ((p.bpm - last.bpm) * i) / n : p.bpm))
+      last = p
+      setDrawn({ ...drawTempo(project, cells, step), at: p })
+    }
+    put(e)
+    trackPointer(put, () => {
+      const r = drawTempo(project, cells, step)
+      setDrawn(null)
+      updateProject(r)
+      useAudioStore.getState().setBpm(r.bpm)
+    })
+  }
+
   const drag = (e: React.PointerEvent, beat: number): void => {
     if (e.button !== 0) return
     e.stopPropagation()
@@ -646,9 +686,11 @@ export function TempoLane({ beatWidth, popover }: { beatWidth: number; popover: 
 
   return (
     <div ref={ref}
-      onDoubleClick={(e) => { if (e.target !== e.currentTarget) return; const b = snapBeat(beatAt(e.clientX)); if (b > 0) setExtra([...extra.filter((t) => t.beat !== b), { beat: b, bpm: pts.filter((p) => p.beat <= b).pop()?.bpm ?? project.bpm }]) }}
-      title={tr('Tempo track: double-click to add a tempo change, drag it to move it, right-click to set the BPM or delete it')}
-      style={{ position: 'absolute', inset: 0, background: 'rgba(16,185,129,0.05)' }}>
+      data-tempo-lane="1" onPointerDown={draw}
+      onDoubleClick={(e) => { if (pencil || e.target !== e.currentTarget) return; const b = snapBeat(beatAt(e.clientX)); if (b > 0) setExtra([...extra.filter((t) => t.beat !== b), { beat: b, bpm: pts.filter((p) => p.beat <= b).pop()?.bpm ?? project.bpm }]) }}
+      title={pencil ? tr('Pencil: draw the tempo with the mouse held down, one step per beat (or per grid step, if it is longer)') : tr('Tempo track: double-click to add a tempo change, drag it to move it, right-click to set the BPM or delete it')}
+      style={{ position: 'absolute', inset: 0, background: 'rgba(16,185,129,0.05)', cursor: pencil ? 'crosshair' : undefined }}>
+      {drawn && <span style={{ position: 'absolute', left: drawn.at.x + 12, top: 2, zIndex: 2, fontSize: 11, fontWeight: 700, color: '#fff', background: '#047857', borderRadius: 4, padding: '1px 6px', pointerEvents: 'none', whiteSpace: 'nowrap' }}>{drawn.at.bpm} BPM</span>}
       <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', overflow: 'visible' }}>
         <polyline fill="none" stroke="#10b981" strokeWidth={2}
           points={pts.flatMap((p, i) => {
@@ -660,7 +702,7 @@ export function TempoLane({ beatWidth, popover }: { beatWidth: number; popover: 
         <div key={`${p.beat}-${i}`} onPointerDown={(e) => i > 0 && drag(e, p.beat)} onContextMenu={(e) => edit(e, p.beat, p.bpm, i === 0)} onDoubleClick={(e) => edit(e, p.beat, p.bpm, i === 0)}
           style={{ position: 'absolute', left: p.beat * beatWidth - 4, top: yOf(p.bpm) - 4, cursor: i > 0 ? 'grab' : 'pointer', display: 'flex', alignItems: 'center', gap: 3 }}>
           <span style={{ width: 8, height: 8, background: '#10b981', borderRadius: 2, display: 'inline-block' }} />
-          <span style={{ fontSize: 10, color: '#6ee7b7', whiteSpace: 'nowrap' }}>{Math.round(p.bpm * 100) / 100}</span>
+          {((pts[i + 1]?.beat ?? Infinity) - p.beat) * beatWidth > 34 && <span style={{ fontSize: 10, color: '#6ee7b7', whiteSpace: 'nowrap', pointerEvents: pencil ? 'none' : undefined }}>{Math.round(p.bpm * 100) / 100}</span>}
         </div>
       ))}
     </div>
@@ -708,6 +750,7 @@ export function ReturnRow({ r }: { r: ReturnTrack }): React.ReactElement {
             </>
           )}
           <input type="range" min={0} max={1} step={0.01} value={r.volume} title={tr('Return volume')} style={{ width: 44, marginLeft: 'auto' }} onChange={(e) => updateReturn(r.id, { volume: Number(e.target.value) })} />
+          <ValueText text={dbText(r.volume)} parse={volumeOf} title={`${tr('Return volume')} (dB)`} onSet={(v) => updateReturn(r.id, { volume: v })} style={{ width: 26, textAlign: 'right' }} editWidth={36} />
         </div>
       </div>
       <div style={{ flex: 1, borderBottom: '1px solid var(--border)', background: 'rgba(14,165,233,0.04)', display: 'flex', alignItems: 'center', paddingLeft: 10, fontSize: 10, color: 'var(--text-muted)' }}>

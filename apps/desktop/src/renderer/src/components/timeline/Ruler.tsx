@@ -5,7 +5,7 @@ import React, { useRef } from 'react'
 import { useProjectStore } from '../../stores/project.store'
 import { useAudioStore } from '../../stores/audio.store'
 import { seek } from '../../audio/engine'
-import { bars, beatToSec } from '../../audio/timemap'
+import { bars, beatToSec, timeTicks } from '../../audio/timemap'
 import { mmss, RULER_TIME_MIN_PX } from '../../audio/transport'
 import { snapBeat } from '../../edit/grid'
 import { LOOP_H, MARKER_H, NUM_H, trackPointer } from './studioLayout'
@@ -14,7 +14,7 @@ import { tr, trf } from '../../i18n/tr'
 
 const EDGE = 6
 
-export function Ruler({ beatWidth, totalBeats, popover }: { beatWidth: number; totalBeats: number; popover: (p: PopoverSpec) => void }): React.ReactElement {
+export function Ruler({ beatWidth, totalBeats, popover, time = false }: { beatWidth: number; totalBeats: number; popover: (p: PopoverSpec) => void; time?: boolean }): React.ReactElement {
   const project = useProjectStore((s) => s.project)
   const { setLoop, addMarker, updateMarker, removeMarker, updateProject } = useProjectStore.getState()
   const ref = useRef<HTMLDivElement>(null)
@@ -158,7 +158,10 @@ export function Ruler({ beatWidth, totalBeats, popover }: { beatWidth: number; t
       <div onPointerDown={scrub} onContextMenu={editSignature}
         title={tr('Click or drag: move the playhead (Alt: off the grid). Right-click: change the time signature from this bar on. The small grey numbers are the time (minutes:seconds)')}
         style={{ position: 'absolute', left: 0, right: 0, top: MARKER_H + LOOP_H, height: NUM_H, cursor: 'text' }}>
-        {barList.map((b) => {
+        {time && timeTicks(project, totalBeats, beatWidth).map((t) => (
+          <div key={t.sec} style={{ position: 'absolute', left: t.beat * beatWidth, top: 0, height: '100%', display: 'flex', alignItems: 'center', paddingLeft: 4, borderLeft: '1px solid var(--border)', pointerEvents: 'none', fontSize: 10, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>{t.label}</div>
+        ))}
+        {!time && barList.map((b) => {
           const sig = `${b.num}/${b.den}`
           const show = sig !== prevSig
           prevSig = sig

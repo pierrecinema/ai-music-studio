@@ -2276,3 +2276,20 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 3. Auf elevenlabs.io eine Stimme in die Sammlung legen, in der App ↻ drücken und die Sammlung neu wählen: Die Stimme ist da.
 4. Ein Konto ohne Sammlungen zeigt das Feld nicht.
 5. Fenster schmal und breit ziehen: Der ElevenLabs-Bereich nutzt immer die ganze Breite.
+
+## 250. Version 1.0.187: Ähnlichkeit fairer messen
+
+1. Meine Stimme → Karte mit altem Wert: „Beste Einstellung finden“ steht wieder da. Drücken und warten.
+2. Danach steht der neue Wert auf der Karte und der Knopf ist weg. Der alte Wert ist nicht vergleichbar.
+3. Das Training selbst ist unverändert: Sätze und „la la la“, keine Songzeilen.
+
+## 251. Version 1.0.187: Wünsche aus #428
+
+1. Studio: bei einer Spur auf den dB-Wert klicken, `-12` tippen, Enter. Der Regler springt auf −12 dB. Esc lässt den alten Wert.
+2. Dasselbe im Mixer mit Pan (`30 L`), beim Hall-Regler (auf den Namen klicken, `35`) und bei einem Effekt (`1.2k`).
+3. Einstellungen → Plugins: bei zwei Plugins den Stern anklicken. Im Studio stehen sie in „+ Effekt…“ ganz oben, darunter die zuletzt benutzten.
+4. Links neben dem Lineal „Lineal: Takte“ drücken: Das Lineal zeigt die Zeit. Nochmals drücken: wieder Takte.
+5. Tempo einblenden, ✎ drücken, mit gedrückter Maustaste auf der grünen Linie zeichnen. Die BPM steht neben der Maus, Strg+Z nimmt alles zurück.
+6. Rechtsklick auf Stopp: „zurück dorthin, wo die Wiedergabe begann“ wählen, ab Takt 5 abspielen, Leertaste: Die Position steht wieder auf Takt 5.
+7. „zurück zum Anfang des vorherigen Clips“ wählen: Stopp springt an den Clipanfang, jeder weitere Druck einen Clip weiter zurück.
+8. Einstellungen → Audio → Neue Spuren: Startlautstärke auf −6 dB stellen, neue Spur anlegen: Sie beginnt bei −6 dB.

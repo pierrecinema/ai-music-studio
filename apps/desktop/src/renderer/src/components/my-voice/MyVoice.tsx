@@ -176,7 +176,7 @@ export function MyVoicePage(): React.ReactElement {
             <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
               {v.online ? '☁ ElevenLabs' : mmss(v.seconds ?? 0)}{v.sung ? ` · ${tr('with sung notes')}` : ''}
               {v.trained ? <b style={{ color: 'var(--green)', whiteSpace: 'nowrap' }}> ✓ {tr('trained')}</b> : null}
-              {v.fit && <span title={tr('Measured after the training: how much sung examples in this voice sound like your recording. A stranger reaches about 30 to 40 %, a good result is 70 % or more. The best setting is used for your songs.')}> · {trf('Likeness {n} %', { n: v.fit.like })}</span>}
+              {v.fit && <span title={tr('Measured after the training: how much sung examples in this voice sound like your recording. A stranger reaches about 30 to 45 %, a good result is about 65 % or more. High singing always gets less. The best setting is used for your songs.')}> · {trf('Likeness {n} %', { n: v.fit.like })}</span>}
               {v.created ? <><br />{tr('Made')} {v.created}</> : null}
             </div>
             <label style={{ fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', gap: 6, alignItems: 'center' }} title={tr('The song is first sung by a model singer of this type. A wrong type sounds squeaky or too deep.')}>{tr('Voice type')}
@@ -219,7 +219,7 @@ export function MyVoicePage(): React.ReactElement {
                   <button className="btn btn-ghost" style={{ fontSize: 10.5 }} onClick={() => void api.myvoice.cancel(f.id).then(lookFit).catch(() => {})}>{tr('Cancel')}</button>
                 </div>
               )
-              return v.trained && !v.online && !v.fit && !convert && quick && training?.id !== v.id
+              return v.trained && !v.online && v.fit?.v !== 2 && !convert && quick && training?.id !== v.id
                 ? <button className="btn btn-ghost" style={{ fontSize: 11, alignSelf: 'flex-start' }} onClick={() => fit(v)} title={tr('Makes a few sung examples and measures which setting sounds most like your recording. A few minutes in the background, no new recording.')}>🎯 {tr('Find the best setting')}</button>
                 : null
             })()}

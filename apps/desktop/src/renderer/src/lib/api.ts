@@ -10,7 +10,7 @@ export async function baseUrl(): Promise<string> {
   }
 }
 
-export interface MyVoice { id: string; name: string; singer?: string; gender: string; description: string; created?: string; seconds?: number; sung?: boolean; demo?: string; own?: boolean; sample?: string | null; shift?: number; online?: string; online_id?: string; library_id?: string; fit?: { strength: number; like: number }; recorded?: number; trained?: boolean }
+export interface MyVoice { id: string; name: string; singer?: string; gender: string; description: string; created?: string; seconds?: number; sung?: boolean; demo?: string; own?: boolean; sample?: string | null; shift?: number; online?: string; online_id?: string; library_id?: string; fit?: { strength: number; like: number; v?: number }; recorded?: number; trained?: boolean }
 /** a voice of the user's ElevenLabs account */
 export interface AccountVoice { voice_id: string; name: string; category: string; gender: string }
 /** a voice of the public ElevenLabs library */

@@ -4,10 +4,10 @@ import React, { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAudioStore } from '../../stores/audio.store'
 import { useProjectStore } from '../../stores/project.store'
-import { masterLevel, pause, play, stop } from '../../audio/engine'
+import { masterLevel, pause, play, stopByChoice } from '../../audio/engine'
 import { startAnyRecording } from '../../audio/midiRecord'
 import { nextWriteMode, useAutoWrite } from '../../audio/autoWrite'
-import { stopAction } from '../../audio/transport'
+import { setStopMode, stopMode, type StopMode } from '../../audio/transport'
 import { historySize, redo, undo } from '../../shortcuts/history'
 import { FileMenu } from './FileMenu'
 import { runSyncAll, runSyncSelected, selectedAudioIds, useBeatMatch } from '../../beatmatch/store'
@@ -67,6 +67,13 @@ function PositionDisplay(): React.ReactElement {
   )
 }
 
+const STOP_LABEL: Record<StopMode, string> = {
+  start: 'Stop: back to the start',
+  stay: 'Stop: stay where it is',
+  from: 'Stop: back to where playback started',
+  clip: 'Stop: back to the start of the previous clip'
+}
+
 export function TopBar(): React.ReactElement {
   const chatOpen = useUIStore((s) => s.chatOpen)
   const setChatOpen = useUIStore((s) => s.setChatOpen)
@@ -82,10 +89,10 @@ export function TopBar(): React.ReactElement {
   // re-render when the undo history changes size
   useProjectStore((s) => s.project)
   const hist = historySize()
-  // Stop button: jumps back to the start (default) or stays where it is; right-click chooses (kept for next time)
-  const [stopStays, setStopStays] = useState(() => { try { return localStorage.getItem('ams-stop-stays') === '1' } catch { return false } })
+  // Stop button: where the playhead goes (audio/transport.ts); right-click chooses (kept for next time)
+  const [stopWay, setStopWay] = useState<StopMode>(stopMode)
   const [stopMenu, setStopMenu] = useState<{ x: number; y: number } | null>(null)
-  const chooseStop = (stays: boolean): void => { setStopStays(stays); setStopMenu(null); try { localStorage.setItem('ams-stop-stays', stays ? '1' : '0') } catch { /* no storage */ } }
+  const chooseStop = (m: StopMode): void => { setStopWay(m); setStopMenu(null); setStopMode(m) }
   const autoSync = useBeatMatch((s) => s.mode === 'auto')
   const setSyncMode = useBeatMatch((s) => s.setMode)
 
@@ -147,9 +154,9 @@ export function TopBar(): React.ReactElement {
       {/* Transport */}
       <div className="tb-section" style={{ gap: 3 }}>
         {/* Back to start */}
-        <button className="tb-btn" onClick={() => (stopAction(isPlaying, stopStays) === 'pause' ? pause() : stop())}
+        <button className="tb-btn" onClick={() => stopByChoice()}
           onContextMenu={(e) => { e.preventDefault(); setStopMenu({ x: e.clientX, y: e.clientY }) }}
-          data-tooltip={stopStays ? tr('Stop: stays where it is, a second press goes back to the start. Right-click: change') : tr('Stop and back to the start. Right-click: stay where it is instead')}>
+          data-tooltip={`${tr(STOP_LABEL[stopWay])}. ${tr('Right-click: choose where the playhead goes')}`}>
           <svg width="13" height="13" viewBox="0 0 13 13" fill="currentColor">
             <rect x="2" y="2" width="9" height="9" rx="1" />
           </svg>
@@ -322,12 +329,12 @@ export function TopBar(): React.ReactElement {
         <div style={{ position: 'fixed', inset: 0, zIndex: 3000 }} onMouseDown={() => setStopMenu(null)} onContextMenu={(e) => { e.preventDefault(); setStopMenu(null) }}>
           <div onMouseDown={(e) => e.stopPropagation()}
             style={{ position: 'fixed', left: stopMenu.x, top: stopMenu.y, minWidth: 220, background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 6, padding: 4, boxShadow: '0 6px 20px rgba(0,0,0,0.45)', fontSize: 12 }}>
-            {([[false, 'Stop: back to the start'], [true, 'Stop: stay where it is']] as Array<[boolean, string]>).map(([stays, label]) => (
-              <div key={String(stays)} onClick={() => chooseStop(stays)}
+            {(Object.entries(STOP_LABEL) as Array<[StopMode, string]>).map(([m, label]) => (
+              <div key={m} onClick={() => chooseStop(m)}
                 style={{ padding: '6px 10px', borderRadius: 4, cursor: 'pointer', color: 'var(--text-primary)', display: 'flex', gap: 8 }}
                 onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-hover, rgba(255,255,255,0.08))' }}
                 onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}>
-                <span style={{ width: 12 }}>{stopStays === stays ? '✓' : ''}</span>{tr(label)}
+                <span style={{ width: 12 }}>{stopWay === m ? '✓' : ''}</span>{tr(label)}
               </div>
             ))}
           </div>

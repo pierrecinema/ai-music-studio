@@ -20,7 +20,7 @@ import { beatOfSrc, srcOfBeat, validMarkers } from '../../audio/warp'
 import { hasTempoChanges } from '../../audio/timemap'
 import { Ruler } from './Ruler'
 import { Popover, type PopoverSpec } from './Popover'
-import { AutomationHeader, AutomationLane, FxHeader, FxLane, MasterFxBar, MiniMeter, ReturnRow, TakeHeader, TempoLane } from './StudioLanes'
+import { AutomationHeader, AutomationLane, FxHeader, FxLane, MasterFxBar, MiniMeter, ReturnRow, TakeHeader, TempoLane, TempoPencil } from './StudioLanes'
 import { ChannelTab } from './ChannelTab'
 import { StudioDock, useDockOpen } from './StudioDock'
 import { LiveTake } from './LiveTake'
@@ -294,6 +294,7 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
   const [busy, setBusy] = useState<string | null>(null)
   const [frame, setFrame] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null)
   const [popover, setPopover] = useState<PopoverSpec | null>(null)
+  const [rulerTime, setRulerTime] = useState(() => { try { return localStorage.getItem('ams-ruler-time') === '1' } catch { return false } })
   const [warpClip, setWarpClip] = useState<string | null>(null)
   const [showTempo, setShowTempo] = useState(() => { try { return localStorage.getItem('ams-show-tempo') === '1' } catch { return false } })
   const [showChannel, setShowChannel] = useState(() => { try { return localStorage.getItem('ams-show-channel') === '1' } catch { return false } })
@@ -939,13 +940,15 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
               <div style={{ width: HEADER_WIDTH, flexShrink: 0, position: 'sticky', left: 0, zIndex: 6, background: 'var(--bg-secondary)', borderRight: '1px solid var(--border)', fontSize: 10, color: 'var(--text-muted)', padding: '3px 8px', boxSizing: 'border-box', lineHeight: 1.6 }}>
                 <div>{tr('Markers')} <span style={{ opacity: 0.7 }}>{tr('(double-click to add)')}</span></div>
                 <div>{tr('Loop')} {loop ? `${(loop.start / 4 + 1).toFixed(2)}–${(loop.end / 4 + 1).toFixed(2)}` : tr('(drag to set)')}{loop && <span title={tr('Save the loop range as a cycle marker')} onClick={() => addCycleMarkerFromLoop()} style={{ marginLeft: 6, cursor: 'pointer', color: 'var(--accent-light)' }}>{tr('+ cycle')}</span>}</div>
+                <button className="btn btn-ghost" data-ruler-time="1" aria-pressed={rulerTime} onClick={() => { const v = !rulerTime; setRulerTime(v); try { localStorage.setItem('ams-ruler-time', v ? '1' : '0') } catch { /* no storage */ } }}
+                  title={tr('What the ruler shows: bars or the time (minutes:seconds)')} style={{ position: 'absolute', right: 6, bottom: 2, fontSize: 10, padding: '0 6px', lineHeight: '16px' }}>{rulerTime ? tr('Ruler: time') : tr('Ruler: bars')} ⇄</button>
               </div>
-              <Ruler beatWidth={beatWidth} totalBeats={totalBeats} popover={setPopover} />
+              <Ruler beatWidth={beatWidth} totalBeats={totalBeats} popover={setPopover} time={rulerTime} />
             </div>
             {showTempo && (
               <div style={{ display: 'flex', height: TEMPO_HEIGHT, position: 'sticky', top: RULER_HEIGHT, zIndex: 5, background: 'var(--bg-primary)', borderBottom: '1px solid var(--border)' }}>
                 <div style={{ width: HEADER_WIDTH, flexShrink: 0, position: 'sticky', left: 0, zIndex: 6, background: 'var(--bg-secondary)', borderRight: '1px solid var(--border)', borderLeft: '3px solid #10b981', fontSize: 11, color: 'var(--text-secondary)', padding: '4px 8px', boxSizing: 'border-box' }}>
-                  <b>{tr('Tempo track')}</b><div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{tr('double-click: tempo change')}</div>
+                  <span style={{ float: 'right' }}><TempoPencil /></span><b>{tr('Tempo track')}</b><div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{tr('double-click: tempo change')}</div>
                 </div>
                 <div style={{ flex: 1, position: 'relative' }}><TempoLane beatWidth={beatWidth} popover={setPopover} /></div>
               </div>

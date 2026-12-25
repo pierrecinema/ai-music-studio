@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 STRENGTHS = (0.5, 1.0)      # the first one is what a voice without a measurement gets (revoice.SUNG_TRAINING)
-VERSION = 2                 # 2: two different singers, at the height of a new song (since 1.0.187)
+VERSION = 3                 # 3: high singing an octave lower where there is room (since 1.0.188); 2: two different singers (1.0.187)
 CLEAN = 0.9                 # a strength is not taken when less than this part of the first one's clean tone is left
 SAME = 0.01                 # likeness that close counts as the same (two runs of one example differed by 0.01 to 0.03)
 CLIPS, SECONDS, STEPS = 2, 10.0, 15

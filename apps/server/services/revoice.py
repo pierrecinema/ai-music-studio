@@ -154,6 +154,18 @@ SUNG_FROM, SUNG_TO = 1, 17  # semitones above the speaking pitch: singing in bet
                             # near the speaking pitch sounds like a vocoder (24.12.2026: a voice of 103 Hz, singing at 196 Hz)
 
 
+HIGH, LOWEST = 10, 140.0   # From 10 semitones above the speaking pitch on little of a voice is left. An octave down it was much more like its
+                           # owner (25.12.2026: a woman who speaks at 151 Hz, singing at 293 and at 146 Hz: 0.69 and 0.80, and by ear too),
+                           # but only when it does not end below about 140 Hz (see the vocoder above)
+
+
+def octave(above: float, f0v: float) -> int:
+    """the octave (-12, 0, 12) for singing that lies `above` semitones over the speaking pitch `f0v` (Hz)"""
+    if above > SUNG_TO or (above >= HIGH and f0v * 2 ** ((above - 12) / 12) >= LOWEST):
+        return -12
+    return 12 if above < SUNG_FROM else 0
+
+
 def auto_shift(source: str, voice: str) -> int:
     """The octave that brings the song near the range of an own voice: 0 for the built-in voices and when a pitch is unknown.
     Only whole octaves, or the vocals would be out of key with the music. People sing higher than they speak."""
@@ -168,7 +180,7 @@ def auto_shift(source: str, voice: str) -> int:
         if not f0s:
             return 0
         above = 12 * np.log2(f0s / f0v)
-        return -12 if above > SUNG_TO else 12 if above < SUNG_FROM else 0
+        return octave(float(above), f0v)
     except Exception:  # noqa: BLE001
         return 0
 
@@ -194,12 +206,16 @@ def song_fit(voice: str, vocals: np.ndarray, sr: int) -> tuple[int, int] | None:
             return None
         above = float(np.median(m)) - (12 * np.log2(f0v / 440) + 69)
 
-        def cost(music: int, octave: int) -> float:
-            at = above + music + octave
-            bad = (octave < 0 and at < 5) or abs(music + octave) > 12
+        if above <= SUNG_TO and octave(above, f0v) < 0:
+            print(f"[revoice] new song: sung {above:.1f} semitones above the speaking voice, vocals an octave lower", flush=True)
+            return 0, -12
+
+        def cost(music: int, up: int) -> float:
+            at = above + music + up
+            bad = (up < 0 and at < 5) or abs(music + up) > 12
             return abs(at - LIKE_YOU) + 0.35 * abs(music) + (99 if bad else 0)
         best = min(((s, o) for s in range(-FIT_MAX, FIT_MAX + 1) for o in (-12, 0, 12)), key=lambda q: cost(*q))
-        now = above + (-12 if above > SUNG_TO else 12 if above < SUNG_FROM else 0)
+        now = above + octave(above, f0v)
         if not best[0] or abs(now - LIKE_YOU) - cost(*best) < 1.5:
             return None
         print(f"[revoice] new song: sung {above:.1f} semitones above the speaking voice, music moved by {best[0]}, vocals by {sum(best)}", flush=True)
@@ -678,7 +694,7 @@ def revoice(path: str, voice: str, steps=25, report=lambda p, t: None, cancelled
                fit[1] if fit else rap, singing=bool(fit))
         new, vsr = sf.read(out, dtype="float32", always_2d=True)
         report(95, "Mixing the new voice with the music")
-        if fit:                                           # the drums have no key: unchanged they keep their punch
+        if fit and fit[0]:                                # the drums have no key: unchanged they keep their punch
             from services.transpose import transpose
             hits = drums[0] if drums else np.zeros_like(music)
             music = transpose(music - hits, sr, fit[0]) + hits

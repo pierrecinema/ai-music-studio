@@ -193,6 +193,30 @@ async def create(req: BuildRequest):
         raise HTTPException(400, str(e))
 
 
+class SingingRequest(BaseModel):
+    sung: list[str]                 # WAV files, sung notes
+
+
+@router.post("/{voice_id}/singing")
+async def add_singing(voice_id: str, req: SingingRequest):
+    """more sung notes for a voice that exists (the sentences are kept); it is trained again afterwards"""
+    from services import myvoice
+    for p in req.sung:
+        if not os.path.isfile(p):
+            raise HTTPException(404, "A recording is not there any more: record it again.")
+    if any(j.get("train") == voice_id and j["status"] == "running" for j in _jobs.values()):
+        raise HTTPException(409, "A voice is being trained already.")
+    for j in _jobs.values():
+        if j.get("fit") == voice_id:
+            j["cancel"] = True                               # it measures against the recording that changes now
+    try:
+        made = myvoice.add_singing(voice_id, req.sung)
+        print(f"[myvoice] {len(req.sung)} sung recordings added, {made['recorded']} s in all", file=sys.stderr, flush=True)
+        return made
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 class RenameRequest(BaseModel):
     name: str
 

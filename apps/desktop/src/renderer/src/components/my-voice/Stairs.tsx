@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { applyOutput, contextOptions, outputBus } from '../../audio/output'
 import { tr, trf } from '../../i18n/tr'
-import { noteHz, NOTE_SECONDS, ROUND_TRIP, singingOrder, TAKES } from './plan'
+import { noteHz, NOTE_SECONDS, ROUND_TRIP, singingOrder, TAKES, VOWELS } from './plan'
 import { startRecording, type Recorder, type Recording } from './recorder'
 
 export interface Take { path: string; seconds: number; hint: string; url: string; f0: number }
@@ -11,7 +11,7 @@ type Phase = 'idle' | 'hear' | 'open' | 'sing' | 'check'
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
 /** the name of a step: no note names, they say nothing to people who do not make music */
-const stepName = (step: number, count: number): string => (step === 0 ? tr('Lowest la') : step === count - 1 ? tr('Highest la') : trf('La {n}', { n: step + 1 }))
+const stepName = (step: number, count: number): string => (step === 0 ? tr('Lowest note') : step === count - 1 ? tr('Highest note') : trf('Note {n}', { n: step + 1 }))
 
 /** the note as a soft voice-like tone with overtones, so that small loudspeakers can play low notes too */
 async function playNote(ctx: AudioContext, midi: number, seconds: number): Promise<void> {
@@ -29,9 +29,9 @@ async function playNote(ctx: AudioContext, midi: number, seconds: number): Promi
   await wait((seconds + 0.1) * 1000)
 }
 
-export function Stairs({ notes, speaking, device, takes, level, onLevel, onTake, onActive, hintText }: {
+export function Stairs({ notes, speaking, device, takes, level, onLevel, onTake, onActive, hintText, button }: {
   notes: number[]; speaking: number; device: string; takes: Record<string, Take>; level: number
-  onLevel: (p: number) => void; onTake: (key: string, r: Recording) => Promise<string>; onActive: (on: boolean) => void; hintText: (hint: string) => string
+  onLevel: (p: number) => void; onTake: (key: string, r: Recording) => Promise<string>; onActive: (on: boolean) => void; hintText: (hint: string) => string; button: string
 }): React.ReactElement {
   const [at, setAt] = useState(0)                         // place in the order
   const [top, setTop] = useState(notes.length)            // the steps that are comfortable ("too high" makes it smaller)
@@ -113,7 +113,8 @@ export function Stairs({ notes, speaking, device, takes, level, onLevel, onTake,
     void a.play()
   }
 
-  const big = phase === 'hear' ? tr('Listen…') : phase === 'open' ? tr('Get ready…') : phase === 'check' ? '✓' : 'laaaa'
+  const vowel = tr(VOWELS[now.turn % VOWELS.length])
+  const big = phase === 'hear' ? tr('Listen…') : phase === 'open' ? vowel : phase === 'check' ? '✓' : vowel
   const next = order.findIndex((o) => !takes[takeKey(o)])
   const left = order.filter((o) => !takes[takeKey(o)]).length * ROUND_TRIP
   const bad = mine.find((t) => t.hint)
@@ -144,7 +145,7 @@ export function Stairs({ notes, speaking, device, takes, level, onLevel, onTake,
           {trf('Step {a} of {b}, {c}. time of {d}', { a: now.step + 1, b: Math.min(top, notes.length), c: now.turn + 1, d: TAKES })}{left > 0 ? ` · ${trf('about {n} s left', { n: left })}` : ''}
         </div>
         <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-          {phase === 'hear' ? tr('This is the note. Do not sing yet.') : phase === 'sing' ? tr('Sing now, as long as the bar runs:') : tr('Every note is sung three times: la, la, la.')}
+          {phase === 'hear' ? trf('This is the note. Do not sing yet. Next comes “{v}”.', { v: vowel }) : phase === 'sing' ? tr('Sing now, as long as the bar runs:') : trf('Every note is sung three times: {a}, {b}, {c}.', { a: tr(VOWELS[0]), b: tr(VOWELS[1]), c: tr(VOWELS[2]) })}
         </div>
         <div style={{ fontSize: 46, fontWeight: 800, lineHeight: 1.1, color: phase === 'sing' ? 'var(--accent-light)' : 'var(--text-primary)' }}>{big}</div>
         <div style={{ width: '100%', height: 10, borderRadius: 5, background: 'var(--bg-tertiary)', overflow: 'hidden' }}>
@@ -166,7 +167,7 @@ export function Stairs({ notes, speaking, device, takes, level, onLevel, onTake,
         </div>
         {!busy && bad && <div style={{ fontSize: 12, color: '#eab308' }}>{hintText(bad.hint)}</div>}
         {note && <div style={{ fontSize: 12, color: '#eab308' }}>{note}</div>}
-        {all && !busy && <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--green)' }}>{tr('All notes are recorded. Now press Make the voice on the right.')}</div>}
+        {all && !busy && <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--green)' }}>{trf('All notes are recorded. Now press “{b}” on the right.', { b: button })}</div>}
         <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{tr('Off-key does not matter: the app learns the sound of your voice, not the melody. Do not strain your voice.')}</div>
       </div>
     </div>

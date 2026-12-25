@@ -47,13 +47,12 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.187: type values, plugin favorites, tempo pencil
+### New in 1.0.188: more of your own voice
 
-- **Click a number** (volume, pan, send, effect knob) and type the value.
-- **Favorite** and **last used** plugins are at the top of the plugin menus.
-- The **ruler** can show the time, the **pencil ✎** draws the tempo, and **Stop** has two more ways (right-click it).
-- **Start volume** for new tracks: Settings → Audio.
-- The **likeness** of your own voice is measured with two different singers, at the height a new song would have.
+- **Low voices, high songs:** the singing is moved one octave down when a song lies far above your speaking voice. The music stays in its key.
+- **My Voice** now records "aaah", "oooh" and "uuuh" instead of only "la", in the same time.
+- **🎵 Add singing** adds sung notes to a voice you already have, without reading the sentences again.
+- Since 1.0.187: **type a value** by clicking its number, **favorite** plugins at the top of the menus, a **tempo pencil**, a ruler with time, and more ways to stop.
 - Since 1.0.186: **Online voice (ElevenLabs) → My account:** choose one of your collections to find your voices again.
 - Since 1.0.185: **Online voice (ElevenLabs):** search the voice library, also for **singers** and **rappers**, clone a voice from your My Voice recording, or describe a voice that does not exist yet.
 - **My Voice** measures after the training which setting sounds most like you and shows the **likeness** in percent.
@@ -67,7 +66,7 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 - **New songs with your own voice** are moved to the height where your voice sounds most like you.
 - **AudioLDM 2** and **DiffRhythm** work again with newer library versions.
 - Since 1.0.179: **Settings → Plugins → Free plugins** also lists **ZL Equalizer 2** (dynamic EQ), **oXygen** (mastering suite, packaged for Linux) and **Clampit Raw** (one-knob limiter).
-- Since 1.0.178: **My Voice** has three trainings (about 2, 3½ and 5 minutes) with clear instructions: read sentences in the language of the app, then **sing la la la up the stairs**, from your lowest to your highest note, each three times. The training uses everything you record.
+- Since 1.0.178: **My Voice** has three trainings (about 2, 3½ and 5 minutes) with clear instructions: read sentences in the language of the app, then **sing up the stairs**, from your lowest to your highest note, each three times. The training uses everything you record.
 - Since 1.0.177: **MusicLDM** works again with newer library versions, and **DiffRhythm** installs a PyTorch version for RTX 50 cards.
 - Since 1.0.176: **Sung songs with your own voice** are no longer moved down an octave without need, which sounded like a vocoder, and the training of the voice works more gently on them. Rap stays as it was.
 - Since 1.0.175: **COLONY** by 13x Audio, a free multi-effect, is now in Settings → Plugins → **Free plugins**.

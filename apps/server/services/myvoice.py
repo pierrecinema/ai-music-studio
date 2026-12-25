@@ -197,6 +197,41 @@ def build(name: str, speech: list[str], sung: list[str] | None = None, gender: s
     return {"id": d.name, **info}
 
 
+def add_singing(voice: str, sung: list[str]) -> dict:
+    """More sung notes for a voice that exists: what was recorded before stays, the voice only has to be trained again.
+    The new notes come first in train.wav, so that they are all in it when there is more than MAX_TRAIN of singing."""
+    import soundfile as sf
+    d = voice_dir(voice)
+    if d is None or not (d / "prompt.wav").exists():
+        raise ValueError("No such voice.")
+    new = [c for c in (trim(_load(p)) for p in sung) if len(c) > SR * 0.5]
+    hz = [median_f0(c, SR, 2, SUNG_TOP) for c in new]
+    new = [c for c, f in zip(new, hz) if f]              # silence and noise teach nothing
+    if not new:
+        raise ValueError("No sung note was heard: sing at least one note.")
+    info = json.load(open(d / "voice.json", encoding="utf-8"))
+    kept, at = d / "train.wav", float(info.get("train_sung") or 0)
+    if not kept.is_file():                               # a voice from before 1.0.178 has only its reference
+        kept, at = d / "prompt.wav", float(info.get("sung_seconds") or 0)
+    old = _load(str(kept))
+    cut = min(len(old), int(at * SR))
+    fresh = _join(new, MAX_TRAIN)
+    fresh = fresh * (0.9 / (float(np.max(np.abs(fresh))) or 1.0))        # as loud as what is there
+    singing = np.concatenate([fresh, old[:cut]])[: int(MAX_TRAIN * SR)]
+    material = np.concatenate([singing, old[cut:]])
+    tmp = d / "train.new.wav"
+    sf.write(str(tmp), material, SR, subtype="PCM_16")
+    notes = [round(69 + 12 * float(np.log2(f / 440)), 1) for f in hz if f]
+    info.update(sung=True, recorded=round(len(material) / SR, 1), train_sung=round(len(singing) / SR, 2),
+                sung_notes=notes + list(info.get("sung_notes") or []))
+    side = d / "voice.json.tmp"
+    with open(side, "w", encoding="utf-8") as f:
+        json.dump(info, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, d / "train.wav")
+    os.replace(side, d / "voice.json")
+    return {"id": d.name, **info}
+
+
 def export_voice(voice: str, path: str) -> str:
     """the voice as one file (a zip with prompt.wav and voice.json) to copy to another PC"""
     import zipfile

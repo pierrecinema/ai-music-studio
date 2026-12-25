@@ -9,7 +9,10 @@ export const LENGTHS: Length[] = [
   { id: 'long', sentences: 20, steps: [0, 2, 4, 7, 9, 12, 14, 16, 19, 21], minutes: '5' },
 ]
 export const TAKES = 3                   // every note is recorded three times (owner, 24.12.2026)
-export const NOTE_SECONDS = 2.5          // how long one "la" is sung
+// ... each time with another vowel (owner, 25.12.2026): with nothing but "la" the training had to guess how the others
+// sound when they are sung high. The texts are translated, so that everybody reads the same sounds: a, o, u.
+export const VOWELS = ['aaaah', 'ohhhh', 'ooooo']
+export const NOTE_SECONDS = 2.5          // how long one note is sung
 export const ROUND_TRIP = 4              // seconds for one note with everything: hear it, sing it, check it
 
 export const noteHz = (midi: number): number => 440 * 2 ** ((midi - 69) / 12)

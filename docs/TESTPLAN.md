@@ -2338,3 +2338,9 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 4. Seite verlassen und wieder öffnen: Der Wert ist noch da. Ein anderes Mikrofon hat seinen eigenen Wert.
 5. Doppelklick auf den Regler: wieder 100 %.
 6. Ganz nah und sehr laut rufen, bis der Balken rot ist: Die App sagt, dass das Mikrofon selbst übersteuert ist, auch wenn der Regler tief steht.
+
+## 258. Version 1.0.193: tiefe weiche Töne
+
+1. Meine Stimme → „🎵 Gesang ergänzen“ → „Singen starten“.
+2. Den tiefsten Ton als „aaaah“ absichtlich ganz weich singen: Die App meldet „Das war sehr weich“ und nimmt ihn einmal neu auf.
+3. Dann alle Töne laut rufen: Es kommt keine Meldung mehr.

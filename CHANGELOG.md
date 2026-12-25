@@ -3,6 +3,10 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.193
+
+- **Fixed in My Voice:** the app got the height of a low note wrong when it was sung very softly, and then did not say that the note was too soft. Now it does, and records the note once more.
+
 ## 1.0.192
 
 - **My Voice: microphone volume.** A slider under the level meter makes the microphone louder or quieter (10 to 400 %) for sentences and singing, also while you record. The app remembers it for each microphone. Double click: back to 100 %.

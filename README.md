@@ -47,9 +47,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.198: cleaner songs
+### New in 1.0.199: tags that stay
 
-- **Fast ACE-Step:** the highest peaks of a song are no longer cut off, which could be heard as crackling. New songs can be a little quieter; **Mastering** brings them to full loudness.
+- **Library:** tags are boxes now. The app remembers every tag you have used, and one click adds it to another song.
+- Since 1.0.198: **Fast ACE-Step:** the highest peaks of a song are no longer cut off, which could be heard as crackling. New songs can be a little quieter; **Mastering** brings them to full loudness.
 - Since 1.0.197: **Voices:** built-in voices, voice exchange and **My Voice** work again after a new installation with Python 3.12. The app repairs an existing installation by itself.
 - **AI Instruments** can be installed again.
 - **Mac (beta):** a song is sung by **My Voice** again; this part runs on the processor.

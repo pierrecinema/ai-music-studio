@@ -2379,3 +2379,10 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 1. Mit „ACE-Step 1.5 Turbo, schnell“ oder „XL Turbo, schnell“ einen Song mit demselben Seed, Prompt und Text wie einen früheren erstellen: Er klingt gleich, aber etwas leiser.
 2. Laute Stellen (Kick, Refrain) mit dem früheren Song vergleichen: Knistert es weniger?
 3. Den neuen Song mastern: Er ist danach so laut wie gewohnt.
+
+## 264. Version 1.0.199: Tags als Kästchen, die App merkt sie sich
+
+1. Bibliothek → bei einem Song auf „Tags“: „club“ tippen und Enter drücken. Es wird ein Kästchen, mit ✕ geht es wieder weg.
+2. Bei einem anderen Song auf „Tags“: Unter „Schon benutzt“ steht „+ club“. Ein Klick fügt es hinzu.
+3. Ein paar Buchstaben tippen: Es bleiben nur die passenden Kästchen stehen.
+4. „club“ bei allen Songs entfernen und die App neu starten: Es steht weiter unter „Schon benutzt“. Mit dem ✕ daneben vergisst die App es.

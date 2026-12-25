@@ -289,7 +289,7 @@ export function Recording({ sentences: every, extend, onDone, onCancel }: { sent
           </select>
         </label>
         <div style={{ height: 10, borderRadius: 5, background: 'var(--bg-tertiary)', overflow: 'hidden' }} title={tr('Level')}>
-          <div style={{ height: '100%', width: `${Math.min(100, level * 100)}%`, background: 'linear-gradient(90deg, var(--green), #eab308 80%, var(--red))', transition: 'width .08s' }} />
+          <div style={{ height: '100%', width: `${Math.min(100, level * 100)}%`, backgroundImage: 'linear-gradient(90deg, var(--green) 60%, #eab308 85%, var(--red) 97%)', backgroundSize: `${100 / Math.min(1, Math.max(0.01, level))}% 100%`, transition: 'width .08s' }} />
         </div>
         <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 4 }} title={tr('Turn it up when the bar hardly moves, down when it gets red. Double click: back to 100 %.')}>
           <span style={{ display: 'flex', justifyContent: 'space-between' }}><span>{tr('Microphone volume')}</span><b style={{ color: 'var(--text-primary)' }}>{Math.round(gain * 100)} %</b></span>

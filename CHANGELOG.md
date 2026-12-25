@@ -7,6 +7,7 @@ on its GitHub release page, so every version needs a `## <version>` section here
 
 - **My Voice: microphone volume.** A slider under the level meter makes the microphone louder or quieter (10 to 400 %) for sentences and singing, also while you record. The app remembers it for each microphone. Double click: back to 100 %.
 - When the **microphone itself is overloaded**, the app now says so: turning the volume down in the app would only hide it, the sound would stay distorted.
+- Fixed: the end of the level meter in My Voice was always red, even at a low level. Now red means too loud.
 
 ## 1.0.191
 

@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.189
+
+- **Fixed: remix of a FLAC file** with the fast ACE-Step engines stopped with "Engine error 400: Failed to decode audio". The song is now converted before the remix, so FLAC, OGG, AIFF and M4A work as well as WAV and MP3.
+- A song that cannot be read is now named in the message, before the engine starts.
+
 ## 1.0.188
 
 - **My Voice, low voices singing high songs:** when a song lies far above your speaking voice and there is room below, the singing is now moved one octave down. In our test with a low female voice it came closer to its owner. The music stays in its key. If you prefer the high version, press **Pitch +** on the voice card.

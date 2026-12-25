@@ -47,9 +47,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.188: more of your own voice
+### New in 1.0.189: remix FLAC files
 
-- **Low voices, high songs:** the singing is moved one octave down when a song lies far above your speaking voice. The music stays in its key.
+- **Remix** takes **FLAC**, OGG, AIFF and M4A files again, not only WAV and MP3.
+- Since 1.0.188: **low voices, high songs:** the singing is moved one octave down when a song lies far above your speaking voice. The music stays in its key.
 - **My Voice** now records "aaah", "oooh" and "uuuh" instead of only "la", in the same time.
 - **🎵 Add singing** adds sung notes to a voice you already have, without reading the sentences again.
 - Since 1.0.187: **type a value** by clicking its number, **favorite** plugins at the top of the menus, a **tempo pencil**, a ruler with time, and more ways to stop.

@@ -504,3 +504,70 @@ def test_a_song_that_cannot_be_read_is_named(tmp_path, monkeypatch):
     p.write_bytes(b"no audio")
     with pytest.raises(RuntimeError, match="broken.flac"):
         acecpp.source_wav(str(p))
+
+
+def remix(tmp_path, monkeypatch, seconds, vram, fail=0, engine="ace-step-cpp-xl", turbo=True, sizes=(2851, 1379)):
+    """makes a remix with a stand-in for the engine that fails `fail` times; returns [(model, on the processor), ...] and the warnings"""
+    import numpy as np
+    import soundfile as sf
+    d, m = make_install(tmp_path)
+    for n, mb in zip(("acestep-v15-xl-turbo-Q4_K_M.gguf", "acestep-v15-turbo-Q4_K_M.gguf"), sizes):
+        if turbo or "xl" in n:
+            with open(m / n, "wb") as f:
+                f.truncate(mb * 1048576)                                      # a sparse file: only its size counts
+    monkeypatch.setenv("AMS_ACECPP_DIR", str(d))
+    monkeypatch.setenv("AMS_ACECPP_MODELS", str(m))
+    monkeypatch.setattr(acecpp, "gpu_vram_gb", lambda: vram)
+    monkeypatch.setattr(acecpp.time, "sleep", lambda s: None)
+    made, warnings = [], []
+
+    class Engine:
+        fp16, dit, proc = True, None, None
+
+        def __init__(self, folder, adapters, log=None, extra=()):
+            self.cpu = "--device" in extra
+
+        def start(self):
+            return None
+
+        def stop(self):
+            pass
+
+        def tail(self):
+            return "ErrorOutOfDeviceMemory"
+
+        def get_json(self, path):
+            return {}
+
+        def job(self, path, body, files=None, **k):
+            made.append((body["synth_model"], self.cpu))
+            assert files["audio"][:4] == b"RIFF"
+            if len(made) <= fail:
+                raise RuntimeError("The engine stopped.")
+            return "audio/wav", b"done"
+    monkeypatch.setattr(acecpp, "Server", Engine)
+    src = tmp_path / "song.flac"
+    sf.write(str(src), np.zeros((4410, 2)), 44100)
+    acecpp.generate({"caption": "house", "seconds": seconds, "source_seconds": seconds, "seed": 1, "source_audio": str(src)},
+                    str(tmp_path / "r.wav"), engine=engine, log=lambda *_: None, on_warning=warnings.append)
+    return [("XL" if "-xl-" in a else "Turbo", "CPU" if b else "GPU") for a, b in made], warnings
+
+
+@pytest.mark.parametrize("seconds,vram,engine,want", [(100, 4, "ace-step-cpp-xl", ("XL", "GPU")), (240, 4, "ace-step-cpp-xl", ("Turbo", "GPU")),
+                                                      (600, 4, "ace-step-cpp", ("Turbo", "GPU")), (600, 8, "ace-step-cpp-xl", ("XL", "GPU")),
+                                                      (600, 2, "ace-step-cpp-xl", ("Turbo", "CPU")), (600, 0, "ace-step-cpp-xl", ("XL", "GPU"))])
+def test_a_remix_stays_on_the_graphics_card_when_it_fits(tmp_path, monkeypatch, seconds, vram, engine, want):
+    made, warnings = remix(tmp_path, monkeypatch, seconds, vram, engine=engine)
+    assert made == [want]
+    assert bool(warnings) == (want != (("XL" if "xl" in engine else "Turbo"), "GPU"))
+
+
+def test_a_remix_that_fails_on_the_card_goes_on_with_the_smaller_model_and_then_the_processor(tmp_path, monkeypatch):
+    made, warnings = remix(tmp_path, monkeypatch, 100, 4, fail=3)
+    assert made == [("XL", "GPU"), ("XL", "GPU"), ("Turbo", "GPU"), ("Turbo", "CPU")]
+    assert any("smaller Turbo model" in w for w in warnings) and any("processor" in w for w in warnings)
+
+
+def test_a_remix_without_the_small_model_goes_to_the_processor(tmp_path, monkeypatch):
+    made, _ = remix(tmp_path, monkeypatch, 240, 4, turbo=False)
+    assert made == [("XL", "CPU")]

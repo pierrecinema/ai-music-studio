@@ -47,9 +47,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.189: remix FLAC files
+### New in 1.0.190: long remixes on the graphics card
 
-- **Remix** takes **FLAC**, OGG, AIFF and M4A files again, not only WAV and MP3.
+- **Remix:** long songs now run on the graphics card, also with 4 GB of memory, instead of taking hours on the processor.
+- Since 1.0.189: **Remix** takes **FLAC**, OGG, AIFF and M4A files again, not only WAV and MP3.
 - Since 1.0.188: **low voices, high songs:** the singing is moved one octave down when a song lies far above your speaking voice. The music stays in its key.
 - **My Voice** now records "aaah", "oooh" and "uuuh" instead of only "la", in the same time.
 - **🎵 Add singing** adds sung notes to a voice you already have, without reading the sentences again.
@@ -148,7 +149,7 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 - Since 1.0.100: **Mastering:** every unit of the chain takes the whole width, one under the other, no matter how wide the window is.
 - Since 1.0.99: **Settings → Help** opens the manual (the wiki) in your browser, with direct links to the main pages.
 - Since 1.0.98: **Create → Remix** on a small graphics card shows the running time and says that the first step of a long song takes long; the estimate appears after the first step.
-- Since 1.0.97: a long source song is remixed in one piece, on the processor if it does not fit the graphics memory (slower), no longer in joined parts.
+- Since 1.0.97: a long source song is remixed in one piece, no longer in joined parts.
 - Since 1.0.94: the hardware display (left menu bars, processor and graphics card in the bottom bar) uses the accent colour of the app again, no brand colours and no glow.
 - Since 1.0.93: **Studio:** Delete on a just drawn note removes only the note; **Quantize** works on the selected notes; smaller margins on **AI Instruments**.
 - Since 1.0.92: in the **Studio** right-click in an automation lane, **Learn a MIDI knob for this lane…**, then move a knob on your MIDI device.

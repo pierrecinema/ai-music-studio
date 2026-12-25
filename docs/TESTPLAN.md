@@ -2313,3 +2313,10 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 
 1. Musik erstellen → Remix → eine FLAC-Datei wählen → erstellen. Es kommt kein „Engine error 400“ mehr, der Remix wird gemacht.
 2. Dasselbe mit einem eigenen Song aus der Bibliothek (die sind auch FLAC) und mit einer MP3.
+
+## 255. Version 1.0.190: Remix auf der Grafikkarte
+
+1. Musik erstellen → Remix → einen Song von 3 bis 4 Minuten wählen, Modell „ACE-Step 1.5 Turbo (schnell)“ → erstellen.
+2. Links unten bei „Dieser Computer jetzt“ geht die GPU hoch. In der Zeile darunter steht nicht „auf dem Prozessor“.
+3. Zeit aufschreiben, bis der Remix fertig ist.
+4. Dasselbe mit XL Turbo: Passt der Song nicht, steht dort, dass das kleinere Turbo-Modell auf der Grafikkarte genommen wird.

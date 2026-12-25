@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.190
+
+- **Remix of long songs on the graphics card (fast ACE-Step engines):** the app sent every song over about 90 seconds to the processor on a 4 GB card (150 seconds on 8 GB), which takes hours. The limit was far too careful. The app now works out how much memory the song really needs: by our measurements of the model, Turbo has room for a song of up to 10 minutes on a 4 GB card.
+- If a song does not fit with the **XL** model, the remix is made with the smaller **Turbo** model on the graphics card (when it is installed), and a message says so. The same happens when the card fails twice. The processor is only the last way out.
+
 ## 1.0.189
 
 - **Fixed: remix of a FLAC file** with the fast ACE-Step engines stopped with "Engine error 400: Failed to decode audio". The song is now converted before the remix, so FLAC, OGG, AIFF and M4A work as well as WAV and MP3.

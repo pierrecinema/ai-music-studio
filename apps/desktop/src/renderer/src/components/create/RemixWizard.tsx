@@ -103,7 +103,7 @@ export function RemixWizard(p: Props): React.ReactElement {
           )}
           {p.canCover && p.vramGb > 0 && p.vramGb < 8 && (
             <div style={{ fontSize: 11.5, color: 'var(--text-muted)', lineHeight: 1.45 }}>
-              {tr('This graphics card has')} {p.vramGb} GB {tr('of memory. A remix works here too, but it takes longer. A song longer than about 90 to 120 seconds is remixed in one piece on the processor, which takes much longer.')}
+              {tr('This graphics card has')} {p.vramGb} GB {tr('of memory. A remix works here too, but it takes longer. If a long song does not fit with the XL model, the app takes the smaller Turbo model on the graphics card, and the processor only when nothing else works.')}
             </div>
           )}
           <div>

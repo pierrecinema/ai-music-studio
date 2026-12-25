@@ -384,6 +384,10 @@ The big milestone video: the owner wants to remake the "best video" when 1.1 com
 
 **Questions for the brainstorming.** Which ElevenLabs function is meant (music, text-to-speech voices, voice changer, sound effects)? Where in the app (Create, Vocal Editor, Library, jingles)? How does the key get stored safely? Rights note per plan in the app.
 
+## Remix memory (25.12.2026, 1.0.190)
+
+Measured with acestep.cpp dea01b4 (CPU build, graph size of the music model, 4-bit models; weights Turbo 1379 MB, XL 2851 MB). Working memory with flash attention at 240 / 480 / 600 s: Turbo 579 / 1192 / 1512 MB, XL 855 / 1743 / 2200 MB; without: Turbo 959 / 3026 / 4491, XL 1673 / 5576 / 8364. A remix needs the same as a normal song of that length: the source is encoded in tiles before the music model is loaded, the tokeniser needs 1 MB. Formula: `acecpp.remix_needs_mb`. Not yet run on a real 4 GB card: the owner tests.
+
 ## Parked until the RTX 3060 is installed (owner, 16.12.2026)
 
 No big engine changes and no tests on the 4 GB Radeon R9 until the owner has the 3060 ("tests with my card are pointless").

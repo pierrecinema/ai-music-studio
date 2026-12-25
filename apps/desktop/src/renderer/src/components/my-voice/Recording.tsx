@@ -1,9 +1,10 @@
 // The recording of a new voice: choose how detailed, read sentences aloud, sing the notes of the staircase, make the voice.
+// With `extend` only the staircase: the notes are added to a voice that exists, its sentences are kept.
 import React, { useEffect, useRef, useState } from 'react'
 import { api, type MyVoice } from '../../lib/api'
 import { tr, trf } from '../../i18n/tr'
 import { spaceKey } from '../../shortcuts/registry'
-import { LENGTHS, singingOrder, speakingNote, stairs, TAKES, type Length } from './plan'
+import { LENGTHS, singingOrder, speakingNote, stairs, TAKES, type Length, VOWELS } from './plan'
 import { inputDevices, startMonitor, startRecording, type Recorder, type Recording as Sound } from './recorder'
 import { Stairs, takeKey, type Take } from './Stairs'
 
@@ -24,9 +25,9 @@ const ABOUT: Record<string, () => string> = {
   long: () => tr('The app gets to know your voice best, also in high notes. Recommended for singing.'),
 }
 
-export function Recording({ sentences: every, onDone, onCancel }: { sentences: string[]; onDone: (v: MyVoice) => void; onCancel: () => void }): React.ReactElement {
-  const [length, setLength] = useState<Length | null>(null)
-  const [part, setPart] = useState<'read' | 'sing'>('read')
+export function Recording({ sentences: every, extend, onDone, onCancel }: { sentences: string[]; extend?: MyVoice; onDone: (v: MyVoice) => void; onCancel: () => void }): React.ReactElement {
+  const [length, setLength] = useState<Length | null>(extend ? LENGTHS[LENGTHS.length - 1] : null)
+  const [part, setPart] = useState<'read' | 'sing'>(extend ? 'sing' : 'read')
   const [name, setName] = useState(() => tr('My voice'))
   const [gender, setGender] = useState('')
   const [devices, setDevices] = useState<Array<{ id: string; label: string }>>([])
@@ -34,7 +35,7 @@ export function Recording({ sentences: every, onDone, onCancel }: { sentences: s
   const [step, setStep] = useState(0)                                   // the sentence
   const [takes, setTakes] = useState<Record<number, Take>>({})
   const [sung, setSung] = useState<Record<string, Take>>({})
-  const [speaking, setSpeaking] = useState(48)                          // the height of the speaking voice: the stairs start there
+  const [speaking, setSpeaking] = useState(() => speakingNote(extend?.f0 ? [extend.f0] : []))                          // the height of the speaking voice: the stairs start there
   const [singing, setSinging] = useState(false)                         // the staircase uses the microphone
   const [recording, setRecording] = useState(false)
   const [bars, setBars] = useState<number[]>(() => new Array(BARS).fill(0))
@@ -157,7 +158,7 @@ export function Recording({ sentences: every, onDone, onCancel }: { sentences: s
 
   const done = sentences.map((_, i) => takes[i]).filter(Boolean) as Take[]
   const total = done.reduce((s, t) => s + t.seconds, 0)
-  const ready = done.length >= MIN_TAKES && total >= 12 && !recording && !singing && !busy && !saving && name.trim().length > 0
+  const ready = extend ? !!Object.keys(sung).length && !singing && !busy : done.length >= MIN_TAKES && total >= 12 && !recording && !singing && !busy && !saving && name.trim().length > 0
 
   // one button for everything, always in the same place, and the space bar does the same
   const left = missing(step), last = left < 0
@@ -179,10 +180,11 @@ export function Recording({ sentences: every, onDone, onCancel }: { sentences: s
   const notes = length ? stairs(length, speaking) : []
   const sungTakes = length ? singingOrder(notes.length).sort((a, b) => a.turn - b.turn || a.step - b.step).map((o) => sung[takeKey(o)]).filter((t) => t && t.hint !== 'empty') : []
 
+  const makeText = extend ? tr('Add to the voice') : tr('Make the voice')
   const create = async (): Promise<void> => {
     setBusy(true); setError('')
     try {
-      const v = await api.myvoice.create({ name: name.trim(), speech: done.map((t) => t.path), sung: sungTakes.map((t) => t.path), gender })
+      const v = extend ? await api.myvoice.addSinging(extend.id, sungTakes.map((t) => t.path)) : await api.myvoice.create({ name: name.trim(), speech: done.map((t) => t.path), sung: sungTakes.map((t) => t.path), gender })
       onDone(v)
     } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
@@ -219,7 +221,7 @@ export function Recording({ sentences: every, onDone, onCancel }: { sentences: s
         {guide([
           tr('Choose your microphone on the right and speak: the bar must move.'),
           tr('Read the sentences aloud, in the language the app is set to.'),
-          tr('Sing notes on “la”: the app plays each note first. You do not have to be able to sing.'),
+          trf('Sing notes on “{a}”, “{b}” and “{c}”: the app plays each note first. You do not have to be able to sing.', { a: tr(VOWELS[0]), b: tr(VOWELS[1]), c: tr(VOWELS[2]) }),
           tr('Press Make the voice. The app then learns your voice by itself; this takes some minutes more, and you can do something else.'),
         ])}
       </div>}
@@ -262,15 +264,16 @@ export function Recording({ sentences: every, onDone, onCancel }: { sentences: s
       </div>}
 
       {length && part === 'sing' && <div style={{ flex: '1 1 480px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {head(3, tr('Sing la la la up the stairs'))}
+        {extend ? head(1, trf('Add singing to “{n}”', { n: extend.name })) : head(3, tr('Sing up the stairs'))}
+        {extend && <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{tr('The sentences are kept: you only sing. Then the voice is trained again with the old and the new recordings.')}</div>}
         {guide([
           tr('Press Start singing. The app plays a note: only listen.'),
-          tr('When the bar runs, sing the same height on “laaa”. Loud and relaxed, as in the shower.'),
-          tr('Three times the same note, then it goes one step higher by itself, from the lowest to the highest la.'),
+          trf('When the bar runs, sing the same height, first “{a}”, then “{b}”, then “{c}”: the app shows which one. Loud and relaxed, as in the shower.', { a: tr(VOWELS[0]), b: tr(VOWELS[1]), c: tr(VOWELS[2]) }),
+          tr('Three times the same note, then it goes one step higher by itself, from the lowest to the highest.'),
           tr('Too high? Press “Too high for me”: the rest is left out, what you sang before is kept.'),
         ])}
-        <Stairs notes={notes} speaking={speaking} device={device} takes={sung} level={singing ? level : 0} onLevel={setLevel} onTake={keepSung} onActive={setSinging} hintText={hintText} />
-        <div><button className="btn btn-ghost" disabled={singing} onClick={() => setPart('read')}>← {tr('Back to the sentences')}</button></div>
+        <Stairs notes={notes} speaking={speaking} device={device} takes={sung} level={singing ? level : 0} onLevel={setLevel} onTake={keepSung} onActive={setSinging} hintText={hintText} button={makeText} />
+        {!extend && <div><button className="btn btn-ghost" disabled={singing} onClick={() => setPart('read')}>← {tr('Back to the sentences')}</button></div>}
         {error && <div style={{ fontSize: 12, color: 'var(--red)', wordBreak: 'break-word' }}>{error}</div>}
       </div>}
 
@@ -290,7 +293,7 @@ export function Recording({ sentences: every, onDone, onCancel }: { sentences: s
         </div>
         <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{tr('Quiet room, the microphone about a hand away, and the level in the green part.')}</div>
         <hr style={{ border: 0, borderTop: '1px solid var(--border-mid)', width: '100%' }} />
-        <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 4 }}>{tr('Name of the voice')}
+        {!extend && <><label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 4 }}>{tr('Name of the voice')}
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
         </label>
         <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 4 }}>{tr('Voice type')}
@@ -299,12 +302,12 @@ export function Recording({ sentences: every, onDone, onCancel }: { sentences: s
             <option value="female">{tr('Female voice')}</option>
             <option value="male">{tr('Male voice')}</option>
           </select>
-        </label>
-        <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{trf('{a} sentences recorded · {s} s', { a: done.length, s: Math.round(total) })}<br />{trf('{a} × la sung', { a: sungTakes.length })}<br />{trf('At least {m} sentences. The more you read and sing, the better.', { m: MIN_TAKES })}</div>
+        </label></>}
+        <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{!extend && <>{trf('{a} sentences recorded · {s} s', { a: done.length, s: Math.round(total) })}<br /></>}{trf('{a} notes sung', { a: sungTakes.length })}{!extend && <><br />{trf('At least {m} sentences. The more you read and sing, the better.', { m: MIN_TAKES })}</>}</div>
         <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tr('The recordings stay on your PC. Please record only your own voice, or a voice you have the permission to use.')}</div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button className="btn btn-ghost" disabled={recording || singing || busy} onClick={onCancel}>{tr('Cancel')}</button>
-          <button className="btn btn-primary" style={{ flex: 1 }} disabled={!ready} onClick={() => void create()}>{busy ? tr('Working…') : tr('Make the voice')}</button>
+          <button className="btn btn-primary" style={{ flex: 1 }} disabled={!ready} onClick={() => void create()}>{busy ? tr('Working…') : makeText}</button>
         </div>
       </div>
     </div>

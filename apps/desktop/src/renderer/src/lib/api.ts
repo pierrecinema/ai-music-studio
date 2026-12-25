@@ -10,7 +10,7 @@ export async function baseUrl(): Promise<string> {
   }
 }
 
-export interface MyVoice { id: string; name: string; singer?: string; gender: string; description: string; created?: string; seconds?: number; sung?: boolean; demo?: string; own?: boolean; sample?: string | null; shift?: number; online?: string; online_id?: string; library_id?: string; fit?: { strength: number; like: number; v?: number }; recorded?: number; trained?: boolean }
+export interface MyVoice { id: string; name: string; singer?: string; gender: string; description: string; f0?: number; created?: string; seconds?: number; sung?: boolean; demo?: string; own?: boolean; sample?: string | null; shift?: number; online?: string; online_id?: string; library_id?: string; fit?: { strength: number; like: number; v?: number }; recorded?: number; trained?: boolean }
 /** a voice of the user's ElevenLabs account */
 export interface AccountVoice { voice_id: string; name: string; category: string; gender: string }
 /** a voice of the public ElevenLabs library */
@@ -209,6 +209,7 @@ export const api = {
     list: () => get<{ voices: MyVoice[]; convert: string | null; quick?: boolean; folder: string }>('/myvoice'),
     check: (file: string, sung = false) => post<{ seconds: number; peak: number; clipped: boolean; noise: number; ok: boolean; hint: string; f0?: number }>('/myvoice/check', { file, sung }),
     create: (body: { name: string; speech: string[]; sung?: string[]; gender?: string }) => post<MyVoice>('/myvoice', body),
+    addSinging: (id: string, sung: string[]) => post<MyVoice>(`/myvoice/${encodeURIComponent(id)}/singing`, { sung }),
     remove: (id: string) => send<{ deleted: string }>('DELETE', `/myvoice/${encodeURIComponent(id)}`),
     exportVoice: (id: string, path: string) => post<{ file: string }>(`/myvoice/${encodeURIComponent(id)}/export`, { path }),
     importVoice: (path: string) => post<MyVoice>('/myvoice/import', { path }),

@@ -23,6 +23,20 @@ def test_the_height_of_a_new_song(monkeypatch, sung, want):
     assert revoice.song_fit("built-in", np.zeros((10, 2)), SR) is None
 
 
+@pytest.mark.parametrize("f0,sung,want", [(151.0, 62.1, (0, -12)),  # 11.7 above a low woman's voice: an octave lower, the music stays
+                                          (92.0, 54.0, (-4, -4)),   # a deep man's voice would end too deep
+                                          (210.0, 63.0, None)])     # 7 above a high voice: fine
+def test_high_singing_goes_an_octave_down_when_there_is_room(monkeypatch, f0, sung, want):
+    monkeypatch.setattr(revoice, "voice_info", lambda v: {"f0": f0})
+    monkeypatch.setattr(singstyle, "notes", lambda x, sr: np.full(200, sung))
+    assert revoice.song_fit("my-a", np.zeros((10, 2)), SR) == want
+
+
+def test_the_octave_of_a_finished_song():
+    assert revoice.octave(11.5, 151) == -12 and revoice.octave(8, 151) == 0
+    assert revoice.octave(12, 92) == 0 and revoice.octave(19, 92) == -12 and revoice.octave(-5, 150) == 12
+
+
 def test_an_octave_set_by_the_user_is_kept(monkeypatch):
     monkeypatch.setattr(revoice, "voice_info", lambda v: {"f0": 103.0, "shift": -12})
     monkeypatch.setattr(singstyle, "notes", lambda x, sr: np.full(200, 57.2))

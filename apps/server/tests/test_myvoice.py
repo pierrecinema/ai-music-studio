@@ -150,6 +150,30 @@ def test_own_voices_are_in_the_voice_list(home):
     assert v["id"] in ids and "f1-clear" in ids
 
 
+def test_singing_is_added_to_a_voice_that_exists(home):
+    v = myvoice.build("Me", [wav(home, f"s{i}.wav", tone(120, 4.0)) for i in range(4)], [wav(home, "la.wav", tone(200, 2.0))])
+    d = myvoice.OWN / v["id"]
+    before, _ = sf.read(str(d / "train.wav"))
+    prompt = (d / "prompt.wav").read_bytes()
+    w = myvoice.add_singing(v["id"], [wav(home, f"n{i}.wav", tone(300, 2.0)) for i in range(3)])
+    after, _ = sf.read(str(d / "train.wav"))
+    speech = len(before) - int(v["train_sung"] * SR)
+    assert np.allclose(after[-speech:], before[-speech:], atol=1e-3)                  # the sentences are untouched
+    assert w["train_sung"] > v["train_sung"] + 6 and abs(len(after) / SR - w["recorded"]) < 0.1
+    assert abs(len(after) / SR - w["train_sung"] - speech / SR) < 0.1
+    assert len(w["sung_notes"]) == 4 and (d / "prompt.wav").read_bytes() == prompt
+    with pytest.raises(ValueError):
+        myvoice.add_singing(v["id"], [wav(home, "x.wav", np.zeros(SR, np.float32))])
+
+
+def test_singing_for_a_voice_that_has_only_its_reference(home):
+    v = myvoice.build("Old", [wav(home, f"s{i}.wav", tone(120, 4.0)) for i in range(4)])
+    d = myvoice.OWN / v["id"]
+    (d / "train.wav").unlink()
+    w = myvoice.add_singing(v["id"], [wav(home, "n.wav", tone(300, 2.0))])
+    assert (d / "train.wav").exists() and 1.9 < w["train_sung"] < 2.8 and w["recorded"] > 17
+
+
 def test_voice_remembers_its_speaking_pitch_and_the_song_is_brought_to_it(home, monkeypatch):
     import soundfile as sf
     from services import revoice

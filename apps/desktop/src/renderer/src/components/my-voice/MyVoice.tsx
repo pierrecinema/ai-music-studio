@@ -24,6 +24,7 @@ export function MyVoicePage(): React.ReactElement {
   const [gpu, setGpu] = useState<boolean | null>(null)         // an NVIDIA card: the voice exchange needs it to be quick (null: not known yet)
   const [quick, setQuick] = useState(true)                     // a card (also AMD over Vulkan) does the voice exchange
   const [adding, setAdding] = useState(false)
+  const [singMore, setSingMore] = useState<string | null>(null)   // the voice that gets more sung notes
   const [online, setOnline] = useState(false)                  // the panel of the online voice (ElevenLabs)
   const [playing, setPlaying] = useState<string | null>(null)
   const [testing, setTesting] = useState<{ id: string; text: string } | null>(null)
@@ -202,6 +203,8 @@ export function MyVoicePage(): React.ReactElement {
               </button>
               {!v.online && <button className={v.trained ? 'btn btn-ghost' : 'btn btn-primary'} style={{ fontSize: 11 }} disabled={blocked(v) || !!testing || !!training} onClick={() => void train(v)}
                 title={tr('The voice exchange learns your voice from your recording: it then sounds much more like you. Once per voice, a few minutes, on this PC. No new recording is needed.')}>🎓 {v.trained ? tr('Train again') : tr('Train the voice')}</button>}
+              {!v.online && <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={!!training} onClick={() => { setAdding(false); setSingMore(singMore === v.id ? null : v.id) }}
+                title={tr('Sing notes for this voice, about 2 minutes. The sentences are kept, and the voice is trained again. To be safe, export the voice first.')}>🎵 {tr('Add singing')}</button>}
               {!v.online && <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => void exportVoice(v)} title={tr('Save this voice as one file to copy it to another PC')}>⤓ {tr('Export')}</button>}
               {v.sample && <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={blocked(v) || !!testing || !!training} onClick={() => void test(v, true)} title={tr('Make the sample new')}>↻</button>}
               <button className="btn btn-ghost" style={{ fontSize: 11, color: 'var(--red)' }} disabled={training?.id === v.id} onClick={() => void remove(v)} title={tr('Delete this voice')}>×</button>
@@ -219,7 +222,7 @@ export function MyVoicePage(): React.ReactElement {
                   <button className="btn btn-ghost" style={{ fontSize: 10.5 }} onClick={() => void api.myvoice.cancel(f.id).then(lookFit).catch(() => {})}>{tr('Cancel')}</button>
                 </div>
               )
-              return v.trained && !v.online && v.fit?.v !== 2 && !convert && quick && training?.id !== v.id
+              return v.trained && !v.online && v.fit?.v !== 3 && !convert && quick && training?.id !== v.id
                 ? <button className="btn btn-ghost" style={{ fontSize: 11, alignSelf: 'flex-start' }} onClick={() => fit(v)} title={tr('Makes a few sung examples and measures which setting sounds most like your recording. A few minutes in the background, no new recording.')}>🎯 {tr('Find the best setting')}</button>
                 : null
             })()}
@@ -230,7 +233,7 @@ export function MyVoicePage(): React.ReactElement {
             <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tr('Use it in Create → Singer.')}</div>
           </div>
         ))}
-        <button onClick={() => setAdding((a) => !a)}
+        <button onClick={() => { setSingMore(null); setAdding((a) => !a) }}
           style={{ ...card, width: 250, height: 150, borderStyle: 'dashed', color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, background: adding ? 'var(--accent-dim)' : 'var(--bg-secondary)' }}>
           <span style={{ fontSize: 32, lineHeight: 1 }}>＋</span>{tr('Make a new voice')}
         </button>
@@ -246,6 +249,14 @@ export function MyVoicePage(): React.ReactElement {
 
       {online && <OnlineVoice added={voices.flatMap((v) => [v.online_id, v.library_id].filter((x): x is string => !!x))} mine={voices.filter((v) => !v.online)} onAdded={(v) => { refresh(); setMsg({ ok: true, text: trf('The online voice “{n}” was added. Choose it in Create → Singer, or press Test sung to hear it.', { n: v.name }) }) }} />}
 
+      {(() => {
+        const v = voices.find((x) => x.id === singMore)
+        return v && <Recording key={v.id} sentences={sentences} extend={v} onDone={(n) => {
+          setSingMore(null); refresh()
+          if (!convert && !training) void train(n)
+          else setMsg({ ok: true, text: tr('The singing was added. Press Train again, so that the voice learns it.') })
+        }} onCancel={() => setSingMore(null)} />
+      })()}
       {adding && <Recording sentences={sentences} onDone={(v) => {
         setAdding(false); refresh()
         if (!convert && !training) void train(v)                  // the new voice is trained at once

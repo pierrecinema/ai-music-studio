@@ -2293,3 +2293,18 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 6. Rechtsklick auf Stopp: „zurück dorthin, wo die Wiedergabe begann“ wählen, ab Takt 5 abspielen, Leertaste: Die Position steht wieder auf Takt 5.
 7. „zurück zum Anfang des vorherigen Clips“ wählen: Stopp springt an den Clipanfang, jeder weitere Druck einen Clip weiter zurück.
 8. Einstellungen → Audio → Neue Spuren: Startlautstärke auf −6 dB stellen, neue Spur anlegen: Sie beginnt bei −6 dB.
+
+## 252. Version 1.0.188: tiefe Stimme bei hohen Songs
+
+1. Bibliothek → der Song mit der Frauenstimme von vorher → Stimme tauschen → die tiefe Frauenstimme wählen, Ausschnitt anhören.
+2. Der Gesang liegt eine Oktave tiefer als bisher und klingt mehr nach ihr. Die Musik ist unverändert und passt dazu.
+3. Klingt es zu tief: auf der Stimmkarte bei Tonhöhe „+“ drücken, dann bleibt der Gesang oben.
+4. Die eigene Männerstimme mit dem gleichen Song: klingt wie bisher.
+
+## 253. Version 1.0.188: Gesang ergänzen (aaah, oooh, uuuh)
+
+1. Zur Sicherheit die Stimme zuerst exportieren.
+2. Meine Stimme → auf der Karte „🎵 Gesang ergänzen“ → „Singen starten“. Die App zeigt groß, was dran ist: aaaah, ooooh, uuuuh. Zusammen etwa 2 Minuten.
+3. Rechts „Zur Stimme hinzufügen“ drücken: Das Training startet von selbst. Die Sätze müssen nicht nochmals gelesen werden.
+4. Danach den gleichen Ausschnitt wie bei 252 nochmals machen und vergleichen.
+5. Neue Stimme erstellen: Auch dort kommen beim Singen aaaah, ooooh, uuuuh statt la la la.

@@ -3,6 +3,13 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.188
+
+- **My Voice, low voices singing high songs:** when a song lies far above your speaking voice and there is room below, the singing is now moved one octave down. In our test with a low female voice it came closer to its owner. The music stays in its key. If you prefer the high version, press **Pitch +** on the voice card.
+- **My Voice, new singing part:** every note is now sung once as "aaah", once as "oooh" and once as "uuuh" instead of three times "la". It takes just as long, and the training hears more of your voice.
+- **Add singing:** the new button **🎵 Add singing** on a voice card adds sung notes to a voice you already have, in about 2 minutes. The sentences are kept, and the voice is then trained again with the old and the new recordings.
+- **Find the best setting** can be pressed again for voices measured before, because the height of the examples has changed for some voices.
+
 ## 1.0.187
 
 - **Type values with the keyboard:** click the number of a volume, pan, send, return or effect knob (Studio, Mixer, effect rack, Mastering), type a value and press Enter. `-6`, `30 L` and `1.2k` all work.

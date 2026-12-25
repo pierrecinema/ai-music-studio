@@ -19,6 +19,8 @@ from pathlib import Path
 
 import numpy as np
 
+from services import singer_env
+
 SERVER = Path(__file__).resolve().parent.parent
 VOICES = SERVER / "data" / "voices"
 G2P_DIR = SERVER / "data" / "g2p"
@@ -263,6 +265,7 @@ class Worker:
         env = {**os.environ, "PYTHONUTF8": "1", "PYTHONPATH": str(SERVER / "vendor"),
                "HF_HOME": os.path.join(os.environ["AMS_SINGER_MODELS"], "hf"), "HF_HUB_OFFLINE": "1",
                "AMS_WHISPER_DIR": os.path.join(os.environ["AMS_SINGER_MODELS"], "whisper-base")}
+        singer_env.repair(lambda text: report(1, text))
         report(1, "Loading the singer (once, up to a few minutes)")
         self.proc = subprocess.Popen([os.environ["AMS_SINGER_PYTHON"], "-u", str(Path(__file__).with_name("soulx_worker.py")),
                                       os.environ["AMS_SINGER_MODELS"]], stdin=subprocess.PIPE, stdout=subprocess.PIPE,

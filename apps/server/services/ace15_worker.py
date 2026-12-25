@@ -34,6 +34,20 @@ def only_known(cls, values: dict) -> dict:
     return {k: v for k, v in values.items() if k in names and v is not None}
 
 
+def full_precision(handler, torch):
+    """The handler with float32 in the place of float16. ACE-Step takes float16 on NVIDIA cards before the RTX 30 series;
+    in longer songs it can overflow ("NaN or Inf latents"), and there is no setting for it (issue #471)."""
+    class FullPrecision(handler):
+        @property
+        def dtype(self):
+            return self.__dict__.get("_ams_dtype", torch.float32)
+
+        @dtype.setter
+        def dtype(self, value):
+            self.__dict__["_ams_dtype"] = torch.float32 if value == torch.float16 else value
+    return FullPrecision
+
+
 def main() -> int:
     req = json.load(open(sys.argv[1], encoding="utf-8"))
     os.environ.setdefault("ACESTEP_INIT_LLM", "false")          # DiT only: no language model, less memory
@@ -67,7 +81,7 @@ def main() -> int:
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     say(stage="load", text=f"Loading ACE-Step 1.5 on the {'graphics card' if device == 'cuda' else 'processor'}.")
-    dit = AceStepHandler()
+    dit = full_precision(AceStepHandler, torch)() if req.get("full_precision") else AceStepHandler()
     init = {"project_root": req["repo"], "config_path": req.get("model", "acestep-v15-turbo"), "device": device}
     try:
         import inspect

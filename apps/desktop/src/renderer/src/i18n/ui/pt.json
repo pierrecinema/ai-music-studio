@@ -2595,5 +2595,7 @@
  "Every note is sung on: {v}": "Cada nota é cantada em: {v}",
  "For three seconds the app shows which vowel comes next. When the bar runs, call it at the same height. Do not sing nicely: loud, as if to somebody across the street.": "Durante três segundos o app mostra qual vogal vem a seguir. Quando a barra correr, chame na mesma altura. Não cante bonito: alto, como para alguém do outro lado da rua.",
  "Five vowels on the same note, then it goes one step higher by itself, from the lowest to the highest.": "Cinco vogais na mesma nota e depois sobe sozinho um degrau, da mais grave à mais aguda.",
- "Sing notes on {v}: the app plays each note first. You do not have to be able to sing.": "Cante notas em {v}: o app toca primeiro cada nota. Não é preciso saber cantar."
+ "Sing notes on {v}: the app plays each note first. You do not have to be able to sing.": "Cante notas em {v}: o app toca primeiro cada nota. Não é preciso saber cantar.",
+ "Repairing the singer's packages (once, needs the internet)": "A reparar os pacotes do cantor (uma vez, precisa de internet)",
+ "The graphics card could not compute this song with 16-bit numbers; it was made again with 32-bit numbers (slower, needs more graphics memory).": "A placa gráfica não conseguiu calcular esta música com números de 16 bits; foi feita de novo com números de 32 bits (mais lento, precisa de mais memória gráfica)."
 }

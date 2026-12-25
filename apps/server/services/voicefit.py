@@ -17,6 +17,8 @@ import tempfile
 import time
 from pathlib import Path
 
+from services import singer_env
+
 STRENGTHS = (0.5, 1.0)      # the first one is what a voice without a measurement gets (revoice.SUNG_TRAINING)
 VERSION = 3                 # 3: high singing an octave lower where there is room (since 1.0.188); 2: two different singers (1.0.187)
 CLEAN = 0.9                 # a strength is not taken when less than this part of the first one's clean tone is left
@@ -56,6 +58,7 @@ def _speech(folder: Path, info: dict, out: str) -> None:
 
 def _measure(person: str, files: list[str]) -> list[list[float]]:
     d = os.environ["AMS_SEEDVC_DIR"]
+    singer_env.repair()
     r = subprocess.run([os.environ["AMS_SINGER_PYTHON"], str(Path(__file__).with_name("voicelike.py")), os.path.join(d, "repo"),
                         os.path.join(d, "models"), person, *files], stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
                        errors="replace", timeout=300, env={**os.environ, "PYTHONUTF8": "1", "HF_HUB_OFFLINE": "1"})

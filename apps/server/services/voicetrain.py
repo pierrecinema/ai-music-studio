@@ -22,6 +22,8 @@ from pathlib import Path
 
 import numpy as np
 
+from services import singer_env
+
 FILE = "trained.npz"
 BASE = "original"
 _places: dict | None = None
@@ -200,6 +202,7 @@ def train(prompt: str, report, cancelled) -> str:
     try:
         print(f"[voice training] starts, up to {steps} steps, {free_memory()}", file=sys.stderr, flush=True)
         converter.stop()                                 # its models would take the memory the training needs
+        singer_env.repair(lambda text: report(0.01, text))
         env = {**os.environ, "PYTHONUTF8": "1", "HF_HUB_OFFLINE": "1", "HF_HOME": os.path.join(d, "hf")}
         proc = subprocess.Popen([os.environ["AMS_SINGER_PYTHON"], "-u", str(Path(__file__).with_name("seedvc_train.py")), os.path.join(d, "repo"),
                                  os.path.join(d, "models"), source, str(out), str(steps), str(AT_MOST), str(LEAST), str(sung)], stdin=subprocess.DEVNULL,

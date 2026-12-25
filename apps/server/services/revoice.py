@@ -22,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-from services import soulx, voicecpp, voicetrain
+from services import singer_env, soulx, voicecpp, voicetrain
 
 SERVER = Path(__file__).resolve().parents[1]
 
@@ -401,6 +401,7 @@ class Converter:
     def _start(self, report) -> None:
         if self.proc and self.proc.poll() is None:
             return
+        singer_env.repair(report)
         d = os.environ["AMS_SEEDVC_DIR"]
         report("Loading the voice exchange (once, up to a few minutes)")
         env = {**os.environ, "PYTHONUTF8": "1", "HF_HUB_OFFLINE": "1", "HF_HOME": os.path.join(d, "hf")}

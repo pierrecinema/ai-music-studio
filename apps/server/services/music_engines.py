@@ -501,7 +501,7 @@ def generate_ace15(song: dict, wav_path: str, on_stage=None, on_step=None, on_pr
     takes = [{"seed": song.get("seed"), "out": wav_path}] + list(more or [])
     done: set[int] = set()
     first: float | None = None
-    for attempt in range(3):
+    for attempt in range(4):                        # at most two new starts for memory and one in full precision
         todo = [i for i in range(len(takes)) if i not in done]
         if not todo:
             break
@@ -518,6 +518,12 @@ def generate_ace15(song: dict, wav_path: str, on_stage=None, on_step=None, on_pr
             _run_ace15(dict(song, seed=takes[todo[0]]["seed"]), takes[todo[0]]["out"], on_stage, on_step, on_proc, log,
                        on_warning, [takes[i] for i in todo[1:]], mark)
         except RuntimeError as e:
+            if "nan or inf" in str(e).lower() and not song.get("full_precision"):     # an older NVIDIA card (issue #471)
+                log("[ACE-Step 1.5] no usable sound with half precision (NaN or Inf): again with full precision")
+                if on_warning:
+                    on_warning("The graphics card could not compute this song with 16-bit numbers; it was made again with 32-bit numbers (slower, needs more graphics memory).")
+                song = dict(song, full_precision=True)
+                continue
             left = [i for i in range(len(takes)) if i not in done]
             if attempt < 2 and done and left and any(w in str(e).lower() for w in MEMORY_WORDS):
                 log(f"[ACE-Step 1.5] memory ran out after {len(done)} of {len(takes)} takes: starting again for the other {len(left)}")

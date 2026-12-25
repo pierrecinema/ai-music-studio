@@ -689,7 +689,8 @@ async function installVoiceChange(py: PythonCmd | null, torchVariant: string, lo
     if (!r.ok) return r
   }
   log('Step 1/3: packages')
-  if (await run(singerPython(), ['-m', 'pip', 'install', 'munch==4.0.0', 'matplotlib', 'einops'], log) !== 0) {
+  // contourpy 1.4 (for matplotlib) would bring NumPy 2, which PyTorch 2.2 cannot use (issue #489)
+  if (await run(singerPython(), ['-m', 'pip', 'install', 'munch==4.0.0', 'matplotlib', 'einops', 'numpy<2', 'contourpy<1.4'], log) !== 0) {
     return { ok: false, error: 'Installing the voice exchange packages failed (see log).' }
   }
   const d = seedvcDir()
@@ -949,8 +950,9 @@ async function installDdsp(py: PythonCmd | null, log: (l: string) => void): Prom
   if (await run(ddspPython(), ['-m', 'pip', 'install', '--no-deps', 'ddsp==3.2.0', 'midi-ddsp==0.2.6', 'note-seq==0.0.3'], log) !== 0) {
     return { ok: false, error: 'Installing MIDI-DDSP failed (see log).' }
   }
+  // tensorflow-metadata: newer ones need a newer protobuf than TensorFlow 2.15 ("cannot import name 'runtime_version'", issue #489)
   const deps = ['gin-config', 'absl-py', 'librosa', 'pretty_midi', 'music21', 'pandas', 'mir_eval', 'pydub', 'scipy', 'six', 'future', 'tqdm',
-    'hypertune', 'cloudml-hypertune', 'google-cloud-storage<2.15', 'tensorflow-datasets==4.9.3', 'bokeh', 'IPython', 'intervaltree', 'hmmlearn', 'resampy']
+    'hypertune', 'cloudml-hypertune', 'google-cloud-storage<2.15', 'tensorflow-datasets==4.9.3', 'tensorflow-metadata<1.17.1', 'bokeh', 'IPython', 'intervaltree', 'hmmlearn', 'resampy']
   if (await run(ddspPython(), ['-m', 'pip', 'install', ...deps, ...pins], log) !== 0) {
     return { ok: false, error: 'Installing the packages of MIDI-DDSP failed (see log).' }
   }

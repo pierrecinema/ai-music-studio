@@ -126,7 +126,7 @@ Style or sound add-ons for ACE-Step:
 **Seed** — Random: every take differs. Fixed: the same seed with the same settings gives a very similar result, handy to compare changes.
 
 **Advanced ▾ — planning model:**
-- **Let the model think:** plans the song first (metadata, lyrics if there are none, structure); slower, often better arranged.
+- **Let the model think:** plans the song first (metadata, lyrics if there are none, structure); slower, often better arranged. If the fast engine crashes in this step, the app goes on by itself without flash attention or on the processor (since 1.0.196).
 - **Rewrite the style:** the model may enrich your style text; off keeps your exact words.
 - **Temperature** (0–2) low = safe, high = surprising. **CFG scale** (0–10) how strictly it follows your text. **Top-P** (0–1) and **Top-K** (0–200) limit it to the most likely choices.
 - **Melodic variation** (1.00–1.50): against melodies stuck in a loop; 1.00 is off, about 1.05–1.15 helps.

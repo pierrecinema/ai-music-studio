@@ -2359,3 +2359,9 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 2. Der nächste Laut steht drei Sekunden lang groß da, darüber zählt es 3, 2, 1, und der Ton spielt. Erst wenn der Balken läuft, rufen.
 3. Jeder Ton kommt fünfmal: aaaah, ooooh, uuuuh, eeeeh, iiiih. Dann geht es eine Stufe höher, insgesamt 8 Stufen, etwa 4 Minuten.
 4. „Zur Stimme hinzufügen“ und die Zeit für das Training aufschreiben.
+
+## 261. Version 1.0.196: Absturz beim Planen, Mac-Update
+
+1. Einen kurzen Song mit „ACE-Step 1.5 Turbo, schnell“ und „Modell nachdenken lassen“ erstellen: Er entsteht wie bisher.
+2. (RTX 2080 Ti, topcheese) Stürzt die Engine beim Planen ab, steht ein Hinweis da, und der Song wird trotzdem fertig.
+3. (Mac) „Nach Updates suchen“, wenn die neueste Version keine Mac-Datei hat: Die neueste mit Mac-Datei wird angeboten.

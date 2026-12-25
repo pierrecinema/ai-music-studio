@@ -131,6 +131,7 @@ def test_build_request():
                              lm_model="lm.gguf", synth_model="dit.gguf")
     assert r["lyrics"] == "[Instrumental]" and r["duration"] == 75.0 and r["seed"] == 7
     assert r["vocal_language"] == "de" and r["bpm"] == 132 and r["keyscale"] == "A minor" and r["timesignature"] == "4"
+    assert r["peak_clip"] == 0                                      # no cut peaks (issue #478)
     assert r["output_format"] == "wav16" and r["lm_model"] == "lm.gguf" and r["synth_model"] == "dit.gguf"
     assert "adapter" not in r
     assert r["use_cot_caption"] is False                      # the style text is kept as typed

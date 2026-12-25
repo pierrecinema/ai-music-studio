@@ -2373,3 +2373,9 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 3. Einstellungen → KI-Engines → AI Instruments ankreuzen → Auswahl installieren: Es kommt keine Meldung „failed: aiinst“.
 4. (Mac, topcheese, #481) Einen Song mit Meiner Stimme erstellen: Er wird mit der eigenen Stimme gesungen. Auch das Training läuft durch.
 5. (RTX 2080 Ti, topcheese, #471) ACE-Step 1.5 (nicht schnell), Länge 60 Sekunden oder mehr: Der Song wird fertig, eventuell mit einem Hinweis auf 32-Bit-Zahlen.
+
+## 263. Version 1.0.198: keine abgeschnittenen Spitzen mehr
+
+1. Mit „ACE-Step 1.5 Turbo, schnell“ oder „XL Turbo, schnell“ einen Song mit demselben Seed, Prompt und Text wie einen früheren erstellen: Er klingt gleich, aber etwas leiser.
+2. Laute Stellen (Kick, Refrain) mit dem früheren Song vergleichen: Knistert es weniger?
+3. Den neuen Song mastern: Er ist danach so laut wie gewohnt.

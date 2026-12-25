@@ -481,3 +481,26 @@ def test_step_lines_of_the_music_model_give_a_progress_bar():
     s.proc = SimpleNamespace(stdout=[b"[VAE] Tiled decode: 42 tiles\n"])
     s._read()
     assert s.dit is None      # decoding to audio has no step count
+
+
+@pytest.mark.parametrize("ext,sr,channels", [("flac", 44100, 2), ("flac", 96000, 2), ("ogg", 48000, 1), ("wav", 44100, 2), ("aiff", 44100, 2)])
+def test_the_song_to_remix_is_sent_as_wav(tmp_path, ext, sr, channels):
+    import io
+    import numpy as np
+    import soundfile as sf
+    p = tmp_path / f"song.{ext}"
+    t = np.arange(sr) / sr
+    sf.write(str(p), np.stack([0.3 * np.sin(2 * np.pi * 440 * t)] * channels, 1), sr)
+    raw = acecpp.source_wav(str(p))
+    info = sf.info(io.BytesIO(raw))
+    assert raw[:4] == b"RIFF" and info.subtype == "PCM_16" and info.samplerate == min(sr, 48000) and info.channels == channels
+    assert abs(info.duration - 1) < 0.01
+
+
+def test_a_song_that_cannot_be_read_is_named(tmp_path, monkeypatch):
+    from services import audio_save
+    monkeypatch.setattr(audio_save, "_decode_with_ffmpeg", lambda p: None)
+    p = tmp_path / "broken.flac"
+    p.write_bytes(b"no audio")
+    with pytest.raises(RuntimeError, match="broken.flac"):
+        acecpp.source_wav(str(p))

@@ -2308,3 +2308,8 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 3. Rechts „Zur Stimme hinzufügen“ drücken: Das Training startet von selbst. Die Sätze müssen nicht nochmals gelesen werden.
 4. Danach den gleichen Ausschnitt wie bei 252 nochmals machen und vergleichen.
 5. Neue Stimme erstellen: Auch dort kommen beim Singen aaaah, ooooh, uuuuh statt la la la.
+
+## 254. Version 1.0.189: Remix mit FLAC
+
+1. Musik erstellen → Remix → eine FLAC-Datei wählen → erstellen. Es kommt kein „Engine error 400“ mehr, der Remix wird gemacht.
+2. Dasselbe mit einem eigenen Song aus der Bibliothek (die sind auch FLAC) und mit einer MP3.

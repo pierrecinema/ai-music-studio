@@ -9,14 +9,14 @@ Make a voice profile of **your own voice** and let a song be sung with it.
    - **Microphone volume** (since 1.0.192): the slider under the meter. Turn it up when the bar hardly moves, down when it gets red. The app remembers it for each microphone; double click sets 100 %. If the app says that the microphone itself is overloaded, move further away or turn it down in the sound settings of your computer.
 3. Choose how detailed the recording should be:
 
-   | | Time | Sentences | Notes (each three times) |
+   | | Time | Sentences | Notes (each on five vowels) |
    |---|---|---|---|
-   | **Short** | about 2 min | 6 | 5 |
-   | **Medium** | about 3½ min | 12 | 8 |
-   | **Detailed** (recommended for singing) | about 5 min | 20 | 10 |
+   | **Short** | about 3 min | 6 | 4 |
+   | **Medium** | about 5 min | 12 | 6 |
+   | **Detailed** (recommended for singing) | about 7 min | 20 | 8 |
 
 4. **Read the sentences** aloud (press **Record** and read). **Continue** or the **space bar** keeps the sentence, shows the next one and records it at once. **Again** repeats the sentence, **Pause** stops, and **Listen** then plays the take. The sentences are in the **language of the app**. The app warns you when a take is too loud, too quiet or noisy, and you can record it again. At least 4 sentences are needed; **Straight to the singing** skips the others.
-5. **Sing up the stairs:** press **Start singing**. The app plays a note: only listen. When the bar runs, sing the same height. Every note comes three times, first "aaah", then "oooh", then "uuuh" (since 1.0.188; the app shows which one), then it goes one step higher by itself, from the lowest to the highest.
+5. **Sing up the stairs:** press **Start singing**. The app plays a note and shows for three seconds which vowel comes next, with a countdown: only listen and read. When the bar runs, sing the same height. Every note comes on five vowels, "aaah", "oooh", "uuuh", "eeeh" and "eeee" (since 1.0.195), then it goes one step higher by itself, from the lowest to the highest.
    - **Call, do not sing nicely** (since 1.0.191): loud, as if to somebody across the street. Songs need strong high notes, and a soft, thin voice up there often sounds like somebody else. When an "aaah" was very soft, the app says so and records it once more.
    - The notes are chosen from the height of your speaking voice, so a deep voice gets deeper notes than a high one.
    - **Too high for me** leaves out the rest. Press it too when your voice gets thin. What you sang is kept.
@@ -34,7 +34,7 @@ The voice exchange learns your voice from the sentences and notes you recorded. 
 - You can leave the page meanwhile. **Cancel** stops it; the voice then stays as it was. Songs that need the voice exchange wait until the training is over.
 - A trained voice shows **✓ trained** and is used everywhere by itself: *Test sung*, Create → Singer and 🎤 Change the voice, with NVIDIA and AMD cards and on the processor.
 - **Best setting** (since 1.0.185): after the training the app turns a few sung examples into your voice, measures which setting sounds most like your recording without getting hoarse, and uses it for sung songs. The card then shows the **likeness** in percent: a stranger reaches about 30 to 45 %, about 65 % or more is good. High singing always gets less, even your own. Since 1.0.187 it is measured with two different singers at the height a new song would have, and since 1.0.188 with the octave described below, so older values cannot be compared: measure again. It runs in the background for some minutes, and songs go first. For a voice trained earlier press **🎯 Find the best setting**. It needs a graphics card that does the voice exchange.
-- **🎵 Add singing** (since 1.0.188): adds sung notes to a voice that exists, in about 2 minutes. The sentences are kept. Press **Add to the voice** at the end: the voice is trained again with the old and the new recordings. **Export** the voice first if you want to be able to go back.
+- **🎵 Add singing** (since 1.0.188): adds sung notes to a voice that exists, in about 4 minutes. The sentences are kept. Press **Add to the voice** at the end: the voice is trained again with the old and the new recordings. **Export** the voice first if you want to be able to go back.
 - Since 1.0.178 the training uses **everything you recorded**. A voice made earlier has only a short recording: make it new for the better training.
 - **Export** takes the training and all recordings along, so that the other PC does not have to do it again.
 - The training needs about 4 GB of free memory: close big programs if it stops.

@@ -14,7 +14,7 @@ import { matchesQuery, tagCounts } from '../src/renderer/src/lib/librarySearch'
 import type { LibraryTrack } from '../src/renderer/src/lib/api'
 import { alignStarts, leadBeats, phaseAlign } from '../src/renderer/src/beatmatch/store'
 import { amplify, loadVolume } from '../src/renderer/src/components/my-voice/recorder'
-import { LENGTHS, singingOrder, speakingNote, stairs } from '../src/renderer/src/components/my-voice/plan'
+import { LENGTHS, singingOrder, speakingNote, stairs, VOWELS } from '../src/renderer/src/components/my-voice/plan'
 import { SENTENCES, sentencesFor } from '../src/renderer/src/components/my-voice/sentences'
 import { stemFile, pianoFocus, deleteBelongsToNotes } from '../src/renderer/src/components/timeline/studioOps'
 import { pickPythonAsset } from '../src/main/macPythonLogic'
@@ -1147,10 +1147,10 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
     check('my voice: the sentences follow the language, with a region code too', sentencesFor('de')[0].startsWith('Der schnelle') && sentencesFor('de-CH') === SENTENCES.de)
     check('my voice: an unknown language falls back to English', sentencesFor('xx') === SENTENCES.en && sentencesFor(undefined) === SENTENCES.en)
     const long = LENGTHS[2]
-    check('my voice: the stairs start at a deep speaking voice', speakingNote([103, 0, 99, 110]) === 44 && stairs(long, 44)[0] === 44 && stairs(long, 44)[9] === 65)
+    check('my voice: the stairs start at a deep speaking voice', speakingNote([103, 0, 99, 110]) === 44 && stairs(long, 44)[0] === 44 && stairs(long, 44).at(-1) === 65)
     check('my voice: a high voice also gets notes below its speaking voice', stairs(long, 56)[0] === 51 && speakingNote([]) === 48)
-    check('my voice: up the stairs, every note three times', singingOrder(2).map((o) => `${o.step}${o.turn}`).join() === '00,01,02,10,11,12')
-    check('my voice: too high leaves the upper steps out ', singingOrder(10, 4).length === 12 && Math.max(...singingOrder(10, 4).map((o) => o.step)) === 3)
+    check('my voice: up the stairs, every note on five vowels', VOWELS.length === 5 && new Set(VOWELS).size === 5 && VOWELS[0] === 'aaaah' && singingOrder(2).map((o) => `${o.step}${o.turn}`).join() === '00,01,02,03,04,10,11,12,13,14')
+    check('my voice: too high leaves the upper steps out ', singingOrder(10, 4).length === 20 && Math.max(...singingOrder(10, 4).map((o) => o.step)) === 3)
   }
   {
     const r = (a: number, b: number, t = 45): string => rangeFrom(a, b, t).join('-')

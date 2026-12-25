@@ -2352,3 +2352,10 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 3. Wieder einen Song im Mastering öffnen und nochmals „Neues Projekt“: Das Kästchen steht so wie beim letzten Mal. Abbrechen lässt alles, wie es ist.
 4. Mastering → Album: „Auch das ganze Album als eine Datei“ ausschalten, Seite wechseln und die App neu starten: Es bleibt aus.
 5. Nur Mac (topcheese, #481): Meine Stimme erstellen und trainieren, ohne Fehler „aten::_fft_r2c“.
+
+## 260. Version 1.0.195: eeeeh und iiiih, Zeit zum Lesen
+
+1. Meine Stimme → „🎵 Gesang ergänzen“ → „Singen starten“.
+2. Der nächste Laut steht drei Sekunden lang groß da, darüber zählt es 3, 2, 1, und der Ton spielt. Erst wenn der Balken läuft, rufen.
+3. Jeder Ton kommt fünfmal: aaaah, ooooh, uuuuh, eeeeh, iiiih. Dann geht es eine Stufe höher, insgesamt 8 Stufen, etwa 4 Minuten.
+4. „Zur Stimme hinzufügen“ und die Zeit für das Training aufschreiben.

@@ -225,7 +225,7 @@ export function Recording({ sentences: every, extend, onDone, onCancel }: { sent
         {guide([
           tr('Choose your microphone on the right and speak: the bar must move.'),
           tr('Read the sentences aloud, in the language the app is set to.'),
-          trf('Sing notes on “{a}”, “{b}” and “{c}”: the app plays each note first. You do not have to be able to sing.', { a: tr(VOWELS[0]), b: tr(VOWELS[1]), c: tr(VOWELS[2]) }),
+          trf('Sing notes on {v}: the app plays each note first. You do not have to be able to sing.', { v: VOWELS.map((v) => tr(v)).join(', ') }),
           tr('Press Make the voice. The app then learns your voice by itself; this takes some minutes more, and you can do something else.'),
         ])}
       </div>}
@@ -272,8 +272,8 @@ export function Recording({ sentences: every, extend, onDone, onCancel }: { sent
         {extend && <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{tr('The sentences are kept: you only sing. Then the voice is trained again with the old and the new recordings.')}</div>}
         {guide([
           tr('Press Start singing. The app plays a note: only listen.'),
-          trf('When the bar runs, sing the same height, first “{a}”, then “{b}”, then “{c}”: the app shows which one. Do not sing nicely: call it out loud, as if to somebody across the street.', { a: tr(VOWELS[0]), b: tr(VOWELS[1]), c: tr(VOWELS[2]) }),
-          tr('Three times the same note, then it goes one step higher by itself, from the lowest to the highest.'),
+          tr('For three seconds the app shows which vowel comes next. When the bar runs, call it at the same height. Do not sing nicely: loud, as if to somebody across the street.'),
+          tr('Five vowels on the same note, then it goes one step higher by itself, from the lowest to the highest.'),
           tr('Too high, or your voice gets thin? Press “Too high for me”: the rest is left out, what you sang before is kept.'),
         ])}
         <Stairs notes={notes} speaking={speaking} device={device} takes={sung} level={singing ? level : 0} onLevel={setLevel} onTake={keepSung} onActive={setSinging} hintText={hintText} button={makeText} />

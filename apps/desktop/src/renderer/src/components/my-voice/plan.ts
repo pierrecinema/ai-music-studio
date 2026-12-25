@@ -3,17 +3,20 @@ export type LengthId = 'short' | 'medium' | 'long'
 export interface Length { id: LengthId; sentences: number; steps: number[]; minutes: string }
 
 // `steps`: semitones above the speaking voice. Songs lie one to two octaves above it for a deep voice.
+// Every note is sung on five vowels, so there are fewer notes than before 1.0.195 (5, 8 and 10): it would take too long.
 export const LENGTHS: Length[] = [
-  { id: 'short', sentences: 6, steps: [0, 4, 7, 12, 16], minutes: '2' },
-  { id: 'medium', sentences: 12, steps: [0, 2, 4, 7, 9, 12, 16, 19], minutes: '3½' },
-  { id: 'long', sentences: 20, steps: [0, 2, 4, 7, 9, 12, 14, 16, 19, 21], minutes: '5' },
+  { id: 'short', sentences: 6, steps: [0, 5, 9, 14], minutes: '3' },
+  { id: 'medium', sentences: 12, steps: [0, 4, 7, 12, 16, 19], minutes: '5' },
+  { id: 'long', sentences: 20, steps: [0, 4, 7, 9, 12, 16, 19, 21], minutes: '7' },
 ]
-export const TAKES = 3                   // every note is recorded three times (owner, 24.12.2026)
-// ... each time with another vowel (owner, 25.12.2026): with nothing but "la" the training had to guess how the others
-// sound when they are sung high. The texts are translated, so that everybody reads the same sounds: a, o, u.
-export const VOWELS = ['aaaah', 'ohhhh', 'ooooo']
+// Every note is recorded once on each of these vowels (owner, 25.12.2026): with nothing but "la" the training had to guess how
+// the others sound when they are sung high. The texts are translated, so that everybody reads the same sounds: a, o, u, e, i.
+// The open "a" must stay the first one: only there it can be heard whether a note was sung with a thin voice.
+export const VOWELS = ['aaaah', 'ohhhh', 'ooooo', 'ehhhh', 'eeeee']
+export const TAKES = VOWELS.length
 export const NOTE_SECONDS = 2.5          // how long one note is sung
-export const ROUND_TRIP = 4              // seconds for one note with everything: hear it, sing it, check it
+export const READ_SECONDS = 3            // the pause before every recording: the next vowel is shown, so that one can read it
+export const ROUND_TRIP = 6              // seconds for one take with everything: read and hear it, sing it, check it
 
 export const noteHz = (midi: number): number => 440 * 2 ** ((midi - 69) / 12)
 

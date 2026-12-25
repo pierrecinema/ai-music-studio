@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.195
+
+- **My Voice: two more vowels.** Every note is now sung on "aaah", "oooh", "uuuh", "eeeh" and "eeee", so the training hears how your voice sounds on all of them.
+- **Time to read:** before every recording the app shows the next vowel for three seconds and counts down, while it plays the note.
+- To keep it short there are fewer notes: 4, 6 or 8 instead of 5, 8 or 10. A new voice takes about 3, 5 or 7 minutes to record, **🎵 Add singing** about 4.
+
 ## 1.0.194
 
 - **New project** can now empty the song lists in **Mastering** too: when songs are open there, the dialog has a box for it. The app remembers your last choice. Your files, presets and the settings of each song stay.

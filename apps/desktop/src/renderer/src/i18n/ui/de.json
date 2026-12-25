@@ -2860,13 +2860,8 @@
  "Lowest note": "Tiefster Ton",
  "Highest note": "Höchster Ton",
  "Note {n}": "Ton {n}",
- "This is the note. Do not sing yet. Next comes “{v}”.": "Das ist der Ton. Noch nicht singen. Gleich kommt „{v}“.",
- "Every note is sung three times: {a}, {b}, {c}.": "Jeder Ton wird dreimal gesungen: {a}, {b}, {c}.",
  "Sing up the stairs": "Die Treppe hinauf singen",
- "When the bar runs, sing the same height, first “{a}”, then “{b}”, then “{c}”: the app shows which one. Do not sing nicely: call it out loud, as if to somebody across the street.": "Wenn der Balken läuft, sing in der gleichen Höhe: zuerst „{a}“, dann „{b}“, dann „{c}“. Die App zeigt, was dran ist. Nicht schön singen, sondern laut rufen, wie zu jemandem über die Straße.",
- "Three times the same note, then it goes one step higher by itself, from the lowest to the highest.": "Dreimal der gleiche Ton, dann geht es von selbst eine Stufe höher, vom tiefsten bis zum höchsten.",
  "All notes are recorded. Now press “{b}” on the right.": "Alle Töne sind aufgenommen. Drück jetzt rechts „{b}“.",
- "Sing notes on “{a}”, “{b}” and “{c}”: the app plays each note first. You do not have to be able to sing.": "Sing Töne auf „{a}“, „{b}“ und „{c}“: Die App spielt jeden Ton zuerst vor. Du musst nicht singen können.",
  "{a} notes sung": "{a} Töne gesungen",
  "Add singing to “{n}”": "Gesang zu „{n}“ hinzufügen",
  "The sentences are kept: you only sing. Then the voice is trained again with the old and the new recordings.": "Die Sätze bleiben erhalten: Du singst nur. Danach wird die Stimme mit den alten und neuen Aufnahmen neu trainiert.",
@@ -2879,5 +2874,12 @@
  "Microphone volume": "Mikrofon-Lautstärke",
  "Turn it up when the bar hardly moves, down when it gets red. Double click: back to 100 %.": "Höher stellen, wenn der Balken sich kaum bewegt, tiefer, wenn er rot wird. Doppelklick: zurück auf 100 %.",
  "The microphone itself is overloaded, so the volume here does not help: move further away, or turn the microphone down in the sound settings of your computer. Then record it again.": "Das Mikrofon selbst ist übersteuert, die Lautstärke hier hilft dann nicht: Geh weiter weg oder stell das Mikrofon in den Klangeinstellungen deines Computers leiser. Dann nimm es noch einmal auf.",
- "Also empty the song lists in Mastering ({n} songs). The files stay.": "Auch die Songlisten im Mastering leeren ({n} Songs). Die Dateien bleiben."
+ "Also empty the song lists in Mastering ({n} songs). The files stay.": "Auch die Songlisten im Mastering leeren ({n} Songs). Die Dateien bleiben.",
+ "ehhhh": "eeeeh",
+ "eeeee": "iiiih",
+ "Next comes this one. Read it and listen to the note, do not sing yet: {n}": "Als Nächstes kommt das. Lies es und hör dir den Ton an, noch nicht singen: {n}",
+ "Every note is sung on: {v}": "Jeder Ton wird gesungen auf: {v}",
+ "For three seconds the app shows which vowel comes next. When the bar runs, call it at the same height. Do not sing nicely: loud, as if to somebody across the street.": "Drei Sekunden lang zeigt die App, welcher Laut als Nächstes kommt. Wenn der Balken läuft, ruf ihn in der gleichen Höhe. Nicht schön singen, sondern laut, wie zu jemandem über die Straße.",
+ "Five vowels on the same note, then it goes one step higher by itself, from the lowest to the highest.": "Fünf Laute auf dem gleichen Ton, dann geht es von selbst eine Stufe höher, vom tiefsten bis zum höchsten.",
+ "Sing notes on {v}: the app plays each note first. You do not have to be able to sing.": "Sing Töne auf {v}: Die App spielt jeden Ton zuerst vor. Du musst nicht singen können."
 }

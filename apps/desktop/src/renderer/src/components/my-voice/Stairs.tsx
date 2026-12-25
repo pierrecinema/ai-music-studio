@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { applyOutput, contextOptions, outputBus } from '../../audio/output'
 import { tr, trf } from '../../i18n/tr'
-import { noteHz, NOTE_SECONDS, ROUND_TRIP, singingOrder, TAKES, VOWELS } from './plan'
+import { noteHz, NOTE_SECONDS, READ_SECONDS, ROUND_TRIP, singingOrder, TAKES, VOWELS } from './plan'
 import { startRecording, type Recorder, type Recording } from './recorder'
 
 export interface Take { path: string; seconds: number; hint: string; url: string; f0: number }
@@ -37,6 +37,7 @@ export function Stairs({ notes, speaking, device, takes, level, onLevel, onTake,
   const [top, setTop] = useState(notes.length)            // the steps that are comfortable ("too high" makes it smaller)
   const [phase, setPhase] = useState<Phase>('idle')
   const [secs, setSecs] = useState(0)
+  const [count, setCount] = useState(0)                   // the seconds until the next recording
   const [note, setNote] = useState('')                    // a message under the buttons
   const run = useRef(0)                                   // a new number ends the running loop
   const rec = useRef<Recorder | null>(null)
@@ -79,7 +80,14 @@ export function Stairs({ notes, speaking, device, takes, level, onLevel, onTake,
       for (let i = from; i < list.length; i++) {
         const o = list[i]
         setAt(i); setSecs(0); setPhase('hear')
-        await playNote(speaker(), notes[o.step], o.turn === 0 || i === from ? 1.2 : 0.6)       // for the second and third time just a reminder
+        const heard = playNote(speaker(), notes[o.step], o.turn === 0 || i === from ? 1.6 : 0.8)       // from the second vowel on just a reminder
+        heard.catch(() => {})
+        for (let c = READ_SECONDS; c > 0; c--) {                  // the vowel stands there while the note plays
+          setCount(c)
+          await wait(1000)
+          if (gone()) return
+        }
+        await heard
         if (gone()) return
         setPhase('open')
         const r = await startRecording(device, onLevel)
@@ -97,7 +105,7 @@ export function Stairs({ notes, speaking, device, takes, level, onLevel, onTake,
         if (hint === 'soft' && again !== i) {                    // once more, louder; the second time it is kept as it is
           again = i--
           setNote(tr('That was very soft. Once more, louder: call it out, as if to somebody across the street.'))
-          await wait(1800)
+          await wait(600)
           if (gone()) return
           continue
         }
@@ -111,7 +119,7 @@ export function Stairs({ notes, speaking, device, takes, level, onLevel, onTake,
   }
   const first = (step: number): number => Math.max(0, order.findIndex((o) => o.step === step))
   const tooHigh = (): void => { pause(); setTop(Math.max(1, now.step)); setAt(first(Math.max(0, now.step - 1))) }     // left out from here on
-  const hearNote = async (): Promise<void> => { halt(); const me = run.current; setPhase('hear'); onActive(true); await playNote(speaker(), notes[now.step], 1.6); if (run.current === me) pause() }
+  const hearNote = async (): Promise<void> => { halt(); const me = run.current; setCount(0); setPhase('hear'); onActive(true); await playNote(speaker(), notes[now.step], 1.6); if (run.current === me) pause() }
   const hearTakes = (list = mine): void => {               // one after the other
     audio.current?.pause()
     if (!list.length) return
@@ -122,7 +130,7 @@ export function Stairs({ notes, speaking, device, takes, level, onLevel, onTake,
   }
 
   const vowel = tr(VOWELS[now.turn % VOWELS.length])
-  const big = phase === 'hear' ? tr('Listen…') : phase === 'open' ? vowel : phase === 'check' ? '✓' : vowel
+  const big = phase === 'hear' ? (count ? vowel : tr('Listen…')) : phase === 'open' ? vowel : phase === 'check' ? '✓' : vowel
   const next = order.findIndex((o) => !takes[takeKey(o)])
   const left = order.filter((o) => !takes[takeKey(o)]).length * ROUND_TRIP
   const bad = mine.find((t) => t.hint)
@@ -153,9 +161,9 @@ export function Stairs({ notes, speaking, device, takes, level, onLevel, onTake,
           {trf('Step {a} of {b}, {c}. time of {d}', { a: now.step + 1, b: Math.min(top, notes.length), c: now.turn + 1, d: TAKES })}{left > 0 ? ` · ${trf('about {n} s left', { n: left })}` : ''}
         </div>
         <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-          {phase === 'hear' ? trf('This is the note. Do not sing yet. Next comes “{v}”.', { v: vowel }) : phase === 'sing' ? tr('Call it out loud, as long as the bar runs:') : trf('Every note is sung three times: {a}, {b}, {c}.', { a: tr(VOWELS[0]), b: tr(VOWELS[1]), c: tr(VOWELS[2]) })}
+          {phase === 'hear' ? (count ? trf('Next comes this one. Read it and listen to the note, do not sing yet: {n}', { n: count }) : ' ') : phase === 'sing' ? tr('Call it out loud, as long as the bar runs:') : trf('Every note is sung on: {v}', { v: VOWELS.map((v) => tr(v)).join(', ') })}
         </div>
-        <div style={{ fontSize: 46, fontWeight: 800, lineHeight: 1.1, color: phase === 'sing' ? 'var(--accent-light)' : 'var(--text-primary)' }}>{big}</div>
+        <div style={{ fontSize: 46, fontWeight: 800, lineHeight: 1.1, color: phase === 'sing' ? 'var(--accent-light)' : phase === 'hear' ? 'var(--text-secondary)' : 'var(--text-primary)' }}>{big}</div>
         <div style={{ width: '100%', height: 10, borderRadius: 5, background: 'var(--bg-tertiary)', overflow: 'hidden' }}>
           <div style={{ height: '100%', width: `${phase === 'sing' ? Math.min(100, (secs / NOTE_SECONDS) * 100) : 0}%`, background: 'var(--accent)' }} />
         </div>

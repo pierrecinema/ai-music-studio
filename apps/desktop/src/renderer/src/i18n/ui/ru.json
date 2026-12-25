@@ -2612,5 +2612,7 @@
  "Every note is sung on: {v}": "Каждая нота поётся на: {v}",
  "For three seconds the app shows which vowel comes next. When the bar runs, call it at the same height. Do not sing nicely: loud, as if to somebody across the street.": "Три секунды приложение показывает, какой звук следующий. Когда идёт полоса, зови на той же высоте. Не старайся петь красиво: громко, как кого-то через улицу.",
  "Five vowels on the same note, then it goes one step higher by itself, from the lowest to the highest.": "Пять звуков на одной ноте, затем само на ступень выше, от самой низкой до самой высокой.",
- "Sing notes on {v}: the app plays each note first. You do not have to be able to sing.": "Пой ноты на {v}: приложение сначала играет каждую ноту. Уметь петь не нужно."
+ "Sing notes on {v}: the app plays each note first. You do not have to be able to sing.": "Пой ноты на {v}: приложение сначала играет каждую ноту. Уметь петь не нужно.",
+ "Repairing the singer's packages (once, needs the internet)": "Восстановление пакетов певца (один раз, нужен интернет)",
+ "The graphics card could not compute this song with 16-bit numbers; it was made again with 32-bit numbers (slower, needs more graphics memory).": "Видеокарта не смогла рассчитать эту песню с 16-битными числами; она создана заново с 32-битными числами (медленнее, нужно больше видеопамяти)."
 }

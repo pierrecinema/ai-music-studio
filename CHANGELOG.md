@@ -3,6 +3,13 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.197
+
+- **Fixed: built-in voices, voice exchange and My Voice did not work after a new installation with Python 3.12** ("Numpy is not available", #489). The app repairs an existing installation by itself the next time it uses a voice (once, needs the internet).
+- **Fixed: AI Instruments could not be installed** ("cannot import name 'runtime_version'", #489). Settings → AI Engines → tick AI Instruments → **Install selected**.
+- **Fixed on the Mac: a song kept the voice of the music model** instead of My Voice ("Trying to convert ComplexFloat to the MPS backend", #481). Changing and training a voice now run on the processor there, which is slower.
+- **Fixed: ACE-Step 1.5 stopped with longer songs on NVIDIA cards before the RTX 30 series** ("NaN or Inf latents", #471). The app now makes the song again with 32-bit numbers. That is slower and needs more graphics memory.
+
 ## 1.0.196
 
 - **Fixed: no song when the fast ACE-Step engine crashed while planning** (#471). The app now goes on by itself: first with a safer setting of the graphics card, then with the planning step on the processor.

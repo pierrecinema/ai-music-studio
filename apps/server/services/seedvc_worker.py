@@ -48,6 +48,9 @@ def main() -> None:
                 k["torch_dtype"] = torch.float32
                 return orig(cls, *a, **k)
             WhisperModel.from_pretrained = classmethod(fp32)
+        # Apple's graphics cannot compute the complex numbers of the pitch detection in this PyTorch
+        # ("Trying to convert ComplexFloat to the MPS backend", issue #481): a Mac uses the processor
+        torch.backends.mps.is_available = lambda: False
         import inference as inf
         import modules.flow_matching as fm
 

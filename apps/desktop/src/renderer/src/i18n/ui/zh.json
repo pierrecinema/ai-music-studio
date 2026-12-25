@@ -2595,5 +2595,7 @@
  "Every note is sung on: {v}": "每个音用这些元音唱：{v}",
  "For three seconds the app shows which vowel comes next. When the bar runs, call it at the same height. Do not sing nicely: loud, as if to somebody across the street.": "应用会用三秒钟显示接下来唱哪个元音。进度条走动时，用同样的高度喊出来。不用唱得好听：大声，就像喊街对面的人。",
  "Five vowels on the same note, then it goes one step higher by itself, from the lowest to the highest.": "同一个音唱五个元音，然后自动升高一级，从最低到最高。",
- "Sing notes on {v}: the app plays each note first. You do not have to be able to sing.": "用 {v} 唱音：应用会先播放每个音。不需要会唱歌。"
+ "Sing notes on {v}: the app plays each note first. You do not have to be able to sing.": "用 {v} 唱音：应用会先播放每个音。不需要会唱歌。",
+ "Repairing the singer's packages (once, needs the internet)": "正在修复歌手组件（仅一次，需要联网）",
+ "The graphics card could not compute this song with 16-bit numbers; it was made again with 32-bit numbers (slower, needs more graphics memory).": "显卡无法用 16 位数计算这首歌；已改用 32 位数重新生成（较慢，需要更多显存）。"
 }

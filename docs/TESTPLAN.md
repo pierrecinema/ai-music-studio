@@ -2365,3 +2365,11 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 1. Einen kurzen Song mit „ACE-Step 1.5 Turbo, schnell“ und „Modell nachdenken lassen“ erstellen: Er entsteht wie bisher.
 2. (RTX 2080 Ti, topcheese) Stürzt die Engine beim Planen ab, steht ein Hinweis da, und der Song wird trotzdem fertig.
 3. (Mac) „Nach Updates suchen“, wenn die neueste Version keine Mac-Datei hat: Die neueste mit Mac-Datei wird angeboten.
+
+## 262. Version 1.0.197: Installation repariert, Mac-Stimme, ältere NVIDIA-Karten
+
+1. Bibliothek → einen Song mit Meiner Stimme tauschen: geht wie bisher.
+2. (Installation mit Python 3.12, #489) Beim ersten Tausch steht einmal „Repairing the singer's packages“, danach klappt der Tausch.
+3. Einstellungen → KI-Engines → AI Instruments ankreuzen → Auswahl installieren: Es kommt keine Meldung „failed: aiinst“.
+4. (Mac, topcheese, #481) Einen Song mit Meiner Stimme erstellen: Er wird mit der eigenen Stimme gesungen. Auch das Training läuft durch.
+5. (RTX 2080 Ti, topcheese, #471) ACE-Step 1.5 (nicht schnell), Länge 60 Sekunden oder mehr: Der Song wird fertig, eventuell mit einem Hinweis auf 32-Bit-Zahlen.

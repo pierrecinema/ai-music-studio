@@ -47,9 +47,13 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.196: safer song creation
+### New in 1.0.197: repaired installations
 
-- **Fast ACE-Step:** when the engine crashes while it plans a song, the app goes on by itself with a safer setting or on the processor.
+- **Voices:** built-in voices, voice exchange and **My Voice** work again after a new installation with Python 3.12. The app repairs an existing installation by itself.
+- **AI Instruments** can be installed again.
+- **Mac (beta):** a song is sung by **My Voice** again; this part runs on the processor.
+- **ACE-Step 1.5** on NVIDIA cards before the RTX 30 series: a longer song that failed is made again with 32-bit numbers.
+- Since 1.0.196: **Fast ACE-Step:** when the engine crashes while it plans a song, the app goes on by itself with a safer setting or on the processor.
 - **Mac:** the update offers the newest version that has a Mac file.
 - Since 1.0.195: **My Voice:** every note is sung on five vowels, and the app shows the next one three seconds before the recording starts.
 - Since 1.0.194: **New project** can also empty the song lists in **Mastering**, and the album export remembers **Also the whole album as one file**.

@@ -6,6 +6,7 @@ Make a voice profile of **your own voice** and let a song be sung with it.
 
 1. Open **My Voice** in the sidebar and press **Make a new voice**.
 2. Choose your microphone. Record in a quiet room, the microphone about a hand away, and keep the level meter in the green part. The app listens to the chosen microphone at once: the meter moves and a line says whether the microphone works.
+   - **Microphone volume** (since 1.0.192): the slider under the meter. Turn it up when the bar hardly moves, down when it gets red. The app remembers it for each microphone; double click sets 100 %. If the app says that the microphone itself is overloaded, move further away or turn it down in the sound settings of your computer.
 3. Choose how detailed the recording should be:
 
    | | Time | Sentences | Notes (each three times) |

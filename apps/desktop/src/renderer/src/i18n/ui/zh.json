@@ -2565,8 +2565,8 @@
  "The recordings stay on your PC. Please record only your own voice, or a voice you have the permission to use.": "录音保存在你的电脑上。请只录自己的声音，或你获准使用的声音。",
  "Voice type": "声音类型",
  "{a} sentences recorded · {s} s": "已录 {a} 句 · {s} 秒",
- "Too loud: move away from the microphone or turn the input level down, then record it again.": "太响了：离麦克风远一点或调低输入电平，然后重录。",
- "Too quiet: speak closer to the microphone or turn the input level up, then record it again.": "太轻了：离麦克风近一点或调高输入电平，然后重录。",
+ "Too loud: move away from the microphone or turn the microphone volume down, then record it again.": "太响了：离麦克风远一点或调低麦克风音量，然后重录。",
+ "Too quiet: speak closer to the microphone or turn the microphone volume up, then record it again.": "太轻了：离麦克风近一点或调高麦克风音量，然后重录。",
  "The room is loud: close the window, switch off fans and music, then record it again.": "房间太吵：关上窗户，关掉风扇和音乐，然后重录。",
  "aaaah": "啊——",
  "ohhhh": "喔——",
@@ -2589,5 +2589,8 @@
  "Sing notes for this voice, about 2 minutes. The sentences are kept, and the voice is trained again. To be safe, export the voice first.": "为这个声音唱音，约 2 分钟。句子会保留，声音会重新训练。为保险起见，请先导出声音。",
  "The singing was added. Press Train again, so that the voice learns it.": "演唱已添加。请按“重新训练”，让声音学会它。",
  "This note was sung very softly. Call it out, as if to somebody across the street. If your voice gets thin up there, press “Too high for me”.": "这个音唱得太轻柔了。大声喊出来，就像喊街对面的人。如果到高处声音变细，请按“对我太高”。",
- "That was very soft. Once more, louder: call it out, as if to somebody across the street.": "刚才太轻柔了。再来一次，大声一点：就像喊街对面的人。"
+ "That was very soft. Once more, louder: call it out, as if to somebody across the street.": "刚才太轻柔了。再来一次，大声一点：就像喊街对面的人。",
+ "Microphone volume": "麦克风音量",
+ "Turn it up when the bar hardly moves, down when it gets red. Double click: back to 100 %.": "电平条几乎不动时调高，变红时调低。双击：恢复 100 %。",
+ "The microphone itself is overloaded, so the volume here does not help: move further away, or turn the microphone down in the sound settings of your computer. Then record it again.": "麦克风本身已经过载，这里的音量帮不上忙：离远一点，或在电脑的声音设置里调低麦克风，然后重录。"
 }

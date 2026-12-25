@@ -2582,8 +2582,8 @@
  "The recordings stay on your PC. Please record only your own voice, or a voice you have the permission to use.": "Записи остаются на твоём ПК. Записывай только свой голос или голос, на который есть разрешение.",
  "Voice type": "Тип голоса",
  "{a} sentences recorded · {s} s": "записано предложений: {a} · {s} с",
- "Too loud: move away from the microphone or turn the input level down, then record it again.": "Слишком громко: отойди от микрофона или убавь уровень входа и запиши ещё раз.",
- "Too quiet: speak closer to the microphone or turn the input level up, then record it again.": "Слишком тихо: подойди ближе к микрофону или прибавь уровень входа и запиши ещё раз.",
+ "Too loud: move away from the microphone or turn the microphone volume down, then record it again.": "Слишком громко: отойди от микрофона или убавь громкость микрофона и запиши ещё раз.",
+ "Too quiet: speak closer to the microphone or turn the microphone volume up, then record it again.": "Слишком тихо: подойди ближе к микрофону или прибавь громкость микрофона и запиши ещё раз.",
  "The room is loud: close the window, switch off fans and music, then record it again.": "В комнате шумно: закрой окно, выключи вентиляторы и музыку и запиши ещё раз.",
  "aaaah": "аааа",
  "ohhhh": "оооо",
@@ -2606,5 +2606,8 @@
  "Sing notes for this voice, about 2 minutes. The sentences are kept, and the voice is trained again. To be safe, export the voice first.": "Спеть ноты для этого голоса, около 2 минут. Предложения сохраняются, голос обучается заново. Для надёжности сначала экспортируй голос.",
  "The singing was added. Press Train again, so that the voice learns it.": "Пение добавлено. Нажми «Обучить заново», чтобы голос его выучил.",
  "This note was sung very softly. Call it out, as if to somebody across the street. If your voice gets thin up there, press “Too high for me”.": "Эта нота спета очень мягко. Зовите громко, как кого-то через улицу. Если наверху голос становится тонким, нажмите «Слишком высоко».",
- "That was very soft. Once more, louder: call it out, as if to somebody across the street.": "Это было очень мягко. Ещё раз, громче: зовите, как кого-то через улицу."
+ "That was very soft. Once more, louder: call it out, as if to somebody across the street.": "Это было очень мягко. Ещё раз, громче: зовите, как кого-то через улицу.",
+ "Microphone volume": "Громкость микрофона",
+ "Turn it up when the bar hardly moves, down when it gets red. Double click: back to 100 %.": "Прибавь, если полоса почти не движется, убавь, если она краснеет. Двойной щелчок: снова 100 %.",
+ "The microphone itself is overloaded, so the volume here does not help: move further away, or turn the microphone down in the sound settings of your computer. Then record it again.": "Перегружен сам микрофон, громкость здесь не поможет: отойди дальше или убавь микрофон в настройках звука компьютера. Затем запиши ещё раз."
 }

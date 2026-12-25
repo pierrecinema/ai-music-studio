@@ -6,9 +6,9 @@ import { dirname, join } from 'path'
 import { pipeline } from 'stream/promises'
 import { Readable } from 'stream'
 import log from 'electron-log'
-import { pickMacUpdate, swapScript, type ReleaseInfo } from './macUpdateLogic'
+import { pickNewestMacUpdate, swapScript, type ReleaseInfo } from './macUpdateLogic'
 
-const RELEASES = 'https://api.github.com/repos/pierrecinema/ai-music-studio/releases/latest'
+const RELEASES = 'https://api.github.com/repos/pierrecinema/ai-music-studio/releases?per_page=30'
 
 /** The Mac updater. The app is not signed by Apple, so the built-in Electron updater does not work on the Mac. This one
  *  reads the GitHub releases, downloads the Mac zip itself (a file that the app downloads gets no "from the internet"
@@ -23,7 +23,7 @@ export function setupMacUpdater(win: BrowserWindow, stopBackend: () => Promise<v
     try {
       const r = await net.fetch(RELEASES, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'AIMusicStudio-updater' } })
       if (!r.ok) throw new Error(`GitHub answered ${r.status}`)
-      const upd = pickMacUpdate((await r.json()) as ReleaseInfo, app.getVersion())
+      const upd = pickNewestMacUpdate((await r.json()) as ReleaseInfo[], app.getVersion())
       if (!upd) { send('update:not-available'); return }
       pending = { version: upd.version, url: upd.asset.browser_download_url, size: upd.asset.size }
       send('update:available', { version: upd.version })

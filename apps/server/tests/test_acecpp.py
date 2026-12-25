@@ -58,6 +58,10 @@ FAKE = textwrap.dedent('''\
                 cpu = "--device" in args and args[args.index("--device") + 1] == "CPU"
                 if os.environ.get("FAKE_LM_FA") and "--no-fa" not in args and not cpu:
                     item = dict(body, caption="gibberish", audio_codes="")
+                crash = os.environ.get("FAKE_LM_CRASH")
+                if crash and not cpu and (crash != "fa" or "--no-fa" not in sys.argv):
+                    print("[Store] Load LM: 816 ms" if crash != "memory" else "ErrorOutOfDeviceMemory", flush=True)
+                    os._exit(1)
                 if os.environ.get("FAKE_LM_SHORT") and not cpu:
                     item = dict(item, audio_codes=",".join(str(n) for n in range(21)))
                 if os.environ.get("FAKE_LM_EMPTY") == "always" or (os.environ.get("FAKE_LM_EMPTY") and not cpu):
@@ -571,3 +575,25 @@ def test_a_remix_that_fails_on_the_card_goes_on_with_the_smaller_model_and_then_
 def test_a_remix_without_the_small_model_goes_to_the_processor(tmp_path, monkeypatch):
     made, _ = remix(tmp_path, monkeypatch, 240, 4, turbo=False)
     assert made == [("XL", "CPU")]
+
+
+@pytest.mark.parametrize("crash, wanted", [("fa", ["/lm", "/lm", "/synth"]), ("always", ["/lm", "/lm", "/lm", "/synth"]), ("memory", ["/lm", "/lm", "/synth"])])
+def test_a_program_that_crashes_while_planning_goes_on_the_safer_way(tmp_path, monkeypatch, crash, wanted):
+    """Issue #471: without flash attention, then the processor; when the card is full the processor at once."""
+    d, m = make_install(tmp_path)
+    log = tmp_path / "calls_crash.jsonl"
+    monkeypatch.setenv("AMS_ACECPP_DIR", str(d))
+    monkeypatch.setenv("AMS_ACECPP_MODELS", str(m))
+    monkeypatch.delenv("AMS_ACECPP_LM", raising=False)
+    monkeypatch.setenv("FAKE_LM_CRASH", crash)
+    monkeypatch.setenv("FAKE_LOG", str(log))
+    warnings = []
+    out = tmp_path / "crash.wav"
+    acecpp.generate({"caption": "techno", "seconds": 30, "seed": 4}, str(out), engine="ace-step-cpp-xl",
+                    log=lambda *_: None, on_warning=warnings.append)
+    made = calls(log)
+    assert [c[0] for c in made] == wanted
+    assert made[-1][1]["caption"] == "PLANNED techno" and out.read_bytes().endswith(b"fake-audio-4")
+    assert acecpp.no_fa_enabled() == (crash == "fa")               # kept only when it helped
+    assert any("crashed" in w for w in warnings) == (crash != "memory")
+    assert not any("song is tried again" in w for w in warnings)

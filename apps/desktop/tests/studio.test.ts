@@ -22,7 +22,7 @@ import { useMasteringStore } from '../src/renderer/src/stores/mastering.store'
 import { DEFAULT_PARAMS, paramsFromSettings, settingsOf, toRequest } from '../src/renderer/src/components/create/params'
 import { settingLines } from '../src/renderer/src/lib/songSettings'
 import { autoStructure } from '../src/renderer/src/lib/lyrics'
-import { isNewer, pickMacUpdate, swapScript } from '../src/main/macUpdateLogic'
+import { isNewer, pickMacUpdate, pickNewestMacUpdate, swapScript } from '../src/main/macUpdateLogic'
 import { installProgress, rapLyrics } from '../src/renderer/src/lib/singer'
 import { snapDrag } from '../src/renderer/src/edit/grid'
 import { armedTrack, inputChannel, pickInput } from '../src/renderer/src/audio/recInput'
@@ -1073,6 +1073,9 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
     pickMacUpdate({ tag_name: 'v1.0.127', assets: [] }, '1.0.126') === null
     && pickMacUpdate({ tag_name: 'v1.0.127', draft: true, assets: [macAsset] }, '1.0.126') === null
     && pickMacUpdate({ tag_name: 'v1.0.126', assets: [macAsset] }, '1.0.126') === null && pickMacUpdate(null, '1.0.0') === null)
+  const rels = [{ tag_name: 'v1.0.130', assets: [] }, { tag_name: 'v1.0.128', assets: [macAsset] }, { tag_name: 'v1.0.129', assets: [macAsset] }, { tag_name: 'v1.0.131', prerelease: true, assets: [macAsset] }]
+  check('mac update: the newest release with a Mac file, when the newest one has none', pickNewestMacUpdate(rels, '1.0.127')?.version === '1.0.129')
+  check('mac update: never goes back, and nothing without a Mac file', pickNewestMacUpdate(rels, '1.0.129') === null && pickNewestMacUpdate([], '1.0.1') === null)
   check('mac update: the swap script moves, copies, falls back and restarts', /mv "\$TARGET"/.test(swapScript()) && /ditto "\$NEW"/.test(swapScript()) && /osascript/.test(swapScript()) && /open "\$TARGET"/.test(swapScript()))
 }
 {

@@ -47,9 +47,11 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.195: five vowels for My Voice
+### New in 1.0.196: safer song creation
 
-- **My Voice:** every note is sung on five vowels, and the app shows the next one three seconds before the recording starts.
+- **Fast ACE-Step:** when the engine crashes while it plans a song, the app goes on by itself with a safer setting or on the processor.
+- **Mac:** the update offers the newest version that has a Mac file.
+- Since 1.0.195: **My Voice:** every note is sung on five vowels, and the app shows the next one three seconds before the recording starts.
 - Since 1.0.194: **New project** can also empty the song lists in **Mastering**, and the album export remembers **Also the whole album as one file**.
 - **Mac (beta):** My Voice should no longer stop with an error about a missing MPS operation.
 - Since 1.0.193: **My Voice:** the app now also notices when a **low** note was sung too softly, and records it once more.

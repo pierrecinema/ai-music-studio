@@ -392,6 +392,9 @@ class Server:
         except Exception:  # noqa: BLE001
             pass
 
+    def alive(self) -> bool:
+        return self.proc is not None and self.proc.poll() is None
+
     def tail(self, n: int = 6) -> str:
         return " | ".join(self.lines[-n:]) or "(no output)"
 
@@ -638,6 +641,22 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
         plan = json.loads(raw)
         return plan[0] if isinstance(plan, list) and plan else (plan if isinstance(plan, dict) else {})
 
+    def plan_on_card(srv: Server, body: dict, waiting: str) -> dict:
+        """The planning step on the graphics card. A card that crashes the program in this step (issue #471, RTX 2080 Ti) gives an
+        empty plan, like a card that writes nonsense: the caller then goes on without flash attention or on the processor."""
+        try:
+            _, raw = srv.job("/lm", body, cancelled=cancelled, on_wait=lambda s: stage("render", waiting + ", %d s" % s))
+        except RuntimeError as e:
+            text = str(e).lower()
+            if (cancelled and cancelled()) or str(e) == "Stopped." or not ("does not answer" in text or any(w in text for w in GPU_LOST_WORDS)):
+                raise
+            state["plan_crash"] = True
+            state["plan_memory"] = any(w in text for w in MEMORY_WORDS)
+            log("[acestep.cpp] the program ended in the planning step: %s" % e)
+            return {}
+        plan = json.loads(raw)
+        return plan[0] if isinstance(plan, list) and plan else (plan if isinstance(plan, dict) else {})
+
     def one_take(i: int, take: dict, prefix: str) -> float:
         srv = state["srv"]
         body = build_request(dict(song, seed=take["seed"]), lm_model=state["lm"], synth_model=state["dit"],
@@ -648,19 +667,19 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
             secs = float(song.get("seconds") or 0) or 60.0
             if not state["lm_cpu"]:
                 stage("render", prefix + "planning the song (lyrics and structure)")
-                _, raw = srv.job("/lm", body, cancelled=cancelled, on_wait=lambda s: stage("render", prefix + "planning the song, %d s" % s))
-                plan = json.loads(raw)
-                planned = plan[0] if isinstance(plan, list) and plan else (plan if isinstance(plan, dict) else {})
+                planned = plan_on_card(srv, body, prefix + "planning the song")
                 if srv.fp16 is False and os.environ.get("AMS_ACECPP_LM_GPU", "") != "1":
                     # the card only reported "fp16: 0" while loading the language model: its codes cannot be trusted
                     log("[acestep.cpp] this card has no fast 16-bit maths (fp16: 0): the planning result is dropped and redone on the processor")
                     state["lm_cpu"] = True
                     remember_lm_on_cpu()
                     planned = {}
-            if not codes_fit(planned, secs) and not state["lm_cpu"] and not state["no_fa"]:
+            if not codes_fit(planned, secs) and not state["lm_cpu"] and not state["no_fa"] and not state.get("plan_memory"):
                 # first try the same card with flash attention off: older cards calculate that routine wrongly (the language model
                 # writes nonsense, the music model blurs), and "auto" in other programs switches it off for them
-                msg = "The graphics card gave no usable planning result with flash attention; trying again with it switched off."
+                msg = ("The engine crashed on the graphics card during the planning step; trying again with flash attention switched off."
+                       if state.get("plan_crash") else
+                       "The graphics card gave no usable planning result with flash attention; trying again with it switched off.")
                 log("[acestep.cpp] " + msg)
                 if on_warning:
                     on_warning(msg)
@@ -669,9 +688,7 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
                 state["srv"].stop()
                 srv2 = start()
                 stage("render", prefix + "planning the song (flash attention off)")
-                _, raw = srv2.job("/lm", body, cancelled=cancelled, on_wait=lambda s: stage("render", prefix + "planning the song, %d s" % s))
-                plan = json.loads(raw)
-                planned = plan[0] if isinstance(plan, list) and plan else (plan if isinstance(plan, dict) else {})
+                planned = plan_on_card(srv2, body, prefix + "planning the song")
                 if codes_fit(planned, secs):
                     remember_no_fa()                                  # kept for the next songs and the next starts of the app
                     log("[acestep.cpp] flash attention stays off on this PC")
@@ -714,6 +731,10 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
             item.pop("adapter_scale", None)
         stage("render", prefix + "making the music")
         srv = state["srv"]                                          # the engine may have been restarted above
+        if state.pop("plan_crash", False) and not srv.alive():      # it crashed while planning and the processor made the plan
+            stage("load", prefix + "restarting the engine")
+            srv = start()
+            stage("render", prefix + "making the music")
         files = None
         if source_audio:
             task, strength = cover_params(song.get("source_strength", 0.7))

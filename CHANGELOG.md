@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.196
+
+- **Fixed: no song when the fast ACE-Step engine crashed while planning** (#471). The app now goes on by itself: first with a safer setting of the graphics card, then with the planning step on the processor.
+- **Fixed: no update on the Mac when the newest release has no Mac file yet.** The app now offers the newest version that has one.
+
 ## 1.0.195
 
 - **My Voice: two more vowels.** Every note is now sung on "aaah", "oooh", "uuuh", "eeeh" and "eeee", so the training hears how your voice sounds on all of them.

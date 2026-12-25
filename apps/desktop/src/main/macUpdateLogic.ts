@@ -24,6 +24,12 @@ export function pickMacUpdate(rel: ReleaseInfo | null | undefined, current: stri
   return isNewer(version, current) ? { version, asset } : null
 }
 
+/** GitHub had no free Mac computer for some releases, so the newest one can be without a Mac file: take the newest that has one. */
+export function pickNewestMacUpdate(rels: ReleaseInfo[], current: string): { version: string; asset: ReleaseAsset } | null {
+  const found = rels.filter((r) => !r.prerelease).map((r) => pickMacUpdate(r, current)).filter((u): u is { version: string; asset: ReleaseAsset } => u !== null)
+  return found.sort((a, b) => (isNewer(a.version, b.version) ? -1 : 1))[0] ?? null
+}
+
 /** The shell script that swaps the app after it has quit: moves the old app away, copies the new one in (with an
  *  administrator prompt only if the normal way is refused), removes the old one and starts the new one. */
 export function swapScript(): string {

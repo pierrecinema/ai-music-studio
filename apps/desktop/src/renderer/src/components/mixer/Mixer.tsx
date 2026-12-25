@@ -13,6 +13,8 @@ import { useUIStore } from '../../stores/ui.store'
 import { applySuggestion, contribution, db as toDb, measureMix, suggest, type MixReport, type MixSuggestion } from '../../audio/mixAssist'
 import { trf } from '../../i18n/tr'
 import type { ReturnTrack, Track } from '../../types'
+import { dbText, panOf, panRaw, percentOf, volumeOf } from '../../lib/typedValue'
+import { ValueText } from '../common/ValueText'
 
 const C = {
   strip: 'linear-gradient(180deg, #34404d 0%, #2a333e 45%, #252d37 100%)',
@@ -201,7 +203,7 @@ function PanKnob({ value, onChange }: { value: number; onChange: (v: number) => 
           <div style={{ position: 'absolute', left: 15, top: 3, width: 2, height: 11, background: '#f2f4f6', borderRadius: 1 }} />
         </div>
       </div>
-      <span style={{ fontSize: 9, color: C.text, fontFamily: C.font }}>{value === 0 ? 'C' : value > 0 ? `R${Math.round(value * 100)}` : `L${Math.round(-value * 100)}`}</span>
+      <ValueText text={panText(value)} raw={panRaw(value)} parse={panOf} onSet={onChange} style={{ fontSize: 9, color: C.text, fontFamily: C.font }} />
     </div>
   )
 }
@@ -241,7 +243,7 @@ function Card({ track, height, returns, hints, groupName }: { track: Track; heig
         <LedMeter read={() => trackLevel(track.id)} peakRef={peak} height={height} />
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-around', padding: '3px 6px', fontSize: 10.5, color: C.text, fontVariantNumeric: 'tabular-nums' }}>
-        <span title={tr('Fader (dB)')}>{fmtDb(gainToDb(volume))}</span>
+        <ValueText title={tr('Fader (dB)')} text={fmtDb(gainToDb(volume))} raw={dbText(volume)} parse={volumeOf} disabled={now.locked('volume')} onSet={(v) => updateTrack(track.id, { volume: v })} />
         <span ref={peak} title={tr('Peak (dB)')} style={{ color: C.orange }}>-∞</span>
       </div>
       <div style={{ padding: '2px 0 4px', display: 'flex', justifyContent: 'center', background: C.panel, borderTop: '1px solid #11161b' }} title={now.locked('pan') ? tr(LOCKED_HINT) : undefined}>
@@ -251,7 +253,8 @@ function Card({ track, height, returns, hints, groupName }: { track: Track; heig
         <div style={{ padding: '4px 8px', display: 'flex', flexDirection: 'column', gap: 3, background: C.panel, borderTop: '1px solid #11161b' }} title={tr('Sends: how much of this track goes into the reverb or delay (after the fader)')}>
           {returns.map((r, k) => (
             <label key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 9.5, color: C.label }}>
-              <span style={{ width: 34, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.effect === 'reverb' ? tr('Reverb') : tr('Delay')} {String.fromCharCode(65 + k)}</span>
+              <ValueText text={`${r.effect === 'reverb' ? tr('Reverb') : tr('Delay')} ${String.fromCharCode(65 + k)}`} raw={String(Math.round(now.value(`send:${r.id}`, track.sends?.[r.id] ?? 0) * 100))} title={`${Math.round(now.value(`send:${r.id}`, track.sends?.[r.id] ?? 0) * 100)} %`} parse={percentOf} disabled={now.locked(`send:${r.id}`)} onSet={(v) => setSend(track.id, r.id, v)} editWidth={34}
+                style={{ width: 34, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} />
               <input type="range" min={0} max={1} step={0.01} value={now.value(`send:${r.id}`, track.sends?.[r.id] ?? 0)} disabled={now.locked(`send:${r.id}`)} onChange={(e) => setSend(track.id, r.id, Number(e.target.value))} style={{ flex: 1, minWidth: 0, accentColor: '#0ea5e9', height: 12 }} />
             </label>
           ))}
@@ -359,7 +362,7 @@ function Returns(): React.ReactElement {
         <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 7 }}>
           <span style={{ width: 48, fontSize: 11, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.name}>{r.name}</span>
           <input type="range" min={0} max={1} step={0.01} value={r.volume} onChange={(e) => updateReturn(r.id, { volume: Number(e.target.value) })} title={tr('Level of the return')} style={{ flex: 1, minWidth: 0, accentColor: '#0ea5e9' }} />
-          <span style={{ width: 34, fontSize: 10, color: C.label, textAlign: 'right' }}>{fmtDb(gainToDb(r.volume))}</span>
+          <ValueText text={fmtDb(gainToDb(r.volume))} raw={dbText(r.volume)} parse={volumeOf} onSet={(v) => updateReturn(r.id, { volume: v })} style={{ width: 34, fontSize: 10, color: C.label, textAlign: 'right' }} />
           <Key label="M" on={r.muted} color="#ffb020" onClick={() => updateReturn(r.id, { muted: !r.muted })} title={tr('Mute')} />
           <button onClick={() => removeReturn(r.id)} title={tr('Remove this return')} style={{ border: 'none', background: 'transparent', color: C.label, cursor: 'pointer', fontSize: 13 }}>×</button>
         </div>

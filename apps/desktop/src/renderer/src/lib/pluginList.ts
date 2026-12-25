@@ -11,3 +11,16 @@ export function cleanFailed(list: unknown): FailedPlugin[] {
   return Array.isArray(list) ? list.filter((f): f is FailedPlugin => !!f && typeof f === 'object' && typeof (f as FailedPlugin).file === 'string') : []
 }
 
+
+/** the plugins of a menu in up to three groups: favorites, the last used ones, then all of them (the first two are
+ *  shortcuts, so a plugin stays in the full list too) */
+export function pluginGroups<T extends { id: string }>(plugins: T[], favs: string[], recent: string[]): { favs: T[]; recent: T[]; all: T[] } {
+  return {
+    favs: plugins.filter((p) => favs.includes(p.id)),
+    recent: recent.filter((id) => !favs.includes(id)).map((id) => plugins.find((p) => p.id === id)).filter((p): p is T => !!p).slice(0, 8),
+    all: plugins
+  }
+}
+
+/** the list of the last used plugins after one more was used: newest first, each once */
+export const usedNow = (recent: string[], id: string): string[] => [id, ...recent.filter((x) => x !== id)].slice(0, 30)

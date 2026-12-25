@@ -4,6 +4,9 @@ import { liveContext } from '../../audio/engine'
 import { exportSampleRate, setExportSampleRate } from '../../lib/sampleRate'
 import { tr, trf } from '../../i18n/tr'
 import { SoundPackCard } from '../common/SoundPackCard'
+import { ValueText } from '../common/ValueText'
+import { dbText, volumeOf } from '../../lib/typedValue'
+import { newTrackVolume, setNewTrackVolume, START_VOLUME } from '../../lib/trackDefaults'
 
 // Settings → Audio, laid out like the audio preferences of other DAWs: Audio device, Sample rate, Latency, Test.
 // See docs/AUDIO-PLAN.md. Driver "ASIO": the sound plays through the plugin host (ASIO and the other drivers JUCE knows).
@@ -115,6 +118,8 @@ export function AudioTab(): React.ReactElement {
     if (c.state === 'suspended') void c.resume()
     testTone(c, on, db, hz)
   }
+  const [startVolume, setStartVolume] = useState(newTrackVolume)
+  const putStart = (v: number): void => { setStartVolume(v); setNewTrackVolume(v) }
   // a new device or buffer: tone and load follow the new context
   useEffect(() => {
     if (toneOn) tone(true)
@@ -171,6 +176,15 @@ export function AudioTab(): React.ReactElement {
         </select>
       </label>
       <div style={hint}>{tr('Every export uses this rate (File → Export audio, Export… in the Library and the Stem Splitter). AI models often make 48 kHz; the files are converted.')}</div>
+
+      <div style={section}>{tr('New tracks')}</div>
+      <label style={row}>{tr('Start volume')}
+        <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <input type="range" data-start-volume="1" min={0} max={1} step={0.01} value={startVolume} style={{ width: 200 }} onChange={(e) => putStart(Number(e.target.value))} onDoubleClick={() => putStart(START_VOLUME)} />
+          <ValueText text={`${dbText(startVolume)} dB`} raw={dbText(startVolume)} parse={volumeOf} onSet={putStart} editWidth={56} />
+        </span>
+      </label>
+      <div style={hint}>{tr('Every new track in the Studio starts with this volume, and a double-click on a track’s volume slider goes back to it. The tracks of your songs stay as they are.')}</div>
 
       <div style={section}>{tr('Latency')}</div>
       {s.driver !== 'asio' && <label style={row}>{tr('Buffer size')}

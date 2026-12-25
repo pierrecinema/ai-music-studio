@@ -5,6 +5,12 @@ on its GitHub release page, so every version needs a `## <version>` section here
 
 ## 1.0.187
 
+- **Type values with the keyboard:** click the number of a volume, pan, send, return or effect knob (Studio, Mixer, effect rack, Mastering), type a value and press Enter. `-6`, `30 L` and `1.2k` all work.
+- **Plugin menus:** your **favorites** (☆ in Settings → Plugins or in the Channel panel) and the **last used** plugins are at the top.
+- **Ruler in time:** the button at the left of the ruler switches between bars and minutes:seconds.
+- **Tempo track:** the **pencil ✎** draws tempo changes with the mouse held down.
+- **Stop button:** right-click it for two more ways: back to **where playback started**, or back to the **start of the previous clip**. These two also work with the space bar.
+- **Start volume for new tracks:** Settings → Audio → New tracks.
 - **My Voice, likeness:** the measurement after the training is fairer. It uses two different singers, at the height a new song would have. Values of earlier versions cannot be compared with the new ones; press **Find the best setting** to measure again.
 
 ## 1.0.186

@@ -4,7 +4,7 @@ import { useProjectStore } from '../stores/project.store'
 import { useUIStore } from '../stores/ui.store'
 import type { Note, Track } from '../types'
 import { markStep, redo, undo } from './history'
-import { isPlaying, pause, play, stop } from '../audio/engine'
+import { isPlaying, pause, play, stop, stopByChoice } from '../audio/engine'
 import { startAnyRecording } from '../audio/midiRecord'
 import { tr } from '../i18n/tr'
 import { mapAutomationLane } from '../midi/hardware'
@@ -128,10 +128,10 @@ const HANDLERS: Record<string, () => void> = {
   'transport.playStop': () => {
     if (useUIStore.getState().activeView === 'mastering') { if (masterPlayer.playing) masterPlayer.pause(); else { if (isPlaying()) pause(); void masterPlayer.play() } return }
     if (masterPlayer.playing) masterPlayer.pause()
-    if (isPlaying()) pause(); else void play()
+    if (isPlaying()) stopByChoice(true); else void play()
   },
   'transport.play': () => { void play() },
-  'transport.stop': () => pause(),
+  'transport.stop': () => stopByChoice(true),
   'transport.toStart': () => stop(),
   'transport.record': () => {
     if (useAudioStore.getState().isRecording) pause()

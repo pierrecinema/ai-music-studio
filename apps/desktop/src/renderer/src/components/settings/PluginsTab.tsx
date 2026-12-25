@@ -1,5 +1,6 @@
 import { isInstrumentLike } from '../../audio/vst/host'
 import React, { useEffect, useState } from 'react'
+import { PluginStar } from '../common/PluginOptions'
 import { usePluginsStore, DEFAULT_FOLDERS } from '../../stores/plugins.store'
 import { tr, trf } from '../../i18n/tr'
 import { FREE_PLUGINS, type FreeKind, type FreePluginInfo } from '../../lib/freeCatalog'
@@ -151,17 +152,18 @@ export function PluginsTab(): React.ReactElement {
             <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => s.setAll(true)}>{tr('Tick all')}</button>
             <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => s.setAll(false)}>{tr('None')}</button>
           </div>
-          <div style={{ ...muted, marginBottom: 6 }}>{tr('Ticked plugins appear in the app.')}</div>
+          <div style={{ ...muted, marginBottom: 6 }}>{tr('Ticked plugins appear in the app.')} {tr('Plugins with a star are at the top of the plugin menus, followed by the last used ones.')}</div>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
             <thead>
               <tr style={{ textAlign: 'left', color: 'var(--text-muted)' }}>
-                <th style={{ width: 28 }} /><th>{tr('Name')}</th><th>{tr('Vendor')}</th><th>{tr('Type')}</th><th>{tr('Format')}</th><th>{tr('Bits')}</th>
+                <th style={{ width: 28 }} /><th style={{ width: 28 }} title={tr('Favorites')}>★</th><th>{tr('Name')}</th><th>{tr('Vendor')}</th><th>{tr('Type')}</th><th>{tr('Format')}</th><th>{tr('Bits')}</th>
               </tr>
             </thead>
             <tbody>
               {shown.map((p) => (
                 <tr key={p.id} style={{ borderTop: '1px solid var(--border)' }} title={p.file}>
                   <td><input type="checkbox" checked={!s.off.includes(p.id)} onChange={(e) => s.setOn(p.id, e.target.checked)} /></td>
+                  <td><PluginStar id={p.id} size={13} /></td>
                   <td style={{ padding: '4px 0', color: 'var(--text-primary)' }}>{p.name}</td>
                   <td>{p.vendor || '–'}</td>
                   <td>{isInstrumentLike(p) ? tr('Instrument') : tr('Effect')}</td>

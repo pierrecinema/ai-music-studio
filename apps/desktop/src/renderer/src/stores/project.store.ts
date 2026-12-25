@@ -1,3 +1,4 @@
+import { newTrackVolume } from '../lib/trackDefaults'
 import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
 import type { Project, Track, Clip, Note, AutoParam, AutoPoint, LoopRange, Marker, ReturnTrack } from '../types'
@@ -312,7 +313,7 @@ export const useProjectStore = create<ProjectState>()(
           name: `${type.charAt(0).toUpperCase() + type.slice(1)} ${s.project.tracks.length + 1}`,
           type,
           color: TRACK_COLORS[type],
-          volume: 0.8,
+          volume: newTrackVolume(),
           pan: 0,
           muted: false,
           soloed: false,

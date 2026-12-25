@@ -56,7 +56,11 @@ import { readdirSync, readFileSync } from 'fs'
 import { dropFolders } from '../src/main/archive'
 import { glideSources } from '../src/renderer/src/audio/glide'
 import { isDrumSound, playMachineDrum, TIMBRES } from '../src/renderer/src/audio/synth'
-import { mmss, stopAction } from '../src/renderer/src/audio/transport'
+import { drawTempo, timeTicks } from '../src/renderer/src/audio/timemap'
+import { dbText, numberOf, panOf, percentOf, rangeValueOf, volumeOf } from '../src/renderer/src/lib/typedValue'
+import { newTrackVolume } from '../src/renderer/src/lib/trackDefaults'
+import { pluginGroups, usedNow } from '../src/renderer/src/lib/pluginList'
+import { mmss, stopTarget } from '../src/renderer/src/audio/transport'
 import { renderDirect, chainIsDirect, biquadCoef } from '../src/renderer/src/audio/master/direct'
 import { defaultChain } from '../src/renderer/src/audio/master/chain'
 import { projectFromArgv, pathWithToolDirs, execSuffix, isAiInstrumentsPython, pythonCandidates, pythonGuidance, pythonMinorFromVenv, pythonVersionFromOutput, sitePackagesPath, venvPythonPath } from '../src/main/platform'
@@ -836,8 +840,29 @@ check('plugins: null and nameless entries are left out', cleanPlugins([null, { i
 {
   check('ruler time: minutes:seconds', mmss(0) === '0:00' && mmss(75) === '1:15' && mmss(599.99) === '9:59' && mmss(3600) === '60:00' && mmss(-3) === '0:00')
   check('ruler time follows the tempo: bar 33 at 120 BPM is 1:04', mmss(beatToSec({ bpm: 120 } as never, 32 * 4)) === '1:04')
-  check('Stop goes back to the start by default', stopAction(true, false) === 'start' && stopAction(false, false) === 'start')
-  check('Stop in stay mode: pause while playing, back to the start on the second press', stopAction(true, true) === 'pause' && stopAction(false, true) === 'start')
+  check('Stop: to the start, or stay (a second press goes to the start)', stopTarget('start', true, 9, 4, []) === 0 && stopTarget('stay', true, 9, 4, []) === 9 && stopTarget('stay', false, 9, 4, []) === 0)
+  check('Stop: back to where playback started', stopTarget('from', true, 9, 4, []) === 4 && stopTarget('from', false, 4, 4, []) === 0)
+  check('Stop: start of the previous clip, then the one before', stopTarget('clip', true, 9, 4, [0, 4, 8, 12]) === 8 && stopTarget('clip', false, 8, 4, [0, 4, 8, 12]) === 4 && stopTarget('clip', true, 2, 0, [4]) === 0)
+}
+// ---- ruler in time, tempo pencil, typed values, plugin menus, start volume ----
+{
+  const p = { bpm: 120, timeSignature: [4, 4], tempoMap: [{ beat: 8, bpm: 60 }] } as never
+  const t = timeTicks(p, 16, 40)
+  check('time ruler: round times at the right beat, also after a tempo change', t[1].sec === 2 && t[1].beat === 4 && t.some((x) => x.sec === 6 && x.beat === 10 && x.label === '0:06'), JSON.stringify(t))
+  check('time ruler: tenths when zoomed in', timeTicks({ bpm: 120 } as never, 2, 320)[1].label === '0:00.1', JSON.stringify(timeTicks({ bpm: 120 } as never, 2, 320)[1]))
+  const d = drawTempo(p, new Map([[2, 130], [3, 130], [4, 140]]), 1)
+  check('tempo pencil: only changes get a point, the old tempo goes on after it', d.bpm === 120 && JSON.stringify(d.tempoMap) === JSON.stringify([{ beat: 2, bpm: 130 }, { beat: 4, bpm: 140 }, { beat: 5, bpm: 120 }, { beat: 8, bpm: 60 }]), JSON.stringify(d))
+  const e = drawTempo(p, new Map([[0, 100], [1, 100]]), 4)
+  check('tempo pencil from the start up to an old point', e.bpm === 100 && JSON.stringify(e.tempoMap) === JSON.stringify([{ beat: 8, bpm: 60 }]), JSON.stringify(e))
+  check('typed numbers', numberOf('−6,5 dB') === -6.5 && numberOf('1.2 k') === 1200 && numberOf('abc') === null && numberOf('-inf') === -Infinity)
+  check('typed volume', Math.abs(volumeOf('-6')! - 0.501) < 0.001 && volumeOf('0') === 1 && volumeOf('3') === 1 && volumeOf('-inf') === 0 && volumeOf('') === null)
+  check('typed volume comes back the same', dbText(volumeOf('-12.3')!) === '-12.3' && dbText(1) === '0.0' && dbText(0) === '-inf')
+  check('typed pan', panOf('30 L') === -0.3 && panOf('R20') === 0.2 && panOf('-45') === -0.45 && panOf('C') === 0 && panOf('250') === 1 && panOf('x') === null)
+  check('typed per cent and knob', percentOf('35 %') === 0.35 && percentOf('200') === 1 && rangeValueOf('99999', 20, 20000) === 20000)
+  const g = pluginGroups([{ id: 'a' }, { id: 'b' }, { id: 'c' }], ['b'], ['b', 'c', 'gone'])
+  check('plugin menu: favorites, last used, all', g.favs.map((x) => x.id).join() === 'b' && g.recent.map((x) => x.id).join() === 'c' && g.all.length === 3)
+  check('last used: newest first, each once', usedNow(['a', 'b'], 'b').join() === 'b,a')
+  check('new tracks start at the usual volume unless changed', newTrackVolume() === 0.8)
 }
 // ---- Create: every "?" has its explanation ----
 {

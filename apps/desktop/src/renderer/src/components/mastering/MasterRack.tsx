@@ -1,3 +1,6 @@
+import { rangeValueOf } from '../../lib/typedValue'
+import { ValueText } from '../common/ValueText'
+import { PluginOptions } from '../common/PluginOptions'
 import { usePluginsStore } from '../../stores/plugins.store'
 import { onVstChange, showVstEditor, vstFailure } from '../../audio/vst/host'
 import { masterPlayer } from '../../audio/master/player'
@@ -97,7 +100,8 @@ export function Knob({ name, value: setValue, min, max, step, unit, onChange, lo
         <line x1={x1} y1={y1} x2={x2} y2={y2} style={{ stroke: off ? '#6b7280' : before ? '#9ca3af' : 'color-mix(in srgb, var(--accent-light) 60%, white)' }} strokeWidth={3} strokeLinecap="round" />
       </svg>
       <span style={{ textAlign: 'center', lineHeight: 1.2, ...(changed ? { color: 'var(--accent-light)', fontWeight: 600 } : {}) }}>{name.trim()}{changed ? ' •' : ''}</span>
-      <span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)' }}>{off ? tr('off') : `${shown}${unit ? ` ${unit}` : ''}`}</span>
+      <ValueText text={off ? tr('off') : `${shown}${unit ? ` ${unit}` : ''}`} raw={log ? String(Math.round(value)) : value.toFixed(step < 0.1 ? 2 : step < 1 ? 1 : 0)} disabled={before} parse={(x) => rangeValueOf(x, min, max)}
+        onSet={(v) => onChange(log ? Math.round(v) : Math.round(v / step) * step)} style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)' }} />
     </div>
   )
 }
@@ -276,6 +280,7 @@ export function MasterRack({ chain, onChange, target, onTarget, onReachTarget, r
   const addPlugin = (pid: string): void => {
     const p = plugins.find((x) => x.id === pid)
     if (!p) return
+    usePluginsStore.getState().used(p.id)
     const id = `vst${Date.now().toString(36)}`
     const vst: VstRef = { pluginId: p.id, name: p.name, vendor: p.vendor, format: p.format, xml: p.xml, arch: p.arch }
     onChange({ ...chain, slots: [...chain.slots, { id, type: 'vst', on: true, p: { vst } }] })
@@ -335,7 +340,7 @@ export function MasterRack({ chain, onChange, target, onTarget, onReachTarget, r
         <select value="" title={tr('Put one of your VST plugins into the chain (Settings → Plugins searches for them)')}
           onChange={(e) => { const v = e.target.value; if (v) addPlugin(v); e.target.value = '' }} style={{ fontSize: 11, borderColor: 'var(--accent)' }}>
           <option value="">{tr('+ VST plugin…')}</option>
-          {plugins.map((p) => <option key={p.id} value={p.id}>{p.name}{p.vendor ? ` (${p.vendor})` : ''} · {p.format}{p.arch === 'x86' ? ' · 32-bit' : ''}</option>)}
+          <PluginOptions plugins={plugins} label={tr('VST plugins')} />
           {!plugins.length && <option value="" disabled>{tr('None yet: Settings → Plugins')}</option>}
         </select>
         <select value="" onChange={(e) => { const v = e.target.value; if (v) add(v as SlotType); e.target.value = '' }} style={{ fontSize: 11 }}>

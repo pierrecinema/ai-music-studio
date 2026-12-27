@@ -149,6 +149,12 @@ def layout(sung: list[float], want: int) -> list[int | None]:
     return out
 
 
+def without_drums(caption: str) -> str:
+    """The description for bass and synths only: the app plays the drums, words about them make the model add its own."""
+    drums = re.compile(r"kick|hi-?hat|clap|snare|percussi|conga|shaker|dembow|\bdrums\b|breakbeat", re.I)
+    return ", ".join(t for t in (x.strip() for x in caption.split(",")) if t and not drums.search(t))
+
+
 def phrase_start(levels: np.ndarray) -> int:
     """How many bars (0..7) before bar 0 the eight-bar phrases of the song begin. `levels`: (bars, bands) in dB. Dance music changes
     every eight bars; where the changes lie says where the phrases begin. 0 when that is not clear."""
@@ -350,8 +356,8 @@ def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_
         for g in club_drums.GROUPS:                                      # one after the other: six minutes are a lot of memory
             part, kicks = club_drums.render(name, target, [b is not None and sung[b] > 0 for b in plan], sr, g)
             if part.any():
-                drums[g] = f"{root}_{g.lower()}.wav"
-                sf.write(drums[g], part, sr, subtype="FLOAT")
+                drums[g] = f"{root}_{g.lower()}.flac"
+                sf.write(drums[g], np.clip(part * DRUM_LEVEL, -1, 1), sr, subtype="PCM_16")
                 beat[: len(part)] += part[: len(beat)]
         heard = root + "_heard.wav"
         both = y + beat * (min(1.0, 3 * float(revoice._rms(y))))
@@ -396,7 +402,7 @@ def finish(music_wav: str, plan: dict) -> dict[str, str]:
     beat = 60 / plan["tempo"]
     out = track("Bass and synths", music).copy()
     for name, path in plan["drums"].items():
-        out += track(name, load(path) * DRUM_LEVEL)
+        out += track(name, load(path))
     for delay, gain in ((0.0, 1.0), (beat * 0.5, 0.08), (beat * 0.75, 0.05)):           # dry, with a little echo in time
         at = int(round(delay * sr))
         out[at:] += voice[: len(voice) - at] * gain

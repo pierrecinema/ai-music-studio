@@ -64,6 +64,12 @@ def test_the_phrases_of_the_song_are_found():
     assert cr.phrase_start(np.full((64, 2), -20.0)) == 0 and cr.phrase_start(levels[:10]) == 0
 
 
+def test_the_model_is_not_asked_for_drums():
+    t = cr.without_drums(cr.style_text("drum and bass, dark"))
+    assert t.startswith("drum and bass") and "reese bass" in t and "snare" not in t and "breakbeat" not in t
+    assert "kick" not in cr.without_drums(cr.style_text("tech house")) and "synth stabs" in cr.without_drums(cr.style_text("tech house"))
+
+
 def test_a_style_is_described_once():
     pytest.importorskip("fastapi")
     from api.routes.music_gen import GenerateMusicRequest, _compose_prompt

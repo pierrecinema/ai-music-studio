@@ -2417,4 +2417,5 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 5. „Ohne Gesang“: nur Musik im neuen Tempo. „Eine neue Stimme singt den Text“ mit Text: eine andere Stimme singt.
 6. Einen Song ohne Gesang mit „Original-Gesang behalten“: verständliche Meldung.
 7. „Tonhöhe des Gesangs“ auf +3 und auf −3 stellen: Die Stimme singt höher oder tiefer und bleibt natürlich, die Musik passt dazu.
-8. Nacheinander house, techno, reggaeton und drum and bass wählen: Das Tempo stellt sich mit um, und jeder Remix klingt nach seinem Genre.
+8. Beim fertigen Remix „→ Studio (7 Spuren)“ drücken: Jede Spur liegt einzeln in einer Gruppe ab Takt 1, zusammen klingen sie wie der Remix, das Tempo des leeren Projekts stellt sich um. Dasselbe aus der Bibliothek → Stems → „Alle Stems ins Studio“.
+9. Nacheinander house, techno, reggaeton und drum and bass wählen: Das Tempo stellt sich mit um, und jeder Remix klingt nach seinem Genre.

@@ -9,7 +9,8 @@ on its GitHub release page, so every version needs a `## <version>` section here
 - **Remix: choose the tempo (60 to 180 BPM) and the length.** A longer remix gets an intro, a break and an ending without vocals; a shorter one takes the part with the most singing.
 - **Remix: the pitch of the original vocals** can stay as it is (only the tempo changes) or go up to 12 semitones up or down; the music follows.
 - **Remix: styles sound more like their genre.** House, tech house, afro house, techno, trance, drum and bass, reggaeton and others have closer descriptions of their own for the dance floor, and a click on a style also sets its usual tempo.
-- **Remix: the vocals are put exactly on the kick** of the new music. The model gets a guide kick, so the beat stays steady; when it is not, the app says so.
+- **Remix: the app plays the drums itself.** Kick, claps, hi-hats and percussion lie exactly on the beat, with patterns of their own for 12 styles, and with an intro, breaks, build-ups and drops. The AI model adds bass and synths, which make room for every kick. The vocals keep the eight-bar phrases of the song.
+- **Remix: every track into the Studio.** *→ Studio* at a finished remix puts vocals, bass and synths, kick, claps, hi-hats, percussion and effects on tracks of their own, in one group and in time. Later you find them in the Library under *Stems*, where *All stems into the Studio* is new for every set of stems.
 - **Remix: the graphics card separates the vocals** when *Fast vocal separation* is installed (Settings → AI Engines), also on AMD and Intel cards.
 
 ## 1.0.202

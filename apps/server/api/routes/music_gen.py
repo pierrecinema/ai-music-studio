@@ -1339,6 +1339,8 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
             # music ("the last few seconds are missing"): it gets a few seconds more, and the end is faded below.
             # A voice preview is the voice alone (a cappella), singing the same lines in every take, at once (no intro)
             caption = _compose_prompt(req)
+            if plan and plan["mode"] == "keep":
+                caption = club_remix.without_drums(caption)
             if req.preview:
                 caption = ("a cappella, solo lead vocal only, no instruments, no drums, no music, singing from the "
                            "first second, " + caption)

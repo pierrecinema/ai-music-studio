@@ -754,6 +754,21 @@ def _keep(path: str, req: "GenerateMusicRequest", seed: int, seconds: float, eng
         return {"audio_file": path, "library_id": None, "title": req.title or ""}
 
 
+def _keep_remix_tracks(made: dict[str, str], title: str, bpm: float, req: "GenerateMusicRequest") -> dict:
+    """The tracks of a remix go into the library as stems, so that the Studio can open them one by one."""
+    try:
+        from services import library
+        order = ["Vocals", "Bass and synths"]
+        saved = library.add_stems({k: made[k] for k in sorted(made, key=lambda k: order.index(k) if k in order else 9)}, title, tags=req.tags, bpm=bpm)
+        return {"stems": [{"name": s["stem"], "path": s["path"]} for s in saved], "stems_bpm": bpm}
+    except Exception as e:  # noqa: BLE001 - the remix itself is there
+        print(f"[library] could not save the tracks of the remix: {e}", flush=True)
+        return {}
+    finally:
+        for f in made.values():
+            Path(f).unlink(missing_ok=True)
+
+
 def _device_text(cpp: bool = False) -> str:
     """Plain words: what the computer is using for this job, and why not the graphics card.
     cpp: the fast engines (acestep.cpp) run on the graphics card through Vulkan or CUDA, not through PyTorch."""
@@ -1299,7 +1314,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
                 if req.remix_vocals == "keep":
                     club_remix.ensure_base(acecpp.models_dir(), say, stop)
                 plan = club_remix.prepare(req.source_track, req.remix_vocals, req.bpm, req.duration, str(out_dir / f"remix_{job_id}.wav"), say, semitones=req.remix_pitch,
-                                          guide=club_remix.straight(req.prompt))
+                                          style=req.prompt)
             except Cancelled:
                 raise
             except Exception as e:  # noqa: BLE001 - said in plain words, the job must not stay "running"
@@ -1340,11 +1355,10 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
 
             def done(i: int, secs: float) -> None:
                 wav = wavs[i]
+                made: dict[str, str] = {}
                 if plan and plan["mode"] == "keep":
                     _stage(job, "finish", f"{label(i)}putting the original vocals on the new music")
-                    note = club_remix.finish(wav, plan)
-                    if note and note not in warnings:
-                        warnings.append(note)
+                    made = club_remix.finish(wav, plan)
                 _stage(job, "finish", f"{label(i)}saving and converting")
                 if not req.fade_out:
                     _fade_end(wav, ACE15_FADE)
@@ -1355,6 +1369,8 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
                     _revoice(job, wav, req, label(i), warnings)
                 final = _finalize(wav, req, warnings if i == 0 else [])
                 results.append({"seed": seeds[i], "duration": round(secs, 1), **_keep(final, req, seeds[i], secs, req.engine if cpp else "ace-step-1.5")})
+                if made:
+                    results[-1].update(_keep_remix_tracks(made, results[-1].get("title") or "Remix", plan["tempo"], req))
                 _vocal_versions(job, req, raw_copies, label(i), seeds[i], secs, req.engine if cpp else "ace-step-1.5", results, warnings)
                 job["progress"] = {"done": len(results), "total": total * (1 + len(extra))}      # vocal versions count as takes
                 job["results"] = list(results)
@@ -1372,6 +1388,8 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
                 return
         finally:
             stop_watch.set()
+            for f in ([plan["heard"], *plan["drums"].values()] if plan and plan.get("drums") else []):
+                Path(f).unlink(missing_ok=True)
     job.update(status="done", engine=req.engine if cpp else "ace-step-1.5", audio_file=results[0]["audio_file"], results=results,
                duration=results[0]["duration"], warnings=warnings, finished=time.time(),
                stage="done", stage_text="Done", step=None, step_total=None)

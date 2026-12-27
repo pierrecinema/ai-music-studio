@@ -14,6 +14,7 @@ import { hp } from './createHelp'
 import { LoraBrowser } from './LoraBrowser'
 import { TrainLora } from './TrainLora'
 import { importAudioFiles } from '../timeline/Timeline'
+import { stemsToStudio } from '../../lib/stemsToStudio'
 import { seedAnalysis } from '../../beatmatch/store'
 import { useMusicJob } from '../../stores/musicJob.store'
 import { tr, trf } from '../../i18n/tr'
@@ -546,6 +547,10 @@ export function CreateMusic(): React.ReactElement {
   const addToProject = useCallback((job: MusicJob) => {
     void (async () => {
       for (const [i, r] of job.results.entries()) {
+        if (r.stems?.length) {                                 // a remix: every track of it, to go on mixing
+          const n = await stemsToStudio(r.title || p.title || 'Remix', r.stems, r.stems_bpm)
+          if (n) { if (i === job.results.length - 1) { setNotice(trf('{n} stems are on new tracks in the Studio (in one group), at bar 1.', { n })); return } continue }
+        }
         seedAnalysis(r.audio_file, r)                          // the tempo was measured when the song was saved
         const problems = await importAudioFiles([r.audio_file],
           r.loop_bars && r.bpm ? { startBeat: 0, warpBpm: r.bpm, gridFirst: 0, noBeatMatch: true } : { startBeat: 0 })
@@ -1154,7 +1159,7 @@ export function CreateMusic(): React.ReactElement {
               ) : (
                 <>
                   <button className="btn btn-ghost" style={{ fontSize: 11 }} title={tr("Add to project")}
-                    onClick={() => addToProject({ ...job, results: [r] })}>→ {tr('Studio')}</button>
+                    onClick={() => addToProject({ ...job, results: [r] })}>→ {tr('Studio')}{r.stems?.length ? ` (${trf('{n} tracks', { n: r.stems.length })})` : ''}</button>
                   <button className="btn btn-ghost" style={{ fontSize: 11 }} title={tr('Open this song in Mastering')}
                     onClick={() => sendToMastering(r.audio_file, `${p.title || tr('Untitled')} ${i + 1}`)}>{tr('Master')}</button>
                   <button className="btn btn-ghost" style={{ fontSize: 11 }} title={tr('Split this song into vocals, drums, bass and more')}

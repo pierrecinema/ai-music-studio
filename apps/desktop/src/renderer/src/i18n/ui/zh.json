@@ -2642,10 +2642,15 @@
  "No clear beat was found in the song: its vocals may not sit exactly on the new beat.": "未在歌曲中找到清晰的节拍：人声可能无法完全对准新的节拍。",
  "The tempo of the song is not steady (live playing?): its vocals may drift a little against the new beat.": "歌曲速度不稳定（现场演奏？）：人声可能与新节拍略有偏差。",
  "The new tempo ({a} BPM) is far from the song ({b} BPM): the vocals can sound stretched.": "新速度（{a} BPM）与歌曲（{b} BPM）相差较大：人声听起来可能被拉伸。",
- "The beat of the new music is not steady, so the vocals may not sit on it everywhere. Make the remix again: every take is different.": "新音乐的节拍不稳定，人声可能无法处处对准。请重新制作混音：每次结果都不同。",
  "A style also sets its usual tempo. You can change it below.": "选择风格也会设置其常用速度，可在下方更改。",
  "Pitch of the vocals": "人声音高",
  "semitones": "个半音",
  "Original: only the tempo of the vocals changes. Otherwise they sing in another key, and the music follows.": "原始：只改变人声的速度。否则人声以另一个调演唱，音乐随之变化。",
- "The pitch of the vocals could not be changed with this ffmpeg. Set the pitch to 0.": "此 ffmpeg 无法改变人声音高。请设为原始。"
+ "The pitch of the vocals could not be changed with this ffmpeg. Set the pitch to 0.": "此 ffmpeg 无法改变人声音高。请设为原始。",
+ "{n} tracks": "{n} 条音轨",
+ "Bass and synths": "贝斯与合成器",
+ "Kick": "底鼓",
+ "Claps": "拍手",
+ "Hi-Hats": "踩镲",
+ "Percussion": "打击乐"
 }

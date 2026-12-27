@@ -9,6 +9,7 @@ import { useAudioStore } from '../../stores/audio.store'
 import { useUIStore } from '../../stores/ui.store'
 import { WaveformSeek } from '../common/WaveformSeek'
 import { importAudioFiles } from '../timeline/Timeline'
+import { stemsToStudio } from '../../lib/stemsToStudio'
 import { SamplesTab } from './SamplesTab'
 import { VoiceAudition } from '../create/VoiceAudition'
 import { seedAnalysis } from '../../beatmatch/store'
@@ -214,6 +215,9 @@ export function Library(): React.ReactElement {
             <b style={{ fontSize: 13, color: 'var(--text-primary)' }}>{set[0].song ?? set[0].title}</b>
             <span style={muted}>{set.length} {tr('stems')}{set[0].bpm ? ` · ${Math.round(set[0].bpm)} BPM` : ''} · {new Date(set[0].created * 1000).toLocaleString()}</span>
             <span style={{ flex: 1 }} />
+            <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={!set.some((t) => t.exists)}
+              onClick={() => void stemsToStudio(set[0].song ?? set[0].title, set.filter((t) => t.exists).map((t) => ({ name: t.stem ?? t.title, path: t.path })), set[0].bpm)
+                .then((n) => setNotice(trf('{n} stems are on new tracks in the Studio (in one group), at bar 1.', { n })))}>{tr('All stems into the Studio')}</button>
             <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={!set.some((t) => t.exists)}
               onClick={() => setExporting({ title: `${set[0].song ?? 'stems'} (${set.length} stems)`, items: set.filter((t) => t.exists).map((t) => ({ path: t.path, name: t.title })) })}>{tr('Export all…')}</button>
           </div>

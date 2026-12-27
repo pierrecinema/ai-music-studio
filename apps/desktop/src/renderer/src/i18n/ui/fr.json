@@ -2642,10 +2642,15 @@
  "No clear beat was found in the song: its vocals may not sit exactly on the new beat.": "Aucun rythme clair trouvé dans la chanson : la voix peut ne pas tomber exactement sur le nouveau rythme.",
  "The tempo of the song is not steady (live playing?): its vocals may drift a little against the new beat.": "Le tempo de la chanson n’est pas régulier (joué en direct ?) : la voix peut se décaler un peu du nouveau rythme.",
  "The new tempo ({a} BPM) is far from the song ({b} BPM): the vocals can sound stretched.": "Le nouveau tempo ({a} BPM) est loin de celui de la chanson ({b} BPM) : la voix peut sembler étirée.",
- "The beat of the new music is not steady, so the vocals may not sit on it everywhere. Make the remix again: every take is different.": "Le rythme de la nouvelle musique n’est pas régulier, la voix peut donc ne pas tomber dessus partout. Refaites le remix : chaque prise est différente.",
  "A style also sets its usual tempo. You can change it below.": "Un style règle aussi son tempo habituel. Vous pouvez le changer ci-dessous.",
  "Pitch of the vocals": "Hauteur de la voix",
  "semitones": "demi-tons",
  "Original: only the tempo of the vocals changes. Otherwise they sing in another key, and the music follows.": "Originale : seul le tempo de la voix change. Sinon, elle chante dans une autre tonalité et la musique suit.",
- "The pitch of the vocals could not be changed with this ffmpeg. Set the pitch to 0.": "La hauteur de la voix n’a pas pu être changée avec ce ffmpeg. Réglez-la sur Originale."
+ "The pitch of the vocals could not be changed with this ffmpeg. Set the pitch to 0.": "La hauteur de la voix n’a pas pu être changée avec ce ffmpeg. Réglez-la sur Originale.",
+ "{n} tracks": "{n} pistes",
+ "Bass and synths": "Basse et synthés",
+ "Kick": "Kick",
+ "Claps": "Claps",
+ "Hi-Hats": "Charleys",
+ "Percussion": "Percussions"
 }

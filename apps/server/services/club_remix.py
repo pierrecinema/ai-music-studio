@@ -24,7 +24,7 @@ BASE_FILE = "acestep-v15-base-Q4_K_M.gguf"
 BASE_URL = "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/main/" + BASE_FILE
 STEPS = 30
 GUIDANCE = 5.0
-TRACKS = "DRUMS | BASS | SYNTH"
+TRACKS = "BASS | SYNTH"                      # the drums come from the app (services/club_drums.py)
 # what makes a style that style: one word alone gives the model too much room
 STYLES = {
     "tech house": "tech house, four-on-the-floor punchy kick, groovy rolling bassline, crisp off-beat open hi-hats, claps, percussive loops, short synth stabs",
@@ -41,30 +41,6 @@ STYLES = {
     "lofi hip hop": "lofi hip hop, dusty laid-back drums, warm vinyl crackle, jazzy electric piano, soft bass",
 }
 DANCE = ("tech house", "deep house", "afro house", "house", "techno", "trance", "edm", "drum and bass", "reggaeton")
-
-BROKEN = re.compile(r"\b(drum ?(and|&|n) ?bass|dnb|jungle|dubstep|reggaeton|dembow|hip ?hop|trap|lo-?fi|breakbeat|breaks|garage|moombahton)\b", re.I)
-
-
-def straight(prompt: str) -> bool:
-    """Is this a style with a kick on every beat? Broken beats must not get one as their guide."""
-    return not BROKEN.search(prompt or "")
-
-
-def with_kick(voice: np.ndarray, sr: int, bpm: float) -> np.ndarray:
-    """What the model hears: the vocals and a plain kick on every beat. Vocals alone say little about the beat, above all where nobody
-    sings: the new music then left its tempo now and then. (27.12.2026: with the kick it stayed within 5 ms from start to end.)
-    The kick is not in the result, the model makes its own."""
-    from services.revoice import _rms
-    t = np.arange(int(0.25 * sr)) / sr
-    kick = np.sin(2 * np.pi * (50 * t + 2 * (1 - np.exp(-t * 30)))) * np.exp(-t * 14)
-    fade = max(1, int(0.001 * sr))
-    kick[:fade] *= np.linspace(0, 1, fade)
-    kick = (kick * min(0.5, 2.5 * float(_rms(voice))))[:, None].astype(np.float32)
-    y = voice.copy()
-    for k in range(int(np.ceil(len(y) / sr * bpm / 60))):
-        a = int(round(k * 60 / bpm * sr))
-        y[a:a + len(kick)] += kick[: max(0, len(y) - a)]
-    return np.clip(y, -1, 1)
 
 
 def style_text(prompt: str) -> str:
@@ -171,6 +147,30 @@ def layout(sung: list[float], want: int) -> list[int | None]:
         bars = blocks[b] if b is not None else []
         out += [bars[i] if i < len(bars) else None for i in range(BLOCK)]
     return out
+
+
+def phrase_start(levels: np.ndarray) -> int:
+    """How many bars (0..7) before bar 0 the eight-bar phrases of the song begin. `levels`: (bars, bands) in dB. Dance music changes
+    every eight bars; where the changes lie says where the phrases begin. 0 when that is not clear."""
+    n = len(levels)
+    if n < 24:
+        return 0
+    jump = np.zeros(n)
+    for k in range(2, n - 1):
+        jump[k] = np.minimum(np.abs(levels[k:k + 2].mean(0) - levels[k - 2:k].mean(0)), 12).sum()
+    total = np.array([jump[p::8].sum() for p in range(8)])
+    top = int(total.argmax())
+    return (-top) % 8 if total[top] > 1.5 * np.median(total) + 1e-6 else 0
+
+
+def bar_levels(music: np.ndarray, sr: int, first: float, bar: float, count: int) -> np.ndarray:
+    """dB of the bass and of the rest in every bar"""
+    from scipy.signal import butter, sosfiltfilt
+    mono = music.mean(1)
+    low = sosfiltfilt(butter(4, 120, fs=sr, output="sos"), mono)
+    at = [max(0, int((first + k * bar) * sr)) for k in range(count + 1)]
+    db = lambda x: 20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-3) if len(x) else -60.0  # noqa: E731
+    return np.array([[db(low[a:b]), db((mono - low)[a:b])] for a, b in zip(at, at[1:])])
 
 
 def runs(plan: list[int | None]) -> list[tuple[int, int, int]]:
@@ -292,7 +292,7 @@ def separate(path: str, report=lambda text: None) -> tuple[np.ndarray, np.ndarra
 
 
 def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_wav: str, report=lambda text: None, stems=None, grid=None, semitones: int = 0,
-            guide: bool = False) -> dict:
+            style: str = "") -> dict:
     """Writes what the music model hears (`out_wav`) and says how the remix is laid out: bpm, seconds, key, warnings."""
     import soundfile as sf
     from services import revoice
@@ -321,7 +321,10 @@ def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_
     old_bar, bar = 240 / counted, 240 / target
     first = float(found.get("downbeat") or 0.0) % old_bar
     count = max(1, int(np.ceil((len(x) / sr - first) / old_bar - 0.25)))
-    level = lambda k: float(np.sqrt(np.mean(vocals[int((first + k * old_bar) * sr): int((first + (k + 1) * old_bar) * sr) + 1] ** 2) + 1e-12))  # noqa: E731
+    if mode == "keep" and found.get("bpm"):
+        before = phrase_start(bar_levels(music, sr, first, old_bar, count))
+        first, count = first - before * old_bar, count + before           # bar 0 is the start of a phrase now, maybe before the file starts
+    level = lambda k: float(np.sqrt(np.mean(vocals[max(0, int((first + k * old_bar) * sr)): max(1, int((first + (k + 1) * old_bar) * sr) + 1)] ** 2) + 1e-12))  # noqa: E731
     sung = np.array([level(k) for k in range(count)])
     top = float(np.percentile(sung, 90))
     sung = np.where(sung > 0.12 * top, sung / max(top, 1e-9), 0.0)
@@ -338,45 +341,22 @@ def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_
     if peak > 0.98:
         y = y * (0.98 / peak)
     sf.write(out_wav, y, sr, subtype="PCM_16")
-    heard = out_wav                                                      # what the model works from
-    if mode == "keep" and guide:
-        heard = os.path.splitext(out_wav)[0] + "_kick.wav"
-        sf.write(heard, with_kick(y, sr, target), sr, subtype="PCM_16")
-    return {"mode": mode, "wav": out_wav, "heard": heard, "bpm": int(round(target)), "tempo": target, "song_bpm": own, "seconds": len(y) / sr, "key": key, "bars": want, "warnings": warnings}
-
-
-def kick_phase(x: np.ndarray, sr: int, bpm: float) -> tuple[float, bool]:
-    """(how many seconds the kick of the new music lies after the grid the vocals were laid out on, -half .. half a beat; does it stay
-    there from start to end). The tempo is known, so the rises of the bass are laid over each other beat by beat: that finds the kick
-    within some milliseconds, where a general beat finder takes the hi-hat or a bass note between the beats for it."""
-    from scipy.signal import butter, sosfiltfilt
-    beat, hop, bins = 60 / bpm, int(sr * 0.004), 120
-    mono = x.mean(1) if x.ndim > 1 else x
-    low = sosfiltfilt(butter(4, [35, 120], "band", fs=sr, output="sos"), mono)
-    n = len(low) // hop
-    if n * hop < 8 * beat * sr:
-        return 0.0, False
-    level = np.sqrt((low[:n * hop].reshape(n, hop) ** 2).mean(1))
-    window = np.hanning(7)
-    level = np.convolve(level, window / window.sum(), "same")
-    level = level / (np.percentile(level, 95) + 1e-9)
-    rise = np.zeros(n)
-    rise[5:] = np.maximum(level[5:] - level[:-5], 0)                      # within 20 ms
-    at = (((np.arange(n) - 2) * hop / sr) % beat / beat * bins).astype(int) % bins
-    away = np.minimum(np.arange(bins), bins - np.arange(bins)) * beat / bins
-    smooth = np.fft.fft(np.exp(-0.5 * (away / 0.012) ** 2))
-
-    def fold(a: int, b: int) -> tuple[float, float]:
-        hits = np.bincount(at[a:b], rise[a:b], bins)
-        top = int(np.real(np.fft.ifft(np.fft.fft(hits) * smooth)).argmax())
-        near = hits[(np.arange(top - 8, top + 9)) % bins].sum() / (hits.sum() + 1e-9)
-        return (top * beat / bins + beat / 2) % beat - beat / 2, float(near)
-    shift, clear = fold(0, n)
-    part = int(16 * beat * sr / hop)                                      # 4 bars
-    parts = [fold(a, a + part) for a in range(0, max(1, n - part // 2), part)]
-    off = [abs((p - shift + beat / 2) % beat - beat / 2) for p, c in parts if c > 0.2]        # a break without a kick says nothing
-    held = sum(o < 0.04 for o in off)
-    return shift, bool(clear > 0.22 and off and held >= 0.75 * len(off))
+    heard, drums, kicks = out_wav, {}, []                              # heard: what the model works from
+    if mode == "keep":
+        from services import club_drums
+        name = club_drums.kit_for(style)
+        root = os.path.splitext(out_wav)[0]
+        beat = np.zeros_like(y)
+        for g in club_drums.GROUPS:                                      # one after the other: six minutes are a lot of memory
+            part, kicks = club_drums.render(name, target, [b is not None and sung[b] > 0 for b in plan], sr, g)
+            if part.any():
+                drums[g] = f"{root}_{g.lower()}.wav"
+                sf.write(drums[g], part, sr, subtype="FLOAT")
+                beat[: len(part)] += part[: len(beat)]
+        heard = root + "_heard.wav"
+        both = y + beat * (min(1.0, 3 * float(revoice._rms(y))))
+        sf.write(heard, both * min(1.0, 0.95 / float(np.abs(both).max())), sr, subtype="PCM_16")
+    return {"mode": mode, "wav": out_wav, "heard": heard, "drums": drums, "kicks": kicks, "bpm": int(round(target)), "tempo": target, "song_bpm": own, "seconds": len(y) / sr, "key": key, "bars": want, "warnings": warnings}
 
 
 def even(voice: np.ndarray, sr: int) -> np.ndarray:
@@ -387,33 +367,43 @@ def even(voice: np.ndarray, sr: int) -> np.ndarray:
     return (voice * (over ** (-2 / 3))[:, None]).astype(np.float32)
 
 
-def finish(music_wav: str, plan: dict, log=print) -> str | None:
-    """keep: the original vocals on the new music, exactly on its beat. Writes the result over `music_wav`. Returns a warning or None."""
+def finish(music_wav: str, plan: dict) -> dict[str, str]:
+    """keep: bass and synths of the model, the drums of the app and the original vocals, all on one grid. Writes over `music_wav`.
+    Returns the tracks it is made of (name → file, all from bar 1 and as loud as in the remix), for the Studio."""
     if plan["mode"] != "keep":
-        return None
+        return {}
     import soundfile as sf
+    from services import club_drums
     from services.library import resample
     from services.revoice import _rms, limit
     music, sr = sf.read(music_wav, dtype="float32", always_2d=True)
     if music.shape[1] == 1:
         music = np.repeat(music, 2, 1)
-    voice, vsr = sf.read(plan["wav"], dtype="float32", always_2d=True)
-    if vsr != sr:
-        voice = resample(voice, vsr, sr)
-    shift, held = kick_phase(music, sr, plan["tempo"])
-    log("[remix] the vocals move by %+.0f ms onto the beat of the new music" % (shift * 1000))
-    voice = even(voice, sr)
-    voice = voice * (VOICE_LEVEL * _rms(music) / _rms(voice))
+
+    def load(path: str) -> np.ndarray:
+        x, xsr = sf.read(path, dtype="float32", always_2d=True)
+        x = resample(x, xsr, sr) if xsr != sr else x
+        return np.pad(x, ((0, max(0, len(music) - len(x))), (0, 0)))[: len(music)]
+    root, tracks = os.path.splitext(music_wav)[0], {}
+
+    def track(name: str, x: np.ndarray) -> np.ndarray:
+        tracks[name] = f"{root}_{name.lower().replace(' ', '_')}.flac"
+        sf.write(tracks[name], np.clip(x, -1, 1), sr, subtype="PCM_16")
+        return x
+    music = club_drums.duck(music * (MUSIC_LEVEL / _rms(music)), sr, plan["kicks"])
+    voice = even(load(plan["wav"]), sr)
+    voice = track("Vocals", voice * (VOICE_LEVEL / _rms(voice)))
     beat = 60 / plan["tempo"]
-    out = music.copy()
+    out = track("Bass and synths", music).copy()
+    for name, path in plan["drums"].items():
+        out += track(name, load(path) * DRUM_LEVEL)
     for delay, gain in ((0.0, 1.0), (beat * 0.5, 0.08), (beat * 0.75, 0.05)):           # dry, with a little echo in time
-        at = int(round((shift + delay) * sr))
-        a, b = max(0, at), min(len(out), at + len(voice))
-        if b > a:
-            out[a:b] += voice[a - at:b - at] * gain
-    sf.write(music_wav, limit(out, sr), sr, subtype="PCM_16")
-    return None if held else NOT_HELD
+        at = int(round(delay * sr))
+        out[at:] += voice[: len(voice) - at] * gain
+    sf.write(music_wav, limit(np.tanh(out * 0.9) / np.tanh(0.9), sr), sr, subtype="PCM_16")
+    return tracks
 
 
-NOT_HELD = "The beat of the new music is not steady, so the vocals may not sit on it everywhere. Make the remix again: every take is different."
-VOICE_LEVEL = 0.8                          # the sung parts against the loud parts of the music
+DRUM_LEVEL = 0.62                          # the kick reaches this peak
+MUSIC_LEVEL = 0.17                         # loud parts of bass and synths (RMS)
+VOICE_LEVEL = 0.15                         # the sung parts (RMS)

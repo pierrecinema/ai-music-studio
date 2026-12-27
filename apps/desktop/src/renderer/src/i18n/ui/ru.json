@@ -2659,10 +2659,15 @@
  "No clear beat was found in the song: its vocals may not sit exactly on the new beat.": "В песне не найден чёткий ритм: вокал может не точно попадать в новый бит.",
  "The tempo of the song is not steady (live playing?): its vocals may drift a little against the new beat.": "Темп песни неровный (живая игра?): вокал может немного расходиться с новым битом.",
  "The new tempo ({a} BPM) is far from the song ({b} BPM): the vocals can sound stretched.": "Новый темп ({a} BPM) далёк от темпа песни ({b} BPM): вокал может звучать растянуто.",
- "The beat of the new music is not steady, so the vocals may not sit on it everywhere. Make the remix again: every take is different.": "Бит новой музыки неровный, поэтому вокал может не везде попадать в него. Сделайте ремикс ещё раз: каждый дубль другой.",
  "A style also sets its usual tempo. You can change it below.": "Стиль задаёт и свой обычный темп. Его можно изменить ниже.",
  "Pitch of the vocals": "Высота вокала",
  "semitones": "полутонов",
  "Original: only the tempo of the vocals changes. Otherwise they sing in another key, and the music follows.": "Оригинал: меняется только темп вокала. Иначе он звучит в другой тональности, и музыка следует за ним.",
- "The pitch of the vocals could not be changed with this ffmpeg. Set the pitch to 0.": "С этим ffmpeg не удалось изменить высоту вокала. Установите «Оригинал»."
+ "The pitch of the vocals could not be changed with this ffmpeg. Set the pitch to 0.": "С этим ffmpeg не удалось изменить высоту вокала. Установите «Оригинал».",
+ "{n} tracks": "дорожек: {n}",
+ "Bass and synths": "Бас и синтезаторы",
+ "Kick": "Бочка",
+ "Claps": "Хлопки",
+ "Hi-Hats": "Хай-хэты",
+ "Percussion": "Перкуссия"
 }

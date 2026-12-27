@@ -2642,10 +2642,15 @@
  "No clear beat was found in the song: its vocals may not sit exactly on the new beat.": "Não foi encontrado um ritmo claro na música: a voz pode não ficar exatamente na nova batida.",
  "The tempo of the song is not steady (live playing?): its vocals may drift a little against the new beat.": "O andamento da música não é constante (ao vivo?): a voz pode desviar-se um pouco da nova batida.",
  "The new tempo ({a} BPM) is far from the song ({b} BPM): the vocals can sound stretched.": "O novo andamento ({a} BPM) está longe do da música ({b} BPM): a voz pode soar esticada.",
- "The beat of the new music is not steady, so the vocals may not sit on it everywhere. Make the remix again: every take is different.": "A batida da nova música não é constante, por isso a voz pode não assentar nela em todo o lado. Faz o remix outra vez: cada take é diferente.",
  "A style also sets its usual tempo. You can change it below.": "Um estilo também define o seu andamento habitual. Podes mudá-lo abaixo.",
  "Pitch of the vocals": "Altura da voz",
  "semitones": "semitons",
  "Original: only the tempo of the vocals changes. Otherwise they sing in another key, and the music follows.": "Original: só muda o andamento da voz. Caso contrário, canta noutro tom e a música segue-a.",
- "The pitch of the vocals could not be changed with this ffmpeg. Set the pitch to 0.": "Não foi possível mudar a altura da voz com este ffmpeg. Põe-na em Original."
+ "The pitch of the vocals could not be changed with this ffmpeg. Set the pitch to 0.": "Não foi possível mudar a altura da voz com este ffmpeg. Põe-na em Original.",
+ "{n} tracks": "{n} faixas",
+ "Bass and synths": "Baixo e sintetizadores",
+ "Kick": "Bumbo",
+ "Claps": "Palmas",
+ "Hi-Hats": "Hi-hats",
+ "Percussion": "Percussão"
 }

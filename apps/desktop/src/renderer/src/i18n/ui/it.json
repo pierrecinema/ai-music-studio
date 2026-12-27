@@ -2642,10 +2642,15 @@
  "No clear beat was found in the song: its vocals may not sit exactly on the new beat.": "Nel brano non è stato trovato un ritmo chiaro: la voce potrebbe non stare esattamente sul nuovo beat.",
  "The tempo of the song is not steady (live playing?): its vocals may drift a little against the new beat.": "Il tempo del brano non è costante (dal vivo?): la voce può spostarsi un po’ rispetto al nuovo beat.",
  "The new tempo ({a} BPM) is far from the song ({b} BPM): the vocals can sound stretched.": "Il nuovo tempo ({a} BPM) è lontano da quello del brano ({b} BPM): la voce può suonare allungata.",
- "The beat of the new music is not steady, so the vocals may not sit on it everywhere. Make the remix again: every take is different.": "Il beat della nuova musica non è costante, quindi la voce potrebbe non starci sopra ovunque. Rifai il remix: ogni take è diverso.",
  "A style also sets its usual tempo. You can change it below.": "Uno stile imposta anche il suo tempo tipico. Puoi cambiarlo qui sotto.",
  "Pitch of the vocals": "Altezza della voce",
  "semitones": "semitoni",
  "Original: only the tempo of the vocals changes. Otherwise they sing in another key, and the music follows.": "Originale: cambia solo il tempo della voce. Altrimenti canta in un’altra tonalità e la musica la segue.",
- "The pitch of the vocals could not be changed with this ffmpeg. Set the pitch to 0.": "Non è stato possibile cambiare l’altezza della voce con questo ffmpeg. Impostala su Originale."
+ "The pitch of the vocals could not be changed with this ffmpeg. Set the pitch to 0.": "Non è stato possibile cambiare l’altezza della voce con questo ffmpeg. Impostala su Originale.",
+ "{n} tracks": "{n} tracce",
+ "Bass and synths": "Basso e synth",
+ "Kick": "Cassa",
+ "Claps": "Clap",
+ "Hi-Hats": "Hi-hat",
+ "Percussion": "Percussioni"
 }

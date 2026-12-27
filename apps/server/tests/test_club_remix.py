@@ -49,33 +49,6 @@ def test_the_vocals_land_on_their_bars():
     assert not y[: int(7.4 * sr)].any() and not y[int(16.5 * sr):].any()       # nothing outside the part but a beat before and after
 
 
-def _kicks(late, drift=0.0, bpm=124, seconds=31, sr=44100):
-    x = np.random.default_rng(1).normal(0, 0.01, (int(seconds * sr), 2))
-    t = np.arange(int(0.2 * sr)) / sr
-    kick = np.sin(2 * np.pi * 55 * t) * np.exp(-t * 18)
-    for k in range(int(seconds * bpm / 60) - 1):
-        a = int((k * 60 / bpm * (1 + drift) + late) * sr)
-        if a >= 0:
-            x[a:a + len(kick)] += kick[: max(0, len(x) - a), None]
-            h = a + int(30 / bpm * sr)                                    # a louder hi-hat between the beats must not count
-            x[h:h + 400] += np.random.default_rng(k).normal(0, 0.8, (400, 2))[: max(0, len(x) - h)]
-    return x
-
-
-@pytest.mark.parametrize("late", [0.0, 0.18, 0.4])
-def test_the_vocals_find_the_kick_of_the_new_music(late):
-    pytest.importorskip("scipy")
-    beat = 60 / 124
-    shift, held = cr.kick_phase(_kicks(late), 44100, 124)
-    assert held and shift == pytest.approx((late + beat / 2) % beat - beat / 2, abs=0.012)
-
-
-def test_music_that_does_not_keep_the_tempo_is_noticed():
-    pytest.importorskip("scipy")
-    assert not cr.kick_phase(_kicks(0.0, drift=0.01), 44100, 124)[1]
-    assert not cr.kick_phase(np.zeros((44100, 2)), 44100, 124)[1]
-
-
 def test_a_style_is_written_out_for_the_model():
     t = cr.style_text("dark Tech House, my own words")
     assert t.startswith("dark tech house, four-on-the-floor") and "my own words" in t and "dance floor" in t
@@ -83,13 +56,12 @@ def test_a_style_is_written_out_for_the_model():
     assert cr.style_text("smooth jazz") == "smooth jazz"
 
 
-def test_the_model_hears_a_kick_on_every_beat():
-    pytest.importorskip("scipy")
-    voice = np.zeros((44100 * 20, 2), np.float32)
-    voice[44100 * 10:] = 0.1 * np.sin(2 * np.pi * 220 * np.arange(44100 * 10) / 44100)[:, None]
-    shift, held = cr.kick_phase(cr.with_kick(voice, 44100, 124), 44100, 124)
-    assert held and abs(shift) < 0.012
-    assert cr.straight("dark techno") and cr.straight("") and not cr.straight("Drum and Bass, dark") and not cr.straight("lofi hip hop")
+def test_the_phrases_of_the_song_are_found():
+    levels = np.full((64, 2), -20.0)
+    for k in range(7, 64, 16):                                            # the song changes at bars 7, 15, 23 ...
+        levels[k:k + 8] = -8
+    assert cr.phrase_start(levels) == 1
+    assert cr.phrase_start(np.full((64, 2), -20.0)) == 0 and cr.phrase_start(levels[:10]) == 0
 
 
 def test_a_style_is_described_once():
@@ -143,7 +115,9 @@ def test_prepare_writes_the_song_at_the_new_tempo_and_length(tmp_path, monkeypat
     if mode == "keep":
         n = int(plan["seconds"] * 44100)
         sf.write(tmp_path / "m.wav", np.full((n, 2), 0.1, np.float32), 44100)
-        assert cr.finish(str(tmp_path / "m.wav"), plan, log=lambda t: None) == cr.NOT_HELD      # music without a kick
+        made = cr.finish(str(tmp_path / "m.wav"), plan)
+        assert {"Vocals", "Bass and synths", "Kick", "Claps", "Hi-Hats"} <= set(made)
+        assert all(sf.info(f).frames == n and sf.info(f).samplerate == 44100 for f in made.values())      # every track from bar 1 to the end
         y, _ = sf.read(tmp_path / "m.wav")
         assert len(y) == n and y.std() > 0.02 and np.abs(y).max() < 1.0
 

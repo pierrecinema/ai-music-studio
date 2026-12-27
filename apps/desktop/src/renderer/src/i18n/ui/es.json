@@ -2603,5 +2603,17 @@
  "Remove the tag \"{tag}\"": "Quitar la etiqueta «{tag}»",
  "Forget the tag \"{tag}\"": "Olvidar la etiqueta «{tag}»",
  "Installing PyTorch for your RTX 50 card (once, about 3 GB, can take a while)": "Instalando PyTorch para tu tarjeta RTX 50 (una vez, unos 3 GB, puede tardar)",
- "The voices need 12 GB of free disk space once, to install PyTorch for your RTX 50 card": "Las voces necesitan una vez 12 GB libres en el disco para instalar PyTorch para tu tarjeta RTX 50"
+ "The voices need 12 GB of free disk space once, to install PyTorch for your RTX 50 card": "Las voces necesitan una vez 12 GB libres en el disco para instalar PyTorch para tu tarjeta RTX 50",
+ "Voice from an audio file": "Voz de un archivo de audio",
+ "Use an audio file of a voice, without recording and training": "Usar un archivo de audio de una voz, sin grabar y sin entrenar",
+ "A clear recording of one person without music, 30 seconds to 2 minutes. The voice can be used at once. Training it later makes it sound more alike.": "Una grabación clara de una sola persona sin música, de 30 segundos a 2 minutos. La voz se puede usar enseguida. Si la entrenas después, se parece más.",
+ "Choose audio file…": "Elegir archivo de audio…",
+ "This is my own voice, or I have the permission of this person to use it.": "Es mi propia voz o tengo el permiso de esta persona para usarla.",
+ "Making the voice…": "Creando la voz…",
+ "The file has hardly any quiet pauses. If there is music or noise in it, the voice will sound worse.": "El archivo casi no tiene pausas en silencio. Si contiene música o ruido, la voz sonará peor.",
+ "Please confirm that it is your own voice or that you have the permission to use it.": "Confirma que es tu propia voz o que tienes permiso para usarla.",
+ "There is too little voice in the file: at least 8 seconds are needed, 30 seconds are better.": "Hay muy poca voz en el archivo: se necesitan al menos 8 segundos, mejor 30.",
+ "This audio file could not be read. Save it as WAV or MP3 and try again.": "No se pudo leer este archivo de audio. Guárdalo como WAV o MP3 e inténtalo de nuevo.",
+ "The file is not there.": "El archivo no está.",
+ "Give the voice a name.": "Ponle un nombre a la voz."
 }

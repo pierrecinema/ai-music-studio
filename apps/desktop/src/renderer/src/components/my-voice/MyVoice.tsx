@@ -7,6 +7,7 @@ import { tr, trf } from '../../i18n/tr'
 import { askText } from '../common/AskText'
 import { OnlineVoice } from './OnlineVoice'
 import { Recording } from './Recording'
+import { UploadVoice } from './UploadVoice'
 import { sentencesFor } from './sentences'
 
 const card: React.CSSProperties = { background: 'var(--bg-secondary)', border: '1px solid var(--border-mid)', borderRadius: 12, padding: 16 }
@@ -24,6 +25,7 @@ export function MyVoicePage(): React.ReactElement {
   const [gpu, setGpu] = useState<boolean | null>(null)         // an NVIDIA card: the voice exchange needs it to be quick (null: not known yet)
   const [quick, setQuick] = useState(true)                     // a card (also AMD over Vulkan) does the voice exchange
   const [adding, setAdding] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const [singMore, setSingMore] = useState<string | null>(null)   // the voice that gets more sung notes
   const [online, setOnline] = useState(false)                  // the panel of the online voice (ElevenLabs)
   const [playing, setPlaying] = useState<string | null>(null)
@@ -203,7 +205,7 @@ export function MyVoicePage(): React.ReactElement {
               </button>
               {!v.online && <button className={v.trained ? 'btn btn-ghost' : 'btn btn-primary'} style={{ fontSize: 11 }} disabled={blocked(v) || !!testing || !!training} onClick={() => void train(v)}
                 title={tr('The voice exchange learns your voice from your recording: it then sounds much more like you. Once per voice, a few minutes, on this PC. No new recording is needed.')}>🎓 {v.trained ? tr('Train again') : tr('Train the voice')}</button>}
-              {!v.online && <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={!!training} onClick={() => { setAdding(false); setSingMore(singMore === v.id ? null : v.id) }}
+              {!v.online && <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={!!training} onClick={() => { setAdding(false); setUploading(false); setSingMore(singMore === v.id ? null : v.id) }}
                 title={tr('Sing notes for this voice, about 2 minutes. The sentences are kept, and the voice is trained again. To be safe, export the voice first.')}>🎵 {tr('Add singing')}</button>}
               {!v.online && <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => void exportVoice(v)} title={tr('Save this voice as one file to copy it to another PC')}>⤓ {tr('Export')}</button>}
               {v.sample && <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={blocked(v) || !!testing || !!training} onClick={() => void test(v, true)} title={tr('Make the sample new')}>↻</button>}
@@ -233,9 +235,13 @@ export function MyVoicePage(): React.ReactElement {
             <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tr('Use it in Create → Singer.')}</div>
           </div>
         ))}
-        <button onClick={() => { setSingMore(null); setAdding((a) => !a) }}
+        <button onClick={() => { setSingMore(null); setUploading(false); setAdding((a) => !a) }}
           style={{ ...card, width: 250, height: 150, borderStyle: 'dashed', color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, background: adding ? 'var(--accent-dim)' : 'var(--bg-secondary)' }}>
           <span style={{ fontSize: 32, lineHeight: 1 }}>＋</span>{tr('Make a new voice')}
+        </button>
+        <button onClick={() => { setAdding(false); setSingMore(null); setUploading((u) => !u) }} style={{ ...card, width: 150, height: 150, color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, background: uploading ? 'var(--accent-dim)' : 'var(--bg-secondary)' }}
+          title={tr('Use an audio file of a voice, without recording and training')}>
+          <span style={{ fontSize: 26, lineHeight: 1 }}>🎵</span>{tr('Voice from an audio file')}
         </button>
         <button onClick={() => void importVoice()} style={{ ...card, width: 150, height: 150, color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6 }}
           title={tr('Read a voice file (.amsvoice) made on another PC')}>
@@ -257,6 +263,10 @@ export function MyVoicePage(): React.ReactElement {
           else setMsg({ ok: true, text: tr('The singing was added. Press Train again, so that the voice learns it.') })
         }} onCancel={() => setSingMore(null)} />
       })()}
+      {uploading && <UploadVoice onCancel={() => setUploading(false)} onDone={(v, noisy) => {
+        setUploading(false); refresh()
+        setMsg({ ok: true, text: `${trf('The voice “{n}” is ready. Choose it in Create → Singer, or press Test sung to hear it.', { n: v.name })}${noisy ? ` ${tr('The file has hardly any quiet pauses. If there is music or noise in it, the voice will sound worse.')}` : ''}` })
+      }} />}
       {adding && <Recording sentences={sentences} onDone={(v) => {
         setAdding(false); refresh()
         if (!convert && !training) void train(v)                  // the new voice is trained at once

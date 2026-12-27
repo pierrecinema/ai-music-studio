@@ -770,6 +770,8 @@ check('plugins: null and nameless entries are left out', cleanPlugins([null, { i
   const made = { ...DEFAULT_PARAMS, engine: 'ace-step', steps: 60, language: 'German', bpm: '100', key: 'E minor', songs: 4, variations: 3, selectedLoras: { rapper: 0.8 }, audioCodes: 'x'.repeat(100) }
   check('settings saved with a song leave the bulky audio codes out', !('audioCodes' in settingsOf(made)) && settingsOf(made).steps === 60)
   check('the request carries the settings for the Library', (toRequest(made).ui_settings as Record<string, unknown>).language === 'German')
+  const seedOf = (o: object): unknown => toRequest({ ...made, ...o }).seed
+  check('a fixed seed with an empty field is the number shown in grey, not a random one', seedOf({ randomizeSeed: false, seed: '' }) === 12345 && seedOf({ randomizeSeed: false, seed: '7' }) === 7 && seedOf({ randomizeSeed: false, seed: '0' }) === 0 && seedOf({ randomizeSeed: true, seed: '7' }) === null)
   const back = paramsFromSettings(settingsOf(made), { prompt: 'p', lyrics: 'l', seed: 42 })
   check('open in Create: every setting comes back', back.steps === 60 && back.language === 'German' && back.key === 'E minor' && back.selectedLoras.rapper === 0.8)
   check('open in Create: the song\'s own prompt, lyrics and seed are set, one take', back.prompt === 'p' && back.lyrics === 'l' && back.seed === '42' && !back.randomizeSeed && back.songs === 1 && back.variations === 1 && back.queue === 1)

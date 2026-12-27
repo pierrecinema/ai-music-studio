@@ -29,6 +29,7 @@ MAX_SUNG = 6.0             # seconds of sung notes in the reference: with nothin
                            # than with some notes and speech (24.12.2026: similarity 0.72 against 0.79)
 MAX_NOTE = 2.0             # seconds of one sung note in the reference, so that several notes fit
 MAX_TRAIN = 150.0          # seconds of speech, and of singing, kept for the training (train.wav): all that was recorded
+MAX_FILE = 900.0           # seconds that are read of an uploaded audio file
 MIN_SPEECH = 8.0           # less than this is too little to copy a voice
 SUNG_TOP = 1100            # Hz, the highest sung note that is looked for
 SOFT_DB = 5.0              # a sung note is soft when its first harmonic is so much louder than the next three (measured: strong
@@ -184,13 +185,72 @@ def _join(clips: list[np.ndarray], limit: float) -> np.ndarray:
     return np.concatenate(out) if out else np.zeros(0, dtype=np.float32)
 
 
-def build(name: str, speech: list[str], sung: list[str] | None = None, gender: str = "") -> dict:
-    """Make the voice from the recordings (WAV files). Raises ValueError with a message for the user if there is too little."""
+def phrases(x: np.ndarray, sr: int = SR, pause: float = 0.5) -> list[np.ndarray]:
+    """the parts of a long recording in which somebody is heard, without the pauses longer than `pause` seconds"""
+    win = sr // 50
+    n = len(x) // win
+    if n < 5:
+        return []
+    e = np.sqrt((x[: n * win].reshape(n, win) ** 2).mean(1)) + 1e-9
+    loud = np.where(e > max(min(float(np.percentile(e, 10)) * 4, e.max() * 0.2), e.max() * 0.04))[0]
+    if not len(loud):
+        return []
+    cuts = np.where(np.diff(loud) > pause * 50)[0]
+    starts, ends = np.r_[loud[0], loud[cuts + 1]], np.r_[loud[cuts], loud[-1]]
+    return [x[max(0, a - 3) * win: min(n, b + 4) * win] for a, b in zip(starts, ends)]
+
+
+def _load_any(path: str) -> np.ndarray:
+    """like _load, for every audio format (m4a, aac and others over ffmpeg); only the first MAX_FILE seconds"""
+    import soundfile as sf
+    from services.audio_save import _decode_with_ffmpeg
+    from services.library import resample
+    tmp = None
+    try:
+        try:
+            info = sf.info(path)
+        except Exception:  # noqa: BLE001 - a format soundfile cannot read
+            tmp = _decode_with_ffmpeg(path)
+            if not tmp:
+                raise ValueError("This audio file could not be read. Save it as WAV or MP3 and try again.") from None
+            path, info = tmp, sf.info(tmp)
+        data, sr = sf.read(path, dtype="float32", always_2d=True, frames=int(MAX_FILE * info.samplerate))
+    finally:
+        if tmp:
+            os.unlink(tmp)
+    x = data.mean(1)
+    return np.asarray(x if sr == SR else resample(x, sr, SR), dtype=np.float32)
+
+
+def upload(name: str, files: list[str], gender: str = "", permission: bool = False) -> dict:
+    """A voice from audio files the user has, usable at once without a training. `permission`: the user confirmed that it is
+    their own voice or that they may use it; without it no voice is made."""
+    if not permission:
+        raise ValueError("Please confirm that it is your own voice or that you have the permission to use it.")
+    heard, noisy = [], False
+    for f in files:
+        x = _load_any(f)
+        peak = float(np.max(np.abs(x))) if len(x) else 0.0
+        if peak < 1e-3:
+            continue
+        x = x * (0.9 / peak)
+        noisy = noisy or quality(x)["hint"] == "noisy"
+        heard += phrases(x)
+    if sum(len(c) for c in heard if len(c) > SR * 0.5) / SR < MIN_SPEECH:
+        raise ValueError("There is too little voice in the file: at least 8 seconds are needed, 30 seconds are better.")
+    made = build(name, heard, [], gender, {"description": "a voice from an audio file", "uploaded": True,
+                 "credit": "From an audio file; the user confirmed the permission on " + time.strftime("%Y-%m-%d")})
+    return {**made, "noisy": noisy}
+
+
+def build(name: str, speech: list, sung: list[str] | None = None, gender: str = "", more: dict | None = None) -> dict:
+    """Make the voice from the recordings (WAV files, or the sound itself). `more` goes into voice.json. Raises ValueError with a
+    message for the user if there is too little."""
     import soundfile as sf
     name = re.sub(r"\s+", " ", name).strip()[:40]
     if not name:
         raise ValueError("Give the voice a name.")
-    sp = [trim(_load(p)) for p in speech]
+    sp = [trim(_load(p)) if isinstance(p, str) else p for p in speech]
     sp = [c for c in sp if len(c) > SR * 0.5]
     total = sum(len(c) for c in sp) / SR
     if total < MIN_SPEECH:
@@ -222,7 +282,7 @@ def build(name: str, speech: list[str], sung: list[str] | None = None, gender: s
             "credit": "Own voice, recorded by the user", "own": True, "created": time.strftime("%Y-%m-%d %H:%M"),
             "seconds": round(len(ref) / SR, 1), "sung": bool(sg),
             "sung_seconds": round(len(parts[0]) / SR, 1) if sg else 0.0, "f0": round(median_f0(np.concatenate(sp)), 1),
-            "recorded": round(len(material) / SR, 1), "train_sung": round(len(all_sung) / SR, 2), "sung_notes": notes}
+            "recorded": round(len(material) / SR, 1), "train_sung": round(len(all_sung) / SR, 2), "sung_notes": notes, **(more or {})}
     json.dump(info, open(d / "voice.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     return {"id": d.name, **info}
 

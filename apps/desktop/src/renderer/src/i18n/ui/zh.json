@@ -2603,5 +2603,17 @@
  "Remove the tag \"{tag}\"": "移除标签“{tag}”",
  "Forget the tag \"{tag}\"": "忘记标签“{tag}”",
  "Installing PyTorch for your RTX 50 card (once, about 3 GB, can take a while)": "正在为您的 RTX 50 显卡安装 PyTorch（仅一次，约 3 GB，可能需要一段时间）",
- "The voices need 12 GB of free disk space once, to install PyTorch for your RTX 50 card": "语音功能需要一次性 12 GB 可用磁盘空间，以便为您的 RTX 50 显卡安装 PyTorch"
+ "The voices need 12 GB of free disk space once, to install PyTorch for your RTX 50 card": "语音功能需要一次性 12 GB 可用磁盘空间，以便为您的 RTX 50 显卡安装 PyTorch",
+ "Voice from an audio file": "从音频文件创建声音",
+ "Use an audio file of a voice, without recording and training": "使用一段人声音频文件，无需录音和训练",
+ "A clear recording of one person without music, 30 seconds to 2 minutes. The voice can be used at once. Training it later makes it sound more alike.": "一个人的清晰录音，不含音乐，30 秒到 2 分钟。声音可立即使用，之后再训练会更像本人。",
+ "Choose audio file…": "选择音频文件…",
+ "This is my own voice, or I have the permission of this person to use it.": "这是我自己的声音，或者我已获得此人的使用许可。",
+ "Making the voice…": "正在创建声音…",
+ "The file has hardly any quiet pauses. If there is music or noise in it, the voice will sound worse.": "文件中几乎没有安静的停顿。如果含有音乐或噪音，声音效果会变差。",
+ "Please confirm that it is your own voice or that you have the permission to use it.": "请确认这是您自己的声音，或您已获得使用许可。",
+ "There is too little voice in the file: at least 8 seconds are needed, 30 seconds are better.": "文件中的人声太少：至少需要 8 秒，最好 30 秒。",
+ "This audio file could not be read. Save it as WAV or MP3 and try again.": "无法读取此音频文件。请将其保存为 WAV 或 MP3 后重试。",
+ "The file is not there.": "文件不存在。",
+ "Give the voice a name.": "请为声音命名。"
 }

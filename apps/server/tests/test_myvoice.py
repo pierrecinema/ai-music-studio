@@ -239,3 +239,41 @@ def test_the_height_of_a_soft_low_note(home, f0):
 
 def test_a_very_thin_low_note_is_named_too(home):
     assert myvoice.quality(sung(155, [1, 0.05, 0.02, 0.01]), sung=True, open_a=True)["hint"] == "soft"
+
+
+# ---- a voice from an audio file ----
+def test_upload_needs_the_permission(home):
+    f = wav(home, "a.wav", tone(120, 12.0))
+    with pytest.raises(ValueError, match="permission"):
+        myvoice.upload("A", [f])
+    assert not myvoice.own_voices()
+
+
+def test_upload_makes_a_voice_without_the_long_pauses(home):
+    x = np.concatenate([tone(120, 5.0, lead=2.0), tone(130, 5.0, lead=2.0)])
+    made = myvoice.upload("From a file", [wav(home, "a.wav", x, 44100)], permission=True)
+    v = myvoice.own_voices()[0]
+    assert v["name"] == "From a file" and v["uploaded"] and not v["trained"] and v["gender"] == "male" and "permission" in v["credit"]
+    assert 9.5 < made["seconds"] < 11.5 and made["train_sung"] == 0 and not made["noisy"]
+
+
+def test_upload_reads_flac_and_only_the_start_of_a_long_file(home, monkeypatch):
+    monkeypatch.setattr(myvoice, "MAX_FILE", 12.0)
+    f = str(home / "a.flac")
+    sf.write(f, tone(220, 40.0), SR)
+    assert myvoice.upload("B", [f], permission=True)["recorded"] < 13
+
+
+def test_upload_says_when_there_is_too_little_or_nothing(home):
+    for x in (tone(120, 3.0), np.zeros(SR * 20, np.float32)):
+        with pytest.raises(ValueError, match="too little voice"):
+            myvoice.upload("C", [wav(home, "c.wav", x)], permission=True)
+    bad = home / "d.mp3"
+    bad.write_bytes(b"this is no sound")
+    with pytest.raises(ValueError, match="could not be read"):
+        myvoice.upload("D", [str(bad)], permission=True)
+
+
+def test_upload_warns_when_there_are_no_quiet_pauses(home):
+    x = tone(150, 12.0) + np.random.default_rng(1).normal(0, 0.05, SR * 12).astype(np.float32)
+    assert myvoice.upload("E", [wav(home, "e.wav", x)], permission=True)["noisy"]

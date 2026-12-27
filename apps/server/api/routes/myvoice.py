@@ -194,6 +194,27 @@ async def create(req: BuildRequest):
         raise HTTPException(400, str(e))
 
 
+class UploadRequest(BaseModel):
+    name: str
+    files: list[str]                # audio files with only the voice
+    gender: str = ""
+    permission: bool = False        # confirmed: the user's own voice, or they may use it
+
+
+@router.post("/upload")
+def upload(req: UploadRequest):
+    """a voice from audio files, without a training"""
+    from services import myvoice
+    if not req.files or not all(os.path.isfile(f) for f in req.files):
+        raise HTTPException(404, "The file is not there.")
+    try:
+        made = myvoice.upload(req.name, req.files, req.gender, req.permission)
+        print(f"[myvoice] voice from {len(req.files)} audio file(s) saved, {made['recorded']} s", file=sys.stderr, flush=True)
+        return made
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 class SingingRequest(BaseModel):
     sung: list[str]                 # WAV files, sung notes
 

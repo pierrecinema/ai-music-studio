@@ -194,7 +194,7 @@ code in `apps/server/services/acecpp.py`, `apps/desktop/src/main/acecpp.ts` / `a
 - Found: on the Radeon R9 290 (`fp16: 0` in the engine log) the planning language model on the card writes codes of the right number but without meaning
   (babble). Since 1.0.35 the app plans on the processor on such cards (marker `.planning-on-cpu` in the models folder; flash attention off marker
   `.no-flash-attention`). Since 1.0.37 a song without lyrics is made instrumental when the style says so or names techno/trance/ambient (no invented lyrics).
-- 1.0.38: Steps slider (8 to 50, since 1.0.200 to 100) works for the fast models. 1.0.200: `lm_seed` is sent, so the planning is repeatable; the singer's environment gets PyTorch 2.7.1 by itself on an RTX 50 card (not tested on such a card). 1.0.39: "Let the model think" switches the planning off for the fast models (Create), genre chips
+- 1.0.38: Steps slider (8 to 50, since 1.0.200 to 100) works for the fast models. 1.0.200: `lm_seed` is sent, so the planning is repeatable; the singer's environment gets PyTorch 2.7.1 by itself on an RTX 50 card (not tested on such a card). 1.0.201 (owner, 27.12.2026): a voice from an uploaded audio file is wanted after all, only with the confirmed permission. 1.0.39: "Let the model think" switches the planning off for the fast models (Create), genre chips
   always include techno, rock, pop, edm, soul, jazz, metal, country, latin.
 - Owner's last result (v1.0.38, XL Turbo, planning on, `techno, acid, 132 bpm`): "better, with a beat, but sounds like early 90s, not really techno".
 - **Next steps:** (1) ask which variant sounded best: planning off, 32 steps, or a modern prompt without "acid" (e.g. `modern peak-time techno, Berlin warehouse, dark, 132 bpm`);

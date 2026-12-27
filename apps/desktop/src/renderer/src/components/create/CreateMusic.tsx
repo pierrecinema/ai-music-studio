@@ -19,7 +19,7 @@ import { useMusicJob } from '../../stores/musicJob.store'
 import { tr, trf } from '../../i18n/tr'
 import { voiceText } from '../../lib/voiceText'
 import {
-  DEFAULT_PARAMS, FIXED_GENRES, GENRES, FIRST_GENRES, KEYS, LANGUAGES, LAYERS, TIME_SIGNATURES, paramsFromSettings, toRequest,
+  DEFAULT_PARAMS, DEFAULT_SEED, FIXED_GENRES, GENRES, FIRST_GENRES, KEYS, LANGUAGES, LAYERS, TIME_SIGNATURES, fixedSeed, paramsFromSettings, toRequest,
   type MusicParams
 } from './params'
 
@@ -596,7 +596,7 @@ export function CreateMusic(): React.ReactElement {
       if (mode === 'simple') body.queue = 1          // Songs and Versions are set on the page, the queue is a Studio setting
       if (sweep) {
         // one version per ticked LoRA: each its own render with the same seed(s), so the difference is the LoRA alone
-        const seed = p.randomizeSeed ? Math.floor(Math.random() * 2 ** 31) : Number(p.seed) || 0
+        const seed = p.randomizeSeed ? Math.floor(Math.random() * 2 ** 31) : fixedSeed(p)
         const base = (p.title || '').trim() || p.prompt.split(',')[0].trim().slice(0, 50) || 'Song'
         const bodies = sweepIds.map((id) => {
           const l = loras.find((x) => x.id === id)
@@ -954,7 +954,7 @@ export function CreateMusic(): React.ReactElement {
               <>
                 <RackRow k={tr("Seed")} help={hp("Seed")} wrap>
                   <MiniSeg value={p.randomizeSeed ? 'rnd' : 'fix'} onChange={(v) => set('randomizeSeed', v === 'rnd')} options={[['rnd', tr('Random')], ['fix', tr('Fixed')]]} />
-                  {!p.randomizeSeed && <input type="number" value={p.seed} placeholder="12345" onChange={(e) => set('seed', e.target.value)} style={{ ...lcdBox, width: 80, maxWidth: '100%' }} />}
+                  {!p.randomizeSeed && <input type="number" value={p.seed} placeholder={String(DEFAULT_SEED)} onChange={(e) => set('seed', e.target.value)} style={{ ...lcdBox, width: 80, maxWidth: '100%' }} />}
                 </RackRow>
               </>
             )}

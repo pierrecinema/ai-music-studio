@@ -92,6 +92,25 @@ def test_a_loud_note_does_not_make_the_whole_song_quieter():
     assert np.allclose(out[:sr, 0], plain, atol=2e-3)           # a second away from the peak nothing changed
 
 
+def test_every_line_gets_the_level_of_the_old_one():
+    from services.revoice import follow
+    sr = 22050
+    level = np.repeat([0.3, 0.3, 0.0, 0.2, 0.2, 0.3, 0.3], sr * 2)              # lines with a pause in between
+    off = np.repeat([0.5, 0.5, 1.0, 1.3, 1.3, 0.5, 0.5], sr * 2)                # the new voice is too soft, then too loud
+    tone = np.sin(2 * np.pi * 220 * np.arange(len(level)) / sr)
+    old = np.stack([tone * level] * 2, 1).astype(np.float32)
+    new = (tone * (level * off + 0.0005)).astype(np.float32)                    # with a little noise in the pause
+    out = follow(new, sr, old)
+    rms = lambda x: float(np.sqrt(np.mean(x ** 2)))
+    for start in (1, 7.2, 11):
+        part = slice(int(start * sr), int((start + 1.5) * sr))
+        assert abs(20 * np.log10(rms(out[part]) / rms(old[part, 0]))) < 1.0
+    pause = slice(int(4.7 * sr), int(5.3 * sr))
+    assert rms(out[pause]) < 0.002                                              # the pause is not turned up
+    assert follow(new[:100], sr, old[:100]).shape == (100,)
+    assert np.isfinite(follow(new, sr, np.zeros_like(old))).all()
+
+
 def test_a_card_that_passed_the_check_gets_the_better_quality(tmp_path, monkeypatch):
     import json
     from services import hardware_detect, revoice

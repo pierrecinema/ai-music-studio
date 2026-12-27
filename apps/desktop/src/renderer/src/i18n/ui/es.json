@@ -2642,5 +2642,10 @@
  "No clear beat was found in the song: its vocals may not sit exactly on the new beat.": "No se encontró un ritmo claro en la canción: la voz puede no encajar exactamente con el nuevo ritmo.",
  "The tempo of the song is not steady (live playing?): its vocals may drift a little against the new beat.": "El tempo de la canción no es constante (¿en vivo?): la voz puede desviarse un poco del nuevo ritmo.",
  "The new tempo ({a} BPM) is far from the song ({b} BPM): the vocals can sound stretched.": "El nuevo tempo ({a} BPM) está lejos del de la canción ({b} BPM): la voz puede sonar estirada.",
- "The beat of the new music is not steady, so the vocals may not sit on it everywhere. Make the remix again: every take is different.": "El ritmo de la nueva música no es constante, así que la voz puede no encajar en todas partes. Haz el remix otra vez: cada toma es distinta."
+ "The beat of the new music is not steady, so the vocals may not sit on it everywhere. Make the remix again: every take is different.": "El ritmo de la nueva música no es constante, así que la voz puede no encajar en todas partes. Haz el remix otra vez: cada toma es distinta.",
+ "A style also sets its usual tempo. You can change it below.": "Un estilo también ajusta su tempo habitual. Puedes cambiarlo abajo.",
+ "Pitch of the vocals": "Tono de la voz",
+ "semitones": "semitonos",
+ "Original: only the tempo of the vocals changes. Otherwise they sing in another key, and the music follows.": "Original: solo cambia el tempo de la voz. Si no, canta en otra tonalidad y la música la sigue.",
+ "The pitch of the vocals could not be changed with this ffmpeg. Set the pitch to 0.": "No se pudo cambiar el tono de la voz con este ffmpeg. Ponlo en Original."
 }

@@ -177,9 +177,10 @@ Next to *Loops*: a step-by-step page that makes a **club version** (or any other
 2. **The song:** a file, or drag a song from the [[Library]] or the takes onto the button.
 3. **The singing** (since 1.0.203):
    - **Keep the original vocals:** the voice of the song is separated from the music, fitted to the new tempo at the same pitch, and new music is made around it. This needs a **fast ACE-Step** model; the first time, the app downloads a further model (1.4 GB). It takes longer than a normal song, because this model calculates more steps.
+     **Pitch of the vocals:** *Original* changes only the tempo. With the slider the vocals sing up to 12 semitones higher or lower, and the music follows; a few semitones sound most natural.
    - **A new voice sings the lyrics:** paste the lyrics, and the song is sung again.
    - **No vocals:** only music, made from the song without its voice.
-4. **The style:** chips or your own words, for example *afro house, warm bass, percussion*. With a new voice or without vocals there is also *How close to the original*: *free* is a loose reinterpretation, *close* keeps the melody and structure.
+4. **The style:** click a style (it also sets its usual tempo) and add your own words, for example *afro house, warm bass, percussion*. With a new voice or without vocals there is also *How close to the original*: *free* is a loose reinterpretation, *close* keeps the melody and structure.
 5. **Tempo and length** (since 1.0.203): the tempo of the song or 60 to 180 BPM, and the length of the song or 1 to 6 minutes. A longer remix gets an intro, a break and an ending without vocals; a shorter one takes the part with the most singing. A tempo close to that of the song sounds best: the further away, the more the voice is stretched. Songs without a steady tempo (live playing) can drift a little against the new beat.
 6. **Make remix.** The result appears in the takes list with the buttons for the [[Studio]], [[Mastering]] and the Library.
 

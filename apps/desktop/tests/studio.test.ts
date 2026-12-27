@@ -1,3 +1,4 @@
+import { withStyle } from '../src/renderer/src/components/create/remixStyles'
 // Tests of the Studio logic that does not need a sound card: tempo map, automation, warp markers,
 // loop recording passes, comping, groups, several clips at once, loop range and markers.
 // Run: pnpm --filter ai-music-studio-desktop test   (bundled with esbuild, run with node)
@@ -778,6 +779,8 @@ check('plugins: null and nameless entries are left out', cleanPlugins([null, { i
   const sing = remixRequest({ ...club, remixVocals: 'sing' }), none = remixRequest({ ...club, remixVocals: 'none' })
   check('remix: sung again or without vocals', sing.instrumental === false && sing.lyrics === 'la la' && sing.singer_voice === 'mine' && none.instrumental === true && none.lyrics === '')
   check('remix: ACE-Step v1 makes the plain cover', !('remix_vocals' in remixRequest({ ...club, engine: 'ace-step' })))
+  check('remix: a style replaces the one before, own words stay', withStyle('techno, warm bass', 'house') === 'house, warm bass' && withStyle('', 'edm') === 'edm')
+  check('remix: the pitch goes along with the original vocals only', remixRequest({ ...club, remixPitch: 3 }).remix_pitch === 3 && remixRequest({ ...club, remixPitch: 3, remixVocals: 'none' }).remix_pitch === 0)
   const book: Record<string, string> = { 'loading {a} of {b} MB': '{a} von {b} MB geladen', plain: 'einfach' }
   const inGerman = (t: string): string => numberedLine((k) => book[k] ?? k, (k, v) => (book[k] ?? k).replace(/\{(\w)\}/g, (_, n: string) => String(v[n])), t)
   check('messages with numbers are translated', inGerman('loading 12 of 90 MB') === '12 von 90 MB geladen' && inGerman('plain') === 'einfach' && inGerman('new 7 text') === 'new 7 text')

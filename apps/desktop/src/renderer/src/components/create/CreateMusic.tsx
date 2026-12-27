@@ -8,7 +8,7 @@ import { useProjectStore } from '../../stores/project.store'
 import { useUIStore } from '../../stores/ui.store'
 import { TakeRow } from './TakeRow'
 import { VoiceAudition } from './VoiceAudition'
-import { REMIX_STYLES, RemixWizard } from './RemixWizard'
+import { RemixWizard } from './RemixWizard'
 import { HelpMark } from './HelpMark'
 import { hp } from './createHelp'
 import { LoraBrowser } from './LoraBrowser'
@@ -752,7 +752,7 @@ export function CreateMusic(): React.ReactElement {
             <RemixWizard
               songPicker={<FilePick value={p.sourceTrack} onChange={(v) => set('sourceTrack', v)} placeholder={tr("Choose a song…")} />}
               hasSong={!!p.sourceTrack}
-              prompt={p.prompt} onPrompt={(v) => set('prompt', v)} chips={REMIX_STYLES}
+              prompt={p.prompt} onPrompt={(v) => set('prompt', v)} pitch={p.remixPitch} onPitch={(v) => set('remixPitch', v)}
               strength={p.sourceStrength} onStrength={(v) => set('sourceStrength', v)}
               engineName={cur?.name ?? p.engine}
               canCover={COVER_ENGINES.includes(p.engine)}

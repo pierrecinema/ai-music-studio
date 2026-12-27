@@ -23,6 +23,7 @@ export interface MusicParams {
   sourceTask: 'cover' | 'repaint' | 'extend'
   sourceStrength: number
   remixVocals: 'keep' | 'sing' | 'none'   // the Remix page: what happens with the singing of the song
+  remixPitch: number                       // the original vocals this many semitones higher or lower
   remixBpm: string                         // '' = the tempo of the song
   remixSeconds: string                     // '' = as long as the song
   timbreReference: string
@@ -101,6 +102,7 @@ export const DEFAULT_PARAMS: MusicParams = {
   sourceTask: 'cover',
   sourceStrength: 0.7,
   remixVocals: 'keep',
+  remixPitch: 0,
   remixBpm: '',
   remixSeconds: '',
   timbreReference: '',
@@ -213,7 +215,7 @@ export function remixRequest(p: MusicParams): Record<string, unknown> {
   const body = toRequest({ ...p, loop: false, acapella: false })
   if (p.engine === 'ace-step') return { ...body, instrumental: p.remixVocals === 'none' }
   return {
-    ...body, source_task: 'cover', remix_vocals: p.remixVocals, instrumental: p.remixVocals !== 'sing',
+    ...body, source_task: 'cover', remix_vocals: p.remixVocals, remix_pitch: p.remixVocals === 'keep' ? p.remixPitch : 0, instrumental: p.remixVocals !== 'sing',
     lyrics: p.remixVocals === 'sing' ? p.lyrics : '', bpm: int(p.remixBpm, 60, 200), duration: int(p.remixSeconds, 15, 600), key: null,
     singer_voice: p.remixVocals === 'sing' ? p.singerVoice ?? '' : '', singer_voices: []
   }

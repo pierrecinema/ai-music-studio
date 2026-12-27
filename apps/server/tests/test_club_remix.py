@@ -76,6 +76,28 @@ def test_music_that_does_not_keep_the_tempo_is_noticed():
     assert not cr.kick_phase(np.zeros((44100, 2)), 44100, 124)[1]
 
 
+def test_a_style_is_written_out_for_the_model():
+    t = cr.style_text("dark Tech House, my own words")
+    assert t.startswith("dark tech house, four-on-the-floor") and "my own words" in t and "dance floor" in t
+    assert "dance floor" not in cr.style_text("lofi hip hop") and "dusty" in cr.style_text("lofi hip hop")
+    assert cr.style_text("smooth jazz") == "smooth jazz"
+
+
+def test_the_vocals_can_sing_in_another_key():
+    pytest.importorskip("scipy")
+    from services.master_export import ffmpeg_exe
+    if not ffmpeg_exe():
+        pytest.skip("no ffmpeg")
+    t = np.arange(44100 * 3) / 44100
+    x = (0.3 * np.sin(2 * np.pi * 220 * t + 1.5 * np.sin(2 * np.pi * 5.5 * t)))[:, None]      # a sung tone moves a little.repeat(2, 1).astype(np.float32)
+    try:
+        y = cr.stretch(x, 44100, 1.2, 3)
+    except RuntimeError:
+        pytest.skip("this ffmpeg has no rubberband")
+    turns = np.diff(np.signbit(y[22050:-22050, 0])).sum() / 2 / ((len(y) - 44100) / 44100)
+    assert len(y) == round(len(x) * 1.2) and turns == pytest.approx(220 * 2 ** (3 / 12), rel=0.01)
+
+
 def _song(tmp_path, bpm=120, seconds=40):
     pytest.importorskip("scipy")
     sf = pytest.importorskip("soundfile")

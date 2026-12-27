@@ -243,6 +243,7 @@ class GenerateMusicRequest(BaseModel):
     source_task: str = "cover"              # cover | repaint | extend
     source_strength: float = Field(0.7, ge=0.0, le=1.0)
     remix_vocals: str = ""                  # a remix as a club version (services/club_remix.py): keep | sing | none; "" = the plain cover
+    remix_pitch: int = Field(0, ge=-12, le=12)       # keep: the original vocals this many semitones higher or lower
     timbre_reference: str | None = None
     # LoRA
     loras: list[LoraUse] = []
@@ -1295,7 +1296,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
                 say = lambda text: _stage(job, "prepare", text)  # noqa: E731
                 if req.remix_vocals == "keep":
                     club_remix.ensure_base(acecpp.models_dir(), say, stop)
-                plan = club_remix.prepare(req.source_track, req.remix_vocals, req.bpm, req.duration, str(out_dir / f"remix_{job_id}.wav"), say)
+                plan = club_remix.prepare(req.source_track, req.remix_vocals, req.bpm, req.duration, str(out_dir / f"remix_{job_id}.wav"), say, semitones=req.remix_pitch)
             except Cancelled:
                 raise
             except Exception as e:  # noqa: BLE001 - said in plain words, the job must not stay "running"
@@ -1320,6 +1321,8 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
             # music ("the last few seconds are missing"): it gets a few seconds more, and the end is faded below.
             # A voice preview is the voice alone (a cappella), singing the same lines in every take, at once (no intro)
             caption = _compose_prompt(req)
+            if plan:
+                caption = club_remix.style_text(caption)
             if req.preview:
                 caption = ("a cappella, solo lead vocal only, no instruments, no drums, no music, singing from the "
                            "first second, " + caption)

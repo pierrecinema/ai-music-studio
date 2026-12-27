@@ -14,7 +14,7 @@ def test_the_remix_job(tmp_path, monkeypatch, mode, engine_task):
     plan = {"mode": mode, "wav": str(tmp_path / "laid.wav"), "bpm": 122, "tempo": 122.0, "seconds": 90.0, "key": "D minor", "warnings": ["note"]}
     monkeypatch.setattr(library, "_duration", lambda p: 200.0)
     monkeypatch.setattr(club_remix, "ensure_base", lambda *a: asked.setdefault("base", True))
-    monkeypatch.setattr(club_remix, "prepare", lambda path, m, bpm, secs, out, say: asked.update(bpm=bpm, secs=secs) or plan)
+    monkeypatch.setattr(club_remix, "prepare", lambda path, m, bpm, secs, out, say, semitones=0: asked.update(bpm=bpm, secs=secs) or plan)
     monkeypatch.setattr(club_remix, "finish", lambda wav, p: finished.append(wav) or "not steady")
 
     def generate(song, wav, on_done=None, **k):

@@ -2416,3 +2416,5 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 4. Dasselbe mit Länge 4:00 oder 5:00 (länger als der Song): Intro, Break und Schluss ohne Gesang, keine abgeschnittenen Wörter.
 5. „Ohne Gesang“: nur Musik im neuen Tempo. „Eine neue Stimme singt den Text“ mit Text: eine andere Stimme singt.
 6. Einen Song ohne Gesang mit „Original-Gesang behalten“: verständliche Meldung.
+7. „Tonhöhe des Gesangs“ auf +3 und auf −3 stellen: Die Stimme singt höher oder tiefer und bleibt natürlich, die Musik passt dazu.
+8. Nacheinander house, techno, reggaeton und drum and bass wählen: Das Tempo stellt sich mit um, und jeder Remix klingt nach seinem Genre.

@@ -24,6 +24,34 @@ BASE_URL = "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/main/"
 STEPS = 30
 GUIDANCE = 5.0
 TRACKS = "DRUMS | BASS | SYNTH"
+# what makes a style that style: one word alone gives the model too much room
+STYLES = {
+    "tech house": "tech house, four-on-the-floor punchy kick, groovy rolling bassline, crisp off-beat open hi-hats, claps, percussive loops, short synth stabs",
+    "deep house": "deep house, soft four-on-the-floor kick, warm deep sub bass, mellow electric piano chords, shuffled hi-hats, smooth pads",
+    "afro house": "afro house, four-on-the-floor kick, organic african percussion, congas and shakers, deep warm bass, hypnotic marimba melody",
+    "house": "house, four-on-the-floor kick, off-beat open hi-hats, claps on two and four, funky bassline, bright piano chords",
+    "techno": "techno, hard driving four-on-the-floor kick, dark rumbling bass, metallic hi-hats, hypnotic synth sequence, industrial warehouse atmosphere",
+    "trance": "uplifting trance, four-on-the-floor kick, rolling off-beat bass, supersaw lead, arpeggios, big breakdown and build-up",
+    "edm": "festival edm, big room kick, sidechained supersaw chords, energetic build-ups and drops, bright synth lead",
+    "drum and bass": "drum and bass, fast breakbeat drums, snappy snare, deep reese bass, atmospheric pads",
+    "reggaeton": "reggaeton, dembow rhythm, deep 808 bass, latin percussion, plucked synth melody",
+    "hip hop": "hip hop, boom bap drums, hard snare, deep 808 bass, sampled melody loop",
+    "synthwave": "synthwave, 80s analog synths, gated reverb snare, pulsing bass arpeggio, nostalgic neon atmosphere",
+    "lofi hip hop": "lofi hip hop, dusty laid-back drums, warm vinyl crackle, jazzy electric piano, soft bass",
+}
+DANCE = ("tech house", "deep house", "afro house", "house", "techno", "trance", "edm", "drum and bass", "reggaeton")
+
+
+def style_text(prompt: str) -> str:
+    """The user's words with the first style named in them written out; dance styles are asked for as a mix for the dance floor."""
+    import re
+    names = sorted(STYLES, key=len, reverse=True)
+    m = re.search(r"\b(" + "|".join(names) + r")\b", prompt, re.I)
+    if not m:
+        return prompt
+    name = m[1].lower()
+    text = prompt[:m.start()] + STYLES[name] + prompt[m.end():]
+    return text + (", energetic club remix for the dance floor, modern polished club mix" if name in DANCE else ", modern polished remix")
 
 
 # ── the model that hears the vocals ───────────────────────────────────────────
@@ -165,22 +193,23 @@ def lay_out(x: np.ndarray, sr: int, first: float, bar: float, plan: list[int | N
 
 # ── sound ─────────────────────────────────────────────────────────────────────
 
-def stretch(x: np.ndarray, sr: int, ratio: float) -> np.ndarray:
-    """`x` (samples, 2) `ratio` times as long at the same pitch: ffmpeg's rubberband with kept formants (made for voices), or the
-    Studio's own stretcher when this ffmpeg has none."""
+def stretch(x: np.ndarray, sr: int, ratio: float, semitones: int = 0) -> np.ndarray:
+    """`x` (samples, 2) `ratio` times as long, `semitones` higher or lower. Only the tempo and not by much: the
+    Studio's own stretcher, it joins pieces of the real recording and stays closest to the voice. Else ffmpeg's rubberband with kept
+    formants."""
     import soundfile as sf
-    if abs(ratio - 1) < 1e-4:
+    if abs(ratio - 1) < 1e-4 and not semitones:
         return x
     want = int(round(len(x) * ratio))
     y = None
     from services.master_export import ffmpeg_exe
-    exe = ffmpeg_exe()
+    exe = ffmpeg_exe() if semitones or not 0.8 <= ratio <= 1.25 else None
     if exe:
         with tempfile.TemporaryDirectory(prefix="ams_remix_") as d:
             a, b = os.path.join(d, "a.wav"), os.path.join(d, "b.wav")
             sf.write(a, x, sr, subtype="FLOAT")
             try:
-                r = subprocess.run([exe, "-v", "error", "-y", "-i", a, "-af", f"rubberband=tempo={1 / ratio:.8f}:formant=preserved:pitchq=quality",
+                r = subprocess.run([exe, "-v", "error", "-y", "-i", a, "-af", f"rubberband=tempo={1 / ratio:.8f}:pitch={2 ** (semitones / 12):.8f}:formant=preserved:pitchq=quality",
                                     "-ar", str(sr), "-c:a", "pcm_f32le", b], capture_output=True, timeout=900,
                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                 if r.returncode == 0:
@@ -188,6 +217,8 @@ def stretch(x: np.ndarray, sr: int, ratio: float) -> np.ndarray:
             except (OSError, subprocess.SubprocessError):
                 y = None
     if y is None or abs(len(y) - want) > sr:
+        if semitones:
+            raise RuntimeError("The pitch of the vocals could not be changed with this ffmpeg. Set the pitch to 0.")
         from services.samples import wsola
         y = wsola(x, ratio)
     if len(y) < want:
@@ -236,7 +267,7 @@ def separate(path: str, report=lambda text: None) -> tuple[np.ndarray, np.ndarra
     return revoice.separate_cached(path)
 
 
-def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_wav: str, report=lambda text: None, stems=None, grid=None) -> dict:
+def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_wav: str, report=lambda text: None, stems=None, grid=None, semitones: int = 0) -> dict:
     """Writes what the music model hears (`out_wav`) and says how the remix is laid out: bpm, seconds, key, warnings."""
     import soundfile as sf
     from services import revoice
@@ -273,10 +304,11 @@ def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_
     want = min(want, int(600 / bar) // BLOCK * BLOCK)                    # the engine makes ten minutes at most
     plan = layout(sung.tolist(), want)
     report("bringing the song to the new tempo")
-    y = lay_out(stretch(x, sr, ratio), sr, first * ratio, bar, plan)
+    x = stretch(x, sr, ratio, semitones if mode == "keep" else 0)
+    y = lay_out(x, sr, first * ratio, bar, plan)
     if mode == "keep":
         report("finding the key of the vocals")
-    key = key_name(vocals, sr) if mode == "keep" else None
+    key = key_name(x, sr) if mode == "keep" else None
     peak = float(np.abs(y).max()) if len(y) else 0.0
     if peak > 0.98:
         y = y * (0.98 / peak)

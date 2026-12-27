@@ -1,9 +1,9 @@
 import React from 'react'
 import { tr } from '../../i18n/tr'
+import { REMIX_STYLES, withStyle } from './remixStyles'
 
 // Create → Remix, step by step (layout option 3): what, which song, the singing, which style, tempo and length, make it.
 // A club version of any song: with the original vocals, with a new voice or without singing (services/club_remix.py).
-export const REMIX_STYLES = ['house', 'tech house', 'deep house', 'afro house', 'techno', 'trance', 'edm', 'drum and bass', 'reggaeton', 'hip hop', 'synthwave', 'lofi hip hop']
 const LENGTHS: Array<[string, string]> = [['', 'Like the song'], ['60', '1:00'], ['120', '2:00'], ['180', '3:00'], ['240', '4:00'], ['300', '5:00'], ['360', '6:00']]
 
 interface Props {
@@ -11,7 +11,8 @@ interface Props {
   hasSong: boolean
   prompt: string
   onPrompt: (v: string) => void
-  chips: string[]
+  pitch: number                  // the original vocals higher or lower, in semitones
+  onPitch: (v: number) => void
   strength: number
   onStrength: (v: number) => void
   engineName: string
@@ -89,6 +90,13 @@ export function RemixWizard(p: Props): React.ReactElement {
               <span>{name}<span style={{ ...hintStyle, display: 'block' }}>{text}</span></span>
             </label>
           ))}
+          {p.vocals === 'keep' && p.canKeep && (
+            <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+              {tr('Pitch of the vocals')}: {p.pitch === 0 ? tr('Original') : `${p.pitch > 0 ? '+' : ''}${p.pitch} ${tr('semitones')}`}
+              <input type="range" min={-12} max={12} step={1} value={p.pitch} onChange={(e) => p.onPitch(Number(e.target.value))} style={{ width: '100%' }} />
+              <span style={hintStyle}>{tr('Original: only the tempo of the vocals changes. Otherwise they sing in another key, and the music follows.')}</span>
+            </label>
+          )}
           {p.vocals === 'keep' && p.canKeep && <span style={hintStyle}>{tr('The first time the app downloads a further model for this (1.4 GB).')}</span>}
           {p.vocals === 'keep' && !p.canKeep && (
             <div style={{ fontSize: 11.5, color: 'var(--yellow)', lineHeight: 1.45 }}>
@@ -106,13 +114,17 @@ export function RemixWizard(p: Props): React.ReactElement {
       {step(4, tr('Which style?'), (
         <>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {p.chips.map((g) => (
-              <button key={g} className="btn btn-ghost" style={{ fontSize: 11, padding: '2px 9px' }}
-                onClick={() => p.onPrompt(p.prompt.trim() ? `${p.prompt.trim()}, ${g}` : g)}>{g}</button>
-            ))}
+            {REMIX_STYLES.map(([g, bpm]) => {
+              const on = p.prompt.split(',').some((x) => x.trim().toLowerCase() === g)
+              return (
+                <button key={g} className="btn btn-ghost" title={`${bpm} BPM`} style={{ fontSize: 11, padding: '2px 9px', ...(on ? { color: 'var(--accent-light)', borderColor: 'var(--accent)' } : {}) }}
+                  onClick={() => { p.onPrompt(withStyle(p.prompt, g)); if (!p.plainOnly) p.onBpm(String(bpm)) }}>{g}</button>
+              )
+            })}
           </div>
           <textarea value={p.prompt} onChange={(e) => p.onPrompt(e.target.value)} rows={2} style={{ width: '100%', resize: 'vertical' }}
             placeholder={tr('e.g. dark techno, 130 bpm, rolling bass')} />
+          {!p.plainOnly && <span style={hintStyle}>{tr('A style also sets its usual tempo. You can change it below.')}</span>}
           {p.vocals !== 'keep' && <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
             {tr('How close to the original')}: {Math.round(p.strength * 100)} %
             <input type="range" min={0.1} max={1} step={0.05} value={p.strength} onChange={(e) => p.onStrength(Number(e.target.value))} style={{ width: '100%' }} />

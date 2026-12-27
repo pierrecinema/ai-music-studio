@@ -83,6 +83,15 @@ def test_a_style_is_written_out_for_the_model():
     assert cr.style_text("smooth jazz") == "smooth jazz"
 
 
+def test_the_model_hears_a_kick_on_every_beat():
+    pytest.importorskip("scipy")
+    voice = np.zeros((44100 * 20, 2), np.float32)
+    voice[44100 * 10:] = 0.1 * np.sin(2 * np.pi * 220 * np.arange(44100 * 10) / 44100)[:, None]
+    shift, held = cr.kick_phase(cr.with_kick(voice, 44100, 124), 44100, 124)
+    assert held and abs(shift) < 0.012
+    assert cr.straight("dark techno") and cr.straight("") and not cr.straight("Drum and Bass, dark") and not cr.straight("lofi hip hop")
+
+
 def test_a_style_is_described_once():
     pytest.importorskip("fastapi")
     from api.routes.music_gen import GenerateMusicRequest, _compose_prompt

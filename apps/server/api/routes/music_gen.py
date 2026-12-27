@@ -1298,14 +1298,15 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
                 say = lambda text: _stage(job, "prepare", text)  # noqa: E731
                 if req.remix_vocals == "keep":
                     club_remix.ensure_base(acecpp.models_dir(), say, stop)
-                plan = club_remix.prepare(req.source_track, req.remix_vocals, req.bpm, req.duration, str(out_dir / f"remix_{job_id}.wav"), say, semitones=req.remix_pitch)
+                plan = club_remix.prepare(req.source_track, req.remix_vocals, req.bpm, req.duration, str(out_dir / f"remix_{job_id}.wav"), say, semitones=req.remix_pitch,
+                                          guide=club_remix.straight(req.prompt))
             except Cancelled:
                 raise
             except Exception as e:  # noqa: BLE001 - said in plain words, the job must not stay "running"
                 job.update(status="error", error=_short(e), warnings=warnings, results=results)
                 return
             warnings[:] = [w for w in warnings if not w.startswith("Length 'Auto'")] + plan["warnings"]
-            source = {"source_audio": plan["wav"], "source_strength": req.source_strength, "source_seconds": plan["seconds"]}
+            source = {"source_audio": plan["heard"], "source_strength": req.source_strength, "source_seconds": plan["seconds"]}
             if req.remix_vocals == "keep":
                 source["source_task"] = "complete"
             req.bpm, req.key = plan["bpm"], req.key or plan["key"]

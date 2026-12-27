@@ -10,6 +10,7 @@ Three ways with the singing:
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import tempfile
 import time
@@ -41,10 +42,33 @@ STYLES = {
 }
 DANCE = ("tech house", "deep house", "afro house", "house", "techno", "trance", "edm", "drum and bass", "reggaeton")
 
+BROKEN = re.compile(r"\b(drum ?(and|&|n) ?bass|dnb|jungle|dubstep|reggaeton|dembow|hip ?hop|trap|lo-?fi|breakbeat|breaks|garage|moombahton)\b", re.I)
+
+
+def straight(prompt: str) -> bool:
+    """Is this a style with a kick on every beat? Broken beats must not get one as their guide."""
+    return not BROKEN.search(prompt or "")
+
+
+def with_kick(voice: np.ndarray, sr: int, bpm: float) -> np.ndarray:
+    """What the model hears: the vocals and a plain kick on every beat. Vocals alone say little about the beat, above all where nobody
+    sings: the new music then left its tempo now and then. (27.12.2026: with the kick it stayed within 5 ms from start to end.)
+    The kick is not in the result, the model makes its own."""
+    from services.revoice import _rms
+    t = np.arange(int(0.25 * sr)) / sr
+    kick = np.sin(2 * np.pi * (50 * t + 2 * (1 - np.exp(-t * 30)))) * np.exp(-t * 14)
+    fade = max(1, int(0.001 * sr))
+    kick[:fade] *= np.linspace(0, 1, fade)
+    kick = (kick * min(0.5, 2.5 * float(_rms(voice))))[:, None].astype(np.float32)
+    y = voice.copy()
+    for k in range(int(np.ceil(len(y) / sr * bpm / 60))):
+        a = int(round(k * 60 / bpm * sr))
+        y[a:a + len(kick)] += kick[: max(0, len(y) - a)]
+    return np.clip(y, -1, 1)
+
 
 def style_text(prompt: str) -> str:
     """The user's words with the first style named in them written out; dance styles are asked for as a mix for the dance floor."""
-    import re
     names = sorted(STYLES, key=len, reverse=True)
     m = re.search(r"\b(" + "|".join(names) + r")\b", prompt, re.I)
     if not m:
@@ -267,7 +291,8 @@ def separate(path: str, report=lambda text: None) -> tuple[np.ndarray, np.ndarra
     return revoice.separate_cached(path)
 
 
-def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_wav: str, report=lambda text: None, stems=None, grid=None, semitones: int = 0) -> dict:
+def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_wav: str, report=lambda text: None, stems=None, grid=None, semitones: int = 0,
+            guide: bool = False) -> dict:
     """Writes what the music model hears (`out_wav`) and says how the remix is laid out: bpm, seconds, key, warnings."""
     import soundfile as sf
     from services import revoice
@@ -313,7 +338,11 @@ def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_
     if peak > 0.98:
         y = y * (0.98 / peak)
     sf.write(out_wav, y, sr, subtype="PCM_16")
-    return {"mode": mode, "wav": out_wav, "bpm": int(round(target)), "tempo": target, "song_bpm": own, "seconds": len(y) / sr, "key": key, "bars": want, "warnings": warnings}
+    heard = out_wav                                                      # what the model works from
+    if mode == "keep" and guide:
+        heard = os.path.splitext(out_wav)[0] + "_kick.wav"
+        sf.write(heard, with_kick(y, sr, target), sr, subtype="PCM_16")
+    return {"mode": mode, "wav": out_wav, "heard": heard, "bpm": int(round(target)), "tempo": target, "song_bpm": own, "seconds": len(y) / sr, "key": key, "bars": want, "warnings": warnings}
 
 
 def kick_phase(x: np.ndarray, sr: int, bpm: float) -> tuple[float, bool]:

@@ -2652,5 +2652,8 @@
  "Kick": "Bumbo",
  "Claps": "Palmas",
  "Hi-Hats": "Hi-hats",
- "Percussion": "Percussão"
+ "Percussion": "Percussão",
+ "More like this": "Mais como esta",
+ "Open Create music with the prompt, lyrics and settings of this song and a new seed, to make more songs like it": "Abre Criar música com o prompt, a letra e as definições desta música e uma nova seed, para fazer mais músicas parecidas",
+ "\"{name}\" is loaded with a random seed: every press of Create makes a new song in the same style.": "\"{name}\" está carregada com uma seed aleatória: cada clique em Criar faz uma música nova no mesmo estilo."
 }

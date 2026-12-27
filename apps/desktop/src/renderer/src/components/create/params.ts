@@ -190,7 +190,7 @@ export function settingsOf(p: MusicParams): Record<string, unknown> {
 
 // The Create music settings of a Library song, for "Open in Create": only known settings are taken over (a setting of
 // a newer version or a damaged entry is ignored), the song's own seed is set, and it makes one take again.
-export function paramsFromSettings(settings: Record<string, unknown>, song: { prompt?: string; lyrics?: string; seed?: number | null }): MusicParams {
+export function paramsFromSettings(settings: Record<string, unknown>, song: { prompt?: string; lyrics?: string; seed?: number | null; more?: boolean }): MusicParams {
   const out: Record<string, unknown> = { ...DEFAULT_PARAMS }
   for (const k of Object.keys(DEFAULT_PARAMS)) {
     const v = settings[k]
@@ -203,6 +203,7 @@ export function paramsFromSettings(settings: Record<string, unknown>, song: { pr
   if (song.lyrics !== undefined) p.lyrics = song.lyrics
   p.songs = 1; p.variations = 1; p.queue = 1
   if (song.seed !== null && song.seed !== undefined) { p.randomizeSeed = false; p.seed = String(song.seed) }
+  if (song.more) { p.randomizeSeed = true; p.seed = ''; p.lmSeed = '' }       // more like this song: everything the same, but a new take
   return p
 }
 
@@ -215,7 +216,7 @@ export function remixRequest(p: MusicParams): Record<string, unknown> {
   const body = toRequest({ ...p, loop: false, acapella: false })
   if (p.engine === 'ace-step') return { ...body, instrumental: p.remixVocals === 'none' }
   return {
-    ...body, source_task: 'cover', remix_vocals: p.remixVocals, remix_pitch: p.remixVocals === 'keep' ? p.remixPitch : 0, instrumental: p.remixVocals !== 'sing',
+    ...body, ui_settings: { ...settingsOf(p), remix: true }, source_task: 'cover', remix_vocals: p.remixVocals, remix_pitch: p.remixVocals === 'keep' ? p.remixPitch : 0, instrumental: p.remixVocals !== 'sing',
     lyrics: p.remixVocals === 'sing' ? p.lyrics : '', bpm: int(p.remixBpm, 60, 200), duration: int(p.remixSeconds, 15, 600), key: null,
     singer_voice: p.remixVocals === 'sing' ? p.singerVoice ?? '' : '', singer_voices: []
   }

@@ -5,6 +5,7 @@ on its GitHub release page, so every version needs a `## <version>` section here
 
 ## 1.0.204
 
+- **Library: More like this.** *✦ More like this* under a song opens Create music with its prompt, lyrics and every setting and a random seed: press Create for new songs in the same style. A remix opens on the Remix page again.
 - **Library: the seed of a song** stands with its prompt and lyrics (*📝 Prompt & lyrics*) and can be copied, even when it was set to *Random*.
 - **Fixed: wrong tempo of songs whose beat moves by half a beat in the middle.** 128 BPM was measured as 128.5, so the song drifted out of time in the Studio and in a remix.
 

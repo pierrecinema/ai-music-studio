@@ -274,6 +274,10 @@ export function Library(): React.ReactElement {
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', paddingLeft: 50 }}>
           <button className="btn btn-ghost" style={{ fontSize: 11 }} title={tr('Rename this song')} onClick={() => setRenaming(t.id)}>{tr('Rename')}</button>
           <button className="btn btn-ghost" style={{ fontSize: 11 }} title={tr('Tags: genre, mood or anything you want to search for')} onClick={() => setEditTags(editTags === t.id ? null : t.id)}>{tr('Tags')}</button>
+          {(t.prompt || t.lyrics) && t.source !== 'stem' && (
+            <button className="btn btn-ghost" style={{ fontSize: 11 }} title={tr('Open Create music with the prompt, lyrics and settings of this song and a new seed, to make more songs like it')}
+              onClick={() => { useUIStore.getState().setCreatePrefill({ prompt: t.prompt, lyrics: t.lyrics, seed: null, more: true, title: t.title, settings: t.settings }); setActiveView('create') }}>✦ {tr('More like this')}</button>
+          )}
           {(t.prompt || t.lyrics) && (
             <button className={`btn ${details === t.id ? 'btn-primary' : 'btn-ghost'}`} style={{ fontSize: 11 }} title={tr('Show the prompt and the lyrics this song was made with')} onClick={() => setDetails(details === t.id ? null : t.id)}>📝 {tr('Prompt & lyrics')}</button>
           )}

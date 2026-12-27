@@ -2,7 +2,7 @@
 
 **Free, open-source AI music studio and DAW for Windows (and, as a test, Apple Silicon Macs).** Make songs, seamless loops and stems with AI on your own PC, split songs into stems, turn audio into MIDI, sing your melodies with AI voices, play AI instruments, mix and master, and arrange it all in a full studio with piano roll, mixer, automation and VST plugins. No account, no subscription.
 
-🎧 [Demo songs](https://pierrecinema.github.io/ai-music-studio/) · 🎬 [Tour on YouTube](https://youtu.be/FTNmsRxWuy4) · ⬇ [Download the latest version](https://github.com/pierrecinema/ai-music-studio/releases/latest) · 🐞 [Report a problem](https://github.com/pierrecinema/ai-music-studio/issues)
+🎧 [Demo songs](https://pierrecinema.github.io/ai-music-studio/) · 🎬 [Tour on YouTube](https://youtu.be/FTNmsRxWuy4) · 🎤 [Voice cloner tutorial](https://www.youtube.com/watch?v=a7gzMFH3cPk) · ⬇ [Download the latest version](https://github.com/pierrecinema/ai-music-studio/releases/latest) · 🐞 [Report a problem](https://github.com/pierrecinema/ai-music-studio/issues)
 
 ![The Studio in the Hardware rack look](https://raw.githubusercontent.com/pierrecinema/ai-music-studio/main/docs/screenshots/studio-pianoroll-v1.png)
 

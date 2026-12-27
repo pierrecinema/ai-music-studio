@@ -8,7 +8,17 @@
 
 **Free, open-source AI music studio for Windows, Mac and Linux:** make songs, seamless loops and stems with AI on your own PC, split songs into stems, turn audio into MIDI, sing your melodies with AI voices, play AI instruments, mix and master, and arrange it all in a full studio (DAW) with piano roll, mixer, automation and VST plugins. No account, no subscription. The AI assistant works with Claude, ChatGPT, Gemini, Grok or completely free and local with Ollama.
 
-More tutorials: [Mastering](https://www.youtube.com/watch?v=-RmKFy6dFB4) · [Stem maker](https://www.youtube.com/watch?v=tDj2Nvpm5gw)
+**All videos:**
+
+- 🎤 [Free AI Voice Cloner tutorial](https://www.youtube.com/watch?v=a7gzMFH3cPk)
+- 🎵 [Create your track tutorial](https://www.youtube.com/watch?v=J57z4iZkqng)
+- ✂️ [Stem tutorial: split any song into drums, bass, vocals and more](https://www.youtube.com/watch?v=tDj2Nvpm5gw)
+- 🔊 [Mastering tutorial: master songs and albums](https://www.youtube.com/watch?v=-RmKFy6dFB4)
+- 🎬 [AI Music Studio 1.0](https://www.youtube.com/watch?v=bilnzK7DVCc)
+- 🎬 [VST instruments, ASIO and 5 looks (0.60 tour)](https://www.youtube.com/watch?v=FTNmsRxWuy4)
+- 🎬 [The first tour](https://www.youtube.com/watch?v=F1hakwjWwEc)
+- 📺 [YouTube channel](https://www.youtube.com/@AiMusicStudioPidi)
+
 
 🎧 **[Listen to demo songs made with AI Music Studio](https://pierrecinema.github.io/ai-music-studio/)**
 

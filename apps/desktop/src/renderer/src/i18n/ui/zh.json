@@ -2601,5 +2601,7 @@
  "Used before:": "用过的标签：",
  "Click: add this tag to the song": "点击：将此标签添加到歌曲",
  "Remove the tag \"{tag}\"": "移除标签“{tag}”",
- "Forget the tag \"{tag}\"": "忘记标签“{tag}”"
+ "Forget the tag \"{tag}\"": "忘记标签“{tag}”",
+ "Installing PyTorch for your RTX 50 card (once, about 3 GB, can take a while)": "正在为您的 RTX 50 显卡安装 PyTorch（仅一次，约 3 GB，可能需要一段时间）",
+ "The voices need 12 GB of free disk space once, to install PyTorch for your RTX 50 card": "语音功能需要一次性 12 GB 可用磁盘空间，以便为您的 RTX 50 显卡安装 PyTorch"
 }

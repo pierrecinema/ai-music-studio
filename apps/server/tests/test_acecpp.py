@@ -129,7 +129,7 @@ def test_build_request():
     r = acecpp.build_request({"caption": "dark techno", "lyrics": "", "instrumental": True, "seconds": 75, "seed": 7,
                               "bpm": 132, "key": "A minor", "time_signature": "4", "language": "German"},
                              lm_model="lm.gguf", synth_model="dit.gguf")
-    assert r["lyrics"] == "[Instrumental]" and r["duration"] == 75.0 and r["seed"] == 7
+    assert r["lyrics"] == "[Instrumental]" and r["duration"] == 75.0 and r["seed"] == 7 and r["lm_seed"] == 7
     assert r["vocal_language"] == "de" and r["bpm"] == 132 and r["keyscale"] == "A minor" and r["timesignature"] == "4"
     assert r["peak_clip"] == 0                                      # no cut peaks (issue #478)
     assert r["output_format"] == "wav16" and r["lm_model"] == "lm.gguf" and r["synth_model"] == "dit.gguf"
@@ -139,10 +139,11 @@ def test_build_request():
     assert t["bpm"] == 132 and acecpp.build_request({"caption": "techno 999 bpm", "seconds": 60}).get("bpm") is None
     assert acecpp.build_request({"caption": "techno 132 bpm", "bpm": 140, "seconds": 60})["bpm"] == 140      # the field wins
     s = acecpp.build_request({"caption": "x", "lyrics": "la la", "seconds": 30}, adapter="my-lora", adapter_scale=0.7)
-    assert s["lyrics"] == "la la" and s["adapter"] == "my-lora" and s["adapter_scale"] == 0.7 and s["seed"] == -1
+    assert s["lyrics"] == "la la" and s["adapter"] == "my-lora" and s["adapter_scale"] == 0.7 and s["seed"] == -1 and s["lm_seed"] == -1
     assert "vocal_language" not in s
     assert "inference_steps" not in acecpp.build_request({"caption": "x", "seconds": 30, "steps": 8})   # 8 = what the Turbo models do
     assert acecpp.build_request({"caption": "x", "seconds": 30, "steps": 32})["inference_steps"] == 32
+    assert acecpp.build_request({"caption": "x", "seconds": 30, "steps": 100})["inference_steps"] == 100
 
 
 def test_audio_from_multipart():

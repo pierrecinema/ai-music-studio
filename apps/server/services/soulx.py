@@ -259,13 +259,15 @@ class Worker:
             return "A part of the singer (whisper-base) is missing: press Install the singer again (the 2.8 GB model is kept)."
         return None
 
-    def _start(self, report) -> None:
+    def _start(self, report, cancelled=lambda: False) -> None:
         if self.proc and self.proc.poll() is None:
             return
         env = {**os.environ, "PYTHONUTF8": "1", "PYTHONPATH": str(SERVER / "vendor"),
                "HF_HOME": os.path.join(os.environ["AMS_SINGER_MODELS"], "hf"), "HF_HUB_OFFLINE": "1",
                "AMS_WHISPER_DIR": os.path.join(os.environ["AMS_SINGER_MODELS"], "whisper-base")}
-        singer_env.repair(lambda text: report(1, text))
+        singer_env.repair(lambda text: report(1, text), cancelled)
+        if cancelled():
+            raise RuntimeError("Cancelled")
         report(1, "Loading the singer (once, up to a few minutes)")
         self.proc = subprocess.Popen([os.environ["AMS_SINGER_PYTHON"], "-u", str(Path(__file__).with_name("soulx_worker.py")),
                                       os.environ["AMS_SINGER_MODELS"]], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -282,7 +284,7 @@ class Worker:
 
     def render(self, prompt_wav: str, prompt_meta: dict, segs: list[dict], out: str, steps: int, report, cancelled) -> str:
         with self.lock:
-            self._start(report)
+            self._start(report, cancelled)
             req = {"prompt_wav": prompt_wav, "prompt_meta": prompt_meta, "segments": segs, "out": out, "steps": steps}
             self.proc.stdin.write(json.dumps(req) + "\n"); self.proc.stdin.flush()
             t0 = time.time()

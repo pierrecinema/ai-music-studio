@@ -44,6 +44,7 @@ Make songs and loops with AI on your own PC. Three modes at the top right: **Sim
 - **The "?":** next to every control there is a small **?**; a click opens a short explanation of the setting (what it does, what lower or higher values mean), a click elsewhere or Esc closes it.
 - **Compute:** automatic, graphics card or processor (for models that can use the graphics card).
 - **Precision** (ACE-Step): *automatic* uses bf16 on NVIDIA RTX 30 cards and newer and fp32 on older ones (GTX 900 / 1000 / 1600, RTX 20), which cannot compute bf16. *fp32* works on every card but needs more memory. If an older card still fails with a bf16 error, the app loads the model again in fp32 by itself.
+- **The same song again:** since 1.0.200 the fast ACE-Step models give the same song for the same seed and the same settings. Songs made with planning before that cannot be repeated exactly.
 - **Loudness of the fast ACE-Step models:** the peaks are not cut off, so a new song can be a little quieter than others. [[Mastering]] brings it to full loudness.
 - **ACE-Step 1.5 on NVIDIA cards before the RTX 30 series:** it computes in 16-bit numbers, which can fail in longer songs. The app then makes the song again in 32-bit numbers (slower, needs more graphics memory) and says so.
 - **Title** and **Style:** the genre buttons below the field start with house, tech house, trance, ambient and downbeat (⇄ shows others); describe genre, mood, instruments, tempo. ✨ lets the AI improve the style text.
@@ -119,7 +120,7 @@ Style or sound add-ons for ACE-Step:
 <details>
 <summary><b>Quality and Advanced</b> &nbsp;<sub>Steps (locked at 8 with the Turbo model, which always renders with 8 steps), songs × versions, queue, seed;</sub></summary>
 
-**Steps** — the calculation steps of the render. More is slower and usually cleaner. The Turbo model always uses 8, so the slider is locked there.
+**Steps** — the calculation steps of the render. More is slower and usually cleaner. The Turbo model always uses 8, so the slider is locked there. The fast models can use 8 to 100: they are made for 8, and more steps can sound cleaner. Compare them with the same seed.
 
 **Takes** — *Songs × Versions × Queue*: songs are separate plans, versions are further renders of the same plan with the next seeds, the queue repeats the whole batch.
 

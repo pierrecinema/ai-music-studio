@@ -104,7 +104,7 @@ def test_the_song_goes_on_with_the_processor(card, monkeypatch):
     c, texts = revoice.Converter(), []
     monkeypatch.setattr(revoice, "reference_clip", lambda t: t)
 
-    def start(report):
+    def start(report, _cancelled=None):
         raise RuntimeError("the processor's turn")
     monkeypatch.setattr(c, "_start", start)
     with pytest.raises(RuntimeError, match="processor's turn"):

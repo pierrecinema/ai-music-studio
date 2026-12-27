@@ -398,10 +398,12 @@ class Converter:
             return "The voice exchange is not installed yet (Settings → AI Engines → Voice exchange)."
         return None
 
-    def _start(self, report) -> None:
+    def _start(self, report, cancelled=lambda: False) -> None:
         if self.proc and self.proc.poll() is None:
             return
-        singer_env.repair(report)
+        singer_env.repair(report, cancelled)
+        if cancelled():
+            raise RuntimeError("Cancelled")
         d = os.environ["AMS_SEEDVC_DIR"]
         report("Loading the voice exchange (once, up to a few minutes)")
         env = {**os.environ, "PYTHONUTF8": "1", "HF_HUB_OFFLINE": "1", "HF_HOME": os.path.join(d, "hf")}
@@ -453,7 +455,7 @@ class Converter:
                         return
             threading.Thread(target=watch, daemon=True).start()
             try:
-                self._start(report)
+                self._start(report, cancelled)
             except Exception:
                 if cancelled():
                     raise RuntimeError("Cancelled") from None

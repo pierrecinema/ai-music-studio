@@ -113,7 +113,7 @@ def test_cancel_works_while_the_card_is_prepared(tmp_path, monkeypatch):
     stopped = []
     monkeypatch.setattr(c, "stop", lambda: stopped.append(1))
 
-    def start(report):                                          # waits for the worker, which is ended by stop()
+    def start(report, _cancelled=None):                                          # waits for the worker, which is ended by stop()
         t = time.time()
         while not stopped:
             assert time.time() - t < 10
@@ -135,7 +135,7 @@ def test_auto_quality_is_chosen_after_the_card_was_checked(tmp_path, monkeypatch
     monkeypatch.setattr(revoice, "reference_clip", lambda t: t)
     sent = io.StringIO()
 
-    def start(report):
+    def start(report, _cancelled=None):
         checked.append(1)
         c.proc = types.SimpleNamespace(stdin=sent, stdout=io.StringIO('{"done": true, "file": "b.wav"}\n'), poll=lambda: None)
     monkeypatch.setattr(c, "_start", start)

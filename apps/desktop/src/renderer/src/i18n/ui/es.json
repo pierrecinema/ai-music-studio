@@ -2601,5 +2601,7 @@
  "Used before:": "Ya usadas:",
  "Click: add this tag to the song": "Clic: añadir esta etiqueta a la canción",
  "Remove the tag \"{tag}\"": "Quitar la etiqueta «{tag}»",
- "Forget the tag \"{tag}\"": "Olvidar la etiqueta «{tag}»"
+ "Forget the tag \"{tag}\"": "Olvidar la etiqueta «{tag}»",
+ "Installing PyTorch for your RTX 50 card (once, about 3 GB, can take a while)": "Instalando PyTorch para tu tarjeta RTX 50 (una vez, unos 3 GB, puede tardar)",
+ "The voices need 12 GB of free disk space once, to install PyTorch for your RTX 50 card": "Las voces necesitan una vez 12 GB libres en el disco para instalar PyTorch para tu tarjeta RTX 50"
 }

@@ -252,6 +252,8 @@ def build_request(song: dict, *, lm_model: str = "", synth_model: str = "", adap
         "lyrics": lyrics,
         "duration": float(song.get("seconds") or 0),
         "seed": int(song["seed"]) if song.get("seed") is not None else -1,
+        # the planning step has a seed of its own, random unless it is sent: the same seed then gave another song (issue #478)
+        "lm_seed": int(song["seed"]) if song.get("seed") is not None else -1,
         "output_format": "wav16",
         "peak_clip": 0,      # by default the engine makes the song louder and cuts off its highest peaks: heard as crackling (issue #478)
         "task_type": "text2music",

@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.200
+
+- **Fast ACE-Step: the same seed now gives the same song** (#478). The planning step used a random seed of its own, so a song made again with the same settings came out differently. Songs made with planning in earlier versions cannot be repeated exactly.
+- **Fast ACE-Step: up to 100 steps** instead of 50 (#478). The default stays at 8, more steps take longer.
+- **Voices on RTX 50 cards repair themselves.** After a change to an RTX 50 card, or with an old installation, the voices stopped with "no kernel image is available". The app now installs the right PyTorch the next time it uses a voice (once, about 3 GB, needs 12 GB of free space for a moment).
+
 ## 1.0.199
 
 - **Library: tags are boxes now, and the app remembers them.** Press **Tags** under a song, type a tag and press Enter: it becomes a box, **✕** removes it. Below, **Used before** shows every tag you have used; one click adds it to the song. This also works for stems.

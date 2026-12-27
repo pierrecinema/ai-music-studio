@@ -2386,3 +2386,10 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 2. Bei einem anderen Song auf „Tags“: Unter „Schon benutzt“ steht „+ club“. Ein Klick fügt es hinzu.
 3. Ein paar Buchstaben tippen: Es bleiben nur die passenden Kästchen stehen.
 4. „club“ bei allen Songs entfernen und die App neu starten: Es steht weiter unter „Schon benutzt“. Mit dem ✕ daneben vergisst die App es.
+
+## 265. Version 1.0.200: gleicher Seed, gleicher Song; bis zu 100 Schritte; RTX 50
+
+1. Erstellen → schnelles ACE-Step-Modell, fester Seed (Zufalls-Seed aus), 8 Schritte, 30 Sekunden: denselben Song zweimal erstellen. Beide klingen gleich.
+2. Denselben Song mit 50 und mit 100 Schritten erstellen: Aufbau und Melodie bleiben ähnlich. Klingt es sauberer? (100 Schritte dauern deutlich länger.)
+3. Einen anderen Seed nehmen: Es entsteht ein anderer Song.
+4. (RTX 50 mit alter Installation) Bibliothek → Stimme tauschen: Einmal steht „PyTorch für deine RTX-50-Karte wird installiert“, danach klappt der Tausch. Abbrechen geht beim Herunterladen.

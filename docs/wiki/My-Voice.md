@@ -2,6 +2,8 @@
 
 Make a voice profile of **your own voice** and let a song be sung with it.
 
+🎬 **Video (2 minutes):** [Free AI Voice Cloner tutorial](https://www.youtube.com/watch?v=a7gzMFH3cPk)
+
 ## Make a voice
 
 1. Open **My Voice** in the sidebar and press **Make a new voice**.

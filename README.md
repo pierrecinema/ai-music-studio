@@ -2,14 +2,13 @@
 
 [![Downloads](https://img.shields.io/github/downloads/pierrecinema/ai-music-studio/total?label=downloads&color=7c3aed)](https://github.com/pierrecinema/ai-music-studio/releases) [![Latest release](https://img.shields.io/github/v/release/pierrecinema/ai-music-studio?label=latest&color=7c3aed)](https://github.com/pierrecinema/ai-music-studio/releases/latest) [![License](https://img.shields.io/github/license/pierrecinema/ai-music-studio)](LICENSE)
 
-[![AI Music Studio – watch the 0.60 tour on YouTube (2 minutes)](https://img.youtube.com/vi/FTNmsRxWuy4/hqdefault.jpg)](https://youtu.be/FTNmsRxWuy4)
+<a href="https://www.youtube.com/watch?v=a7gzMFH3cPk"><img src="https://img.youtube.com/vi/a7gzMFH3cPk/hqdefault.jpg" width="400" alt="Free AI Voice Cloner tutorial: sing any song with your own voice (video on YouTube)"></a> <a href="https://www.youtube.com/watch?v=FTNmsRxWuy4"><img src="https://img.youtube.com/vi/FTNmsRxWuy4/hqdefault.jpg" width="400" alt="AI Music Studio, the 0.60 tour (video on YouTube)"></a>
 
-**🎬 [Watch the 0.60 tour on YouTube (2 minutes)](https://www.youtube.com/watch?v=FTNmsRxWuy4)**
+**🎬 New: [Free AI Voice Cloner tutorial – sing any song with your own voice (2 minutes)](https://www.youtube.com/watch?v=a7gzMFH3cPk)** · [Tour of the app (0.60, 2 minutes)](https://www.youtube.com/watch?v=FTNmsRxWuy4)
 
 **Free, open-source AI music studio for Windows, Mac and Linux:** make songs, seamless loops and stems with AI on your own PC, split songs into stems, turn audio into MIDI, sing your melodies with AI voices, play AI instruments, mix and master, and arrange it all in a full studio (DAW) with piano roll, mixer, automation and VST plugins. No account, no subscription. The AI assistant works with Claude, ChatGPT, Gemini, Grok or completely free and local with Ollama.
 
-Mastering Tutorial https://www.youtube.com/watch?v=-RmKFy6dFB4
-Stem Maker Turorial https://www.youtube.com/watch?v=tDj2Nvpm5gw
+More tutorials: [Mastering](https://www.youtube.com/watch?v=-RmKFy6dFB4) · [Stem maker](https://www.youtube.com/watch?v=tDj2Nvpm5gw)
 
 🎧 **[Listen to demo songs made with AI Music Studio](https://pierrecinema.github.io/ai-music-studio/)**
 

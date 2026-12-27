@@ -310,8 +310,8 @@ export function Library(): React.ReactElement {
         {details === t.id && (
           // the prompt and lyrics the song was made with: to read, copy, or make a new song from them
           <div style={{ marginLeft: 50, display: 'grid', gridTemplateColumns: t.lyrics ? '1fr 1fr' : '1fr', gap: 10 }}>
-            {[['Prompt (style)', t.prompt], ...(t.lyrics ? [['Lyrics', t.lyrics]] : [])].map(([label, text]) => (
-              <div key={label} style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+            {[['Prompt (style)', t.prompt], ...(t.lyrics ? [['Lyrics', t.lyrics]] : []), ...(t.seed ? [['Seed', String(t.seed)]] : [])].map(([label, text]) => (
+              <div key={label} style={{ gridColumn: label === 'Seed' ? '1 / -1' : undefined, background: 'var(--bg-tertiary)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <b style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', flex: 1 }}>{tr(label)}</b>
                   <button className="btn btn-ghost" style={{ fontSize: 10.5, padding: '1px 8px' }} disabled={!text}
@@ -323,7 +323,7 @@ export function Library(): React.ReactElement {
               </div>
             ))}
             <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 11, color: 'var(--text-muted)' }}>
-              <span>{ENGINE[t.engine] ?? (t.engine || t.source)}{t.seed ? ` · seed ${t.seed}` : ''}{t.bpm ? ` · ${Math.round(t.bpm)} BPM` : ''}</span>
+              <span>{ENGINE[t.engine] ?? (t.engine || t.source)}{t.bpm ? ` · ${Math.round(t.bpm)} BPM` : ''}</span>
               {t.settings ? (
                 <button className="btn btn-primary" style={{ fontSize: 11 }}
                   title={tr('Open Create music with every setting this song was made with: change what you want and render again (same seed).')}

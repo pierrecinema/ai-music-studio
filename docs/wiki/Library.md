@@ -55,9 +55,9 @@ Your sample folders (nothing is copied, the files stay where they are).
 </details>
 
 <details>
-<summary><b>Prompt and lyrics of a song</b> &nbsp;<sub>📝 Prompt & lyrics under a song shows the prompt (style) and the lyrics it was made with.</sub></summary>
+<summary><b>Prompt and lyrics of a song</b> &nbsp;<sub>📝 Prompt & lyrics under a song shows the prompt (style), the lyrics and the seed it was made with.</sub></summary>
 
-*📝 Prompt & lyrics* under a song shows the prompt (style) and the lyrics it was made with. *Copy* puts either on the clipboard; *Use again in Create music* opens Create music with both filled in, to make a new version.
+*📝 Prompt & lyrics* under a song shows the prompt (style), the lyrics and the seed it was made with. *Copy* puts each of them on the clipboard. The seed is there even when it was set to *Random*: the same seed with the same settings gives practically the same song again, another one a new version; *Use again in Create music* opens Create music with both filled in, to make a new version.
 
 **Open in Create with all settings** (songs made since 1.0.8): the app saves every setting of Create music with the song (model, steps, length, tempo, key, language, voice, LoRAs, Source Track, format and the advanced values). The button opens Create music with all of them, with the song's own seed, ready for one new take: change what you want and render again. The line *Settings* under the song shows the most important ones at a glance. Older songs only have the prompt, lyrics and seed (*Use again in Create music*). A Source Track or LoRA that was moved or deleted must be chosen again.
 

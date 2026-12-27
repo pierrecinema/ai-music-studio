@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.204
+
+- **Library: the seed of a song** stands with its prompt and lyrics (*📝 Prompt & lyrics*) and can be copied, even when it was set to *Random*.
+- **Fixed: wrong tempo of songs whose beat moves by half a beat in the middle.** 128 BPM was measured as 128.5, so the song drifted out of time in the Studio and in a remix.
+
 ## 1.0.203
 
 - **Remix: make a club version of any song with the original vocals.** The voice of the song stays and is fitted to a new tempo; the music around it is new. This needs the fast ACE-Step engine; the first time, the app downloads a further model for it (1.4 GB). You can also let a new voice sing the lyrics, or make a remix without vocals.

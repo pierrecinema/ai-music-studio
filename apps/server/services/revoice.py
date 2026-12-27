@@ -323,6 +323,27 @@ def _curve(x: np.ndarray, sr: int, seconds: float) -> np.ndarray:
     return np.sqrt(np.maximum(uniform_filter1d(x.astype(np.float64) ** 2, max(1, int(seconds * sr)), mode="nearest"), 0)) + 1e-9
 
 
+def follow(voice: np.ndarray, sr: int, old_vocals: np.ndarray) -> np.ndarray:
+    """The new `voice` (one channel), line by line as loud as the vocals it replaces. One level for the whole song was not enough: the
+    voice exchange makes some lines softer and others louder (27.12.2026, a rock song: from 7 dB below to 3 dB above the original).
+    The level is taken over more than a second, so the notes keep their own dynamics; pauses keep the level of the lines around them."""
+    from scipy.ndimage import uniform_filter1d
+    voice = voice * (_rms(old_vocals) / _rms(voice))
+    m = min(len(voice), len(old_vocals))
+    if m < sr:
+        return voice
+    o = old_vocals[:m]
+    was = _curve(o if o.ndim == 1 else o.mean(1), sr, 1.2)                      # the middle, as in _rms: width is widen()'s job
+    now = _curve(voice[:m], sr, 1.2)
+    at = np.arange(0, m, max(1, sr // 100))
+    sung = at[(was[at] > 0.12 * np.percentile(was, 90)) & (now[at] > 0.12 * np.percentile(now, 90))]
+    if not len(sung):
+        return voice
+    db = np.interp(at, sung, np.clip(20 * np.log10(was[sung] / now[sung]), -9, 9))
+    db = np.interp(np.arange(len(voice)), at, uniform_filter1d(db, 50, mode="nearest"))          # half a second: no jumps
+    return (voice * 10 ** (db / 20)).astype(np.float32)
+
+
 def widen(voice: np.ndarray, sr: int, old_vocals: np.ndarray) -> np.ndarray:
     """A stereo signal (samples, 2) from the one-channel `voice`, as wide as the vocals it replaces at every moment: their doubles,
     choirs and room are lost in the voice exchange. The width is a short room made of the new voice only (the old voice must not be
@@ -363,12 +384,12 @@ def limit(x: np.ndarray, sr: int, top: float = 0.98) -> np.ndarray:
 
 
 def mix(music: np.ndarray, sr: int, new_vocals: np.ndarray, vsr: int, old_vocals: np.ndarray) -> np.ndarray:
-    """the new vocals on the music: as loud and as wide as the ones they replace"""
+    """the new vocals on the music: line by line as loud and as wide as the ones they replace"""
     if vsr != sr:
         from services.library import resample       # soxr, or scipy where librosa is not installed
         new_vocals = resample(new_vocals, vsr, sr)
     v = new_vocals[:, 0] if new_vocals.ndim > 1 else new_vocals
-    v = widen(v * (_rms(old_vocals) / _rms(v)), sr, old_vocals)
+    v = widen(follow(v, sr, old_vocals), sr, old_vocals)
     out = music.copy()
     n = min(len(out), len(v))
     out[:n] += v[:n]

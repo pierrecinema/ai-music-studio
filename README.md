@@ -47,9 +47,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.201: a voice from an audio file
+### New in 1.0.202: an even voice after the voice exchange
 
-- **My Voices:** choose an audio file of a voice and use it at once, without recording and training. Only your own voice, or a voice you have the permission to use.
+- **Voice exchange:** the new voice follows the level of the original singer line by line. Before, some lines were too quiet and others too loud.
+- Since 1.0.201: **My Voices:** choose an audio file of a voice and use it at once, without recording and training. Only your own voice, or a voice you have the permission to use.
 - Since 1.0.200: **Fast ACE-Step:** the same seed with the same settings gives the same song, and **Steps** goes up to 100.
 - **RTX 50 cards:** the voices repair an installation that has the wrong PyTorch by themselves.
 - Since 1.0.199: **Library:** tags are boxes now. The app remembers every tag you have used, and one click adds it to another song.

@@ -2400,3 +2400,10 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 2. Haken setzen und „Stimme erstellen“: Die Stimme erscheint nach ein paar Sekunden als Karte. „Test gesungen“ geht ohne Training.
 3. Bibliothek → Stimme tauschen: Die neue Stimme steht zur Auswahl.
 4. Erstellen → schnelles ACE-Step-Modell, Seed auf „Fest“, Feld leer lassen: denselben Song zweimal erstellen. Beide klingen gleich.
+
+## 267. Version 1.0.202: gleichmässige Lautstärke nach dem Stimmentausch
+
+1. Bibliothek → den Rock-Song (Original) → „Stimme tauschen“ → ganzer Song mit der eigenen Stimme.
+2. Den Anfang bis 0:54 anhören: Die Stimme bleibt gleichmässig laut, keine Zeile fällt weg oder springt heraus.
+3. In den Pausen zwischen den Zeilen wird kein Rauschen lauter.
+4. Einen Rap-Song tauschen: Betonungen sind noch da, es klingt nicht plattgedrückt.

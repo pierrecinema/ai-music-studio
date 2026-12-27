@@ -3,6 +3,10 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.202
+
+- **Voice exchange: the voice no longer gets louder and softer between the lines.** The new voice now follows the level of the original singer line by line. Before, one level was used for the whole song, so some lines were too quiet and others too loud. This works for every voice: your own, the built-in ones and ElevenLabs. To correct a finished song, change its voice again.
+
 ## 1.0.201
 
 - **My Voices: a voice from an audio file.** Choose a recording of a voice, confirm that it is your own voice or that you have the permission to use it, and use it at once, without recording sentences and without training. You can still train it later. Everything stays on your PC.

@@ -2393,3 +2393,10 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 2. Denselben Song mit 50 und mit 100 Schritten erstellen: Aufbau und Melodie bleiben ähnlich. Klingt es sauberer? (100 Schritte dauern deutlich länger.)
 3. Einen anderen Seed nehmen: Es entsteht ein anderer Song.
 4. (RTX 50 mit alter Installation) Bibliothek → Stimme tauschen: Einmal steht „PyTorch für deine RTX-50-Karte wird installiert“, danach klappt der Tausch. Abbrechen geht beim Herunterladen.
+
+## 266. Version 1.0.201: Stimme aus einer Audiodatei, fester Seed
+
+1. Meine Stimmen → „Stimme aus einer Audiodatei“ → Datei wählen (eine Person, ohne Musik, ab 30 Sekunden). Ohne Haken bei der Erlaubnis bleibt „Stimme erstellen“ grau.
+2. Haken setzen und „Stimme erstellen“: Die Stimme erscheint nach ein paar Sekunden als Karte. „Test gesungen“ geht ohne Training.
+3. Bibliothek → Stimme tauschen: Die neue Stimme steht zur Auswahl.
+4. Erstellen → schnelles ACE-Step-Modell, Seed auf „Fest“, Feld leer lassen: denselben Song zweimal erstellen. Beide klingen gleich.

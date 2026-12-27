@@ -2603,5 +2603,17 @@
  "Remove the tag \"{tag}\"": "Retirer le tag « {tag} »",
  "Forget the tag \"{tag}\"": "Oublier le tag « {tag} »",
  "Installing PyTorch for your RTX 50 card (once, about 3 GB, can take a while)": "Installation de PyTorch pour votre carte RTX 50 (une seule fois, environ 3 Go, peut prendre du temps)",
- "The voices need 12 GB of free disk space once, to install PyTorch for your RTX 50 card": "Les voix ont besoin une fois de 12 Go d'espace disque libre pour installer PyTorch pour votre carte RTX 50"
+ "The voices need 12 GB of free disk space once, to install PyTorch for your RTX 50 card": "Les voix ont besoin une fois de 12 Go d'espace disque libre pour installer PyTorch pour votre carte RTX 50",
+ "Voice from an audio file": "Voix d'un fichier audio",
+ "Use an audio file of a voice, without recording and training": "Utiliser un fichier audio d'une voix, sans enregistrement ni entraînement",
+ "A clear recording of one person without music, 30 seconds to 2 minutes. The voice can be used at once. Training it later makes it sound more alike.": "Un enregistrement clair d'une seule personne sans musique, de 30 secondes à 2 minutes. La voix est utilisable tout de suite. L'entraîner plus tard la rend plus ressemblante.",
+ "Choose audio file…": "Choisir un fichier audio…",
+ "This is my own voice, or I have the permission of this person to use it.": "C'est ma propre voix, ou j'ai l'autorisation de cette personne pour l'utiliser.",
+ "Making the voice…": "Création de la voix…",
+ "The file has hardly any quiet pauses. If there is music or noise in it, the voice will sound worse.": "Le fichier n'a presque pas de pauses silencieuses. S'il contient de la musique ou du bruit, la voix sera moins bonne.",
+ "Please confirm that it is your own voice or that you have the permission to use it.": "Veuillez confirmer que c'est votre propre voix ou que vous avez l'autorisation de l'utiliser.",
+ "There is too little voice in the file: at least 8 seconds are needed, 30 seconds are better.": "Il y a trop peu de voix dans le fichier : il faut au moins 8 secondes, 30 secondes de préférence.",
+ "This audio file could not be read. Save it as WAV or MP3 and try again.": "Ce fichier audio n'a pas pu être lu. Enregistrez-le en WAV ou MP3 et réessayez.",
+ "The file is not there.": "Le fichier est introuvable.",
+ "Give the voice a name.": "Donnez un nom à la voix."
 }

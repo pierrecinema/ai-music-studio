@@ -2620,5 +2620,17 @@
  "Remove the tag \"{tag}\"": "Убрать тег «{tag}»",
  "Forget the tag \"{tag}\"": "Забыть тег «{tag}»",
  "Installing PyTorch for your RTX 50 card (once, about 3 GB, can take a while)": "Установка PyTorch для вашей видеокарты RTX 50 (один раз, около 3 ГБ, может занять время)",
- "The voices need 12 GB of free disk space once, to install PyTorch for your RTX 50 card": "Голосам один раз нужно 12 ГБ свободного места на диске, чтобы установить PyTorch для вашей видеокарты RTX 50"
+ "The voices need 12 GB of free disk space once, to install PyTorch for your RTX 50 card": "Голосам один раз нужно 12 ГБ свободного места на диске, чтобы установить PyTorch для вашей видеокарты RTX 50",
+ "Voice from an audio file": "Голос из аудиофайла",
+ "Use an audio file of a voice, without recording and training": "Использовать аудиофайл с голосом, без записи и обучения",
+ "A clear recording of one person without music, 30 seconds to 2 minutes. The voice can be used at once. Training it later makes it sound more alike.": "Чистая запись одного человека без музыки, от 30 секунд до 2 минут. Голос можно использовать сразу. Если обучить его позже, он будет более похожим.",
+ "Choose audio file…": "Выбрать аудиофайл…",
+ "This is my own voice, or I have the permission of this person to use it.": "Это мой собственный голос, или у меня есть разрешение этого человека на его использование.",
+ "Making the voice…": "Голос создаётся…",
+ "The file has hardly any quiet pauses. If there is music or noise in it, the voice will sound worse.": "В файле почти нет тихих пауз. Если в нём есть музыка или шум, голос будет звучать хуже.",
+ "Please confirm that it is your own voice or that you have the permission to use it.": "Подтвердите, что это ваш собственный голос или что у вас есть разрешение на его использование.",
+ "There is too little voice in the file: at least 8 seconds are needed, 30 seconds are better.": "В файле слишком мало голоса: нужно не менее 8 секунд, лучше 30.",
+ "This audio file could not be read. Save it as WAV or MP3 and try again.": "Не удалось прочитать этот аудиофайл. Сохраните его как WAV или MP3 и попробуйте снова.",
+ "The file is not there.": "Файл не найден.",
+ "Give the voice a name.": "Дайте голосу имя."
 }

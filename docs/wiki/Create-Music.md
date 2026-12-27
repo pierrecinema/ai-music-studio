@@ -45,6 +45,7 @@ Make songs and loops with AI on your own PC. Three modes at the top right: **Sim
 - **Compute:** automatic, graphics card or processor (for models that can use the graphics card).
 - **Precision** (ACE-Step): *automatic* uses bf16 on NVIDIA RTX 30 cards and newer and fp32 on older ones (GTX 900 / 1000 / 1600, RTX 20), which cannot compute bf16. *fp32* works on every card but needs more memory. If an older card still fails with a bf16 error, the app loads the model again in fp32 by itself.
 - **The same song again:** since 1.0.200 the fast ACE-Step models give the same song for the same seed and the same settings. Songs made with planning before that cannot be repeated exactly.
+- **Fixed seed:** type a number of your own, or leave the field empty to use the number it shows (since 1.0.201; before, an empty field was random).
 - **Loudness of the fast ACE-Step models:** the peaks are not cut off, so a new song can be a little quieter than others. [[Mastering]] brings it to full loudness.
 - **ACE-Step 1.5 on NVIDIA cards before the RTX 30 series:** it computes in 16-bit numbers, which can fail in longer songs. The app then makes the song again in 32-bit numbers (slower, needs more graphics memory) and says so.
 - **Title** and **Style:** the genre buttons below the field start with house, tech house, trance, ambient and downbeat (⇄ shows others); describe genre, mood, instruments, tempo. ✨ lets the AI improve the style text.

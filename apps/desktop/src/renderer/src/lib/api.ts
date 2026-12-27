@@ -209,6 +209,7 @@ export const api = {
     list: () => get<{ voices: MyVoice[]; convert: string | null; quick?: boolean; folder: string }>('/myvoice'),
     check: (file: string, sung = false, openA = false) => post<{ seconds: number; peak: number; clipped: boolean; noise: number; ok: boolean; hint: string; f0?: number }>('/myvoice/check', { file, sung, open_a: openA }),
     create: (body: { name: string; speech: string[]; sung?: string[]; gender?: string }) => post<MyVoice>('/myvoice', body),
+    upload: (body: { name: string; files: string[]; gender: string; permission: boolean }) => post<MyVoice & { noisy: boolean }>('/myvoice/upload', body),
     addSinging: (id: string, sung: string[]) => post<MyVoice>(`/myvoice/${encodeURIComponent(id)}/singing`, { sung }),
     remove: (id: string) => send<{ deleted: string }>('DELETE', `/myvoice/${encodeURIComponent(id)}`),
     exportVoice: (id: string, path: string) => post<{ file: string }>(`/myvoice/${encodeURIComponent(id)}/export`, { path }),

@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.201
+
+- **My Voices: a voice from an audio file.** Choose a recording of a voice, confirm that it is your own voice or that you have the permission to use it, and use it at once, without recording sentences and without training. You can still train it later. Everything stays on your PC.
+- **Fixed: the seed "Fixed" with an empty field was still random.** The app now uses the number that the field shows (12345).
+
 ## 1.0.200
 
 - **Fast ACE-Step: the same seed now gives the same song** (#478). The planning step used a random seed of its own, so a song made again with the same settings came out differently. Songs made with planning in earlier versions cannot be repeated exactly.

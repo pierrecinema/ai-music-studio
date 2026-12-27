@@ -25,6 +25,19 @@ Make a voice profile of **your own voice** and let a song be sung with it.
 6. Give the voice a name (and its type, or let the app find it out) and press **Make the voice**. The singing can be left out, but it matters for sung songs.
 7. If the voice exchange is installed, the **training** starts by itself (see below).
 
+## A voice from an audio file
+
+Since 1.0.201 you can use a recording you already have, without reading sentences and without training.
+
+1. **My Voice** → **Voice from an audio file** → **Choose audio file…** (WAV, MP3, FLAC, M4A and others; several files of the same voice are possible).
+2. Confirm that it is **your own voice, or that you have the permission of this person** to use it. Without that no voice is made.
+3. Press **Make the voice**. You can choose it at once in Create → Singer, or press **Test sung**.
+
+- Best is a clear recording of **one person, without music and echo**, 30 seconds to 2 minutes. At least 8 seconds of voice are needed. Take the vocals out of a song with the [[Stem Splitter]] first.
+- Long pauses are left out. The first 15 minutes of a file are read, up to 25 seconds are used at once and up to 150 seconds for a training.
+- **🎓 Train the voice** later makes it sound more like the person. With **🎵 Add singing** the person can add sung notes.
+- The file stays on your PC.
+
 ## Train the voice
 
 The voice exchange learns your voice from the sentences and notes you recorded. The result then sounds more like you than without the training.

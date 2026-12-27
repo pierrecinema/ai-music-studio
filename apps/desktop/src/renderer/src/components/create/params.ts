@@ -198,6 +198,10 @@ export function paramsFromSettings(settings: Record<string, unknown>, song: { pr
   return p
 }
 
+// "Fixed" with an empty field uses the number the field shows in grey: it used to be random every time
+export const DEFAULT_SEED = 12345
+export const fixedSeed = (p: MusicParams): number => int(p.seed, 0) ?? DEFAULT_SEED
+
 // Request body for POST /music/generate (snake_case, matches the Python model)
 export function toRequest(p: MusicParams): Record<string, unknown> {
   return {
@@ -234,7 +238,7 @@ export function toRequest(p: MusicParams): Record<string, unknown> {
     variations: p.variations,
     queue: p.queue,
     randomize_seed: p.randomizeSeed,
-    seed: p.randomizeSeed ? null : int(p.seed),
+    seed: p.randomizeSeed ? null : fixedSeed(p),
     rewrite_style: p.rewriteStyle,
     temperature: p.temperature,
     cfg_scale: p.cfgScale,

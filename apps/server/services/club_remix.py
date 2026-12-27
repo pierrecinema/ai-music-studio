@@ -284,16 +284,38 @@ def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_
     return {"mode": mode, "wav": out_wav, "bpm": int(round(target)), "tempo": target, "song_bpm": own, "seconds": len(y) / sr, "key": key, "bars": want, "warnings": warnings}
 
 
-def beat_shift(music_path: str, bpm: float, grid=None) -> float:
-    """How many seconds the beat of the new music lies after the grid the vocals were laid out on (-half .. half a beat). 0 when its
-    tempo is not the one that was asked for."""
-    from services.samples import analyze
-    g = grid or analyze(music_path)
-    got = float(g.get("bpm") or 0)
-    if not got or abs(matching_tempo(got, bpm) - bpm) > 0.4:
-        return 0.0
-    beat = 60 / bpm
-    return (float(g.get("first_beat") or 0) + beat / 2) % beat - beat / 2
+def kick_phase(x: np.ndarray, sr: int, bpm: float) -> tuple[float, bool]:
+    """(how many seconds the kick of the new music lies after the grid the vocals were laid out on, -half .. half a beat; does it stay
+    there from start to end). The tempo is known, so the rises of the bass are laid over each other beat by beat: that finds the kick
+    within some milliseconds, where a general beat finder takes the hi-hat or a bass note between the beats for it."""
+    from scipy.signal import butter, sosfiltfilt
+    beat, hop, bins = 60 / bpm, int(sr * 0.004), 120
+    mono = x.mean(1) if x.ndim > 1 else x
+    low = sosfiltfilt(butter(4, [35, 120], "band", fs=sr, output="sos"), mono)
+    n = len(low) // hop
+    if n * hop < 8 * beat * sr:
+        return 0.0, False
+    level = np.sqrt((low[:n * hop].reshape(n, hop) ** 2).mean(1))
+    window = np.hanning(7)
+    level = np.convolve(level, window / window.sum(), "same")
+    level = level / (np.percentile(level, 95) + 1e-9)
+    rise = np.zeros(n)
+    rise[5:] = np.maximum(level[5:] - level[:-5], 0)                      # within 20 ms
+    at = (((np.arange(n) - 2) * hop / sr) % beat / beat * bins).astype(int) % bins
+    away = np.minimum(np.arange(bins), bins - np.arange(bins)) * beat / bins
+    smooth = np.fft.fft(np.exp(-0.5 * (away / 0.012) ** 2))
+
+    def fold(a: int, b: int) -> tuple[float, float]:
+        hits = np.bincount(at[a:b], rise[a:b], bins)
+        top = int(np.real(np.fft.ifft(np.fft.fft(hits) * smooth)).argmax())
+        near = hits[(np.arange(top - 8, top + 9)) % bins].sum() / (hits.sum() + 1e-9)
+        return (top * beat / bins + beat / 2) % beat - beat / 2, float(near)
+    shift, clear = fold(0, n)
+    part = int(16 * beat * sr / hop)                                      # 4 bars
+    parts = [fold(a, a + part) for a in range(0, max(1, n - part // 2), part)]
+    off = [abs((p - shift + beat / 2) % beat - beat / 2) for p, c in parts if c > 0.2]        # a break without a kick says nothing
+    held = sum(o < 0.04 for o in off)
+    return shift, bool(clear > 0.22 and off and held >= 0.75 * len(off))
 
 
 def even(voice: np.ndarray, sr: int) -> np.ndarray:
@@ -304,10 +326,10 @@ def even(voice: np.ndarray, sr: int) -> np.ndarray:
     return (voice * (over ** (-2 / 3))[:, None]).astype(np.float32)
 
 
-def finish(music_wav: str, plan: dict, log=print) -> None:
-    """keep: the original vocals on the new music, exactly on its beat. Writes the result over `music_wav`."""
+def finish(music_wav: str, plan: dict, log=print) -> str | None:
+    """keep: the original vocals on the new music, exactly on its beat. Writes the result over `music_wav`. Returns a warning or None."""
     if plan["mode"] != "keep":
-        return
+        return None
     import soundfile as sf
     from services.library import resample
     from services.revoice import _rms, limit
@@ -317,7 +339,7 @@ def finish(music_wav: str, plan: dict, log=print) -> None:
     voice, vsr = sf.read(plan["wav"], dtype="float32", always_2d=True)
     if vsr != sr:
         voice = resample(voice, vsr, sr)
-    shift = beat_shift(music_wav, plan["tempo"])
+    shift, held = kick_phase(music, sr, plan["tempo"])
     log("[remix] the vocals move by %+.0f ms onto the beat of the new music" % (shift * 1000))
     voice = even(voice, sr)
     voice = voice * (VOICE_LEVEL * _rms(music) / _rms(voice))
@@ -329,6 +351,8 @@ def finish(music_wav: str, plan: dict, log=print) -> None:
         if b > a:
             out[a:b] += voice[a - at:b - at] * gain
     sf.write(music_wav, limit(out, sr), sr, subtype="PCM_16")
+    return None if held else NOT_HELD
 
 
+NOT_HELD = "The beat of the new music is not steady, so the vocals may not sit on it everywhere. Make the remix again: every take is different."
 VOICE_LEVEL = 0.8                          # the sung parts against the loud parts of the music

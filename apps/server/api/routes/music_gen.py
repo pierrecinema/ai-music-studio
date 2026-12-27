@@ -1338,7 +1338,9 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
                 wav = wavs[i]
                 if plan and plan["mode"] == "keep":
                     _stage(job, "finish", f"{label(i)}putting the original vocals on the new music")
-                    club_remix.finish(wav, plan)
+                    note = club_remix.finish(wav, plan)
+                    if note and note not in warnings:
+                        warnings.append(note)
                 _stage(job, "finish", f"{label(i)}saving and converting")
                 if not req.fade_out:
                     _fade_end(wav, ACE15_FADE)

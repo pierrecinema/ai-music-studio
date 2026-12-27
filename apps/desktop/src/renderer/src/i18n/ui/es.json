@@ -2641,5 +2641,6 @@
  "The song has no vocals to keep. Choose “No vocals” for this song.": "La canción no tiene voz que conservar. Elige «Sin voz» para esta canción.",
  "No clear beat was found in the song: its vocals may not sit exactly on the new beat.": "No se encontró un ritmo claro en la canción: la voz puede no encajar exactamente con el nuevo ritmo.",
  "The tempo of the song is not steady (live playing?): its vocals may drift a little against the new beat.": "El tempo de la canción no es constante (¿en vivo?): la voz puede desviarse un poco del nuevo ritmo.",
- "The new tempo ({a} BPM) is far from the song ({b} BPM): the vocals can sound stretched.": "El nuevo tempo ({a} BPM) está lejos del de la canción ({b} BPM): la voz puede sonar estirada."
+ "The new tempo ({a} BPM) is far from the song ({b} BPM): the vocals can sound stretched.": "El nuevo tempo ({a} BPM) está lejos del de la canción ({b} BPM): la voz puede sonar estirada.",
+ "The beat of the new music is not steady, so the vocals may not sit on it everywhere. Make the remix again: every take is different.": "El ritmo de la nueva música no es constante, así que la voz puede no encajar en todas partes. Haz el remix otra vez: cada toma es distinta."
 }

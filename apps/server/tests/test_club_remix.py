@@ -49,10 +49,31 @@ def test_the_vocals_land_on_their_bars():
     assert not y[: int(7.4 * sr)].any() and not y[int(16.5 * sr):].any()       # nothing outside the part but a beat before and after
 
 
-def test_the_beat_of_the_new_music():
-    assert cr.beat_shift("", 124, {"bpm": 124.0, "first_beat": 0.035}) == pytest.approx(0.035)
-    assert cr.beat_shift("", 120, {"bpm": 120.0, "first_beat": 0.48}) == pytest.approx(-0.02)
-    assert cr.beat_shift("", 124, {"bpm": 82.67, "first_beat": 0.2}) == 0.0     # not the tempo that was asked for: nothing is moved
+def _kicks(late, drift=0.0, bpm=124, seconds=31, sr=44100):
+    x = np.random.default_rng(1).normal(0, 0.01, (int(seconds * sr), 2))
+    t = np.arange(int(0.2 * sr)) / sr
+    kick = np.sin(2 * np.pi * 55 * t) * np.exp(-t * 18)
+    for k in range(int(seconds * bpm / 60) - 1):
+        a = int((k * 60 / bpm * (1 + drift) + late) * sr)
+        if a >= 0:
+            x[a:a + len(kick)] += kick[: max(0, len(x) - a), None]
+            h = a + int(30 / bpm * sr)                                    # a louder hi-hat between the beats must not count
+            x[h:h + 400] += np.random.default_rng(k).normal(0, 0.8, (400, 2))[: max(0, len(x) - h)]
+    return x
+
+
+@pytest.mark.parametrize("late", [0.0, 0.18, 0.4])
+def test_the_vocals_find_the_kick_of_the_new_music(late):
+    pytest.importorskip("scipy")
+    beat = 60 / 124
+    shift, held = cr.kick_phase(_kicks(late), 44100, 124)
+    assert held and shift == pytest.approx((late + beat / 2) % beat - beat / 2, abs=0.012)
+
+
+def test_music_that_does_not_keep_the_tempo_is_noticed():
+    pytest.importorskip("scipy")
+    assert not cr.kick_phase(_kicks(0.0, drift=0.01), 44100, 124)[1]
+    assert not cr.kick_phase(np.zeros((44100, 2)), 44100, 124)[1]
 
 
 def _song(tmp_path, bpm=120, seconds=40):
@@ -82,8 +103,7 @@ def test_prepare_writes_the_song_at_the_new_tempo_and_length(tmp_path, monkeypat
     if mode == "keep":
         n = int(plan["seconds"] * 44100)
         sf.write(tmp_path / "m.wav", np.full((n, 2), 0.1, np.float32), 44100)
-        monkeypatch.setattr(cr, "beat_shift", lambda *a, **k: 0.02)
-        cr.finish(str(tmp_path / "m.wav"), plan, log=lambda t: None)
+        assert cr.finish(str(tmp_path / "m.wav"), plan, log=lambda t: None) == cr.NOT_HELD      # music without a kick
         y, _ = sf.read(tmp_path / "m.wav")
         assert len(y) == n and y.std() > 0.02 and np.abs(y).max() < 1.0
 

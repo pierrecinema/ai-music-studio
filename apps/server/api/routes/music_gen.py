@@ -419,7 +419,9 @@ def _compose_prompt(req: GenerateMusicRequest) -> str:
     if parts and req.engine in ("ace-step-cpp", "ace-step-cpp-xl"):
         # the fast engines: the typical features of the named genre are added (services/style_boost.py)
         from services.style_boost import boost_style
-        parts = [boost_style(parts[0])]
+        from services.club_remix import style_text
+        remix = style_text(parts[0]) if req.remix_vocals else parts[0]              # a remix: its own, closer words for club styles
+        parts = [remix if remix != parts[0] else boost_style(parts[0])]
     if req.acapella:
         parts.insert(0, ACAPELLA_TAGS)
     elif req.instrumental and req.engine in ("ace-step-cpp", "ace-step-cpp-xl"):
@@ -1321,8 +1323,6 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
             # music ("the last few seconds are missing"): it gets a few seconds more, and the end is faded below.
             # A voice preview is the voice alone (a cappella), singing the same lines in every take, at once (no intro)
             caption = _compose_prompt(req)
-            if plan:
-                caption = club_remix.style_text(caption)
             if req.preview:
                 caption = ("a cappella, solo lead vocal only, no instruments, no drums, no music, singing from the "
                            "first second, " + caption)

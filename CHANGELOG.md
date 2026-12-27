@@ -8,7 +8,7 @@ on its GitHub release page, so every version needs a `## <version>` section here
 - **Remix: make a club version of any song with the original vocals.** The voice of the song stays and is fitted to a new tempo; the music around it is new. This needs the fast ACE-Step engine; the first time, the app downloads a further model for it (1.4 GB). You can also let a new voice sing the lyrics, or make a remix without vocals.
 - **Remix: choose the tempo (60 to 180 BPM) and the length.** A longer remix gets an intro, a break and an ending without vocals; a shorter one takes the part with the most singing.
 - **Remix: the pitch of the original vocals** can stay as it is (only the tempo changes) or go up to 12 semitones up or down; the music follows.
-- **Remix: styles sound more like their genre.** House, tech house, afro house, techno, trance, drum and bass, reggaeton and others are described to the model in full, and a click on a style also sets its usual tempo.
+- **Remix: styles sound more like their genre.** House, tech house, afro house, techno, trance, drum and bass, reggaeton and others have closer descriptions of their own for the dance floor, and a click on a style also sets its usual tempo.
 - **Remix: the vocals are put exactly on the kick** of the new music. When its beat is not steady, the app says so.
 - **Remix: the graphics card separates the vocals** when *Fast vocal separation* is installed (Settings → AI Engines), also on AMD and Intel cards.
 

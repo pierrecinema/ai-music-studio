@@ -83,6 +83,15 @@ def test_a_style_is_written_out_for_the_model():
     assert cr.style_text("smooth jazz") == "smooth jazz"
 
 
+def test_a_style_is_described_once():
+    pytest.importorskip("fastapi")
+    from api.routes.music_gen import GenerateMusicRequest, _compose_prompt
+    ask = lambda text, **k: _compose_prompt(GenerateMusicRequest(engine="ace-step-cpp", prompt=text, **k))  # noqa: E731
+    assert ask("techno", remix_vocals="keep").lower().count("four-on-the-floor") == 1
+    assert "dance floor" not in ask("techno") and "warehouse" in ask("techno")          # outside the Remix page as before
+    assert "warehouse" in ask("industrial techno, rave", remix_vocals="keep")
+
+
 def test_the_vocals_can_sing_in_another_key():
     pytest.importorskip("scipy")
     from services.master_export import ffmpeg_exe

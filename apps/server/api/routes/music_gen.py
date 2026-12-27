@@ -242,6 +242,7 @@ class GenerateMusicRequest(BaseModel):
     source_track: str | None = None
     source_task: str = "cover"              # cover | repaint | extend
     source_strength: float = Field(0.7, ge=0.0, le=1.0)
+    remix_vocals: str = ""                  # a remix as a club version (services/club_remix.py): keep | sing | none; "" = the plain cover
     timbre_reference: str | None = None
     # LoRA
     loras: list[LoraUse] = []
@@ -1284,6 +1285,28 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
         job["status"] = "running"
         job["started"] = time.time()
         job["device"] = _device_text(cpp)
+        plan: dict | None = None               # a remix with its own tempo and length: the song is laid out anew first
+        if source and req.remix_vocals:
+            from services import club_remix
+            try:
+                if req.remix_vocals == "keep" and not cpp:
+                    raise RuntimeError("Keeping the original vocals needs the fast ACE-Step engine. Choose ACE-Step 1.5 fast as the model.")
+                stop = lambda: bool(job.get("cancel"))  # noqa: E731
+                say = lambda text: _stage(job, "prepare", text)  # noqa: E731
+                if req.remix_vocals == "keep":
+                    club_remix.ensure_base(acecpp.models_dir(), say, stop)
+                plan = club_remix.prepare(req.source_track, req.remix_vocals, req.bpm, req.duration, str(out_dir / f"remix_{job_id}.wav"), say)
+            except Cancelled:
+                raise
+            except Exception as e:  # noqa: BLE001 - said in plain words, the job must not stay "running"
+                job.update(status="error", error=_short(e), warnings=warnings, results=results)
+                return
+            warnings[:] = [w for w in warnings if not w.startswith("Length 'Auto'")] + plan["warnings"]
+            source = {"source_audio": plan["wav"], "source_strength": req.source_strength, "source_seconds": plan["seconds"]}
+            if req.remix_vocals == "keep":
+                source["source_task"] = "complete"
+            req.bpm, req.key = plan["bpm"], req.key or plan["key"]
+            req.instrumental = req.remix_vocals != "sing"
         stop_watch = threading.Event()
         threading.Thread(target=_watch_downloads, args=(job, stop_watch), daemon=True).start()
         try:
@@ -1313,6 +1336,9 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
 
             def done(i: int, secs: float) -> None:
                 wav = wavs[i]
+                if plan and plan["mode"] == "keep":
+                    _stage(job, "finish", f"{label(i)}putting the original vocals on the new music")
+                    club_remix.finish(wav, plan)
                 _stage(job, "finish", f"{label(i)}saving and converting")
                 if not req.fade_out:
                     _fade_end(wav, ACE15_FADE)

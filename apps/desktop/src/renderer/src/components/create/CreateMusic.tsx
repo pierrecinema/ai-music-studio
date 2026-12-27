@@ -8,7 +8,7 @@ import { useProjectStore } from '../../stores/project.store'
 import { useUIStore } from '../../stores/ui.store'
 import { TakeRow } from './TakeRow'
 import { VoiceAudition } from './VoiceAudition'
-import { RemixWizard } from './RemixWizard'
+import { REMIX_STYLES, RemixWizard } from './RemixWizard'
 import { HelpMark } from './HelpMark'
 import { hp } from './createHelp'
 import { LoraBrowser } from './LoraBrowser'
@@ -19,7 +19,7 @@ import { useMusicJob } from '../../stores/musicJob.store'
 import { tr, trf } from '../../i18n/tr'
 import { voiceText } from '../../lib/voiceText'
 import {
-  DEFAULT_PARAMS, DEFAULT_SEED, FIXED_GENRES, GENRES, FIRST_GENRES, KEYS, LANGUAGES, LAYERS, TIME_SIGNATURES, fixedSeed, paramsFromSettings, toRequest,
+  DEFAULT_PARAMS, DEFAULT_SEED, FIXED_GENRES, GENRES, FIRST_GENRES, KEYS, LANGUAGES, LAYERS, TIME_SIGNATURES, fixedSeed, paramsFromSettings, remixRequest, toRequest,
   type MusicParams
 } from './params'
 
@@ -592,7 +592,7 @@ export function CreateMusic(): React.ReactElement {
     if (mode === 'remix' && !COVER_ENGINES.includes(p.engine)) return        // no remix from a model that would ignore the song
     setError(null); setNotice(null); setJob(null); setPreviewJobId(null)
     try {
-      const body = toRequest(p)
+      const body = mode === 'remix' ? remixRequest(p) : toRequest(p)
       if (mode === 'simple') body.queue = 1          // Songs and Versions are set on the page, the queue is a Studio setting
       if (sweep) {
         // one version per ticked LoRA: each its own render with the same seed(s), so the difference is the LoRA alone
@@ -711,7 +711,9 @@ export function CreateMusic(): React.ReactElement {
   const overall = stepFrac === null ? null : job?.progress && job.progress.total > 1 ? (job.progress.done + stepFrac) / job.progress.total : stepFrac
   const remixTooSmall = false                          // small cards remix too (shorter songs, slower): the server limits the length
   // a remix must work from the song: a model that cannot do that (MusicGen ...) would ignore it and make music from the text alone
-  const remixBlocked = mode === 'remix' && (!COVER_ENGINES.includes(p.engine) || remixTooSmall || !p.sourceTrack)
+  const remixBlocked = mode === 'remix' && (!COVER_ENGINES.includes(p.engine) || remixTooSmall || !p.sourceTrack || (p.remixVocals === 'keep' && !isFastAce(p.engine)))
+  const fastAlt = ['ace-step-cpp', 'ace-step-cpp-xl'].map((id) => engines.find((e) => e.id === id)).find((e) => e && e.usable && e.installed !== false)
+  const remixOwn = mode === 'remix' && p.engine !== 'ace-step'      // the Remix page has its own tempo and length
   const canCreate = !busy && (p.prompt.trim() || p.lyrics.trim() || p.sourceTrack) && online && !remixBlocked
   const takeName = (i: number): string => `${p.title || tr('Untitled')} · ${tr('take')} ${i + 1}`
 
@@ -750,7 +752,7 @@ export function CreateMusic(): React.ReactElement {
             <RemixWizard
               songPicker={<FilePick value={p.sourceTrack} onChange={(v) => set('sourceTrack', v)} placeholder={tr("Choose a song…")} />}
               hasSong={!!p.sourceTrack}
-              prompt={p.prompt} onPrompt={(v) => set('prompt', v)} chips={chips}
+              prompt={p.prompt} onPrompt={(v) => set('prompt', v)} chips={REMIX_STYLES}
               strength={p.sourceStrength} onStrength={(v) => set('sourceStrength', v)}
               engineName={cur?.name ?? p.engine}
               canCover={COVER_ENGINES.includes(p.engine)}
@@ -758,7 +760,11 @@ export function CreateMusic(): React.ReactElement {
               vramGb={Math.round(res?.vram_gb ?? 0)}
               switchName={coverAlt?.name ?? ''}
               onUseCoverEngine={() => coverAlt && set('engine', coverAlt.id)}
-              instrumental={p.instrumental} onInstrumental={(v) => set('instrumental', v)}
+              vocals={p.remixVocals} onVocals={(v) => set('remixVocals', v)}
+              bpm={p.remixBpm} onBpm={(v) => set('remixBpm', v)}
+              seconds={p.remixSeconds} onSeconds={(v) => set('remixSeconds', v)}
+              plainOnly={p.engine === 'ace-step'} canKeep={isFastAce(p.engine)}
+              fastName={fastAlt?.name ?? ''} onUseFast={() => fastAlt && set('engine', fastAlt.id)}
               lyrics={p.lyrics} onLyrics={(v) => set('lyrics', v)}
               busy={busy} canCreate={!!canCreate} onCreate={create} />
           </section>
@@ -897,18 +903,20 @@ export function CreateMusic(): React.ReactElement {
                       options={[['1', '1'], ['2', '2'], ['4', '4'], ['8', '8'], ['16', '16']]} />
                     <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tr('bars')}</span>
                   </RackRow>
-                ) : (
+                ) : remixOwn ? null : (
                 <RackRow k={tr("Length")} help={hp("Length")} title={tr("Empty fields are decided by the model. Auto length is 60 s.")}>
                   <input type="number" min={5} max={maxDur} value={p.loop ? '' : p.duration} placeholder={p.loop ? tr("loop") : tr("Auto")}
                     disabled={p.loop} onChange={(e) => set('duration', e.target.value)} style={{ ...lcdBox, width: 74 }} />
                   <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tr('s')}{!p.loop && Number(p.duration) > 0 ? ` · ${mmss(Number(p.duration))}` : ''}</span>
                 </RackRow>
                 )}
+                {!remixOwn && (
                 <RackRow k={tr("Tempo · Key")} help={hp("Tempo · Key")}>
                   <input type="number" min={30} max={300} value={p.bpm} placeholder={loopMode ? '120' : tr("BPM")} onChange={(e) => set('bpm', e.target.value)} style={{ ...lcdBox, width: 66 }}
                     title={loopMode ? tr("The loop keeps the tempo the model really played; in the Studio it is stretched to the project tempo, so every copy is exactly the chosen bars long.") : undefined} />
                   <Select value={p.key} onChange={(v) => set('key', v)} options={KEYS} placeholder={tr("Key: auto")} />
                 </RackRow>
+                )}
                 <RackRow k={tr("Time")} help={hp("Time")}>
                   <Select value={p.timeSignature} onChange={(v) => set('timeSignature', v)} options={TIME_SIGNATURES} placeholder={tr("Auto")} />
                 </RackRow>
@@ -1109,11 +1117,11 @@ export function CreateMusic(): React.ReactElement {
         <div style={{ overflowY: 'auto', minHeight: 0 }}>
           {error && <div style={msgStyle('var(--red)')}>{error}</div>}
           {notice && <div style={msgStyle('var(--green)')}>{notice}</div>}
-          {job?.status === 'error' && <div style={msgStyle('var(--red)')}>{job.error}</div>}
+          {job?.status === 'error' && <div style={msgStyle('var(--red)')}>{voiceText(job.error ?? '')}</div>}
           {job?.status === 'cancelled' && (
             <div style={msgStyle('var(--yellow)')}>{tr('Cancelled.')}{job.results.length > 0 ? ` ${job.results.length} ${tr('finished song(s) are kept in the library.')}` : ''}</div>
           )}
-          {job?.warnings.map((w, i) => <div key={i} style={msgStyle('var(--yellow)')}>{w}</div>)}
+          {job?.warnings.map((w, i) => <div key={i} style={msgStyle('var(--yellow)')}>{voiceText(w)}</div>)}
           {(() => {
             // lyrics were typed, but the chosen model cannot sing: say so BEFORE the user waits for a song without vocals
             if (!cur || cur.vocals || p.instrumental || (!p.lyrics.trim() && !p.acapella)) return null

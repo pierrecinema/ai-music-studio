@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.203
+
+- **Remix: make a club version of any song with the original vocals.** The voice of the song stays and is fitted to a new tempo; the music around it is new. This needs the fast ACE-Step engine; the first time, the app downloads a further model for it (1.4 GB). You can also let a new voice sing the lyrics, or make a remix without vocals.
+- **Remix: choose the tempo (60 to 180 BPM) and the length.** A longer remix gets an intro, a break and an ending without vocals; a shorter one takes the part with the most singing.
+- **Remix: the graphics card separates the vocals** when *Fast vocal separation* is installed (Settings → AI Engines), also on AMD and Intel cards.
+
 ## 1.0.202
 
 - **Voice exchange: the voice no longer gets louder and softer between the lines.** The new voice now follows the level of the original singer line by line. Before, one level was used for the whole song, so some lines were too quiet and others too loud. This works for every voice: your own, the built-in ones and ElevenLabs. To correct a finished song, change its voice again.

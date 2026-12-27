@@ -171,8 +171,21 @@ A measured example: on an **NVIDIA RTX 5090**, ACE-Step made **4 songs of 2 minu
 <details>
 <summary><b>Remix (tab ⇄ Remix)</b> &nbsp;<sub>Next to Loops:</sub></summary>
 
-Next to *Loops*: a step-by-step page that makes another version of a song. **1** what you want (*a remix of one song*; *mashup of two songs* and *same notes, new instruments* follow), **2** choose the song (a file, or drag a song from the [[Library]] or the takes onto the button), **3** the style (chips or your own words) and *how close to the original* (a slider from free to close), **4** *Make remix*. The result appears in the takes list with the buttons for the [[Studio]], [[Mastering]] and the Library.
-The remix uses the ACE-Step *cover* mode and works with **every ACE-Step model**: v1, 1.5 Turbo and the fast Turbo models. With another model (MusicGen…) the page says so and offers *Switch to* a model that can. The slider steers how free the new version is: *free* is a loose reinterpretation, *close* keeps the melody and structure (fast Turbo models use their "no FSQ" cover mode for this). *Instrumental remix* leaves the voice out; otherwise paste the lyrics and the voice is sung again from them. The remix is as long as the song it comes from.
+Next to *Loops*: a step-by-step page that makes a **club version** (or any other version) of a song.
+
+1. **What you want:** *a remix of one song* (*mashup of two songs* and *same notes, new instruments* follow).
+2. **The song:** a file, or drag a song from the [[Library]] or the takes onto the button.
+3. **The singing** (since 1.0.203):
+   - **Keep the original vocals:** the voice of the song is separated from the music, fitted to the new tempo at the same pitch, and new music is made around it. This needs a **fast ACE-Step** model; the first time, the app downloads a further model (1.4 GB). It takes longer than a normal song, because this model calculates more steps.
+   - **A new voice sings the lyrics:** paste the lyrics, and the song is sung again.
+   - **No vocals:** only music, made from the song without its voice.
+4. **The style:** chips or your own words, for example *afro house, warm bass, percussion*. With a new voice or without vocals there is also *How close to the original*: *free* is a loose reinterpretation, *close* keeps the melody and structure.
+5. **Tempo and length** (since 1.0.203): the tempo of the song or 60 to 180 BPM, and the length of the song or 1 to 6 minutes. A longer remix gets an intro, a break and an ending without vocals; a shorter one takes the part with the most singing. A tempo close to that of the song sounds best: the further away, the more the voice is stretched. Songs without a steady tempo (live playing) can drift a little against the new beat.
+6. **Make remix.** The result appears in the takes list with the buttons for the [[Studio]], [[Mastering]] and the Library.
+
+**Tip:** with *Fast vocal separation* (Settings → AI Engines) the vocals are separated on the graphics card, also on AMD and Intel cards. Without it, Demucs separates them, which runs on the processor when there is no NVIDIA card.
+
+A remix works with **every ACE-Step model**; v1 cannot keep the original vocals or change the tempo and the length. With another model (MusicGen…) the page says so and offers *Switch to* a model that can.
 
 **Requirements:** a remix is made in one piece, so the graphics memory limits the length. Since 1.0.190 the app works out what a song needs (calculated from measurements of the model, not tested on every card): with **Turbo** a song of up to 10 minutes has room on a 4 GB card, with **XL** about 2½ minutes on 4 GB and 10 minutes on 8 GB. Older cards that need the slower attention mode (the app finds this out by itself) take about 6 minutes with Turbo and 2 minutes with XL on 4 GB. When a song does not fit with XL, the app takes the Turbo model on the graphics card if it is installed, and the processor (up to hours) only as the last way out. A message under the song says which way was taken.
 

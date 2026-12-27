@@ -5,7 +5,7 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
 
 ## Order (owner, 23.12.2026)
 
-1. **Now: singing with your own voice.** 1.0.173 has the voice training; the owner tests it on the Radeon R9 290 (time, sound). Then version 1.1 with its two videos.
+1. **Now: singing with your own voice.** 1.0.173 has the voice training; the owner tests it on the Radeon R9 290 (time, sound). Then version 1.1 with its two videos. **Owner, 27.12.2026: the big version is called 1.2.0 (this list still says 1.1); first the voice swap test, then the voice cloner video and 1.2.0.**
 2. **First step after the voice: the mastering analysis without autopilot** (issue #428, told gntaxxl-cpu there on 23.12.2026: after 1.1, no fixed date). It only shows what is wrong and where; the user corrects just that spot. In steps:
    - a list of the problem spots with timestamps, a click jumps to the spot; show the owner 5 layout proposals first;
    - checks in the order gntaxxl-cpu named: frequency balance per band, low end and mono stability, then the technical checks (inter-sample peaks, clicks, transients, phase of the upper bands);

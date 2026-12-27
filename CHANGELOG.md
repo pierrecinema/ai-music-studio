@@ -3,6 +3,16 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.203
+
+- **Remix: make a club version of any song with the original vocals.** The voice of the song stays and is fitted to a new tempo; the music around it is new. This needs the fast ACE-Step engine; the first time, the app downloads a further model for it (1.4 GB). You can also let a new voice sing the lyrics, or make a remix without vocals.
+- **Remix: choose the tempo (60 to 180 BPM) and the length.** A longer remix gets an intro, a break and an ending without vocals; a shorter one takes the part with the most singing.
+- **Remix: the pitch of the original vocals** can stay as it is (only the tempo changes) or go up to 12 semitones up or down; the music follows.
+- **Remix: styles sound more like their genre.** House, tech house, afro house, techno, trance, drum and bass, reggaeton and others have closer descriptions of their own for the dance floor, and a click on a style also sets its usual tempo.
+- **Remix: the app plays the drums itself.** Kick, claps, hi-hats and percussion lie exactly on the beat, with patterns of their own for 12 styles, and with an intro, breaks, build-ups and drops. The AI model adds bass and synths, which make room for every kick. The vocals keep the eight-bar phrases of the song.
+- **Remix: every track into the Studio.** *→ Studio* at a finished remix puts vocals, bass and synths, kick, claps, hi-hats, percussion and effects on tracks of their own, in one group and in time. Later you find them in the Library under *Stems*, where *All stems into the Studio* is new for every set of stems.
+- **Remix: the graphics card separates the vocals** when *Fast vocal separation* is installed (Settings → AI Engines), also on AMD and Intel cards.
+
 ## 1.0.202
 
 - **Voice exchange: the voice no longer gets louder and softer between the lines.** The new voice now follows the level of the original singer line by line. Before, one level was used for the whole song, so some lines were too quiet and others too loud. This works for every voice: your own, the built-in ones and ElevenLabs. To correct a finished song, change its voice again.

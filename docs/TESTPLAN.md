@@ -2407,3 +2407,15 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 2. Den Anfang bis 0:54 anhören: Die Stimme bleibt gleichmässig laut, keine Zeile fällt weg oder springt heraus.
 3. In den Pausen zwischen den Zeilen wird kein Rauschen lauter.
 4. Einen Rap-Song tauschen: Betonungen sind noch da, es klingt nicht plattgedrückt.
+
+## 268. Version 1.0.203: Remix als Club-Version
+
+1. Erstellen → ⇄ Remix, schnelles ACE-Step-Modell, Song mit Gesang wählen. „Original-Gesang behalten“, Stil „afro house“, Tempo 122, Länge 1:00 → „Remix erstellen“. Beim ersten Mal lädt die App 1,4 GB herunter und zeigt die MB an.
+2. Anhören: Die Original-Stimme ist da, sitzt im Takt und klingt nicht verzerrt; die Musik ist neu, Tempo und Länge stimmen. Kein zweiter, fremder Gesang.
+3. Während „Musik wird gemacht“ läuft: Die GPU-Anzeige geht hoch. Zeit notieren.
+4. Dasselbe mit Länge 4:00 oder 5:00 (länger als der Song): Intro, Break und Schluss ohne Gesang, keine abgeschnittenen Wörter.
+5. „Ohne Gesang“: nur Musik im neuen Tempo. „Eine neue Stimme singt den Text“ mit Text: eine andere Stimme singt.
+6. Einen Song ohne Gesang mit „Original-Gesang behalten“: verständliche Meldung.
+7. „Tonhöhe des Gesangs“ auf +3 und auf −3 stellen: Die Stimme singt höher oder tiefer und bleibt natürlich, die Musik passt dazu.
+8. Beim fertigen Remix „→ Studio (7 Spuren)“ drücken: Jede Spur liegt einzeln in einer Gruppe ab Takt 1, zusammen klingen sie wie der Remix, das Tempo des leeren Projekts stellt sich um. Dasselbe aus der Bibliothek → Stems → „Alle Stems ins Studio“.
+9. Nacheinander house, techno, reggaeton und drum and bass wählen: Das Tempo stellt sich mit um, und jeder Remix klingt nach seinem Genre.

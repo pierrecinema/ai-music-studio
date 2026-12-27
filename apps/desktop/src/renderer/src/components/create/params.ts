@@ -22,6 +22,10 @@ export interface MusicParams {
   sourceTrack: string
   sourceTask: 'cover' | 'repaint' | 'extend'
   sourceStrength: number
+  remixVocals: 'keep' | 'sing' | 'none'   // the Remix page: what happens with the singing of the song
+  remixPitch: number                       // the original vocals this many semitones higher or lower
+  remixBpm: string                         // '' = the tempo of the song
+  remixSeconds: string                     // '' = as long as the song
   timbreReference: string
   selectedLoras: Record<string, number>
   loraSweepOn: boolean      // one version per ticked LoRA (each one its own render, same seed)
@@ -97,6 +101,10 @@ export const DEFAULT_PARAMS: MusicParams = {
   sourceTrack: '',
   sourceTask: 'cover',
   sourceStrength: 0.7,
+  remixVocals: 'keep',
+  remixPitch: 0,
+  remixBpm: '',
+  remixSeconds: '',
   timbreReference: '',
   selectedLoras: {},
   loraSweepOn: false,
@@ -201,6 +209,17 @@ export function paramsFromSettings(settings: Record<string, unknown>, song: { pr
 // "Fixed" with an empty field uses the number the field shows in grey: it used to be random every time
 export const DEFAULT_SEED = 12345
 export const fixedSeed = (p: MusicParams): number => int(p.seed, 0) ?? DEFAULT_SEED
+
+// the Remix page: the club version with its own tempo, length and singing (services/club_remix.py). ACE-Step v1 only knows the plain cover.
+export function remixRequest(p: MusicParams): Record<string, unknown> {
+  const body = toRequest({ ...p, loop: false, acapella: false })
+  if (p.engine === 'ace-step') return { ...body, instrumental: p.remixVocals === 'none' }
+  return {
+    ...body, source_task: 'cover', remix_vocals: p.remixVocals, remix_pitch: p.remixVocals === 'keep' ? p.remixPitch : 0, instrumental: p.remixVocals !== 'sing',
+    lyrics: p.remixVocals === 'sing' ? p.lyrics : '', bpm: int(p.remixBpm, 60, 200), duration: int(p.remixSeconds, 15, 600), key: null,
+    singer_voice: p.remixVocals === 'sing' ? p.singerVoice ?? '' : '', singer_voices: []
+  }
+}
 
 // Request body for POST /music/generate (snake_case, matches the Python model)
 export function toRequest(p: MusicParams): Record<string, unknown> {

@@ -242,6 +242,8 @@ class GenerateMusicRequest(BaseModel):
     source_track: str | None = None
     source_task: str = "cover"              # cover | repaint | extend
     source_strength: float = Field(0.7, ge=0.0, le=1.0)
+    remix_vocals: str = ""                  # a remix as a club version (services/club_remix.py): keep | sing | none; "" = the plain cover
+    remix_pitch: int = Field(0, ge=-12, le=12)       # keep: the original vocals this many semitones higher or lower
     timbre_reference: str | None = None
     # LoRA
     loras: list[LoraUse] = []
@@ -417,7 +419,9 @@ def _compose_prompt(req: GenerateMusicRequest) -> str:
     if parts and req.engine in ("ace-step-cpp", "ace-step-cpp-xl"):
         # the fast engines: the typical features of the named genre are added (services/style_boost.py)
         from services.style_boost import boost_style
-        parts = [boost_style(parts[0])]
+        from services.club_remix import style_text
+        remix = style_text(parts[0]) if req.remix_vocals else parts[0]              # a remix: its own, closer words for club styles
+        parts = [remix if remix != parts[0] else boost_style(parts[0])]
     if req.acapella:
         parts.insert(0, ACAPELLA_TAGS)
     elif req.instrumental and req.engine in ("ace-step-cpp", "ace-step-cpp-xl"):
@@ -748,6 +752,21 @@ def _keep(path: str, req: "GenerateMusicRequest", seed: int, seconds: float, eng
     except Exception as e:  # noqa: BLE001 - the track is still usable from the temporary folder
         print(f"[library] could not save the track: {e}", flush=True)
         return {"audio_file": path, "library_id": None, "title": req.title or ""}
+
+
+def _keep_remix_tracks(made: dict[str, str], title: str, bpm: float, req: "GenerateMusicRequest") -> dict:
+    """The tracks of a remix go into the library as stems, so that the Studio can open them one by one."""
+    try:
+        from services import library
+        order = ["Vocals", "Bass and synths"]
+        saved = library.add_stems({k: made[k] for k in sorted(made, key=lambda k: order.index(k) if k in order else 9)}, title, tags=req.tags, bpm=bpm)
+        return {"stems": [{"name": s["stem"], "path": s["path"]} for s in saved], "stems_bpm": bpm}
+    except Exception as e:  # noqa: BLE001 - the remix itself is there
+        print(f"[library] could not save the tracks of the remix: {e}", flush=True)
+        return {}
+    finally:
+        for f in made.values():
+            Path(f).unlink(missing_ok=True)
 
 
 def _device_text(cpp: bool = False) -> str:
@@ -1284,6 +1303,29 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
         job["status"] = "running"
         job["started"] = time.time()
         job["device"] = _device_text(cpp)
+        plan: dict | None = None               # a remix with its own tempo and length: the song is laid out anew first
+        if source and req.remix_vocals:
+            from services import club_remix
+            try:
+                if req.remix_vocals == "keep" and not cpp:
+                    raise RuntimeError("Keeping the original vocals needs the fast ACE-Step engine. Choose ACE-Step 1.5 fast as the model.")
+                stop = lambda: bool(job.get("cancel"))  # noqa: E731
+                say = lambda text: _stage(job, "prepare", text)  # noqa: E731
+                if req.remix_vocals == "keep":
+                    club_remix.ensure_base(acecpp.models_dir(), say, stop)
+                plan = club_remix.prepare(req.source_track, req.remix_vocals, req.bpm, req.duration, str(out_dir / f"remix_{job_id}.wav"), say, semitones=req.remix_pitch,
+                                          style=req.prompt)
+            except Cancelled:
+                raise
+            except Exception as e:  # noqa: BLE001 - said in plain words, the job must not stay "running"
+                job.update(status="error", error=_short(e), warnings=warnings, results=results)
+                return
+            warnings[:] = [w for w in warnings if not w.startswith("Length 'Auto'")] + plan["warnings"]
+            source = {"source_audio": plan["heard"], "source_strength": req.source_strength, "source_seconds": plan["seconds"]}
+            if req.remix_vocals == "keep":
+                source["source_task"] = "complete"
+            req.bpm, req.key = plan["bpm"], req.key or plan["key"]
+            req.instrumental = req.remix_vocals != "sing"
         stop_watch = threading.Event()
         threading.Thread(target=_watch_downloads, args=(job, stop_watch), daemon=True).start()
         try:
@@ -1297,6 +1339,8 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
             # music ("the last few seconds are missing"): it gets a few seconds more, and the end is faded below.
             # A voice preview is the voice alone (a cappella), singing the same lines in every take, at once (no intro)
             caption = _compose_prompt(req)
+            if plan and plan["mode"] == "keep":
+                caption = club_remix.without_drums(caption)
             if req.preview:
                 caption = ("a cappella, solo lead vocal only, no instruments, no drums, no music, singing from the "
                            "first second, " + caption)
@@ -1313,6 +1357,10 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
 
             def done(i: int, secs: float) -> None:
                 wav = wavs[i]
+                made: dict[str, str] = {}
+                if plan and plan["mode"] == "keep":
+                    _stage(job, "finish", f"{label(i)}putting the original vocals on the new music")
+                    made = club_remix.finish(wav, plan)
                 _stage(job, "finish", f"{label(i)}saving and converting")
                 if not req.fade_out:
                     _fade_end(wav, ACE15_FADE)
@@ -1323,6 +1371,8 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
                     _revoice(job, wav, req, label(i), warnings)
                 final = _finalize(wav, req, warnings if i == 0 else [])
                 results.append({"seed": seeds[i], "duration": round(secs, 1), **_keep(final, req, seeds[i], secs, req.engine if cpp else "ace-step-1.5")})
+                if made:
+                    results[-1].update(_keep_remix_tracks(made, results[-1].get("title") or "Remix", plan["tempo"], req))
                 _vocal_versions(job, req, raw_copies, label(i), seeds[i], secs, req.engine if cpp else "ace-step-1.5", results, warnings)
                 job["progress"] = {"done": len(results), "total": total * (1 + len(extra))}      # vocal versions count as takes
                 job["results"] = list(results)
@@ -1340,6 +1390,8 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
                 return
         finally:
             stop_watch.set()
+            for f in ([plan["heard"], *plan["drums"].values()] if plan and plan.get("drums") else []):
+                Path(f).unlink(missing_ok=True)
     job.update(status="done", engine=req.engine if cpp else "ace-step-1.5", audio_file=results[0]["audio_file"], results=results,
                duration=results[0]["duration"], warnings=warnings, finished=time.time(),
                stage="done", stage_text="Done", step=None, step_total=None)

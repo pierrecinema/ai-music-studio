@@ -1,14 +1,18 @@
 import React from 'react'
 import { tr } from '../../i18n/tr'
+import { REMIX_STYLES, withStyle } from './remixStyles'
 
-// Create → Remix, step by step (layout option 3): what, which song, which style, make it.
-// Today only "a remix of one song" is built (ACE-Step cover mode, all ACE-Step models); mashup and exact notes follow.
+// Create → Remix, step by step (layout option 3): what, which song, the singing, which style, tempo and length, make it.
+// A club version of any song: with the original vocals, with a new voice or without singing (services/club_remix.py).
+const LENGTHS: Array<[string, string]> = [['', 'Like the song'], ['60', '1:00'], ['120', '2:00'], ['180', '3:00'], ['240', '4:00'], ['300', '5:00'], ['360', '6:00']]
+
 interface Props {
   songPicker: React.ReactNode
   hasSong: boolean
   prompt: string
   onPrompt: (v: string) => void
-  chips: string[]
+  pitch: number                  // the original vocals higher or lower, in semitones
+  onPitch: (v: number) => void
   strength: number
   onStrength: (v: number) => void
   engineName: string
@@ -17,8 +21,16 @@ interface Props {
   vramGb: number
   switchName: string               // a model that can do it and is usable here ('' = none)
   onUseCoverEngine: () => void
-  instrumental: boolean
-  onInstrumental: (v: boolean) => void
+  vocals: 'keep' | 'sing' | 'none'
+  onVocals: (v: 'keep' | 'sing' | 'none') => void
+  bpm: string                    // '' = the tempo of the song
+  onBpm: (v: string) => void
+  seconds: string                // '' = as long as the song
+  onSeconds: (v: string) => void
+  plainOnly: boolean             // ACE-Step v1: no tempo, length or original vocals
+  canKeep: boolean               // the fast engine: the only one that can make music around the original vocals
+  fastName: string               // a fast engine that is installed here ('' = none)
+  onUseFast: () => void
   lyrics: string
   onLyrics: (v: string) => void
   busy: boolean
@@ -68,32 +80,82 @@ export function RemixWizard(p: Props): React.ReactElement {
           <span style={hintStyle}>{tr('A file of your computer, or drag a song from the Library or the takes onto the button.')}</span>
         </>
       ))}
-      {step(3, tr('Which style?'), (
+      {step(3, tr('What about the singing?'), (
         <>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {p.chips.map((g) => (
-              <button key={g} className="btn btn-ghost" style={{ fontSize: 11, padding: '2px 9px' }}
-                onClick={() => p.onPrompt(p.prompt.trim() ? `${p.prompt.trim()}, ${g}` : g)}>{g}</button>
-            ))}
-          </div>
-          <textarea value={p.prompt} onChange={(e) => p.onPrompt(e.target.value)} rows={2} style={{ width: '100%', resize: 'vertical' }}
-            placeholder={tr('e.g. dark techno, 130 bpm, rolling bass')} />
-          <label style={{ fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', gap: 6, alignItems: 'center' }}>
-            <input type="checkbox" checked={p.instrumental} onChange={(e) => p.onInstrumental(e.target.checked)} />
-            {tr('Instrumental remix (no voice)')}
-          </label>
-          {!p.instrumental && (
+          {([['keep', tr('Keep the original vocals'), tr('The voice of the song stays and is fitted to the new tempo. The music around it is new.')],
+            ['sing', tr('A new voice sings the lyrics'), tr('The song is sung again from the lyrics below.')],
+            ['none', tr('No vocals'), tr('Only music, made from the song without its voice.')]] as Array<['keep' | 'sing' | 'none', string, string]>).map(([id, name, text]) => (
+            <label key={id} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12, cursor: 'pointer' }}>
+              <input type="radio" name="remix-vocals" checked={p.vocals === id} onChange={() => p.onVocals(id)} style={{ marginTop: 2 }} />
+              <span>{name}<span style={{ ...hintStyle, display: 'block' }}>{text}</span></span>
+            </label>
+          ))}
+          {p.vocals === 'keep' && p.canKeep && (
+            <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+              {tr('Pitch of the vocals')}: {p.pitch === 0 ? tr('Original') : `${p.pitch > 0 ? '+' : ''}${p.pitch} ${tr('semitones')}`}
+              <input type="range" min={-12} max={12} step={1} value={p.pitch} onChange={(e) => p.onPitch(Number(e.target.value))} style={{ width: '100%' }} />
+              <span style={hintStyle}>{tr('Original: only the tempo of the vocals changes. Otherwise they sing in another key, and the music follows.')}</span>
+            </label>
+          )}
+          {p.vocals === 'keep' && p.canKeep && <span style={hintStyle}>{tr('The first time the app downloads a further model for this (1.4 GB).')}</span>}
+          {p.vocals === 'keep' && !p.canKeep && (
+            <div style={{ fontSize: 11.5, color: 'var(--yellow)', lineHeight: 1.45 }}>
+              {tr('Keeping the original vocals needs the fast ACE-Step engine.')}{' '}
+              {p.fastName ? <button className="btn btn-ghost" style={{ fontSize: 11, padding: '1px 8px' }} onClick={p.onUseFast}>{tr('Switch to')} {p.fastName}</button>
+                : tr('Install it in Settings → AI Engines → ACE-Step fast.')}
+            </div>
+          )}
+          {p.vocals === 'sing' && (
             <textarea value={p.lyrics} onChange={(e) => p.onLyrics(e.target.value)} rows={3} style={{ width: '100%', resize: 'vertical' }}
               placeholder={tr('Lyrics of the song (the voice is sung again from them; leave empty to let the model decide)')} />
           )}
-          <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+        </>
+      ))}
+      {step(4, tr('Which style?'), (
+        <>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {REMIX_STYLES.map(([g, bpm]) => {
+              const on = p.prompt.split(',').some((x) => x.trim().toLowerCase() === g)
+              return (
+                <button key={g} className="btn btn-ghost" title={`${bpm} BPM`} style={{ fontSize: 11, padding: '2px 9px', ...(on ? { color: 'var(--accent-light)', borderColor: 'var(--accent)' } : {}) }}
+                  onClick={() => { p.onPrompt(withStyle(p.prompt, g)); if (!p.plainOnly) p.onBpm(String(bpm)) }}>{g}</button>
+              )
+            })}
+          </div>
+          <textarea value={p.prompt} onChange={(e) => p.onPrompt(e.target.value)} rows={2} style={{ width: '100%', resize: 'vertical' }}
+            placeholder={tr('e.g. dark techno, 130 bpm, rolling bass')} />
+          {!p.plainOnly && <span style={hintStyle}>{tr('A style also sets its usual tempo. You can change it below.')}</span>}
+          {p.vocals !== 'keep' && <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
             {tr('How close to the original')}: {Math.round(p.strength * 100)} %
             <input type="range" min={0.1} max={1} step={0.05} value={p.strength} onChange={(e) => p.onStrength(Number(e.target.value))} style={{ width: '100%' }} />
             <span style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)' }}><span>{tr('Free')}</span><span>{tr('Close')}</span></span>
-          </label>
+          </label>}
         </>
       ))}
-      {step(4, tr('Make the remix'), (
+      {step(5, tr('Tempo and length'), p.plainOnly ? (
+        <span style={hintStyle}>{tr('ACE-Step v1 keeps the tempo and the length of the song. The fast models and ACE-Step 1.5 can change both.')}</span>
+      ) : (
+        <>
+          <label style={{ fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', gap: 6, alignItems: 'center' }}>
+            <input type="checkbox" checked={p.bpm === ''} onChange={(e) => p.onBpm(e.target.checked ? '' : '124')} />
+            {tr('Tempo of the song')}
+          </label>
+          {p.bpm !== '' && (
+            <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+              {tr('Tempo')}: {p.bpm} BPM
+              <input type="range" min={60} max={180} step={1} value={Number(p.bpm) || 124} onChange={(e) => p.onBpm(e.target.value)} style={{ width: '100%' }} />
+            </label>
+          )}
+          <label style={{ fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', gap: 8, alignItems: 'center' }}>
+            {tr('Length')}
+            <select value={p.seconds} onChange={(e) => p.onSeconds(e.target.value)}>
+              {LENGTHS.map(([v, name]) => <option key={v} value={v}>{v === '' ? tr(name) : name}</option>)}
+            </select>
+          </label>
+          <span style={hintStyle}>{tr('A longer remix gets an intro, a break and an ending without vocals. A shorter one takes the part with the most singing.')}</span>
+        </>
+      ))}
+      {step(6, tr('Make the remix'), (
         <>
           {!p.canCover && (
             <div style={{ fontSize: 11.5, color: 'var(--yellow)', lineHeight: 1.45 }}>
@@ -107,7 +169,7 @@ export function RemixWizard(p: Props): React.ReactElement {
             </div>
           )}
           <div>
-            <button className="btn btn-primary" disabled={!p.canCreate || p.busy || !p.hasSong || !p.canCover || p.tooSmall} onClick={p.onCreate}>
+            <button className="btn btn-primary" disabled={!p.canCreate || p.busy || !p.hasSong || !p.canCover || p.tooSmall || (p.vocals === 'keep' && !p.canKeep)} onClick={p.onCreate}>
               {p.busy ? tr('Working…') : `⇄ ${tr('Make remix')}`}
             </button>
           </div>

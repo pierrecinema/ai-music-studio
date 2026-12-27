@@ -1,3 +1,4 @@
+import { withStyle } from '../src/renderer/src/components/create/remixStyles'
 // Tests of the Studio logic that does not need a sound card: tempo map, automation, warp markers,
 // loop recording passes, comping, groups, several clips at once, loop range and markers.
 // Run: pnpm --filter ai-music-studio-desktop test   (bundled with esbuild, run with node)
@@ -20,7 +21,7 @@ import { SENTENCES, sentencesFor } from '../src/renderer/src/components/my-voice
 import { stemFile, pianoFocus, deleteBelongsToNotes } from '../src/renderer/src/components/timeline/studioOps'
 import { pickPythonAsset } from '../src/main/macPythonLogic'
 import { useMasteringStore } from '../src/renderer/src/stores/mastering.store'
-import { DEFAULT_PARAMS, paramsFromSettings, settingsOf, toRequest } from '../src/renderer/src/components/create/params'
+import { DEFAULT_PARAMS, paramsFromSettings, remixRequest, settingsOf, toRequest } from '../src/renderer/src/components/create/params'
 import { settingLines } from '../src/renderer/src/lib/songSettings'
 import { autoStructure } from '../src/renderer/src/lib/lyrics'
 import { isNewer, pickMacUpdate, pickNewestMacUpdate, swapScript } from '../src/main/macUpdateLogic'
@@ -77,7 +78,7 @@ import { brandBar, brandColor, shortCpuName, shortGpuName, loadColor, usedPercen
 import { mkdirSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { voiceLine } from '../src/renderer/src/lib/voiceLine'
+import { voiceLine, numberedLine } from '../src/renderer/src/lib/voiceLine'
 import { rangeFrom } from '../src/renderer/src/components/create/excerptRange'
 
 // The mastering edit ops are asynchronous since the whole-file loudness measurement moved into the audio
@@ -770,6 +771,19 @@ check('plugins: null and nameless entries are left out', cleanPlugins([null, { i
   const made = { ...DEFAULT_PARAMS, engine: 'ace-step', steps: 60, language: 'German', bpm: '100', key: 'E minor', songs: 4, variations: 3, selectedLoras: { rapper: 0.8 }, audioCodes: 'x'.repeat(100) }
   check('settings saved with a song leave the bulky audio codes out', !('audioCodes' in settingsOf(made)) && settingsOf(made).steps === 60)
   check('the request carries the settings for the Library', (toRequest(made).ui_settings as Record<string, unknown>).language === 'German')
+  const club = { ...made, engine: 'ace-step-cpp', sourceTrack: 'C:/song.flac', lyrics: 'la la', singerVoice: 'mine', duration: '30' }
+  const keep = remixRequest({ ...club, remixVocals: 'keep', remixBpm: '122', remixSeconds: '180' })
+  check('remix: the original vocals with a tempo and a length of its own', keep.remix_vocals === 'keep' && keep.bpm === 122 && keep.duration === 180 && keep.instrumental === true && keep.lyrics === '' && keep.singer_voice === '')
+  const like = remixRequest(club)
+  check('remix: without a choice the tempo and length of the song, not those of the Studio page', like.bpm === null && like.duration === null && like.key === null)
+  const sing = remixRequest({ ...club, remixVocals: 'sing' }), none = remixRequest({ ...club, remixVocals: 'none' })
+  check('remix: sung again or without vocals', sing.instrumental === false && sing.lyrics === 'la la' && sing.singer_voice === 'mine' && none.instrumental === true && none.lyrics === '')
+  check('remix: ACE-Step v1 makes the plain cover', !('remix_vocals' in remixRequest({ ...club, engine: 'ace-step' })))
+  check('remix: a style replaces the one before, own words stay', withStyle('techno, warm bass', 'house') === 'house, warm bass' && withStyle('', 'edm') === 'edm')
+  check('remix: the pitch goes along with the original vocals only', remixRequest({ ...club, remixPitch: 3 }).remix_pitch === 3 && remixRequest({ ...club, remixPitch: 3, remixVocals: 'none' }).remix_pitch === 0)
+  const book: Record<string, string> = { 'loading {a} of {b} MB': '{a} von {b} MB geladen', plain: 'einfach' }
+  const inGerman = (t: string): string => numberedLine((k) => book[k] ?? k, (k, v) => (book[k] ?? k).replace(/\{(\w)\}/g, (_, n: string) => String(v[n])), t)
+  check('messages with numbers are translated', inGerman('loading 12 of 90 MB') === '12 von 90 MB geladen' && inGerman('plain') === 'einfach' && inGerman('new 7 text') === 'new 7 text')
   const seedOf = (o: object): unknown => toRequest({ ...made, ...o }).seed
   check('a fixed seed with an empty field is the number shown in grey, not a random one', seedOf({ randomizeSeed: false, seed: '' }) === 12345 && seedOf({ randomizeSeed: false, seed: '7' }) === 7 && seedOf({ randomizeSeed: false, seed: '0' }) === 0 && seedOf({ randomizeSeed: true, seed: '7' }) === null)
   const back = paramsFromSettings(settingsOf(made), { prompt: 'p', lyrics: 'l', seed: 42 })

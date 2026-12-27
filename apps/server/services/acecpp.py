@@ -546,7 +546,15 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
     lm, dit = pick_lm(names), pick_dit(names, engine)
     takes = [{"seed": song.get("seed"), "out": wav_path}] + list(more or [])
     adapter, adapters_dir, scale = "", "", 1.0
-    if song.get("lora_path"):
+    around_vocals = song.get("source_task") == "complete"            # new music around the vocals of a song (services/club_remix.py)
+    if around_vocals:
+        from services.club_remix import BASE_FILE
+        dit = next((n for n in names if n.lower() == BASE_FILE.lower()), None)
+        if not dit:
+            raise RuntimeError("The model for remixes with the original vocals is missing: " + BASE_FILE)
+        if song.get("lora_path") and on_warning:
+            on_warning("LoRAs are left out of a remix with the original vocals: it is made with another model.")
+    if song.get("lora_path") and not around_vocals:
         adapters_dir, adapter = os.path.dirname(song["lora_path"]), os.path.basename(song["lora_path"])
         scale = float(song.get("lora_scale", 1.0))
     stage = on_stage or (lambda *_: None)
@@ -566,7 +574,7 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
     def smaller_step(why: str) -> bool:
         """A remix that is too big for the graphics card: first the smaller Turbo model on the card (minutes), only then the
         processor (hours). False when there is nothing left to try."""
-        turbo = pick_dit(names, "ace-step-cpp")
+        turbo = None if around_vocals else pick_dit(names, "ace-step-cpp")
         if state.get("synth_cpu"):
             return False
         if turbo and "-xl-" in (state["file"] or "").lower():
@@ -600,7 +608,9 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
         old = state["srv"]
         if old is not None:
             old.stop()
-        srv = Server(folder, adapters_dir, log=log, extra=["--vae-chunk", str(state["chunk"]), "--vae-overlap", "64"] + (["--no-fa"] if state["no_fa"] else []) + (["--device", "CPU"] if state.get("synth_cpu") else []))
+        srv = Server(folder, adapters_dir, log=log, extra=["--vae-chunk", str(state["chunk"]), "--vae-overlap", "64"] + (["--no-fa"] if state["no_fa"] else []) + (["--device", "CPU"] if state.get("synth_cpu") else [])
+                     # the Base model calculates every step twice (guidance): one after the other on small cards, for half the memory
+                     + (["--no-batch-cfg"] if around_vocals and 0 < gpu_vram_gb() < 7.5 else []))
         state["srv"] = srv
         proc = srv.start()
         if on_proc:
@@ -739,7 +749,12 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
             srv = start()
             stage("render", prefix + "making the music")
         files = None
-        if source_audio:
+        if around_vocals:
+            from services import club_remix
+            item.update(task_type="complete", track=club_remix.TRACKS, inference_steps=club_remix.STEPS, guidance_scale=club_remix.GUIDANCE, shift=3.0)
+            files = {"audio": source_bytes}
+            log("[acestep.cpp] new music around the vocals of %s" % os.path.basename(source_audio))
+        elif source_audio:
             task, strength = cover_params(song.get("source_strength", 0.7))
             item.update(task_type=task, audio_cover_strength=strength)
             files = {"audio": source_bytes}

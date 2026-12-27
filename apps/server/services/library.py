@@ -384,12 +384,11 @@ def align_all() -> dict:
 
 # ── stems: saved together, in their own folder ────────────────────────────────
 
-def add_stems(stems: dict[str, str], title: str, tags=None, source_path: str | None = None) -> list[dict]:
+def add_stems(stems: dict[str, str], title: str, tags=None, source_path: str | None = None, bpm: float | None = None) -> list[dict]:
     """Put the stems of one split into the library (folder "Stems/<title>"), with the song's tempo and tags."""
     set_id = uuid.uuid4().hex[:8]
     title = (title or "").strip() or "Stems"
-    bpm = None
-    if source_path and os.path.exists(source_path):
+    if bpm is None and source_path and os.path.exists(source_path):
         try:
             from services.samples import analyze
             bpm = analyze(source_path).get("bpm")

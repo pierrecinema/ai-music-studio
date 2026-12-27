@@ -390,6 +390,18 @@ The big milestone video: the owner wants to remake the "best video" when 1.1 com
 
 **Questions for the brainstorming.** Which ElevenLabs function is meant (music, text-to-speech voices, voice changer, sound effects)? Where in the app (Create, Vocal Editor, Library, jingles)? How does the key get stored safely? Rights note per plan in the app.
 
+## Remix as a club version (owner, 27.12.2026)
+
+What the owner means by a remix: take **any song** (also a rock song) and make a **club version**: the **original vocals stay unchanged** and are only fitted to the new song, the music is new, **BPM and length can differ** from the original. Today's Remix page does something else (the model sings the song again, same length).
+
+- **Vocals:** three choices: keep the original vocals, sing the lyrics again with a new voice, **no vocals at all**.
+- **Settings the owner wants** (from a web remixer they sent): genre chips (House, Techno, EDM, Drum 'n' Bass, Reggaeton ...), an optional description, lyrics that can be edited, a tempo slider 60-180 BPM, voice of the singer; plus the length.
+- **Prompt:** the user writes what kind of remix they want; whoever does not know is asked by the app (style, BPM, length, mood) and the prompt is made from the answers.
+- Maybe a **paid option** later (idea of the owner, decide only when the sound convinces).
+- **Built in 1.0.203** (`services/club_remix.py`, Remix page): the three choices for the singing, tempo, length, way (a). The owner approved the first test (27.12.2026: tempo and vocals are right). **Owner, 27.12.2026, the goal of the remix:** (1) the app analyses the song and recognises its genre and style (tempo, key, mood, voice), (2) it asks questions, (3) it makes the track from both. Being tried: the engine's own `/understand` (describes a song). **Owner, 27.12.2026:** the vocals either stay original (only the tempo changes) or sing in another key (built: pitch slider), maybe with AI functions (idea: the voice exchange on the separated vocals inside the remix); a club remix is for the dance floor and must hit the genre. **Still to do:** questions of the app for the prompt, a nicer layout (5 proposals first), report of the owner's Radeon (time, graphics card busy?).
+- **Stem Splitter on AMD (owner, 27.12.2026: every mode should use the graphics card).** The two fast modes already can (DirectML). *Quality* (Demucs) runs on the processor: about 4:30 minutes for the first half of a 3:29 song on the owner's i7-3930K. Look for a Vulkan or DirectML way for Demucs.
+- **Way that was tested:** separate the voice, bring it to the new tempo and into a new arrangement, then new music: (a) ACE-Step 1.5 **Base** with the task `complete`, which hears the voice (Turbo cannot do it), or (b) text to music with fixed tempo and key. The original voice is laid on top. Then 5 layout proposals before building.
+
 ## Remix memory (25.12.2026, 1.0.190)
 
 Measured with acestep.cpp dea01b4 (CPU build, graph size of the music model, 4-bit models; weights Turbo 1379 MB, XL 2851 MB). Working memory with flash attention at 240 / 480 / 600 s: Turbo 579 / 1192 / 1512 MB, XL 855 / 1743 / 2200 MB; without: Turbo 959 / 3026 / 4491, XL 1673 / 5576 / 8364. A remix needs the same as a normal song of that length: the source is encoded in tiles before the music model is loaded, the tokeniser needs 1 MB. Formula: `acecpp.remix_needs_mb`. Not yet run on a real 4 GB card: the owner tests.

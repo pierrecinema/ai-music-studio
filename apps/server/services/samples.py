@@ -201,7 +201,8 @@ def analyze(path: str) -> dict:
     e = np.maximum(env - np.median(env), 0)
     best, best_r = bpm, -1.0
     for cand in np.arange(bpm * 0.985, bpm * 1.015, 0.01):
-        r = abs(np.sum(e * np.exp(2j * np.pi * ft * cand / 60.0)))
+        # the second term counts in half beats: a kick that moves by half a beat in the middle of a song cannot bend the tempo
+        r = max(abs(np.sum(e * np.exp(2j * np.pi * ft * cand / 60.0))), abs(np.sum(e * np.exp(4j * np.pi * ft * cand / 60.0))))
         if r > best_r:
             best, best_r = float(cand), r
     bpm = best

@@ -3,6 +3,13 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.216
+
+- **Longer songs with the XL model on graphics cards with 4 GB.** On older cards (without the fast attention mode) a song of 3 minutes needed more memory than the card has. The engine now works in smaller steps with exactly the same result and needs about 1 GB less for 3 minutes, so by our measurements songs of up to about 5 minutes have room. The app replaces the engine program by itself at the start (about 17 MB, Windows).
+- **No more endless retries.** When a song does not fit on the graphics card, the app makes it with the smaller Turbo model at once and says so, or tells you to make it shorter. The finished plan of a song is kept when a try fails, instead of being worked out again for minutes.
+- **Remix: XL Turbo is chosen by itself** when it is installed, because the small Turbo model makes thin remixes. You can still choose the small one; the page then shows a note.
+- **Fixed: the kick stopped for four bars in the middle of a drop** in longer remixes in which the app plays the drums of the style (for example trance).
+
 ## 1.0.215
 
 - **LoRA works with the fast ACE-Step models on AMD, Intel and all other cards that use Vulkan.** Until now the graphics card could not work a LoRA into the 4-bit models, and the song was made without it. Now the processor does this step, about half a minute per song, and the song itself is still made on the graphics card. The app replaces the engine program by itself at the start (about 17 MB, Windows).

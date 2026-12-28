@@ -230,6 +230,18 @@ def test_the_drums_of_the_style_join_in_only_where_the_beat_is_missing():
     assert cr.drums_for(soft, sr, plan) is None                              # no second kick
 
 
+def test_the_kick_of_the_app_does_not_rest_in_the_middle_of_a_drop():
+    """28.12.2026: the drums of the app took a break of their own after 24 bars, in a trance remix right in the drop."""
+    sr, bar = 22050, 240 / 138
+    plan = {"tempo": 138.0, "bars": 60, "kit": "trance", "plan": [{"part": "intro", "at": 0, "bars": 8}, {"part": "drop", "at": 8, "bars": 52}]}
+    t = np.arange(int(round(60 * bar * sr))) / sr
+    pads = (0.1 * sum(np.sin(2 * np.pi * f * t) for f in (147, 220, 277, 330)))[:, None].repeat(2, 1).astype(np.float32)
+    from services import club_drums
+    made = club_drums._band(cr.drums_for(pads, sr, plan).mean(1), sr, 35, 110)
+    loud = [float(np.abs(made[int(b * bar * sr):int((b + 1) * bar * sr)]).max()) for b in range(60)]
+    assert min(loud) > 0.5 * max(loud), [round(x, 2) for x in loud]
+
+
 def test_a_kick_that_is_hardly_heard_does_not_count():
     from services import club_arrange as ca, club_drums
     sr, bar = 22050, 240 / 124

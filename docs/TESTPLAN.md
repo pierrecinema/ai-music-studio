@@ -2516,3 +2516,12 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 4. Stärke 0,75 und 1,0 vergleichen: Was klingt besser?
 5. Erstellen → Remix, ein laut gemasterter Song: Die Wellenform zeigt Beats, Pausen und laute Teile, nicht nur einen Block, auch bei den drei Vorschlägen.
 6. Linux (Ubuntu 24.04, Mint 22, Zorin 18): Einstellungen → AI-Engines → KI-Instrumente → Ausgewählte installieren läuft durch.
+
+## 281. Version 1.0.216: lange Songs mit XL auf 4 GB, Remix mit XL
+
+1. App nach dem Update öffnen und etwa eine Minute warten: Die Engine (17 MB) wird im Hintergrund ausgetauscht.
+2. Erstellen, XL Turbo (fast), 180 Sekunden: Der Song läuft auf der Karte durch, ohne Hinweis auf ein kleineres Modell. Zeit notieren (140 Sekunden mit 1.0.215: knapp 7:00).
+3. Gleicher Song mit 300 Sekunden: läuft durch. Passt er nicht, macht die App ihn sofort mit dem kleineren Turbo-Modell und sagt es.
+4. Erstellen, das kleine Turbo-Modell wählen, dann oben auf Remix: XL Turbo ist gewählt. Dort wieder das kleine Modell wählen: Es erscheint ein Hinweis mit dem Knopf „Wechseln zu“.
+5. Bibliothek → „⇄ Remix“ bei einem Song: ebenfalls XL Turbo.
+6. Remix, Trance, Länge 3:00: Wenn die App das Schlagzeug spielt (Spur „Drums“ im Studio), läuft der Kick im Drop durch.

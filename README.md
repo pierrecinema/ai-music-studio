@@ -68,11 +68,14 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.215: LoRA on every graphics card
+### New in 1.0.216: longer songs with XL on 4 GB cards
 
-- **LoRA** now works with the fast ACE-Step models on AMD, Intel and all other cards that use Vulkan. Until now the song was made without it.
-- **Linux:** the app sets up its own Python 3.11 when the system has no fitting version, so AI Instruments can be installed on Ubuntu 24.04, Linux Mint 22 and Zorin OS 18.
-- A clear message instead of "Failed to fetch" when the AI part of the app does not answer.
+- **Longer songs with the XL model on older graphics cards with 4 GB:** the engine works in smaller steps with the same result, so songs of up to about 5 minutes have room.
+- When a song does not fit on the graphics card, the app takes the smaller model at once instead of trying the same again and again.
+- **Remix:** XL Turbo is chosen by itself when it is installed, and the kick no longer stops in the middle of a drop.
+- Since 1.0.215: **LoRA** works with the fast ACE-Step models on AMD, Intel and all other cards that use Vulkan.
+- Since 1.0.215: **Linux:** the app sets up its own Python 3.11 when the system has no fitting version, so AI Instruments can be installed on Ubuntu 24.04, Linux Mint 22 and Zorin OS 18.
+- Since 1.0.215: a clear message instead of "Failed to fetch" when the AI part of the app does not answer.
 - Since 1.0.214: **Remix:** the music model plays your whole song anew as a club version, and your original vocals go on top. The Library has a *⇄ Remix* button for every song.
 - Since 1.0.214: the trigger word of a LoRA is added to the prompt by itself.
 - Since 1.0.213: when the new music has only a faint kick, the kick of the style plays in its place.

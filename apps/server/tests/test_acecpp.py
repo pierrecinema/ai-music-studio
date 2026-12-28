@@ -212,6 +212,7 @@ def test_a_lost_graphics_card_restarts_the_engine_and_the_take_is_tried_again(tm
     monkeypatch.setenv("AMS_ACECPP_DIR", str(d))
     monkeypatch.setenv("AMS_ACECPP_MODELS", str(m))
     monkeypatch.setenv("FAKE_CRASH_FILE", str(flag))
+    monkeypatch.setenv("FAKE_LOG", str(tmp_path / "calls_lost.jsonl"))
     warnings, done = [], []
     out = tmp_path / "e.wav"
     secs = acecpp.generate({"caption": "techno", "instrumental": True, "seconds": 30, "seed": 5}, str(out),
@@ -219,6 +220,8 @@ def test_a_lost_graphics_card_restarts_the_engine_and_the_take_is_tried_again(tm
                            on_done=lambda i, s: done.append(i))
     assert secs == 30.0 and done == [0] and out.read_bytes().endswith(b"fake-audio-5")
     assert not flag.exists() and any("graphics card failed" in w for w in warnings)
+    # the plan of the song took minutes and is still good: it is not made again
+    assert [c[0] for c in calls(tmp_path / "calls_lost.jsonl")].count("/lm") == 1
 
 
 def test_other_failures_are_not_retried(tmp_path, monkeypatch):
@@ -559,7 +562,7 @@ def remix(tmp_path, monkeypatch, seconds, vram, fail=0, engine="ace-step-cpp-xl"
     return [("XL" if "-xl-" in a else "Turbo", "CPU" if b else "GPU") for a, b in made], warnings
 
 
-@pytest.mark.parametrize("seconds,vram,engine,want", [(100, 4, "ace-step-cpp-xl", ("XL", "GPU")), (240, 4, "ace-step-cpp-xl", ("Turbo", "GPU")),
+@pytest.mark.parametrize("seconds,vram,engine,want", [(100, 4, "ace-step-cpp-xl", ("XL", "GPU")), (300, 4, "ace-step-cpp-xl", ("XL", "GPU")), (420, 4, "ace-step-cpp-xl", ("Turbo", "GPU")),
                                                       (600, 4, "ace-step-cpp", ("Turbo", "GPU")), (600, 8, "ace-step-cpp-xl", ("XL", "GPU")),
                                                       (600, 2, "ace-step-cpp-xl", ("Turbo", "CPU")), (600, 0, "ace-step-cpp-xl", ("XL", "GPU"))])
 def test_a_remix_stays_on_the_graphics_card_when_it_fits(tmp_path, monkeypatch, seconds, vram, engine, want):
@@ -575,7 +578,7 @@ def test_a_remix_that_fails_on_the_card_goes_on_with_the_smaller_model_and_then_
 
 
 def test_a_remix_without_the_small_model_goes_to_the_processor(tmp_path, monkeypatch):
-    made, _ = remix(tmp_path, monkeypatch, 240, 4, turbo=False)
+    made, _ = remix(tmp_path, monkeypatch, 420, 4, turbo=False)
     assert made == [("XL", "CPU")]
 
 
@@ -599,6 +602,47 @@ def test_a_program_that_crashes_while_planning_goes_on_the_safer_way(tmp_path, m
     assert acecpp.no_fa_enabled() == (crash == "fa")               # kept only when it helped
     assert any("crashed" in w for w in warnings) == (crash != "memory")
     assert not any("song is tried again" in w for w in warnings)
+
+
+@pytest.mark.parametrize("turbo", [True, False])
+def test_a_song_too_long_for_the_card_is_not_tried_again_the_same_way(tmp_path, monkeypatch, turbo):
+    """The owner's 180 seconds with XL on 4 GB: the same try again and again, with a new plan (minutes) each time."""
+    d, m = make_install(tmp_path)
+    if turbo:
+        (m / "acestep-v15-turbo-Q4_K_M.gguf").write_bytes(b"x")
+    monkeypatch.setenv("AMS_ACECPP_DIR", str(d))
+    monkeypatch.setenv("AMS_ACECPP_MODELS", str(m))
+    monkeypatch.setattr(acecpp.time, "sleep", lambda s: None)
+    made, warnings = [], []
+
+    class Engine:
+        fp16, dit, proc, merging = True, None, None, False
+
+        def __init__(self, folder, adapters, log=None, extra=()):
+            pass
+
+        start = stop = lambda self: None
+        alive = lambda self: True  # noqa: E731
+        get_json = lambda self, path: {}  # noqa: E731
+        tail = lambda self: "ErrorOutOfDeviceMemory\n[DiT] FATAL: failed to allocate graph"  # noqa: E731
+
+        def job(self, path, body, files=None, **k):
+            made.append((path, "XL" if "-xl-" in body["synth_model"] else "Turbo"))
+            if path == "/lm":
+                return "application/json", json.dumps(dict(body, audio_codes=" ".join(["7"] * 900))).encode()
+            if "-xl-" in body["synth_model"]:
+                raise RuntimeError("The engine stopped.")
+            return "audio/wav", b"done"
+    monkeypatch.setattr(acecpp, "Server", Engine)
+    run = lambda: acecpp.generate({"caption": "house", "seconds": 180, "seed": 1}, str(tmp_path / "l.wav"), engine="ace-step-cpp-xl",  # noqa: E731
+                                  log=lambda *_: None, on_warning=warnings.append)
+    if turbo:
+        run()
+        assert made == [("/lm", "XL"), ("/synth", "XL"), ("/synth", "Turbo")] and any("smaller Turbo model" in w for w in warnings)
+    else:
+        with pytest.raises(RuntimeError, match="Make it shorter"):
+            run()
+        assert made == [("/lm", "XL"), ("/synth", "XL")]
 
 
 def test_the_merge_of_a_lora_is_shown_while_it_runs():

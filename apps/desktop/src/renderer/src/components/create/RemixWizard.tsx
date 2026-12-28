@@ -33,6 +33,8 @@ interface Props {
   onSeconds: (v: string) => void
   plainOnly: boolean             // ACE-Step v1: no tempo, length or original vocals
   canKeep: boolean               // the fast engine: the only one that can make music around the original vocals
+  better: string                 // the XL model, when the smaller one is chosen ('' = nothing better here)
+  onUseBetter: () => void
   fastName: string               // a fast engine that is installed here ('' = none)
   onUseFast: () => void
   lyrics: string
@@ -286,6 +288,12 @@ export function RemixWizard(p: Props): React.ReactElement {
         <div style={warn}>
           {p.engineName} {tr('cannot work from a source song yet, so it would ignore your song.')} {tr('A remix needs an ACE-Step model: v1, 1.5 Turbo or one of the fast Turbo models.')}{' '}
           {p.switchName && <button className="btn btn-ghost" style={{ fontSize: 11, padding: '1px 8px' }} onClick={p.onUseCoverEngine}>{tr('Switch to')} {p.switchName}</button>}
+        </div>
+      )}
+      {p.better && (
+        <div style={warn}>
+          {tr('This smaller model makes thin remixes with less music. The XL model sounds much better.')}{' '}
+          <button className="btn btn-ghost" style={{ fontSize: 11, padding: '1px 8px' }} onClick={p.onUseBetter}>{tr('Switch to')} {p.better}</button>
         </div>
       )}
       {p.canCover && p.vramGb > 0 && p.vramGb < 8 && (

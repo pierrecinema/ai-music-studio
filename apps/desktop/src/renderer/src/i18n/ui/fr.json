@@ -2702,5 +2702,6 @@
  "like song": "comme chanson",
  "Volume of the vocals": "Volume du chant",
  "Open this song in Create → Remix, to make a club version of it": "Ouvrir ce morceau dans Créer → Remix pour en faire une version club",
- "The AI part of the app does not answer. After a new installation: Settings → AI Engines → Setup assistant. Otherwise it has just stopped (often because the memory was full) and starts again by itself: wait ten seconds and try again.": "La partie IA de l'application ne répond pas. Après une nouvelle installation : Paramètres → Moteurs IA → Assistant d’installation. Sinon, elle vient de s'arrêter (souvent parce que la mémoire était pleine) et redémarre toute seule : attends dix secondes et réessaie."
+ "The AI part of the app does not answer. After a new installation: Settings → AI Engines → Setup assistant. Otherwise it has just stopped (often because the memory was full) and starts again by itself: wait ten seconds and try again.": "La partie IA de l'application ne répond pas. Après une nouvelle installation : Paramètres → Moteurs IA → Assistant d’installation. Sinon, elle vient de s'arrêter (souvent parce que la mémoire était pleine) et redémarre toute seule : attends dix secondes et réessaie.",
+ "This smaller model makes thin remixes with less music. The XL model sounds much better.": "Ce modèle plus petit fait des remix pauvres, avec moins de musique. Le modèle XL sonne bien mieux."
 }

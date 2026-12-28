@@ -43,6 +43,11 @@ Spam comments (for example a PowerShell command with `iex` / `irm` that "fixes" 
 `gh api -X DELETE repos/pierrecinema/ai-music-studio/issues/comments/<id>`. Then warn the user whose issue it is, in one sentence, not to run the command.
 Accounts cannot be blocked from here; tell the owner only if it happens again.
 
+## Signature on GitHub (standing instruction from the owner, 28.12.2026)
+
+Answers in issues end with a greeting: `Best regards, pierrecinema` (in the user's language when the answer is in it).
+Commit messages and pull request descriptions carry no "Generated with Claude Code" and no `Co-Authored-By` / `Claude-Session` lines.
+
 ## Wiki
 
 The GitHub wiki is generated from `docs/wiki` (workflow `Publish wiki` on every push to `main`). When a menu or

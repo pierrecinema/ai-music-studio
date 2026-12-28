@@ -199,7 +199,7 @@ Next to *Loops*: this page makes a **club version** (or any other version) of a 
 
 **The waveforms:** at the top your song, below it in every suggestion the same song in the planned arrangement of that remix. It is a preview of the arrangement, not of the finished sound.
 
-**Which model:** *ACE-Step 1.5 XL Turbo, fast* plays the styles more clearly than the small Turbo model. Every seed gives another remix: if one does not sound like the style, make another one.
+**Which model:** *ACE-Step 1.5 XL Turbo, fast* plays the styles more clearly than the small Turbo model, so the page chooses it by itself when it is installed (since 1.0.216). Every seed gives another remix: if one does not sound like the style, make another one.
 
 **Mix it yourself:** with the original vocals, **→ Studio** puts the tracks of the remix (vocals, vocal effects, music, and drums if the app added them) on tracks of their own, in one group and in time. They are also saved in the [[Library]] under *Stems*: **All stems into the Studio**.
 
@@ -207,6 +207,6 @@ Next to *Loops*: this page makes a **club version** (or any other version) of a 
 
 A remix works with **every ACE-Step model**; v1 cannot keep the original vocals or change the tempo and the length. With another model (MusicGen…) the page says so and offers *Switch to* a model that can.
 
-**Requirements:** a remix is made in one piece, so the graphics memory limits the length. Since 1.0.190 the app works out what a song needs (calculated from measurements of the model, not tested on every card): with **Turbo** a song of up to 10 minutes has room on a 4 GB card, with **XL** about 2½ minutes on 4 GB and 10 minutes on 8 GB. Older cards that need the slower attention mode (the app finds this out by itself) take about 6 minutes with Turbo and 2 minutes with XL on 4 GB. When a song does not fit with XL, the app takes the Turbo model on the graphics card if it is installed, and the processor (up to hours) only as the last way out. A message under the song says which way was taken.
+**Requirements:** a remix is made in one piece, so the graphics memory limits the length. Since 1.0.190 the app works out what a song needs (calculated from measurements of the model, not tested on every card): with **Turbo** a song of up to 10 minutes has room on a 4 GB card, with **XL** about 5 minutes on 4 GB and 10 minutes on 8 GB. Since 1.0.216 this is also true for older cards that need the slower attention mode (the app finds this out by itself). When a song does not fit with XL, the app takes the Turbo model on the graphics card if it is installed, and the processor (up to hours) only as the last way out. A message under the song says which way was taken.
 
 </details>

@@ -2702,5 +2702,6 @@
  "like song": "同歌曲",
  "Volume of the vocals": "人声音量",
  "Open this song in Create → Remix, to make a club version of it": "在“创建 → Remix”中打开这首歌，制作俱乐部版本",
- "The AI part of the app does not answer. After a new installation: Settings → AI Engines → Setup assistant. Otherwise it has just stopped (often because the memory was full) and starts again by itself: wait ten seconds and try again.": "应用的 AI 部分没有响应。新安装后：设置 → AI 引擎 → 设置助手。否则它刚刚停止了（常见原因是内存已满），会自动重新启动：请等待十秒后再试。"
+ "The AI part of the app does not answer. After a new installation: Settings → AI Engines → Setup assistant. Otherwise it has just stopped (often because the memory was full) and starts again by itself: wait ten seconds and try again.": "应用的 AI 部分没有响应。新安装后：设置 → AI 引擎 → 设置助手。否则它刚刚停止了（常见原因是内存已满），会自动重新启动：请等待十秒后再试。",
+ "This smaller model makes thin remixes with less music. The XL model sounds much better.": "这个较小的模型生成的混音单薄，音乐较少。XL 模型的效果好得多。"
 }

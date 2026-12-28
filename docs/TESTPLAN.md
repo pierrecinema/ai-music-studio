@@ -2480,3 +2480,9 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 3. „→ Studio“: Hat die App das Schlagzeug ergänzt, liegt es auf einer eigenen Spur „Drums“.
 4. Rechenzeit notieren (1.0.209 mit XL Turbo: 3:10 für 1:00).
 5. „Ohne Gesang“: nur Musik, mit Beat.
+
+## 276. Version 1.0.211: Remix immer mit Kick
+
+1. Erstellen → Remix, XL Turbo, Trance, 138 BPM, Länge 1:00: Der Kick ist ab der ersten Sekunde da, nur im Aufbau vor dem Drop fehlt er.
+2. Melodic Techno und Progressive House: Clap und Hi-Hats sind neben dem Kick gut zu hören.
+3. House oder Drum and Bass: kein doppelter Kick.

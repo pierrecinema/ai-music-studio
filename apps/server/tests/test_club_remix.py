@@ -208,10 +208,15 @@ def test_the_drums_of_the_style_join_in_only_where_the_beat_is_missing():
         at += bars
     plan = {"tempo": tempo, "bars": at, "plan": parts, "kit": "progressive house"}
     t = np.arange(int(round(at * bar * sr))) / sr
-    pads = (0.1 * sum(np.sin(2 * np.pi * f * t) for f in (73.4, 220, 277, 330)))[:, None].repeat(2, 1).astype(np.float32)
+    pads = (0.1 * sum(np.sin(2 * np.pi * f * t) for f in (147, 220, 277, 330)))[:, None].repeat(2, 1).astype(np.float32)
     made = cr.drums_for(pads, sr, plan)
     level = lambda b: float(np.abs(made[int(b * bar * sr):int((b + 1) * bar * sr)]).max())  # noqa: E731
-    assert ca.groove(pads, sr, bar, parts)[0] < cr.KICK_CLEAR < ca.groove(pads + made, sr, bar, parts)[0]
+    assert ca.groove(pads, sr, bar, 8, 8) == (False, False) and ca.groove(pads + made, sr, bar, 8, 8) == (True, True)
+    late = 0.5 * np.sin(2 * np.pi * 55 * t) * np.clip(np.sin(np.pi * ((t / (bar / 4)) % 1)), 0, 1) ** 2      # a bass that pumps is not a kick
+    bass = pads + late[:, None].astype(np.float32)
+    assert not ca.groove(bass, sr, bar, 8, 8)[0]
+    with_kick = bass + cr.drums_for(bass, sr, plan)
+    assert np.abs(with_kick[int(0.1 * sr) - 2000:int(0.1 * sr)]).max() > np.abs(bass[int(0.1 * sr) - 2000:int(0.1 * sr)]).max()      # from the first beat on
     assert level(10) > 0.2 and level(17) == 0 and np.abs(made[int(7.76 * bar * sr):int(7.99 * bar * sr)]).max() == 0      # drop, break, silence before the drop
     own = club_drums.render("house", tempo, [True] * at, sr)[0][: len(pads)]
     assert cr.drums_for(pads + own, sr, plan) is None                        # music with a groove stays as it is

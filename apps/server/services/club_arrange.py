@@ -206,22 +206,35 @@ def beat_positions(beats: np.ndarray, beat: float, seconds: float) -> np.ndarray
     return np.arange(count) * beat + np.interp(np.arange(count), k, smooth)
 
 
-def groove(x: np.ndarray, sr: int, bar: float, plan: list[dict]) -> tuple[float, float]:
-    """How far the beat stands out in the drops, in dB: (kick, claps and hi-hats). `x` lies on the grid. The owner heard "only pads, no beats"
-    at 3 to 5 dB for the kick, and a real house and drum and bass groove at 11 (28.12.2026)."""
+def groove(x: np.ndarray, sr: int, bar: float, at: int, bars: int, four: bool = True) -> tuple[bool, bool]:
+    """(is there a kick, are there claps or hi-hats) in these bars. `x` lies on the grid. four: the style has a kick on every beat.
+
+    Measured on 8 pieces of the music model (28.12.2026): a kick strikes at 110 to 400 Hz right on the beat (house 6 dB, disco 13, the kicks
+    of the app 17 to 20 above the usual level there). A bass line that pumps does not (trance 1 to 3): the owner heard "only a break, no beat"."""
     from scipy.signal import butter, sosfiltfilt
-    found = []
-    for lo, hi in ((35, 110), (1500, 14000)):
-        y = sosfiltfilt(butter(4, (lo, min(hi, 0.45 * sr)), "band", fs=sr, output="sos"), x.mean(1)) ** 2
-        bars = []
-        for s in plan:
-            for b in range(s["at"], s["at"] + s["bars"]) if s["part"] == "drop" else ():
-                cut = np.linspace(b * bar * sr, (b + 1) * bar * sr, 65).astype(int)
-                if cut[-1] <= len(y):
-                    bars.append([y[i:j].mean() for i, j in zip(cut[:-1], cut[1:])])
-        usual = np.sqrt(np.median(bars, 0)) if bars else np.zeros(64)                          # the bar as it is most of the time
-        found.append(float(20 * np.log10((usual.max() + 1e-7) / (np.percentile(usual, 25) + 1e-7))))
-    return found[0], found[1]
+    y = x[int(at * bar * sr):int((at + bars) * bar * sr)].mean(1)
+    if len(y) < bar * sr:
+        return False, False
+    whole = float(np.sqrt(np.mean(y ** 2))) + 1e-9
+
+    def usual(lo: float, hi: float, steps: int) -> np.ndarray:           # the bar as it is most of the time, in `steps` steps
+        z = sosfiltfilt(butter(4, (lo, min(hi, 0.45 * sr)), "band", fs=sr, output="sos"), y) ** 2
+        cut = np.linspace(0, bar * sr, steps + 1)
+        rows = [[z[int(k * bar * sr + a):int(k * bar * sr + b)].mean() for a, b in zip(cut[:-1], cut[1:])] for k in range(int(len(y) / sr / bar + 0.01))]
+        return np.sqrt(np.median(rows, 0)) + 1e-9
+    depth = lambda u: 20 * np.log10(u.max() / np.percentile(u, 25))  # noqa: E731
+    low = usual(35, 110, 64)
+    strong = 20 * np.log10(np.sqrt(np.mean(low ** 2)) / whole) > -9
+    kick = depth(low) > 8
+    if four:
+        def on_beat(lo: float, hi: float) -> np.ndarray:                 # one beat in 24 steps, from 60 ms before it
+            z = sosfiltfilt(butter(2, (lo, hi), "band", fs=sr, output="sos"), y) ** 2
+            q, w = bar / 4, max(1, int(bar / 96 * sr))
+            rows = [[z[a:a + w].mean() for a in ((np.arange(24) * q / 24 + k * q - 0.06) * sr).astype(int)] for k in range(1, int(len(y) / sr / q) - 1)]
+            return 10 * np.log10(np.median(rows, 0) + 1e-12)
+        deep, strike = on_beat(35, 110), on_beat(110, 400)
+        kick = strike[2:5].max() - np.median(strike) > 4.5 and deep[3:6].max() - deep[:2].mean() > 2
+    return bool(strong and kick), bool(depth(usual(1500, 14000, 64)) > 14)
 
 
 def own_beats(beats: np.ndarray, one: int, beat: float, seconds: float) -> np.ndarray | None:

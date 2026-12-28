@@ -68,13 +68,14 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.217: the Studio, as a musician wished for it
+### New in 1.0.218: long songs on older graphics cards
 
-- **Amount of every effect (dry / wet):** a small knob next to the on/off switch, for built-in effects, VST plugins and the master.
-- **Lock a track** against accidental edits, with the small lock in its header.
-- **Click into the waveform** and the playhead jumps there: in the new song strip at the bottom of the Mixer and in the details of a clip, both with zoom.
-- **Zoom and Punch in follow the playhead,** and the space bar stops the way you chose at the Stop button.
-- Fixed: VST plugins with a delay of their own were heard too late.
+- **Songs of 3 minutes and more with the XL model on older graphics cards:** the card gets its work in much smaller pieces, so that Windows does not reset it in the middle of the song ("device lost").
+- Fixed: the engine could stop during long songs on some graphics cards.
+- Since 1.0.217: **amount of every effect (dry / wet)** in the Studio, for built-in effects, VST plugins and the master.
+- Since 1.0.217: **lock a track** against accidental edits, with the small lock in its header.
+- Since 1.0.217: **click into the waveform** and the playhead jumps there: in the new song strip at the bottom of the Mixer and in the details of a clip, both with zoom.
+- Since 1.0.217: zoom and Punch in follow the playhead, and the space bar stops the way you chose at the Stop button.
 - Since 1.0.216: **longer songs with the XL model on older graphics cards with 4 GB.** When a song does not fit, the app takes the smaller model at once.
 - Since 1.0.216: **Remix:** XL Turbo is chosen by itself when it is installed, and the kick no longer stops in the middle of a drop.
 - Since 1.0.215: **LoRA** works with the fast ACE-Step models on AMD, Intel and all other cards that use Vulkan.

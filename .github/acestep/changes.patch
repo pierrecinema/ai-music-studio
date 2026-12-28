@@ -238,7 +238,7 @@ index 3108b54..857b5c3 100644
  //
  // Responsibilities split between caller and helper:
 diff --git a/src/dit-graph.h b/src/dit-graph.h
-index 39c1db9..8881d66 100644
+index 39c1db9..2cb9396 100644
 --- a/src/dit-graph.h
 +++ b/src/dit-graph.h
 @@ -116,6 +116,13 @@ static struct ggml_tensor * dit_ggml_build_temb(struct ggml_context * ctx,
@@ -255,7 +255,7 @@ index 39c1db9..8881d66 100644
  // F32 manual attention (fallback when flash_attn_ext is not available or imprecise).
  // Q: [D, S, Nh], K: [D, S_kv, Nkv], V: [D, S_kv, Nkv]
  // mask: [S_kv, S] F16 or NULL, scale: 1/sqrt(D)
-@@ -126,10 +133,24 @@ static struct ggml_tensor * dit_attn_f32(struct ggml_context * ctx,
+@@ -126,10 +133,25 @@ static struct ggml_tensor * dit_attn_f32(struct ggml_context * ctx,
                                           struct ggml_tensor *  v,
                                           struct ggml_tensor *  mask,
                                           float                 scale) {
@@ -268,7 +268,8 @@ index 39c1db9..8881d66 100644
 +    const int64_t        S     = q->ne[1];
 +    int64_t              parts = q->ne[3] == 1 ? 1 + (S * k->ne[1] * q->ne[2] * 4 - 1) / dit_scores_max() : 1;
 +    parts                      = parts > 16 ? 16 : parts;  // the graph has room for 8192 nodes
-+    const int64_t        step  = (S + parts - 1) / parts;
++    // Whole blocks of 128 rows: a part of the mask (F16) must start at a multiple of 256 bytes, or some graphics cards refuse it.
++    const int64_t        step  = parts == 1 ? S : ((S + parts - 1) / parts + 127) / 128 * 128;
 +    struct ggml_tensor * vt    = ggml_cont(ctx, ggml_transpose(ctx, v));
 +    struct ggml_tensor * out   = NULL;
 +    for (int64_t at = 0; at < S; at += step) {

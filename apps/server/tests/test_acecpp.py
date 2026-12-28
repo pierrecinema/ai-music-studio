@@ -51,7 +51,7 @@ FAKE = textwrap.dedent('''\
             u = urlparse(self.path)
             jid = str(len(jobs) + 1)
             if os.environ.get("FAKE_LOG"):
-                open(os.environ["FAKE_LOG"], "a").write(json.dumps([u.path, body, args]) + "\\n")
+                open(os.environ["FAKE_LOG"], "a").write(json.dumps([u.path, body, args, os.environ.get("GGML_VK_MAX_NODES_PER_SUBMIT", "")]) + "\\n")
             if u.path == "/lm":
                 seen.append(("lm", body))
                 item = dict(body, lyrics=body.get("lyrics") or "[Verse] la la", duration=body["duration"], audio_codes=",".join(str(n) for n in range(int(body["duration"] * 5))), bpm=120, caption="PLANNED " + body["caption"])
@@ -71,7 +71,12 @@ FAKE = textwrap.dedent('''\
                 seen.append(("synth", body))
                 flag = os.environ.get("FAKE_CRASH_FILE")
                 if flag and os.path.exists(flag):
-                    os.remove(flag)
+                    left = open(flag).read()
+                    if len(left) > 1:
+                        open(flag, "w").write(left[1:])
+                    else:
+                        os.remove(flag)
+                    print("[DiT] Solver: ODE Euler (1 NFE/step, order 1)", flush=True)
                     print(os.environ.get("FAKE_CRASH_TEXT", "ggml_vulkan: device lost on Vulkan0"), flush=True)
                     os._exit(1)
                 b = b"BOUNDARY"
@@ -533,7 +538,7 @@ def remix(tmp_path, monkeypatch, seconds, vram, fail=0, engine="ace-step-cpp-xl"
     class Engine:
         fp16, dit, proc = True, None, None
 
-        def __init__(self, folder, adapters, log=None, extra=()):
+        def __init__(self, folder, adapters, log=None, extra=(), env=None):
             self.cpu = "--device" in extra
 
         def start(self):
@@ -618,7 +623,7 @@ def test_a_song_too_long_for_the_card_is_not_tried_again_the_same_way(tmp_path, 
     class Engine:
         fp16, dit, proc, merging = True, None, None, False
 
-        def __init__(self, folder, adapters, log=None, extra=()):
+        def __init__(self, folder, adapters, log=None, extra=(), env=None):
             pass
 
         start = stop = lambda self: None
@@ -653,3 +658,30 @@ def test_the_merge_of_a_lora_is_shown_while_it_runs():
     srv.proc = type("P", (), {"stdout": io.BytesIO(b"[Adapter] merging on the CPU\n[Adapter] LoRA merged 256 pairs\n[Adapter] Merge time: 32290.0 ms\n")})()
     srv._read()
     assert seen == [True, True, False]
+
+
+@pytest.mark.parametrize("old, losses, sizes, models", [
+    (True, 0, ["4"], ["XL"]), (True, 1, ["4", "1"], ["XL"] * 2), (True, 3, ["4", "1", "1", "1"], ["XL", "XL", "XL", "Turbo"]),
+    (False, 0, [""], ["XL"]), (False, 1, ["", "1"], ["XL"] * 2)])
+def test_a_card_that_is_reset_by_windows_gets_smaller_pieces_of_work(tmp_path, monkeypatch, old, losses, sizes, models):
+    """The owner's 180 seconds with XL on the R9 290 (28.12.2026): "device lost" three times in the same way."""
+    d, m = make_install(tmp_path)
+    (m / "acestep-v15-turbo-Q4_K_M.gguf").write_bytes(b"x")
+    if old:
+        (m / ".planning-on-cpu").write_text("x")
+    flag, log = tmp_path / "lose", tmp_path / "calls_pieces.jsonl"
+    if losses:
+        flag.write_text("x" * losses)
+    for k, v in (("AMS_ACECPP_DIR", d), ("AMS_ACECPP_MODELS", m), ("AMS_ACECPP_LM", "0"), ("FAKE_CRASH_FILE", flag), ("FAKE_LOG", log)):
+        monkeypatch.setenv(k, str(v))
+    monkeypatch.delenv("GGML_VK_MAX_NODES_PER_SUBMIT", raising=False)
+    real = acecpp.time.sleep
+    monkeypatch.setattr(acecpp.time, "sleep", lambda s: real(min(s, 0.1)))
+    warnings, lines = [], []
+    song = {"caption": "techno", "seconds": 180, "seed": 7}
+    acecpp.generate(song, str(tmp_path / "w.wav"), engine="ace-step-cpp-xl", log=lines.append, on_warning=warnings.append)
+    made = calls(log)
+    assert [c[3] for c in made] == sizes and ["XL" if "-xl-" in c[1]["synth_model"] else "Turbo" for c in made] == models
+    assert any("smaller Turbo model" in w for w in warnings) == ("Turbo" in models)
+    assert any("s after the start of the music model" in x for x in lines) == bool(losses)
+    assert acecpp.pieces_remembered() == ((1 if losses == 0 else min(3, losses + 1)) if old else 0)      # an old card starts with what worked

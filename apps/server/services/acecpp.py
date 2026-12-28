@@ -95,6 +95,39 @@ def remember_no_fa() -> None:
         pass
 
 
+# Windows takes a graphics card away from a program ("device lost") when one piece of work keeps it busy for more than two
+# seconds. The engine sends up to 100 operations of the music model in one piece: on an old card that is too long for songs
+# from about 3 minutes with the XL model (Radeon R9 290, 28.12.2026). Smaller pieces give exactly the same song.
+WORK_PIECES: list[dict[str, str]] = [
+    {},
+    {"GGML_VK_MAX_NODES_PER_SUBMIT": "4"},                                                                        # old cards, always
+    {"GGML_VK_MAX_NODES_PER_SUBMIT": "1", "GGML_VK_SERIALIZE_SUBMISSIONS": "1", "DIT_SCORES_MB": "64"},            # after a "device lost"
+    {"GGML_VK_MAX_NODES_PER_SUBMIT": "1", "GGML_VK_SERIALIZE_SUBMISSIONS": "1", "DIT_SCORES_MB": "32", "GGML_VK_DISABLE_FUSION": "1"},
+]
+
+
+def _pieces_marker() -> str:
+    return os.path.join(models_dir() or ".", ".graphics-small-pieces")
+
+
+def pieces_remembered() -> int:
+    """How small the pieces of work for the graphics card are on this PC (index in WORK_PIECES)."""
+    base = 1 if lm_on_cpu_remembered() else 0
+    try:
+        with open(_pieces_marker(), encoding="utf-8") as f:
+            return max(base, min(len(WORK_PIECES) - 1, int(f.read(4).strip() or 0)))
+    except (OSError, ValueError):
+        return base
+
+
+def remember_pieces(level: int) -> None:
+    try:
+        with open(_pieces_marker(), "w", encoding="utf-8") as f:
+            f.write("%d\n" % level)
+    except OSError:
+        pass
+
+
 def is_cpp_engine(engine: str | None) -> bool:
     return engine in VARIANTS
 
@@ -336,7 +369,8 @@ def _free_port() -> int:
 class Server:
     """ace-server for the length of one job."""
 
-    def __init__(self, models: str, adapters: str = "", log=print, exe: str | None = None, extra: list[str] | None = None):
+    def __init__(self, models: str, adapters: str = "", log=print, exe: str | None = None, extra: list[str] | None = None,
+                 env: dict[str, str] | None = None):
         self.exe = exe or server_exe()
         if not self.exe:
             raise RuntimeError("The fast ACE-Step engine is not installed.")
@@ -345,6 +379,8 @@ class Server:
         self.base = f"http://127.0.0.1:{self.port}"
         self.proc: subprocess.Popen | None = None
         self.extra = list(extra or [])
+        self.env = dict(env or {})
+        self.mark: float | None = None      # when the music model started or finished its last step (to see how long the card worked before it failed)
         self.lines: list[str] = []
         self.dit: tuple[int, int] | None = None   # (step, steps) of the music model, read from its "[DiT] Step 3/8" lines: a real progress bar
         self.merging = False                # a LoRA is being worked into the 4-bit model on the processor (about half a minute)
@@ -363,7 +399,7 @@ class Server:
             self.log("[acestep.cpp] extra switches: " + " ".join(extra))
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
         self.proc = subprocess.Popen(cmd, cwd=os.path.dirname(self.exe), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                     creationflags=flags, **({"start_new_session": True} if sys.platform != "win32" else {}))
+                                     env={**self.env, **os.environ}, creationflags=flags, **({"start_new_session": True} if sys.platform != "win32" else {}))
         threading.Thread(target=self._read, daemon=True).start()
         end = time.time() + timeout
         while time.time() < end:
@@ -386,6 +422,10 @@ class Server:
                     if m and self.fp16 is not False:
                         self.fp16 = m.group(1) == "1"
                     d = re.search(r"\[DiT\]\s+Step\s+(\d+)\s*/\s*(\d+)", line)
+                    if d or "[DiT] Solver" in line:
+                        self.mark = time.time()
+                    elif "device lost" in line and self.mark:
+                        line += " (%.1f s after %s)" % (time.time() - self.mark, "step %d of %d" % self.dit if self.dit else "the start of the music model")
                     if d:
                         self.dit = (int(d.group(1)), int(d.group(2)))
                     elif "[Adapter] merging on the CPU" in line or "[Adapter] Merge time" in line:
@@ -528,7 +568,7 @@ def explain(tail: str) -> str:
     if "outofdevicememory" in t or "out of device memory" in t:
         return "The graphics card ran out of memory while making the song."
     if "device lost" in t:
-        return "The graphics card failed during the song (device lost)."
+        return "The graphics card was reset by the system during the song (device lost). A shorter song or the smaller Turbo model needs less of it."
     return ""
 
 
@@ -563,7 +603,7 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
     if not use_lm and not source_audio and os.environ.get("AMS_ACECPP_LM", "") != "0" and song.get("plan", True) is not False and on_warning:
         on_warning("The planning step needs the small language model (0.6B): open Settings → AI Engines, tick ACE-Step fast "
                    "and press Install selected once more. The song was made without it and may sound less like your style.")
-    state: dict = {"srv": None, "lm": "", "dit": "", "adapter": adapter, "lm_cpu": lm_on_cpu_remembered(), "no_fa": no_fa_enabled(), "chunk": int(os.environ.get("AMS_ACECPP_VAE_CHUNK") or vae_chunk_for(gpu_vram_gb())),
+    state: dict = {"srv": None, "lm": "", "dit": "", "adapter": adapter, "lm_cpu": lm_on_cpu_remembered(), "no_fa": no_fa_enabled(), "pieces": pieces_remembered(), "chunk": int(os.environ.get("AMS_ACECPP_VAE_CHUNK") or vae_chunk_for(gpu_vram_gb())),
              }
     state["file"] = dit
 
@@ -604,7 +644,10 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
         old = state["srv"]
         if old is not None:
             old.stop()
-        srv = Server(folder, adapters_dir, log=log, extra=["--vae-chunk", str(state["chunk"]), "--vae-overlap", "64"] + (["--no-fa"] if state["no_fa"] else []) + (["--device", "CPU"] if state.get("synth_cpu") else []))
+        srv = Server(folder, adapters_dir, log=log, extra=["--vae-chunk", str(state["chunk"]), "--vae-overlap", "64"] + (["--no-fa"] if state["no_fa"] else []) + (["--device", "CPU"] if state.get("synth_cpu") else []),
+                     env=WORK_PIECES[state["pieces"]])
+        if state["pieces"]:
+            log("[acestep.cpp] the graphics card gets its work in small pieces (level %d)" % state["pieces"])
         state["srv"] = srv
         proc = srv.start()
         if on_proc:
@@ -630,6 +673,7 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
             # right number but without meaning, and the music model turns them into babble. The processor plans correctly.
             log("[acestep.cpp] this card has no fast 16-bit maths (fp16: 0): the planning step is done on the processor")
             state["lm_cpu"] = True
+            state["pieces"] = max(1, state["pieces"])                # an old card: from the next start of the engine on
             remember_lm_on_cpu()
         return srv
 
@@ -786,6 +830,8 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
             if state["srv"] is None:
                 srv = start()
             tries = TRIES_PER_TAKE + (2 if source_audio else 0)      # a remix has two more ways: the smaller model and the processor
+            if not source_audio and TRIES_PER_TAKE > 1 and "-xl-" in (state["file"] or "").lower() and pick_dit(names, "ace-step-cpp"):
+                tries += 1                                           # a song with the XL model has one: the smaller model
             for attempt in range(1, tries + 1):
                 try:
                     secs = one_take(i, take, prefix)
@@ -820,14 +866,24 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
                     if full and not source_audio and (not small or state["file"] == small):
                         raise RuntimeError("This song needs more graphics memory than the card has. Make it shorter (%d seconds did not fit)."
                                            % float(song.get("seconds") or 0)) from None
-                    if (full or source_audio and attempt >= 2) and smaller_step("This song needs more graphics memory than the card has" if full else "The graphics card failed twice"):
+                    lost = "device lost" in text and not memory
+                    why = ""                                         # a reason to go on with the smaller model (a remix: also with the processor)
+                    if full:
+                        why = "This song needs more graphics memory than the card has"
+                    elif lost and state["pieces"] < len(WORK_PIECES) - 1 and not state.get("synth_cpu"):
+                        state["pieces"] = max(2, state["pieces"] + 1)            # the same model with smaller pieces of work first
+                    elif lost and (source_audio or small and "-xl-" in (state["file"] or "").lower()):
+                        why = "The graphics card failed several times"
+                    elif source_audio and attempt >= 2:
+                        why = "The graphics card failed twice"
+                    if why and smaller_step(why):
                         stage("load", prefix + "restarting the engine after a graphics card error")
                         time.sleep(2)
                         srv = start()
                         continue
                     msg = "The graphics card failed during song %d (%s); the engine was started again%s and the song is tried again." % (
                         i + 1, "out of memory" if memory else "device lost",
-                        " with smaller tiles for the last step" if memory else "")
+                        " with smaller tiles for the last step" if memory else " with smaller pieces of work" if lost else "")
                     log("[acestep.cpp] " + msg)
                     if on_warning:
                         on_warning(msg)
@@ -835,6 +891,8 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
                     time.sleep(2)
                     srv = start()
             log("[acestep.cpp] take %d ready in %.1f s" % (i + 1, time.time() - t0))
+            if state["pieces"] > 1 and state["lm_cpu"] and not state.get("synth_cpu") and state["pieces"] != pieces_remembered():
+                remember_pieces(state["pieces"])                     # old cards only: the next songs start with what worked
             if i == 0:
                 first = secs
             if free_card and on_done:

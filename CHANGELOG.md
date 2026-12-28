@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.218
+
+- **Songs of 3 minutes and more with the XL model on older graphics cards:** the card could be reset by Windows in the middle of the song ("device lost"), because one piece of work took it too long. Older cards now get their work in much smaller pieces, with exactly the same result. If a card is reset all the same, the app tries again with even smaller pieces and the same model, and remembers what worked. Only when that does not help either is the song made with the smaller Turbo model, and the app says so.
+- **Fixed: the engine could stop during long songs on some graphics cards** that run without the fast attention mode (since 1.0.216). The app replaces the engine program (17 MB) by itself after the update.
+
 ## 1.0.217
 
 Most of this version comes from a musician's wishes for the Studio (#332).

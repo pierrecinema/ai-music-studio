@@ -2711,6 +2711,6 @@
  "Zoom out at the playhead (Ctrl + wheel)": "Riduci sulla testina (Ctrl + rotella)",
  "Zoom in at the playhead (Ctrl + wheel)": "Ingrandisci sulla testina (Ctrl + rotella)",
  "Punch in (Cubase I): recording starts at the start of the range. Switching it on puts the start at the playhead (unless the loop is on)": "Punch in (Cubase I): la registrazione inizia all’inizio dell’intervallo. Attivandolo, l’inizio va sulla testina (tranne se il loop è attivo)",
- "Punch out (Cubase O): recording stops at the end of the range": "Punch out (Cubase O): la registrazione termina alla fine dell’intervallo",
+ "Punch out (Cubase O): recording stops at the end of the range. Switching it on puts the end at the playhead (unless the loop is on)": "Punch out (Cubase O): la registrazione termina alla fine dell’intervallo. Attivandolo, la fine va sulla testina (tranne se il loop è attivo)",
  "Right-click: choose where the playhead goes (the space bar then does the same)": "Clic destro: scegli dove va la testina (la barra spaziatrice farà lo stesso)"
 }

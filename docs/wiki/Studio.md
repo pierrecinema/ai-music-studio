@@ -25,7 +25,7 @@ One row, the functions in groups (on a narrow window it wraps):
 | **↖ ✂ 🧲** | the tools: ↖ pointer (select, move, trim), ✂ scissors (click a clip to cut it there, or drag over a range, also over several tracks, to cut it out as its own clip; on the grid, Alt: exactly; afterwards the pointer is back), 🧲 grid on / off |
 | **Grid, Quantize, ⚙** | grid from 1 bar to 1/64, triplets; the 🧲 button switches the grid off (yellow: everything moves freely, Ctrl+4); hold **Alt** to move freely once. Zoomed in far (up to 16×) the grid is magnetic: clips snap only near a grid line and move steplessly in between, for lining up beats. With the grid off, **← →** move the selected clip by one pixel |
 | **⟳ Loop** | loop (cycle) on/off; drag the range in the strip under the markers |
-| **Punch in / Punch out** | recording starts / stops at the range in the strip under the markers. Switching **Punch in** on puts the start of the range at the playhead (while the loop is on, its range stays) |
+| **Punch in / Punch out** | recording starts / stops at the range in the strip under the markers. Switching **Punch in** on puts the start of the range at the playhead, switching **Punch out** on puts its end there (while the loop is on, its range stays). The same buttons are at the bottom of the [[Mixer]] |
 | **♩ (count-in)** | off, 1, 2 or 4 bars of clicks before recording |
 | **+ Marker** | a marker at the playhead |
 | **Tempo** | shows the tempo track (tempo changes during the song) |

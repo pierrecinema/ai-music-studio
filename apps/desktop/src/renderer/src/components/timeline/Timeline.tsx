@@ -890,7 +890,7 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
         <ToolGroup>
           {toolbarBtn('⟳ Loop', 'Loop on / off (Ableton: loop switch, Cubase: cycle, Num /). Drag in the strip under the markers to set the range.', toggleLoop, !!loop?.enabled)}
           {toolbarBtn('Punch in', 'Punch in (Cubase I): recording starts at the start of the range. Switching it on puts the start at the playhead (unless the loop is on)', () => togglePunch('punchIn'), !!project.punchIn)}
-          {toolbarBtn('Punch out', 'Punch out (Cubase O): recording stops at the end of the range', () => togglePunch('punchOut'), !!project.punchOut)}
+          {toolbarBtn('Punch out', 'Punch out (Cubase O): recording stops at the end of the range. Switching it on puts the end at the playhead (unless the loop is on)', () => togglePunch('punchOut'), !!project.punchOut)}
           <select value={String(project.countIn ?? 0)} style={{ ...tb, padding: '2px 4px' }} title={tr('Count-in: bars of clicks before recording starts')}
             onChange={(e) => { useProjectStore.getState().updateProject({ countIn: Number(e.target.value) }); e.target.blur() }}>
             <option value="0">♩ {tr('off')}</option><option value="1">♩ {tr('1 bar')}</option><option value="2">♩ {tr('2 bars')}</option><option value="4">♩ {tr('4 bars')}</option>

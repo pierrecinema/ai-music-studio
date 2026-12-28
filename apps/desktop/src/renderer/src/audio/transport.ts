@@ -47,13 +47,16 @@ export function setStopMode(m: StopMode): void {
 /** The ruler shows the time next to a bar number when the bars it shows are at least this wide (px) */
 export const RULER_TIME_MIN_PX = 74
 
-/** Punch in / out switched on: the range starts at the playhead. A loop that is switched on keeps its range (it is
- *  being played); a range that ends before the playhead moves there with its length. */
-export function punchRange(loop: LoopRange | undefined, beat: number): LoopRange {
+/** Punch in / out switched on: punch in puts the start of the range at the playhead, punch out its end. A loop that is
+ *  switched on keeps its range (it is being played); a range on the wrong side of the playhead moves there with its
+ *  length. With the playhead at the very start there is nothing before it that could end there: the range stays. */
+export function punchRange(loop: LoopRange | undefined, beat: number, which: 'punchIn' | 'punchOut' = 'punchIn'): LoopRange {
   if (loop?.enabled) return loop
-  const start = Math.max(0, beat)
+  const at = Math.max(0, beat)
   const length = loop && loop.end > loop.start ? loop.end - loop.start : 16
-  return { start, end: loop && loop.end > start + 0.01 ? loop.end : start + length, enabled: false }
+  if (which === 'punchIn') return { start: at, end: loop && loop.end > at + 0.01 ? loop.end : at + length, enabled: false }
+  if (at < 0.01) return loop ?? { start: 0, end: length, enabled: false }
+  return { start: loop && loop.start < at - 0.01 ? loop.start : Math.max(0, at - length), end: at, enabled: false }
 }
 
 /** Where a zoomed view starts afterwards (px), so that the playhead keeps its place on the screen. `width`: the

@@ -9,8 +9,11 @@ import { tr } from '../../i18n/tr'
 
 export type DrawStrip = (g: CanvasRenderingContext2D, W: number, H: number, from: number, span: number, dpr: number) => void
 
+/** The loop / punch range of the project, in beats of the song */
+export interface StripRange { start: number; end: number; loop: boolean; punchIn: boolean; punchOut: boolean }
+
 /** `start`: the beat of the song where the strip begins, `length`: how many beats it covers; `draw` paints beats from..from+span */
-export function WaveStrip({ start, length, draw, id, onDoubleClick }: { start: number; length: number; draw: DrawStrip; id: string; onDoubleClick?: () => void }): React.ReactElement {
+export function WaveStrip({ start, length, draw, id, range, onDoubleClick }: { start: number; length: number; draw: DrawStrip; id: string; range?: StripRange; onDoubleClick?: () => void }): React.ReactElement {
   const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const line = useRef<HTMLDivElement>(null)
@@ -99,12 +102,21 @@ export function WaveStrip({ start, length, draw, id, onDoubleClick }: { start: n
     return () => el.removeEventListener('wheel', f)
   }, [])
 
+  const pct = (beat: number): number => ((beat - start - v.from) / v.span) * 100
+  const edge = (beat: number): React.CSSProperties => ({ position: 'absolute', top: 0, bottom: 0, left: `${pct(beat)}%`, width: 2, marginLeft: -1, background: 'var(--red)', pointerEvents: 'none' })
   const btn: React.CSSProperties = { width: 20, height: 18, padding: 0, fontSize: 12, lineHeight: '16px', background: 'rgba(15,19,24,0.75)', border: '1px solid var(--border-mid)', borderRadius: 4, color: 'var(--text-secondary)', cursor: 'pointer' }
   return (
     <div data-wave-strip={id} style={{ flex: 1, minHeight: 0, minWidth: 0, position: 'relative', display: 'flex', flexDirection: 'column' }}>
       <div ref={box} onPointerDown={down} onDoubleClick={onDoubleClick} title={tr('Click or drag: the playhead jumps there · Ctrl + wheel: zoom · wheel: move along')}
         style={{ position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden', cursor: 'pointer', touchAction: 'none' }}>
         <canvas ref={canvas} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
+        {range && (
+          <>
+            <div data-strip-range={range.loop ? 'on' : 'off'} style={{ position: 'absolute', top: 0, bottom: 0, left: `${pct(range.start)}%`, width: `${((range.end - range.start) / v.span) * 100}%`, pointerEvents: 'none', borderTop: `3px solid ${range.loop ? 'var(--accent)' : 'rgba(148,163,184,0.6)'}`, background: range.loop ? 'rgba(139,92,246,0.18)' : 'rgba(148,163,184,0.12)' }} />
+            {range.punchIn && <div data-strip-punch="in" style={edge(range.start)} />}
+            {range.punchOut && <div data-strip-punch="out" style={edge(range.end)} />}
+          </>
+        )}
         <div ref={line} data-strip-playhead="1" style={{ position: 'absolute', top: 0, bottom: 0, width: 2, marginLeft: -1, background: '#fff', boxShadow: '0 0 5px rgba(255,255,255,0.7)', pointerEvents: 'none' }} />
       </div>
       {!whole.current && (

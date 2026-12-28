@@ -2728,6 +2728,6 @@
  "Zoom out at the playhead (Ctrl + wheel)": "Уменьшить у курсора воспроизведения (Ctrl + колесо)",
  "Zoom in at the playhead (Ctrl + wheel)": "Увеличить у курсора воспроизведения (Ctrl + колесо)",
  "Punch in (Cubase I): recording starts at the start of the range. Switching it on puts the start at the playhead (unless the loop is on)": "Punch in (Cubase I): запись начинается в начале диапазона. При включении начало ставится на курсор (если цикл не включён)",
- "Punch out (Cubase O): recording stops at the end of the range": "Punch out (Cubase O): запись заканчивается в конце диапазона",
+ "Punch out (Cubase O): recording stops at the end of the range. Switching it on puts the end at the playhead (unless the loop is on)": "Punch out (Cubase O): запись заканчивается в конце диапазона. При включении конец ставится на курсор (если цикл не включён)",
  "Right-click: choose where the playhead goes (the space bar then does the same)": "Правый щелчок: выбрать, куда идёт курсор (пробел тогда делает то же самое)"
 }

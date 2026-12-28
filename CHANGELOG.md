@@ -3,6 +3,13 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.219
+
+Two more wishes from a musician for the Studio (#332).
+
+- **Punch out at the playhead.** When you switch Punch out on, the recording range ends at the playhead, just as Punch in puts its start there. Go to the first place and press Punch in, go to the second and press Punch out: exactly the part between them is recorded. While the loop is on, its range is used as before.
+- **Loop, Punch in and Punch out in the Mixer.** The three buttons are now next to the waveform of the song at the bottom of the Mixer, and the range is shown in the waveform. You no longer have to go back to the Studio for it.
+
 ## 1.0.218
 
 - **Songs of 3 minutes and more with the XL model on older graphics cards:** the card could be reset by Windows in the middle of the song ("device lost"), because one piece of work took it too long. Older cards now get their work in much smaller pieces, with exactly the same result. If a card is reset all the same, the app tries again with even smaller pieces and the same model, and remembers what worked. Only when that does not help either is the song made with the smaller Turbo model, and the app says so.

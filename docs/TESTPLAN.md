@@ -2545,3 +2545,11 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 3. Gleicher Song mit 240 und 300 Sekunden.
 4. Erscheint der Hinweis „The graphics card failed during song 1 (device lost) … with smaller pieces of work“, einfach weiterlaufen lassen: Die App versucht es mit kleineren Paketen nochmals. Danach das Protokoll schicken, dort steht jetzt, nach wie vielen Sekunden und bei welchem Schritt es passiert ist.
 5. Gleicher Song nochmals: Er startet sofort mit der Einstellung, die funktioniert hat.
+
+## 284. Version 1.0.219: Punch-out am Abspielkopf, Loop und Punch im Mixer
+
+1. Studio, Loop aus: Abspielkopf auf Takt 9, „Punch-in“ einschalten. Abspielkopf auf Takt 13, „Punch-out“ einschalten: Der Bereich geht genau von Takt 9 bis 13.
+2. Eine Audio-Spur scharf schalten und von Takt 7 an aufnehmen: Behalten wird nur Takt 9 bis 13.
+3. Loop einschalten und Punch-in / Punch-out drücken: Der Bereich bleibt, wie er ist.
+4. Mixer öffnen: Links neben der Wellenform ganz unten stehen „Loop“, „Punch-in“ und „Punch-out“, und der Bereich ist in der Wellenform zu sehen (roter Strich am Anfang und am Ende).
+5. Im Mixer an eine Stelle klicken und „Punch-in“ aus- und wieder einschalten: Der Anfang springt an diese Stelle. Zurück im Studio ist es derselbe Bereich.

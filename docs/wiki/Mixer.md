@@ -46,7 +46,7 @@ From top to bottom: the **name** in the track colour and its type (Audio / MIDI)
 | **Returns** (right) | level and mute of each return, **+ Reverb / + Delay** to add one, × to remove it |
 | **Group tracks** | tracks routed through a group track with its own volume, mute and solo (Ctrl+G) |
 
-**Song strip** (above *Master FX*): the waveform of the whole song with the playhead. Click or drag and the playhead jumps there; Ctrl + mouse wheel or **− / +** zooms, the mouse wheel moves along, **⤢** shows the whole song.
+**Song strip** (above *Master FX*): the waveform of the whole song with the playhead. Click or drag and the playhead jumps there; Ctrl + mouse wheel or **− / +** zooms, the mouse wheel moves along, **⤢** shows the whole song. The buttons **Loop**, **Punch in** and **Punch out** next to it do the same as in the [[Studio]]: Punch in puts the start of the recording range at the playhead, Punch out its end. The range is shown in the waveform (violet: the loop is on; red lines: punch).
 
 **Master FX** (bottom of the Mixer, and *Master FX* in the Studio toolbar): effects on the whole mix, after all tracks and return tracks: built-in effects or your VST plugins (*Open* shows the plugin window). The small knob at each effect sets its amount (dry / wet). They are saved with the project and are in the export.
 

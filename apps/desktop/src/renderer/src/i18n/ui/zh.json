@@ -2711,6 +2711,6 @@
  "Zoom out at the playhead (Ctrl + wheel)": "以播放头为中心缩小（Ctrl + 滚轮）",
  "Zoom in at the playhead (Ctrl + wheel)": "以播放头为中心放大（Ctrl + 滚轮）",
  "Punch in (Cubase I): recording starts at the start of the range. Switching it on puts the start at the playhead (unless the loop is on)": "穿入（Cubase I）：录音从范围起点开始。开启时起点移到播放头（循环开启时除外）",
- "Punch out (Cubase O): recording stops at the end of the range": "穿出（Cubase O）：录音在范围终点结束",
+ "Punch out (Cubase O): recording stops at the end of the range. Switching it on puts the end at the playhead (unless the loop is on)": "穿出（Cubase O）：录音在范围终点结束。开启时终点移到播放头（循环开启时除外）",
  "Right-click: choose where the playhead goes (the space bar then does the same)": "右键：选择播放头的去向（空格键随后也一样）"
 }

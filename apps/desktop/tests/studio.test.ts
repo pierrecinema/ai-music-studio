@@ -886,6 +886,13 @@ check('plugins: null and nameless entries are left out', cleanPlugins([null, { i
   check('Punch in: the range starts at the playhead', pr(undefined, 32) === '32-48' && pr(undefined, 0) === '0-16' && pr({ start: 0, end: 40, enabled: false }, 32) === '32-40')
   check('Punch in: a range that ended before the playhead moves there with its length', pr({ start: 0, end: 8, enabled: false }, 32) === '32-40')
   check('Punch in: a loop that is switched on keeps its range', pr({ start: 4, end: 8, enabled: true }, 32) === '4-8 on')
+  // punch out at the playhead
+  const po = (l: { start: number; end: number; enabled: boolean } | undefined, b: number): string => { const r = punchRange(l, b, 'punchOut'); return `${r.start}-${r.end}${r.enabled ? ' on' : ''}` }
+  check('Punch out: the range ends at the playhead', po({ start: 32, end: 48, enabled: false }, 40) === '32-40' && po({ start: 32, end: 48, enabled: false }, 64) === '32-64' && po(undefined, 32) === '16-32' && po(undefined, 6) === '0-6')
+  check('Punch out: a range that began after the playhead moves there with its length', po({ start: 40, end: 48, enabled: false }, 32) === '24-32')
+  check('Punch out: at the very start of the song the range stays', po({ start: 4, end: 8, enabled: false }, 0) === '4-8' && po(undefined, 0) === '0-16')
+  check('Punch out: a loop that is switched on keeps its range', po({ start: 4, end: 8, enabled: true }, 32) === '4-8 on')
+  check('Punch in, then punch out: exactly the part between the two places', (() => { const r = punchRange(punchRange(undefined, 20), 28, 'punchOut'); return r.start === 20 && r.end === 28 })())
   // zoom at the playhead
   const z = (o: { scroll: number; beat: number; mouse?: number }): number => zoomScroll({ width: 1000, from: 80, to: 160, ...o })
   check('Zoom: the playhead keeps its place on the screen', z({ scroll: 800, beat: 15 }) === 15 * 160 - (15 * 80 - 800) && z({ scroll: 0, beat: 0 }) === 0)

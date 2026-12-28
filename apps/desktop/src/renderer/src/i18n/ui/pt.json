@@ -2711,6 +2711,6 @@
  "Zoom out at the playhead (Ctrl + wheel)": "Reduzir no cursor de reprodução (Ctrl + roda)",
  "Zoom in at the playhead (Ctrl + wheel)": "Ampliar no cursor de reprodução (Ctrl + roda)",
  "Punch in (Cubase I): recording starts at the start of the range. Switching it on puts the start at the playhead (unless the loop is on)": "Punch in (Cubase I): a gravação começa no início do intervalo. Ao ligar, o início vai para o cursor (exceto se o loop estiver ligado)",
- "Punch out (Cubase O): recording stops at the end of the range": "Punch out (Cubase O): a gravação termina no fim do intervalo",
+ "Punch out (Cubase O): recording stops at the end of the range. Switching it on puts the end at the playhead (unless the loop is on)": "Punch out (Cubase O): a gravação termina no fim do intervalo. Ao ligar, o fim vai para o cursor (exceto se o loop estiver ligado)",
  "Right-click: choose where the playhead goes (the space bar then does the same)": "Clique direito: escolher para onde vai o cursor (a barra de espaço fará o mesmo)"
 }

@@ -187,8 +187,8 @@ export function togglePunch(which: 'punchIn' | 'punchOut'): void {
   const st = useProjectStore.getState()
   const p = st.project
   const on = !p[which]
-  // punch in: from the playhead on. Punch out keeps a range that is there already.
-  const loop = on && (which === 'punchIn' || !p.loop) ? punchRange(p.loop, useAudioStore.getState().currentBeat) : p.loop
+  // punch in: from the playhead on; punch out: up to the playhead
+  const loop = on ? punchRange(p.loop, useAudioStore.getState().currentBeat, which) : p.loop
   st.updateProject({ [which]: on, loop })
 }
 

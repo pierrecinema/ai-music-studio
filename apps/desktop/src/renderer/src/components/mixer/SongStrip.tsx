@@ -1,12 +1,14 @@
 // The whole song as one waveform at the bottom of the Mixer: what is heard (muted tracks are left out, clip and track
 // volume count), so you see where the playhead is and jump to another place without going back to the Studio.
+// Next to it the loop and the punch range, as in the Studio.
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { bufferOf, failedFiles, loadBuffer, onBuffersChanged, projectEndBeat } from '../../audio/engine'
 import { minMax } from '../../audio/wave'
 import { useProjectStore } from '../../stores/project.store'
 import type { Clip, Track } from '../../types'
-import { srcAt } from '../timeline/studioOps'
+import { srcAt, toggleLoop, togglePunch } from '../timeline/studioOps'
 import { WaveStrip, type DrawStrip } from '../common/WaveStrip'
+import { tr } from '../../i18n/tr'
 
 export function SongStrip(): React.ReactElement {
   const project = useProjectStore((s) => s.project)
@@ -16,7 +18,8 @@ export function SongStrip(): React.ReactElement {
   useEffect(() => {
     for (const t of project.tracks) for (const c of t.clips) if (c.audioFile && !bufferOf(c.audioFile) && !failedFiles.has(c.audioFile)) void loadBuffer(c.audioFile)
   }, [project.tracks])
-  const length = Math.max(16, Math.ceil(projectEndBeat(project)) + 4)
+  const { loop, punchIn, punchOut } = project
+  const length = Math.max(16, Math.ceil(projectEndBeat(project)) + 4, Math.ceil(loop?.end ?? 0))
   // moving a fader must not make the drawing work harder than the fader: only these parts of the project count
   const { tracks, bpm, tempoMap } = project
   const heard = useMemo(() => {
@@ -68,9 +71,19 @@ export function SongStrip(): React.ReactElement {
     g.fillStyle = '#8b5cf6'
     for (let x = 0; x < cols; x++) if (hi[x] || lo[x]) g.fillRect(x, mid - hi[x] * scale, 1, Math.max(1, (hi[x] + lo[x]) * scale))
   }, [heard, bpm, tempoMap, project.timeSignature, version])      // eslint-disable-line react-hooks/exhaustive-deps
+  const button = (label: string, title: string, on: boolean, click: () => void): React.ReactElement => (
+    <button className={`btn ${on ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={on} title={title} onClick={click}
+      style={{ flex: 1, minHeight: 0, padding: '0 8px', fontSize: 10, lineHeight: 1, whiteSpace: 'nowrap', justifyContent: 'center' }}>{label}</button>
+  )
   return (
     <div className="song-strip" style={{ height: 64, flexShrink: 0, display: 'flex', borderTop: '1px solid #11161b' }}>
-      <WaveStrip id={project.id} start={0} length={length} draw={draw} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: 3, flexShrink: 0 }}>
+        {button(tr('⟳ Loop'), tr('Loop on / off'), !!loop?.enabled, toggleLoop)}
+        {button(tr('Punch in'), tr('Punch in (Cubase I): recording starts at the start of the range. Switching it on puts the start at the playhead (unless the loop is on)'), !!punchIn, () => togglePunch('punchIn'))}
+        {button(tr('Punch out'), tr('Punch out (Cubase O): recording stops at the end of the range. Switching it on puts the end at the playhead (unless the loop is on)'), !!punchOut, () => togglePunch('punchOut'))}
+      </div>
+      <WaveStrip id={project.id} start={0} length={length} draw={draw}
+        range={loop && loop.end > loop.start ? { start: loop.start, end: loop.end, loop: loop.enabled, punchIn: !!punchIn, punchOut: !!punchOut } : undefined} />
     </div>
   )
 }

@@ -233,7 +233,8 @@ def groove(x: np.ndarray, sr: int, bar: float, at: int, bars: int, four: bool = 
             rows = [[z[a:a + w].mean() for a in ((np.arange(24) * q / 24 + k * q - 0.06) * sr).astype(int)] for k in range(1, int(len(y) / sr / q) - 1)]
             return 10 * np.log10(np.median(rows, 0) + 1e-12)
         deep, strike = on_beat(35, 110), on_beat(110, 400)
-        kick = strike[2:5].max() - np.median(strike) > 4.5 and deep[3:6].max() - deep[:2].mean() > 2
+        # house pieces with a kick the owner heard: 7 to 11 dB deep down. One with 3 to 4 was counted as well: "I hear no kick any more"
+        kick = strike[2:5].max() - np.median(strike) > 4.5 and deep[2:7].max() - np.median(deep) > 5.5
     return bool(strong and kick), bool(depth(usual(1500, 14000, 64)) > 14)
 
 

@@ -225,6 +225,15 @@ def test_the_drums_of_the_style_join_in_only_where_the_beat_is_missing():
     assert cr.drums_for(soft, sr, plan) is None                              # no second kick
 
 
+def test_a_kick_that_is_hardly_heard_does_not_count():
+    from services import club_arrange as ca, club_drums
+    sr, bar = 22050, 240 / 124
+    own = club_drums.render("house", 124.0, [True] * 8, sr, "Kick")[0]
+    t = np.arange(len(own)) / sr
+    bass = (0.3 * np.sin(2 * np.pi * 55 * t))[:, None].repeat(2, 1).astype(np.float32)
+    assert ca.groove(bass + own, sr, bar, 0, 8)[0] and not ca.groove(bass + 0.15 * own, sr, bar, 0, 8)[0]
+
+
 def test_a_faint_kick_is_taken_out_before_the_kick_of_the_app_joins():
     pytest.importorskip("librosa")
     from services import club_drums

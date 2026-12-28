@@ -805,7 +805,11 @@ export function startAppBridge(): void {
         try {
           const h = HANDLERS[cmd.name]
           if (!h) throw new Error(`Unknown command ${cmd.name}`)
-          body = { id: cmd.id, ok: true, result: await h(cmd.args ?? {}) }
+          const refused = useProjectStore.getState().lockHint
+          const result = await h(cmd.args ?? {})
+          const hint = useProjectStore.getState().lockHint
+          if (hint && hint !== refused) throw new Error(`The track "${hint.name}" is locked: nothing on it was changed. The user can unlock it with the lock in its header.`)
+          body = { id: cmd.id, ok: true, result }
         } catch (e) { body = { id: cmd.id, ok: false, error: (e as Error).message } }
         await fetch(`${base}/mcp/app/result`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       } catch {

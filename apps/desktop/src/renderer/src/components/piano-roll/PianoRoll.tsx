@@ -110,6 +110,7 @@ export function PianoRoll({ compact = false }: { compact?: boolean } = {}): Reac
   const ensureClip = useCallback((): { trackId: string; clipId: string } | null => {
     if (!track) return null
     if (clip) return { trackId: track.id, clipId: clip.id }
+    if (track.locked) { useProjectStore.getState().refuseLocked(track); return null }
     const bar = project.timeSignature?.[0] ?? 4
     addClip(track.id, { startTime: 0, duration: bar * 2, notes: [], name: 'MIDI clip' })
     const t = useProjectStore.getState().project.tracks.find((x) => x.id === track.id)

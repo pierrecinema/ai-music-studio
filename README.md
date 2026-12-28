@@ -68,11 +68,15 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.216: longer songs with XL on 4 GB cards
+### New in 1.0.217: the Studio, as a musician wished for it
 
-- **Longer songs with the XL model on older graphics cards with 4 GB:** the engine works in smaller steps with the same result, so songs of up to about 5 minutes have room.
-- When a song does not fit on the graphics card, the app takes the smaller model at once instead of trying the same again and again.
-- **Remix:** XL Turbo is chosen by itself when it is installed, and the kick no longer stops in the middle of a drop.
+- **Amount of every effect (dry / wet):** a small knob next to the on/off switch, for built-in effects, VST plugins and the master.
+- **Lock a track** against accidental edits, with the small lock in its header.
+- **Click into the waveform** and the playhead jumps there: in the new song strip at the bottom of the Mixer and in the details of a clip, both with zoom.
+- **Zoom and Punch in follow the playhead,** and the space bar stops the way you chose at the Stop button.
+- Fixed: VST plugins with a delay of their own were heard too late.
+- Since 1.0.216: **longer songs with the XL model on older graphics cards with 4 GB.** When a song does not fit, the app takes the smaller model at once.
+- Since 1.0.216: **Remix:** XL Turbo is chosen by itself when it is installed, and the kick no longer stops in the middle of a drop.
 - Since 1.0.215: **LoRA** works with the fast ACE-Step models on AMD, Intel and all other cards that use Vulkan.
 - Since 1.0.215: **Linux:** the app sets up its own Python 3.11 when the system has no fitting version, so AI Instruments can be installed on Ubuntu 24.04, Linux Mint 22 and Zorin OS 18.
 - Since 1.0.215: a clear message instead of "Failed to fetch" when the AI part of the app does not answer.

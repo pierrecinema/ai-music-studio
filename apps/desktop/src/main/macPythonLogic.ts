@@ -12,6 +12,15 @@ export const PBS_RELEASE_API = 'https://api.github.com/repos/astral-sh/python-bu
 export const MAC_TARGET = 'aarch64-apple-darwin'
 export const LINUX_TARGET = 'x86_64-unknown-linux-gnu'
 
+// The list above is asked for at api.github.com, which refuses (403) when many requests come from one connection (an
+// office, a mobile network, a CI machine). Then this known release is taken: the same files, without the list.
+const FIXED_RELEASE = '20261215'
+const FIXED_VERSION = '3.11.18'
+export function fixedPython(target = MAC_TARGET): ReleaseAsset {
+  const name = `cpython-${FIXED_VERSION}+${FIXED_RELEASE}-${target}-install_only.tar.gz`
+  return { name, browser_download_url: `https://github.com/astral-sh/python-build-standalone/releases/download/${FIXED_RELEASE}/${encodeURIComponent(name)}` }
+}
+
 /** the "install_only" archive of Python <minor> (for example "3.11") for a system, the newest patch version of it */
 export function pickPythonAsset(release: ReleaseInfo | null | undefined, minor = '3.11', target = MAC_TARGET): ReleaseAsset | null {
   if (!release || !Array.isArray(release.assets)) return null

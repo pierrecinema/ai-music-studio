@@ -153,8 +153,52 @@ const automator = (type: InsertType, set: Record<string, Setter>) => (events: Ar
   for (const [t, , key, v] of events) set[String(key)]?.(fromUnit(type, String(key), v), t)
 }
 
-// one insert: input -> effect -> output. Delay and reverb mix their wet sound with the dry one (Mix).
-export function makeInsert(ctx: BaseAudioContext, fx: InsertFx, secPerBeat: number): { input: AudioNode; output: AudioNode; dispose?: () => void; automate?: (events: Array<[number, number, number | string, number]>) => void; hold?: (params: number[]) => void } {
+export interface Insert {
+  input: AudioNode
+  output: AudioNode
+  dispose?: () => void
+  automate?: (events: Array<[number, number, number | string, number]>) => void
+  hold?: (params: number[]) => void
+  setWet?: (v: number) => void                     // the amount of the effect, live
+}
+
+/** delay, reverb and saturation bring their own Mix setting; all others are mixed with the dry sound around them */
+export const hasOwnMix = (type: InsertType): boolean => INSERT_PARAMS[type].some((d) => d.key === 'mix')
+
+/** how much of the effect is heard (0..1), whatever kind of effect it is */
+export const amountOf = (fx: InsertFx): number => Math.max(0, Math.min(1, hasOwnMix(fx.type) ? fx.p.mix ?? INSERT_PARAMS[fx.type].find((d) => d.key === 'mix')!.def : fx.wet ?? 1))
+export const withAmount = (fx: InsertFx, v: number): Partial<InsertFx> => {
+  const x = Math.round(Math.max(0, Math.min(1, v)) * 100) / 100
+  return hasOwnMix(fx.type) ? { p: { ...fx.p, mix: x } } : { wet: x }
+}
+
+/** samples an effect delays the sound by (its look-ahead): the dry sound waits as long, or the mix sounds hollow */
+export function insertDelaySamples(type: InsertType, sampleRate: number): number {
+  if (type === 'compressor') return Math.floor(0.006 * sampleRate)      // the browser's compressor looks 6 ms ahead
+  if (type === 'limiter') return 6 + Math.max(1, Math.round(sampleRate * 5 / 1000))      // LimiterCore.latency()
+  return 0
+}
+
+/** One insert: input -> effect -> output, mixed with the sound before it (`wet`). A plugin mixes in its worklet. */
+export function makeInsert(ctx: BaseAudioContext, fx: InsertFx, secPerBeat: number): Insert {
+  const ins = buildInsert(ctx, fx, secPerBeat)
+  if (fx.type === 'vst' || !fx.on || hasOwnMix(fx.type)) return ins
+  const input = ctx.createGain(), output = ctx.createGain(), wet = ctx.createGain(), dry = ctx.createGain()
+  const w = amountOf(fx)
+  wet.gain.value = w; dry.gain.value = 1 - w
+  input.connect(ins.input); ins.output.connect(wet).connect(output)
+  const late = insertDelaySamples(fx.type, ctx.sampleRate)
+  if (late > 0) {
+    const wait = ctx.createDelay(1); wait.delayTime.value = late / ctx.sampleRate
+    input.connect(wait).connect(dry).connect(output)
+  } else input.connect(dry).connect(output)
+  return { ...ins, input, output, setWet: (v) => {
+    wet.gain.setTargetAtTime(v, ctx.currentTime, 0.012); dry.gain.setTargetAtTime(1 - v, ctx.currentTime, 0.012)
+  } }
+}
+
+// the effect itself. Delay and reverb mix their wet sound with the dry one (Mix).
+function buildInsert(ctx: BaseAudioContext, fx: InsertFx, secPerBeat: number): Insert {
   // a VST plugin: through the plugin host; switched off it still keeps its delay, so the track stays in time
   if (fx.type === 'vst') {
     try { return makeVstInsert(ctx, fx) } catch { const g = ctx.createGain(); return { input: g, output: g } }

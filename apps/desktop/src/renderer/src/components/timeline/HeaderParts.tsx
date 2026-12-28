@@ -26,6 +26,22 @@ export function SquareBtn({ on, onColor, color, title, onClick, children, glow }
   )
 }
 
+/** the lock of a track: closed, nothing on the track can be moved, cut, changed or deleted by accident */
+export function LockBtn({ on, disabled, onClick }: { on: boolean; disabled?: boolean; onClick: () => void }): React.ReactElement {
+  return (
+    <button data-lock={on ? '1' : '0'} aria-pressed={on} disabled={disabled}
+      title={on ? tr('Locked: clips, notes, takes and automation cannot be changed. Click to unlock') : tr('Lock this track: protects its clips, notes, takes and automation from accidental edits')}
+      onClick={(e) => { e.stopPropagation(); onClick() }}
+      style={{ width: 20, height: 18, flexShrink: 0, padding: 0, display: 'grid', placeItems: 'center', background: 'none', border: 'none', borderRadius: 4,
+        cursor: disabled ? 'default' : 'pointer', color: on ? '#f5a623' : 'var(--text-muted)', opacity: on ? 1 : 0.55 }}>
+      <svg width="12" height="13" viewBox="0 0 12 13" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+        <path d={on ? 'M3.5 6 V3.8 a2.5 2.5 0 0 1 5 0 V6' : 'M3.5 6 V3.4 a2.5 2.5 0 0 1 4.8 -0.9'} />
+        <rect x="1.8" y="6" width="8.4" height="6" rx="1.3" fill={on ? 'currentColor' : 'none'} />
+      </svg>
+    </button>
+  )
+}
+
 /** pan −1 … +1: drag up / down, double-click: middle */
 export function PanKnob({ value, onChange, color, locked = false }: { value: number; onChange: (v: number) => void; color: string; locked?: boolean }): React.ReactElement {
   const drag = useRef<{ y: number; v: number } | null>(null)

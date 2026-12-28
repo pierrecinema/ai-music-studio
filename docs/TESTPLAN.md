@@ -2525,3 +2525,15 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 4. Erstellen, das kleine Turbo-Modell wählen, dann oben auf Remix: XL Turbo ist gewählt. Dort wieder das kleine Modell wählen: Es erscheint ein Hinweis mit dem Knopf „Wechseln zu“.
 5. Bibliothek → „⇄ Remix“ bei einem Song: ebenfalls XL Turbo.
 6. Remix, Trance, Länge 3:00: Wenn die App das Schlagzeug spielt (Spur „Drums“ im Studio), läuft der Kick im Drop durch.
+
+## 282. Version 1.0.217: Studio nach den Wünschen eines Musikers
+
+1. Studio, Rechtsklick auf den Stopp-Knopf, „zurück zum Anfang“ wählen: Stopp und Leertaste springen beide an den Anfang.
+2. „Anfang des vorherigen Clips“ wählen und mitten in einem Clip stoppen: Der Abspielkopf geht zum Clip davor, nicht zum laufenden.
+3. Spur mit Effekt auswählen: Links in der Kanalspalte und unten in den Details steht neben „an“ ein kleiner Regler mit Prozent. Beim Abspielen hoch / runter ziehen: Der Effekt wird sofort stärker oder schwächer, 0 % klingt wie ausgeschaltet. Dasselbe mit einem VST-Plugin und bei den Master-Effekten.
+4. Schloss im Spurkopf anklicken: Clips dieser Spur lassen sich nicht verschieben, teilen oder löschen, oben erscheint ein Hinweis. Lautstärke, Mute und Effekte gehen weiter. Nochmals klicken entsperrt.
+5. Abspielkopf in die Mitte setzen, − / + oder Strg + Mausrad: Er bleibt beim Zoomen an seinem Platz.
+6. Mixer öffnen: Ganz unten ist der ganze Song als Wellenform. Klick darauf setzt den Abspielkopf, Strg + Mausrad und − / + zoomen.
+7. Audio-Clip wählen: Die Wellenform unten in den Details kann dasselbe.
+8. Loop aus, Abspielkopf auf Takt 9, Punch-in einschalten: Der Bereich beginnt bei Takt 9, und die Aufnahme ebenfalls.
+9. Spur mit einem VST-Limiter oder -Equalizer und eine zweite Spur ohne: beide sind genau im Takt.

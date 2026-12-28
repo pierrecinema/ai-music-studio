@@ -10,7 +10,8 @@ import { hasAceCpp, installAceCpp } from './acecpp'
 import { installVoiceCpp } from './voicecpp'
 import { installsOnlyAceCpp } from './acecpp-files'
 import { lowSpaceMessage, torchSpaceNeededGb } from './diskSpace'
-import { LINUX_TARGET, MAC_TARGET, pickPythonAsset, PBS_RELEASE_API, type ReleaseInfo } from './macPythonLogic'
+import { fixedPython, LINUX_TARGET, MAC_TARGET, pickPythonAsset, PBS_RELEASE_API, type ReleaseAsset, type ReleaseInfo } from './macPythonLogic'
+export { fixedPython, LINUX_TARGET, MAC_TARGET }
 import { isAiInstrumentsPython, isWindows, pythonCandidates, pythonGuidance, pythonMinorFromVenv, pythonVersionFromOutput, sitePackagesPath, venvPythonPath } from './platform'
 
 export interface EngineStatus {
@@ -294,9 +295,13 @@ async function installStandalonePython(log: (l: string) => void): Promise<{ ok: 
   try {
     mkdirSync(tmp, { recursive: true })
     const jsonFile = join(tmp, 'release.json')
-    await download(PBS_RELEASE_API, jsonFile, () => undefined)
-    const asset = pickPythonAsset(JSON.parse(readFileSync(jsonFile, 'utf-8')) as ReleaseInfo, '3.11', mac ? MAC_TARGET : LINUX_TARGET)
-    if (!asset) return { ok: false, error: `No Python 3.11 build for this computer was found in the download list. ${hand}` }
+    const target = mac ? MAC_TARGET : LINUX_TARGET
+    let newest: ReleaseAsset | null = null
+    try {
+      await download(PBS_RELEASE_API, jsonFile, () => undefined)
+      newest = pickPythonAsset(JSON.parse(readFileSync(jsonFile, 'utf-8')) as ReleaseInfo, '3.11', target)
+    } catch (e) { log(`The list of the newest Python builds cannot be read (${(e as Error).message}): taking a known build instead.`) }
+    const asset = newest ?? fixedPython(target)
     const archive = join(tmp, asset.name)
     await download(asset.browser_download_url, archive, log)
     const out = join(tmp, 'unpacked')

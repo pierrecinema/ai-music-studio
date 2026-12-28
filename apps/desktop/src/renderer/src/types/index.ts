@@ -18,6 +18,7 @@ export interface Track {
   pan: number         // -1 to 1
   muted: boolean
   soloed: boolean
+  locked?: boolean            // the lock in the header: clips, notes, takes and automation cannot be changed
   clips: Clip[]
   voiceId?: string
   instrumentId?: string
@@ -54,6 +55,7 @@ export interface InsertFx {
   type: InsertType
   on: boolean
   p: Record<string, number>               // the settings, see INSERT_PARAMS in audio/fx.ts (empty for a plugin)
+  wet?: number                            // how much of the effect is heard, 0..1 (default 1); effects with an own Mix use p.mix
   vst?: VstRef
   paramNames?: Record<string, string>     // VST: names of its automated parameters (index -> name), for the lanes
 }

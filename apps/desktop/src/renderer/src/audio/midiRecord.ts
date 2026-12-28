@@ -3,7 +3,7 @@
 import { useProjectStore } from '../stores/project.store'
 import { useAudioStore } from '../stores/audio.store'
 import { useUIStore } from '../stores/ui.store'
-import { currentBeat, isPlaying, onTransportStop, play, previewNote, releaseNote, setRecordingClip, startRecording } from './engine'
+import { LOCKED_TRACK, currentBeat, isPlaying, onTransportStop, play, previewNote, releaseNote, setRecordingClip, startRecording } from './engine'
 import type { Track } from '../types'
 import { pianoFocus } from '../components/timeline/studioOps'
 import { armedTrack, canRecordAudio } from './recInput'
@@ -44,6 +44,7 @@ export async function startMidiRecording(): Promise<string | null> {
     track = useProjectStore.getState().project.tracks.at(-1)!
     useProjectStore.getState().selectTrack(track.id)
   }
+  if (track.locked) return LOCKED_TRACK
   const perBar = st.project.timeSignature?.[0] ?? 4
   const at = isPlaying() ? currentBeat() : useAudioStore.getState().currentBeat
   // the selected clip if the playhead is inside it, else a new clip from the bar the playhead is in

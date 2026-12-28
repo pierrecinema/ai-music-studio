@@ -82,6 +82,8 @@ Choose the layout in [[Settings]] → Shortcuts: **Ableton Live** or **Cubase**.
 
 ### Zoom
 
+In the Studio the playhead stays where it is on the screen while you zoom.
+
 | Action | Ableton Live | Cubase |
 |---|---|---|
 | Zoom in | + / = | H |

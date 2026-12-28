@@ -25,11 +25,11 @@ One row, the functions in groups (on a narrow window it wraps):
 | **↖ ✂ 🧲** | the tools: ↖ pointer (select, move, trim), ✂ scissors (click a clip to cut it there, or drag over a range, also over several tracks, to cut it out as its own clip; on the grid, Alt: exactly; afterwards the pointer is back), 🧲 grid on / off |
 | **Grid, Quantize, ⚙** | grid from 1 bar to 1/64, triplets; the 🧲 button switches the grid off (yellow: everything moves freely, Ctrl+4); hold **Alt** to move freely once. Zoomed in far (up to 16×) the grid is magnetic: clips snap only near a grid line and move steplessly in between, for lining up beats. With the grid off, **← →** move the selected clip by one pixel |
 | **⟳ Loop** | loop (cycle) on/off; drag the range in the strip under the markers |
-| **Punch in / Punch out** | recording starts / stops at the loop range |
+| **Punch in / Punch out** | recording starts / stops at the range in the strip under the markers. Switching **Punch in** on puts the start of the range at the playhead (while the loop is on, its range stays) |
 | **♩ (count-in)** | off, 1, 2 or 4 bars of clicks before recording |
 | **+ Marker** | a marker at the playhead |
 | **Tempo** | shows the tempo track (tempo changes during the song) |
-| **Zoom − + ⤢** | zoom out, zoom in (also Ctrl + mouse wheel), the whole song |
+| **Zoom − + ⤢** | zoom out, zoom in (also Ctrl + mouse wheel): the playhead stays where it is on the screen; ⤢ shows the whole song |
 | **Master FX** | shows the effects on the master (built in or VST plugins, after all tracks); see [[Mixer]] |
 | **Export** | quick export of the whole song as WAV or MP3 |
 | **⋯** | **Channel** (the channel tab of the selected track: colour, volume, pan, mute/solo, the **instrument** of a MIDI track, effects, sends, group, automation, meter), **Sync all to … BPM** / **Sync N selected** (brings all audio, or the selected clips together, in time with the master BPM: [[Beat Matching and Sync]]), **Beat match…** (measures the selected audio clip and offers to sync it) |
@@ -42,6 +42,8 @@ One row, the functions in groups (on a narrow window it wraps):
 Under the tracks (when no Piano Roll or Mixer panel is open below):
 - **A MIDI track:** on the left the track (instrument, output, colour) and its effects; on the right the **Piano Roll** itself, for the selected clip (draw, select, erase, grid, quantize, ● Rec, velocity; *Export / Import .mid* are in the full Piano Roll).
 - **An audio track:** **Track** (recording input, output, colour), **Clip** (gain, song tempo, SYNC, MASTER, fades, WARP and the waveform) and **Effects (inserts)** (on / off, × remove, *+ Effect…*, a VST plugin's name opens its window, *Settings* opens the effects lane).
+- **The waveform of the clip:** click or drag in it and the playhead jumps there. Ctrl + mouse wheel or **− / +** zooms, the mouse wheel moves along, **⤢** shows the whole clip.
+- **Amount of an effect:** the small knob with the percentage next to *on* sets how much of the effect is heard (dry / wet), also for VST plugins. Drag it up or down; double-click: usual value. The same knob is in the channel tab and in the effects lane.
 
 **▾** folds it away, **▴ Details** brings it back; drag its upper edge for more or less height (double-click: normal height).
 
@@ -56,6 +58,7 @@ Under the tracks (when no Piano Roll or Mixer panel is open below):
 - **Split at the playhead:** Ctrl+E (Cubase Alt+X). **Delete:** Del (Ctrl+Z brings it back).
 - **Track height:** drag the lower edge of a track up or down; double-click the edge for the normal height.
 - **Rename a track:** double-click its name. **Reorder:** drag the `⋮⋮` grip. **Zoom:** Ctrl+mouse wheel.
+- **Lock a track:** click the small lock in its header. Its clips, notes, takes and automation can then not be changed, moved or recorded over by accident; volume, pan, mute, solo and effects still work. Click again to unlock.
 - **On the clip** (audio): the white squares at the top corners set the fade in and out (drag inwards), the line across the clip is its volume (drag up or down); double-click resets.
 - **Clip tools** (selected audio clip; in the detail area, or above the tracks when it is folded away or a panel is open below): gain, fade in/out, **Song tempo** (the tempo the song itself was made at, not the project tempo; correct it only if the measurement is off), **SYNC**, **MASTER**.
 
@@ -93,7 +96,7 @@ The line in the accent colour shows where the song plays. **Click or double-clic
 <summary><b>Ruler, markers, tempo</b> &nbsp;<sub>Click the ruler to set the playhead.</sub></summary>
 
 - Click the ruler to set the playhead. **Right-click the ruler:** time signature from this bar on. The button at the left of the ruler (*Ruler: bars / time*) switches between bar numbers and the time. With bars, the small grey numbers next to them are the **time** (minutes:seconds, following the tempo; far zoomed out only the bar numbers stay). The position display in the top bar shows bars or minutes:seconds: click it to switch.
-- **Stop button:** it goes back to the start. **Right-click it** to choose another way (it is remembered): *stay where it is*, *back to where playback started*, or *back to the start of the previous clip* (each further press goes one clip back). In the first two of these, a second press goes to the start of the song. The space bar stops in place, except with the last two ways, which it follows too.
+- **Stop button:** it goes back to the start. **Right-click it** to choose another way (it is remembered): *stay where it is*, *back to where playback started*, or *back to the start of the previous clip* (each further press goes one clip back). *Previous clip* means the clip before the one that is playing. In the first two of these, a second press goes to the start of the song. Once you have chosen a way, the **space bar** does the same; before that it stops in place.
 - **Markers:** double-click the marker row to add one, drag to move, click to jump, right-click to rename or delete. Double-click a cycle marker to loop that part.
 - **Tempo track:** double-click to add a tempo change, drag to move it, right-click to set the BPM or delete. **✎** switches the pencil on: hold the mouse down and draw the tempo, one step per beat (or per grid step if it is longer); the BPM is shown next to the mouse.
 - **Type a value:** click the number next to a volume, pan, send or effect slider (in the track header also the letter of a send), type it and press Enter; Esc keeps the old value. Volume is in dB (`-6`), pan is `30 L`, `R 20` or `C`, sends are in per cent, frequencies can be `1.2k`.

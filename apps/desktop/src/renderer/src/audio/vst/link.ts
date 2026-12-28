@@ -3,13 +3,21 @@
 // delay of `delay` samples. A block that has not come back in time is played as silence (and counted), so the
 // timing never drifts. Switched off, it plays its own input with the same delay (the track stays in time).
 //
+// The plugin's own delay (`latency`, for example a limiter that looks ahead) is already in the blocks that come back,
+// so they are played `delay` later and the dry sound `delay + latency` later: both together, whatever the mix
+// (`wet` 0..1) is, and the whole insert is `delay + latency` late.
+//
 // Self-contained (no imports, no globals): the worklet is built from this class's source text (see worklets.ts),
 // and the unit tests use the same class.
 export class VstLink {
   B: number
   D: number
+  L: number
   ch: number
   on: boolean
+  wet: number                                  // 1: only the plugin, 0: only the sound before it
+  w: number                                    // the mix right now (glides to `wet`, a jump would click)
+  dry: Float32Array[]                          // the last sound that came in, as a ring
   t: number                                    // samples seen so far (input and output run in step)
   fill: number
   cur: Float32Array[]
@@ -21,11 +29,16 @@ export class VstLink {
   events: number[][]                           // MIDI waiting to be sent: [input frame, status, data1, data2], sorted
   send: (seq: number, block: Float32Array[], midi: number[][]) => void
 
-  constructor(o: { block: number; delay: number; channels?: number; on?: boolean; send: (seq: number, block: Float32Array[], midi: number[][]) => void }) {
+  constructor(o: { block: number; delay: number; latency?: number; wet?: number; channels?: number; on?: boolean; send: (seq: number, block: Float32Array[], midi: number[][]) => void }) {
     this.B = o.block
     this.D = Math.max(o.block, o.delay)
     this.ch = o.channels ?? 2
     this.on = o.on !== false
+    this.L = Math.max(0, Math.round(o.latency ?? 0))
+    this.wet = o.wet ?? 1
+    this.w = this.wet
+    this.dry = []
+    for (let c = 0; c < this.ch; c++) this.dry.push(new Float32Array(this.D + this.L + 4096))
     this.send = o.send
     this.t = 0
     this.fill = 0
@@ -68,11 +81,14 @@ export class VstLink {
   }
 
   process(input: Float32Array[], output: Float32Array[], n: number): void {
-    // input: into the current block
+    const R = this.dry[0].length
+    // input: into the current block, and into the ring of the dry sound
     for (let i = 0; i < n; i++) {
       for (let c = 0; c < this.ch; c++) {
         const src = input.length ? input[Math.min(c, input.length - 1)] : null
-        this.cur[c][this.fill] = src ? src[i] : 0
+        const v = src ? src[i] : 0
+        this.cur[c][this.fill] = v
+        this.dry[c][(this.t + i) % R] = v
       }
       this.fill++
       if (this.fill === this.B) {
@@ -80,18 +96,28 @@ export class VstLink {
         const full = this.cur
         this.cur = this.fresh()
         this.fill = 0
-        if (this.on) { this.sent++; this.send(seq, full, this.takeEvents(seq)) } else { this.takeEvents(seq); this.done.set(seq, full) }   // off: plays dry, same delay
+        if (this.on) { this.sent++; this.send(seq, full, this.takeEvents(seq)) } else { this.takeEvents(seq); this.done.set(seq, full) }   // off: the dry sound plays
       }
     }
-    // output: what came in `D` samples ago, processed
+    // output: what the plugin made of the sound `D` samples ago, mixed with the dry sound of the same moment
     for (let i = 0; i < n; i++) {
       const s = this.t + i - this.D
-      if (s < 0) { for (let c = 0; c < output.length; c++) output[c][i] = 0; continue }
-      const b = Math.floor(s / this.B)
-      const blk = this.done.get(b)
-      const k = s - b * this.B
-      if (!blk && k === 0) this.underruns++
-      for (let c = 0; c < output.length; c++) output[c][i] = blk ? blk[Math.min(c, blk.length - 1)][k] : 0
+      const d = s - this.L
+      if (this.w !== this.wet) { const step = this.wet - this.w; this.w = Math.abs(step) < 0.0005 ? this.wet : this.w + step * 0.002 }
+      let blk: Float32Array[] | undefined
+      let k = 0
+      if (this.on && s >= 0) {
+        const b = Math.floor(s / this.B)
+        blk = this.done.get(b)
+        k = s - b * this.B
+        if (!blk && k === 0) this.underruns++
+      }
+      const w = this.on ? this.w : 0
+      for (let c = 0; c < output.length; c++) {
+        let v = blk && w > 0 ? blk[Math.min(c, blk.length - 1)][k] * w : 0
+        if (w < 1 && d >= 0) v += this.dry[Math.min(c, this.ch - 1)][d % R] * (1 - w)
+        output[c][i] = v
+      }
     }
     this.t += n
     // forget the blocks that have been played

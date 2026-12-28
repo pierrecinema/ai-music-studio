@@ -7,7 +7,7 @@
 import { nanoid } from 'nanoid'
 import { api } from '../lib/api'
 import { useAudioStore } from '../stores/audio.store'
-import { useProjectStore } from '../stores/project.store'
+import { pastLock, useProjectStore } from '../stores/project.store'
 import type { AutoParam, AutoPoint, Clip, InsertFx, Project, Track } from '../types'
 import { playClick, playSynthNote, type Timbre } from './synth'
 import { glideSources } from './glide'
@@ -24,7 +24,7 @@ import { loadWorklets } from './master/worklets'
 import { exportSampleRate } from '../lib/sampleRate'
 import { beatOfSrc, renderWarped } from './warp'
 import { armedTrack, canRecordAudio, inputChannel, pickInput } from './recInput'
-import { stopMode, stopTarget } from './transport'
+import { stopMode, stopModeChosen, stopTarget } from './transport'
 
 // ── files → buffers ──────────────────────────────────────────────────────────
 
@@ -247,6 +247,7 @@ interface Strip {
   sends: Map<string, GainNode>
   lanes: Map<string, AutoPoint[]>   // the lane (volume, pan, send) that was written into its AudioParam
   dispose: Array<() => void>  // plugin inserts: tell them to stop when the track is freed
+  wet: Map<string, (v: number) => void>     // the amount (dry / wet) of an insert, live
   automate: Map<string, { send: (events: Array<[number, number, number | string, number]>) => void; before: number; hold?: (params: number[]) => void }>   // VST inserts: automation in, and the plugin delay before them
 }
 
@@ -261,17 +262,19 @@ function makeStrip(ctx: BaseAudioContext, dest: AudioNode, inserts: InsertFx[] =
   let head: AudioNode = bus
   const dispose: Array<() => void> = []
   const automate: Strip['automate'] = new Map()
+  const wet: Strip['wet'] = new Map()
   let before = 0
   for (const fx of inserts) {
     const ins = makeInsert(ctx, fx, secPerBeat)
     head.connect(ins.input)
     head = ins.output
     if (ins.dispose) dispose.push(ins.dispose)
+    if (ins.setWet) wet.set(fx.id, ins.setWet)
     if (ins.automate) automate.set(fx.id, { send: ins.automate, before, hold: ins.hold })
     if (fx.type === 'vst') before += vstDelaySeconds(ctx, fx)
   }
   head.connect(mute).connect(gain).connect(pan).connect(analyser).connect(dest)
-  return { bus, mute, gain, pan, analyser, sends: new Map(), lanes: new Map(), dispose, automate }
+  return { bus, mute, gain, pan, analyser, sends: new Map(), lanes: new Map(), dispose, automate, wet }
 }
 
 // the envelope of one audio clip: fade in, fade out (linear, or equal power for crossfades), starting
@@ -300,6 +303,7 @@ export interface Scheduled {
   at: (beat: number) => number             // the context time of a beat
   strips: Map<string, Strip>
   returns: Map<string, Strip>
+  master: Strip | null                     // the effects on the master
   stop: (fade?: boolean) => void
   stopAt: (time: number) => void           // end the sound at a context time (loop jump)
 }
@@ -575,6 +579,7 @@ export function scheduleProject(
     at: T,
     strips,
     returns,
+    master: masterChain,
     stop: (fade = true) => {
       window.clearInterval(pumpTimer); pumpTimer = 0; pendingIx = pending.length
       const t = (ctx as AudioContext).currentTime ?? 0
@@ -716,14 +721,17 @@ export function setRecordingClip(id: string | null): void {
   if (id) recordingClips.add(id)
 }
 
+// an insert in the signature: without the plugin's state and without the amount of the effect, which applyMix sets live
+const fxSig = (f: InsertFx): unknown => ({ ...f, wet: undefined, ...(f.vst ? { vst: { ...f.vst, state: undefined } } : {}) })
+
 function structureSignature(p: Project): string {
   return JSON.stringify([
     p.bpm, p.tempoMap ?? [], p.returns?.map((r) => [r.id, r.effect, r.decay, r.delayBeats, r.feedback]) ?? [],
-    (p.masterFx ?? []).map((f) => (f.vst ? { ...f, vst: { ...f.vst, state: undefined } } : f)),
+    (p.masterFx ?? []).map(fxSig),
     p.tracks.map((t) => [
       // the lanes of volume, pan and sends are not in here: applyMix writes a changed one without a restart
       t.id, t.type, t.name, t.parentId ?? '', Object.entries(t.automation ?? {}).filter(([k]) => k.startsWith('fx:')),
-      (p.returns ?? []).filter((r) => (t.sends?.[r.id] ?? 0) > 0 || hasAutomation(t, `send:${r.id}`)).map((r) => r.id), (t.fx ?? []).map((f) => (f.vst ? { ...f, vst: { ...f.vst, state: undefined } } : f)),
+      (p.returns ?? []).filter((r) => (t.sends?.[r.id] ?? 0) > 0 || hasAutomation(t, `send:${r.id}`)).map((r) => r.id), (t.fx ?? []).map(fxSig),
       t.instrument ? [t.instrument.id, t.instrument.on] : 0,
       t.clips.filter((c) => !recordingClips.has(c.id)).map((c) => [c.id, c.startTime, c.duration, c.offset ?? 0, c.audioFile ?? '', c.gain ?? 1, c.warpBpm ?? 0, c.fadeIn ?? 0, c.fadeOut ?? 0,
         c.warpMarkers ?? [], (c.notes ?? []).map((n) => `${n.pitch}/${n.startTime}/${n.duration}/${n.velocity}`).join(';')])
@@ -868,15 +876,15 @@ export function stop(): void {
   useAudioStore.setState({ currentBeat: 0 })
 }
 
-/** Stop as the user chose it (right-click on the Stop button). The keys (Space, Stop) have always left the playhead
- *  where it is; they follow the two ways that go back into the song. */
+/** Stop as the user chose it (right-click on the Stop button). The keys (Space, Stop) do the same; as long as nothing
+ *  has been chosen they stop in place. */
 export function stopByChoice(key = false): void {
   const mode = stopMode()
   const was = playing
   pause()
-  if (key && (mode === 'start' || mode === 'stay')) return
-  const starts = useProjectStore.getState().project.tracks.flatMap((t) => t.clips.map((c) => c.startTime))
-  useAudioStore.setState({ currentBeat: stopTarget(mode, was, useAudioStore.getState().currentBeat, playedFrom, starts) })
+  if (key && !stopModeChosen()) return
+  const clips = useProjectStore.getState().project.tracks.flatMap((t) => t.clips.map((c): [number, number] => [c.startTime, c.startTime + c.duration]))
+  useAudioStore.setState({ currentBeat: stopTarget(mode, was, useAudioStore.getState().currentBeat, playedFrom, clips) })
 }
 
 export function seek(beat: number): void {
@@ -948,11 +956,13 @@ function applyMix(): void {
       const s = sched.strips.get(t.id)
       if (!s) continue
       s.mute.gain.setTargetAtTime(isAudible(t, project.tracks) ? 1 : 0, now, 0.012)
+      for (const f of t.fx ?? []) s.wet.get(f.id)?.(f.wet ?? 1)
       const from = sched === current ? currentBeat() : pendingLoop!.beat
       follow(sched, s, t, 'volume', s.gain.gain, t.volume, from, now)
       follow(sched, s, t, 'pan', s.pan.pan, Math.max(-1, Math.min(1, t.pan)), from, now)
       for (const [rid, send] of s.sends) follow(sched, s, t, `send:${rid}`, send.gain, t.sends?.[rid] ?? 0, from, now)
     }
+    for (const f of project.masterFx ?? []) sched.master?.wet.get(f.id)?.(f.wet ?? 1)
     for (const r of project.returns ?? []) {
       const s = sched.returns.get(r.id)
       if (!s) continue
@@ -1195,6 +1205,9 @@ function stopLiveLevel(): void {
   live = null
 }
 
+/** why nothing is recorded on a locked track */
+export const LOCKED_TRACK = 'This track is locked. Click the lock in its header, or arm another track.'
+
 export async function startRecording(): Promise<string | null> {
   if (recorder) return null
   const store = useProjectStore.getState()
@@ -1202,6 +1215,7 @@ export async function startRecording(): Promise<string | null> {
   const armed = armedTrack(store.project)
   let trackId = armed && canRecordAudio(armed) ? armed.id : store.selectedTrackId
   const sel = store.project.tracks.find((t) => t.id === trackId)
+  if (sel?.locked && canRecordAudio(sel)) return LOCKED_TRACK
   if (!sel || !canRecordAudio(sel)) {
     store.addTrack('audio')
     const tracks = useProjectStore.getState().project.tracks
@@ -1325,16 +1339,19 @@ export async function stopRecording(): Promise<void> {
       startTime: pc.startBeat, duration: pc.endBeat - pc.startBeat, audioFile: path, offset: pc.offset, name
     })
     const st = useProjectStore.getState()
+    const onTrack = recTrackId
     if (pieces.length === 1) {
-      st.addClip(recTrackId, toClip(pieces[0], 'Recording'))
+      pastLock(() => st.addClip(onTrack, toClip(pieces[0], 'Recording')))
       return
     }
     // loop recording: every pass in its own take lane; the last pass plays on the track (comp it from the lanes)
     const track = st.project.tracks.find((t) => t.id === recTrackId)
     const first = (track?.takes?.length ?? 0) + 1
     const lanes = pieces.map((pc, i) => ({ id: nanoid(), name: `Take ${first + i}`, clips: [{ ...toClip(pc, `Take ${first + i}`), id: nanoid() }] }))
-    st.updateTrack(recTrackId, { takes: [...(track?.takes ?? []), ...lanes], showTakes: true })
-    st.addClip(recTrackId, toClip(pieces[pieces.length - 1], `Take ${first + pieces.length - 1}`))
+    pastLock(() => {
+      st.updateTrack(onTrack, { takes: [...(track?.takes ?? []), ...lanes], showTakes: true })
+      st.addClip(onTrack, toClip(pieces[pieces.length - 1], `Take ${first + pieces.length - 1}`))
+    })
   } catch (e) {
     console.warn('[audio] recording failed', e)
   }

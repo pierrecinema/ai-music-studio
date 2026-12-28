@@ -39,6 +39,7 @@ function duplicateSelectedTrack(): void {
     ...track,
     id: nanoid(),
     name: `${track.name} copy`,
+    locked: false,
     clips: track.clips.map((c) => ({
       ...c,
       id: nanoid(),

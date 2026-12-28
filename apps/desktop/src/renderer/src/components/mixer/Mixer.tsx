@@ -7,6 +7,7 @@ import { useAudioStore } from '../../stores/audio.store'
 import { masterLevel, trackLevel } from '../../audio/engine'
 import { tr } from '../../i18n/tr'
 import { MasterFxBar } from '../timeline/StudioLanes'
+import { SongStrip } from './SongStrip'
 import { LOCKED_HINT } from '../timeline/HeaderParts'
 import { useMixNow } from '../../audio/autoWrite'
 import { useUIStore } from '../../stores/ui.store'
@@ -436,6 +437,7 @@ export function Mixer(): React.ReactElement {
           <Returns />
         </div>
       </div>
+      <SongStrip />
       <MasterFxBar />
     </div>
   )

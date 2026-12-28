@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { api, type SongFacts } from '../../lib/api'
 import { tr } from '../../i18n/tr'
-import { Dial } from '../common/Dial'
 import { REMIX_STYLES, joinPrompt, nearestStyle, powerWord, splitPrompt, styleName, suggest } from './remixStyles'
 
 // Create → Remix (layout option 6, docs/mockups/song-analysis): the app listens to the song, suggests three remixes, and everything can be
@@ -149,8 +148,7 @@ export function RemixWizard(p: Props): React.ReactElement {
   useEffect(() => setRound(0), [p.song])
   const { style, own } = splitPrompt(p.prompt)
   const ideas = useMemo(() => suggest(facts?.styles ?? [], facts?.bpm ?? 0, round), [facts?.styles, facts?.bpm, round])
-  const songBpm = Math.round(facts?.bpm ?? 0), songSeconds = facts?.seconds ?? 0
-  const bpm = Number(p.bpm) || Math.max(60, Math.min(180, songBpm || 124)), seconds = Number(p.seconds) || Math.max(30, Math.min(360, Math.round(songSeconds / 15) * 15 || 180))
+  const songBpm = Math.round(facts?.bpm ?? 0)
   const choose = (name: string): void => {
     p.onPrompt(joinPrompt(name, own))
     const s = REMIX_STYLES.find((x) => x.name === name)
@@ -159,9 +157,6 @@ export function RemixWizard(p: Props): React.ReactElement {
   const ready = p.canCreate && !p.busy && !!p.song && p.canCover && !p.tooSmall && !(p.vocals === 'keep' && !p.canKeep)
   const vocalNames = { keep: tr('Keep the original'), sing: tr('New voice'), none: tr('No vocals') }
   const summary = [style ? styleName(style) : '', p.plainOnly ? '' : p.bpm ? `${p.bpm} BPM` : tr('Tempo of the song'), p.plainOnly ? '' : p.seconds ? clock(Number(p.seconds)) : tr('Length of the song'), vocalNames[p.vocals]].filter(Boolean).join(', ')
-  const back = (text: string, on: boolean, click: () => void): React.ReactElement => (
-    <button className="btn btn-ghost" style={{ fontSize: 10.5, padding: '1px 7px', ...(on ? { color: 'var(--accent-light)', borderColor: 'var(--accent)' } : {}) }} onClick={click}>{text}</button>
-  )
   return (
     <div style={{ padding: 12, overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ ...box, display: 'flex', flexDirection: 'column', gap: 9 }}>
@@ -180,7 +175,7 @@ export function RemixWizard(p: Props): React.ReactElement {
         {state === 'listening' && <span style={hint}>{tr('The app is listening to the song … (the first time it downloads two small models, together 160 MB)')}</span>}
         {state === 'voice' && <span style={hint}>{tr('The vocals are being separated already, so the remix starts faster. You can press Make remix at any time.')}</span>}
         {state === 'failed' && <span style={hint}>{tr('The song could not be analyzed. You can choose everything yourself below.')}</span>}
-        {facts?.voice === 'none' && p.vocals === 'keep' && <div style={warn}>{tr('No vocals were found in this song.')} {back(tr('No vocals'), false, () => p.onVocals('none'))}</div>}
+        {facts?.voice === 'none' && p.vocals === 'keep' && <div style={warn}>{tr('No vocals were found in this song.')} <button className="btn btn-ghost" style={{ fontSize: 10.5, padding: '1px 7px' }} onClick={() => p.onVocals('none')}>{tr('No vocals')}</button></div>}
       </div>
 
       {p.song && state !== 'listening' && (
@@ -213,20 +208,13 @@ export function RemixWizard(p: Props): React.ReactElement {
           <StyleMap chosen={style} song={facts?.styles?.[0] ?? ''} onChoose={choose} />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0, flex: '1 1 250px' }}>
-          <div style={box}>
-            {p.plainOnly ? <span style={hint}>{tr('ACE-Step v1 keeps the tempo and the length of the song. The fast models and ACE-Step 1.5 can change both.')}</span> : (
-              <>
-                <div style={{ display: 'flex', justifyContent: 'space-around', gap: 4 }}>
-                  <Dial label={tr('Tempo')} value={bpm} min={60} max={180} step={1} def={songBpm || 124} onChange={(v) => p.onBpm(String(v))} format={(v) => `${v}`} />
-                  {p.vocals !== 'sing' && <Dial label={tr('Power')} value={p.power} min={0} max={100} step={5} def={60} onChange={p.onPower} format={(v) => `${v} %`} title={`${tr('Power')}: ${tr(powerWord(p.power))}`} />}
-                  <Dial label={tr('Length')} value={seconds} min={30} max={360} step={15} def={180} onChange={(v) => p.onSeconds(String(v))} format={clock} />
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'center', gap: 6, flexWrap: 'wrap', marginTop: 9 }}>
-                  {back(tr('Tempo of the song'), p.bpm === '', () => p.onBpm(''))}{back(tr('Length of the song'), p.seconds === '', () => p.onSeconds(''))}
-                </div>
-              </>
+          {p.plainOnly ? <div style={box}><span style={hint}>{tr('ACE-Step v1 keeps the tempo and the length of the song. The fast models and ACE-Step 1.5 can change both.')}</span></div>
+            : p.vocals !== 'sing' && (
+              <label style={{ ...box, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span style={{ display: 'flex', justifyContent: 'space-between' }}><b style={{ fontSize: 13 }}>{tr('Power')}</b><span style={hint}>{p.power} % · {tr(powerWord(p.power))}</span></span>
+                <input type="range" min={0} max={100} step={5} value={p.power} onChange={(e) => p.onPower(Number(e.target.value))} style={{ width: '100%' }} />
+              </label>
             )}
-          </div>
           <div style={{ ...box, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <b style={{ fontSize: 13 }}>{tr('Vocals')}</b>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

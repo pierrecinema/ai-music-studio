@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.207
+
+- **Fixed: a remix could come out without chords.** The new music was only drums and noise then, and the vocals hung in the air. The app now checks the new music, and if it has no chords, it adds those of your song, pumping with the kick.
+- **Remix: the key of the song is recognized more often** and given to the music model. Before, the app left it out as soon as it was a little unsure.
+- **Remix page: tempo and length are in the Parameters column on the right**, like on the other pages of Create. Leave them empty to keep the tempo and the length of the song.
+
 ## 1.0.206
 
 - **New Remix page: the app listens to your song first.** It shows what the song sounds like, its tempo, key, mood and voice, and suggests three remixes: one close to the song, a harder one and a softer one. *Other suggestions* brings new ideas.

@@ -2696,5 +2696,8 @@
  "epic": "史诗般",
  "major": "大调",
  "minor": "小调",
- "downloading the genre finder (only the first time)": "正在下载曲风识别模型（仅首次）"
+ "downloading the genre finder (only the first time)": "正在下载曲风识别模型（仅首次）",
+ "Empty: as long as the song. The suggestions set it too.": "留空：与歌曲一样长。建议也会设置它。",
+ "Empty: the tempo of the song. A style sets its usual tempo.": "留空：歌曲的速度。选择风格会设置其常用速度。",
+ "like song": "同歌曲"
 }

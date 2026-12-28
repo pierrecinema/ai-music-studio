@@ -192,6 +192,42 @@ def sketch(music: np.ndarray, sr: int, bar: float, plan: list[dict], drums: np.n
     return out * (0.9 / top) if top > 0 else out
 
 
+def chords(music: np.ndarray, sr: int, bar: float, plan: list[dict]) -> np.ndarray:
+    """The song's own chords laid out like the remix, without drums and bass: for a remix whose new music has none (see notes)"""
+    out = []
+    for s in plan:
+        x = _high(_tones(np.concatenate([piece(music, sr, bar, b, 4) for b in s["song"]]), 2.0), sr, 200)
+        if s["part"] == "build":
+            x = x * np.linspace(0.6, 1, len(x), dtype=np.float32)[:, None]
+            x[-int(bar / 4 * sr):] *= 0.05
+        out.append(x * {"intro": 0.7, "outro": 0.7, "verse": 0.8}.get(s["part"], 1.0))
+    total = int(round(sum(s["bars"] for s in plan) * bar * sr))
+    y = np.concatenate(out)
+    return np.pad(y, ((0, max(0, total - len(y))), (0, 0)))[:total]
+
+
+def notes(x: np.ndarray, sr: int) -> tuple[float, np.ndarray]:
+    """(how clearly notes are heard, how much of each of the twelve). 0: only drums and noise, every note the same; a song with chords has
+    0.2 to 0.5. A remix without chords sounds empty, and the vocals hang in the air (28.12.2026: 0.02 in the owner's first remix)."""
+    import librosa
+    from scipy.signal import butter, sosfiltfilt
+    y = librosa.resample(x.mean(1).astype(np.float32), orig_sr=sr, target_sr=22050)
+    y = sosfiltfilt(butter(6, 220, "high", fs=22050, output="sos"), y).astype(np.float32)
+    count = np.zeros(12)
+    size = 22050 * 15
+    for a in np.linspace(0, max(0, len(y) - size), 6 if len(y) > 3 * size else 3):
+        tones, _ = librosa.decompose.hpss(np.abs(librosa.stft(y[int(a):int(a) + size], n_fft=8192, hop_length=2048)), margin=(4, 1))
+        pitch, level = librosa.piptrack(S=tones, sr=22050, n_fft=8192, fmin=220, fmax=2500, threshold=0.15)
+        on = pitch > 0
+        if on.any():
+            count += np.bincount(np.round(librosa.hz_to_midi(pitch[on])).astype(int) % 12, weights=level[on], minlength=12)
+    if count.sum() <= 0:
+        return 0.0, count
+    share = count / count.sum()
+    some = share[share > 0]
+    return float(1 + (some * np.log(some)).sum() / np.log(12)), share
+
+
 WORDS = {"intro": "[Intro]", "verse": "[Verse]", "build": "[Build-Up]", "drop": "[Drop]", "break": "[Breakdown]", "outro": "[Outro]"}
 
 

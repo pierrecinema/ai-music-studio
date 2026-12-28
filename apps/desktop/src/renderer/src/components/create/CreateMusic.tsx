@@ -910,24 +910,37 @@ export function CreateMusic(): React.ReactElement {
                       options={[['1', '1'], ['2', '2'], ['4', '4'], ['8', '8'], ['16', '16']]} />
                     <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tr('bars')}</span>
                   </RackRow>
-                ) : remixOwn ? null : (
+                ) : remixOwn ? (
+                <RackRow k={tr("Length")} title={tr('Empty: as long as the song. The suggestions set it too.')}>
+                  <input type="number" min={15} max={600} step={15} value={p.remixSeconds} placeholder={tr('like song')}
+                    onChange={(e) => set('remixSeconds', e.target.value)} style={{ ...lcdBox, width: 74 }} />
+                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tr('s')}{Number(p.remixSeconds) > 0 ? ` · ${mmss(Number(p.remixSeconds))}` : ''}</span>
+                </RackRow>
+                ) : (
                 <RackRow k={tr("Length")} help={hp("Length")} title={tr("Empty fields are decided by the model. Auto length is 60 s.")}>
                   <input type="number" min={5} max={maxDur} value={p.loop ? '' : p.duration} placeholder={p.loop ? tr("loop") : tr("Auto")}
                     disabled={p.loop} onChange={(e) => set('duration', e.target.value)} style={{ ...lcdBox, width: 74 }} />
                   <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tr('s')}{!p.loop && Number(p.duration) > 0 ? ` · ${mmss(Number(p.duration))}` : ''}</span>
                 </RackRow>
                 )}
-                {!remixOwn && (
+                {remixOwn ? (
+                <RackRow k={tr("Tempo")} title={tr('Empty: the tempo of the song. A style sets its usual tempo.')}>
+                  <input type="number" min={60} max={200} value={p.remixBpm} placeholder={tr('like song')} onChange={(e) => set('remixBpm', e.target.value)} style={{ ...lcdBox, width: 74 }} />
+                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tr("BPM")}</span>
+                </RackRow>
+                ) : (
                 <RackRow k={tr("Tempo · Key")} help={hp("Tempo · Key")}>
                   <input type="number" min={30} max={300} value={p.bpm} placeholder={loopMode ? '120' : tr("BPM")} onChange={(e) => set('bpm', e.target.value)} style={{ ...lcdBox, width: 66 }}
                     title={loopMode ? tr("The loop keeps the tempo the model really played; in the Studio it is stretched to the project tempo, so every copy is exactly the chosen bars long.") : undefined} />
                   <Select value={p.key} onChange={(v) => set('key', v)} options={KEYS} placeholder={tr("Key: auto")} />
                 </RackRow>
                 )}
+                {!remixOwn && (
                 <RackRow k={tr("Time")} help={hp("Time")}>
                   <Select value={p.timeSignature} onChange={(v) => set('timeSignature', v)} options={TIME_SIGNATURES} placeholder={tr("Auto")} />
                 </RackRow>
-                {!p.instrumental && (
+                )}
+                {(remixOwn ? p.remixVocals === 'sing' : !p.instrumental) && (
                   <>
                     <RackRow k={tr("Language")} help={hp("Language")}><Select value={p.language} onChange={(v) => set('language', v)} options={LANGUAGES} /></RackRow>
                     <RackRow k={tr("Voice")} help={hp("Voice")}>

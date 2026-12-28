@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/linux-engines.yml'
       - '.github/scripts/linux-engines-check.cjs'
+      - '.github/scripts/stubs/electron.cjs'
       - 'apps/desktop/src/main/macPythonLogic.ts'
 
 permissions:

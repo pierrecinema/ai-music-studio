@@ -2656,5 +2656,8 @@
  "More like this": "Altri così",
  "Open Create music with the prompt, lyrics and settings of this song and a new seed, to make more songs like it": "Apre Crea musica con prompt, testo e impostazioni di questo brano e un nuovo seed, per farne altri simili",
  "\"{name}\" is loaded with a random seed: every press of Create makes a new song in the same style.": "«{name}» è caricato con un seed casuale: ogni clic su Crea fa un nuovo brano nello stesso stile.",
- "downloading the beat finder (only the first time)": "download del rilevatore di battute (solo la prima volta)"
+ "downloading the beat finder (only the first time)": "download del rilevatore di battute (solo la prima volta)",
+ "The app plans a track of its own: intro, verse, build-up, drop and break. The chorus of the song goes into the drops.": "L’app progetta un brano tutto suo: intro, strofa, build-up, drop e break. Il ritornello della canzone va nei drop.",
+ "finding verse and chorus, and planning the remix": "ricerca di strofa e ritornello, pianificazione del remix",
+ "arranging the remix": "arrangiamento del remix"
 }

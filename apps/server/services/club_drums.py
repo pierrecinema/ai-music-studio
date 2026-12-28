@@ -27,14 +27,24 @@ KITS: dict[str, dict] = {
     "reggaeton": {"kick": _FOUR, "snare": {3: 0.9, 6: 1, 11: 0.9, 14: 1}, "closed": {i: 0.6 for i in range(0, 16, 2)}, "swing": 0.0, "tone": (50, 0.26, 1.6)},
     "hip hop": {"kick": {0: 1, 7: 0.8, 10: 0.9}, "snare": _BACK, "closed": {i: 0.8 for i in range(0, 16, 2)}, "swing": 0.22, "tone": (50, 0.30, 1.8)},
     "lofi hip hop": {"kick": {0: 0.9, 7: 0.6, 10: 0.8}, "snare": {4: 0.7, 12: 0.7}, "closed": {i: 0.5 for i in range(0, 16, 2)}, "swing": 0.28, "tone": (50, 0.24, 1.0)},
+    "progressive house": {"kick": _FOUR, "clap": _BACK, "open": _OFF, "closed": _16, "swing": 0.04, "tone": (50, 0.26, 1.8)},
+    "melodic techno": {"kick": _FOUR, "clap": {12: 0.5}, "closed": _16, "open": {2: 0.6, 6: 0.6, 10: 0.6, 14: 0.6}, "rim": {3: 0.4, 11: 0.4}, "rumble": {i: 0.7 for i in range(16) if i % 4}, "swing": 0.0, "tone": (47, 0.28, 2.2)},
+    "hard techno": {"kick": _FOUR, "clap": {4: 0.6, 12: 0.6}, "open": _OFF, "closed": _16, "rumble": {i: 1 for i in range(16) if i % 4}, "swing": 0.0, "tone": (52, 0.24, 6.0)},
+    "disco": {"kick": _FOUR, "snare": _BACK, "open": _OFF, "closed": {i: 0.8 for i in range(0, 16, 2)}, "perc": {3: 0.5, 6: 0.5, 11: 0.5}, "swing": 0.04, "tone": (58, 0.18, 1.3)},
+    "uk garage": {"kick": {0: 1, 10: 0.9}, "snare": _BACK, "closed": _16, "open": {6: 0.7, 14: 0.7}, "rim": {3: 0.5, 7: 0.6, 13: 0.5}, "swing": 0.32, "tone": (54, 0.18, 1.6)},
+    "dubstep": {"kick": {0: 1, 6: 0.7}, "snare": {8: 1}, "ghost": {14: 0.4}, "closed": {i: 0.7 for i in range(0, 16, 2)}, "swing": 0.0, "tone": (48, 0.34, 3.0)},
+    "amapiano": {"kick": _FOUR, "shaker": _16, "tom": {3: 0.9, 6: 1.0, 10: 0.8, 13: 0.9}, "rim": {4: 0.6, 12: 0.6}, "perc": {7: 0.5, 15: 0.5}, "swing": 0.2, "tone": (50, 0.22, 1.1)},
+    "moombahton": {"kick": _FOUR, "snare": {3: 1, 6: 1, 11: 0.9, 14: 1}, "clap": {12: 0.5}, "closed": {i: 0.6 for i in range(0, 16, 2)}, "perc": {10: 0.6}, "swing": 0.0, "tone": (52, 0.26, 2.4)},
 }
 LEVEL = {"kick": 0.95, "clap": 0.42, "snare": 0.5, "ghost": 0.5, "open": 0.2, "closed": 0.11, "shaker": 0.09, "perc": 0.22, "tom": 0.24, "rim": 0.16, "rumble": 0.22}
 GROUPS = {"Kick": ("kick", "rumble"), "Claps": ("clap", "snare", "ghost"), "Hi-Hats": ("closed", "open", "shaker"), "Percussion": ("perc", "tom", "rim"),
           "Effects": ("crash", "rise")}                                  # the drum tracks of a remix in the Studio
 PAN = {"closed": 0.15, "shaker": -0.25, "perc": 0.3, "rim": -0.3, "tom": -0.15}
-_SHORT = [(r"tech ?house", "tech house"), (r"deep ?house", "deep house"), (r"afro", "afro house"), (r"\blo-?fi\b", "lofi hip hop"), (r"hip ?hop|\brap\b|\btrap\b", "hip hop"),
-          (r"drum ?(and|&|n) ?bass|\bdnb\b|jungle", "drum and bass"), (r"reggaeton|dembow|moombahton", "reggaeton"), (r"synth ?wave|retro ?wave", "synthwave"),
-          (r"trance|\bgoa\b", "trance"), (r"techno|\brave\b|hard ?style|industrial", "techno"), (r"\bedm\b|big ?room|festival", "edm"), (r"house|garage|disco", "house")]
+_SHORT = [(r"progressive ?house", "progressive house"), (r"melodic ?techno", "melodic techno"), (r"hard ?techno|hard ?style|schranz", "hard techno"), (r"amapiano", "amapiano"),
+          (r"moombahton", "moombahton"), (r"dub ?step", "dubstep"), (r"(uk|2.?step) ?garage|\bukg\b", "uk garage"), (r"disco", "disco"),
+          (r"tech ?house", "tech house"), (r"deep ?house", "deep house"), (r"afro", "afro house"), (r"\blo-?fi\b", "lofi hip hop"), (r"hip ?hop|\brap\b|\btrap\b", "hip hop"),
+          (r"drum ?(and|&|n) ?bass|\bdnb\b|jungle", "drum and bass"), (r"reggaeton|dembow", "reggaeton"), (r"synth ?wave|retro ?wave", "synthwave"),
+          (r"trance|\bgoa\b", "trance"), (r"techno|\brave\b|industrial", "techno"), (r"\bedm\b|big ?room|festival", "edm"), (r"house|garage", "house")]
 
 
 def kit_for(prompt: str) -> str:

@@ -2656,5 +2656,8 @@
  "More like this": "Plus comme ça",
  "Open Create music with the prompt, lyrics and settings of this song and a new seed, to make more songs like it": "Ouvre Créer de la musique avec le prompt, les paroles et les réglages de ce morceau et une nouvelle seed, pour en faire d’autres du même genre",
  "\"{name}\" is loaded with a random seed: every press of Create makes a new song in the same style.": "« {name} » est chargé avec une seed aléatoire : chaque clic sur Créer fait un nouveau morceau dans le même style.",
- "downloading the beat finder (only the first time)": "téléchargement du détecteur de temps (seulement la première fois)"
+ "downloading the beat finder (only the first time)": "téléchargement du détecteur de temps (seulement la première fois)",
+ "The app plans a track of its own: intro, verse, build-up, drop and break. The chorus of the song goes into the drops.": "L’app prévoit un morceau à part entière : intro, couplet, montée, drop et break. Le refrain de la chanson va dans les drops.",
+ "finding verse and chorus, and planning the remix": "recherche du couplet et du refrain, préparation du remix",
+ "arranging the remix": "arrangement du remix"
 }

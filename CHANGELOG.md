@@ -3,6 +3,16 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.205
+
+- **Remix, made anew: a track of its own instead of a beat under the vocals.** The app now looks for the verse and the chorus of your song and plans a club track with intro, verse, build-up, drop and break. ACE-Step plays the whole music new in your style, from the chords of the song, and the original vocals are arranged into it: chopped in the build-up, the chorus in the drops, with room and echoes in the break.
+- **Fixed: the vocals of a remix were much too loud.** Their level is now set by ear against the new music.
+- **Remix: the vocals are in tune with the new music**, also when the song was recorded a little higher or lower than usual.
+- **Remix: 20 styles to choose from.** New: progressive house, melodic techno, hard techno, dubstep, UK garage, disco, amapiano and moombahton, each with its own drums and tempo.
+- **Remix: no further model to download.** Remixes with the original vocals and without vocals use the fast Turbo or XL Turbo model you have chosen. The 1.4 GB Base model that 1.0.203 downloaded is not used any more.
+- **→ Studio** puts three tracks of a remix into the Studio: vocals, vocal effects (room and echoes) and music.
+- **Limits:** the new way was tested with few songs so far, and not on every graphics card. A very short remix has no break.
+
 ## 1.0.204
 
 - **Fixed: in a remix the original vocals could lie half a beat beside the drums.** In some songs the app took the open hi-hats between the beats for the beat. It now finds the beats and the first beat of every bar with a model made for this ("Beat This!" of the JKU Linz), downloaded once with the first remix (83 MB); it runs on the processor. Please make a remix from 1.0.203 again.

@@ -758,7 +758,7 @@ def _keep_remix_tracks(made: dict[str, str], title: str, bpm: float, req: "Gener
     """The tracks of a remix go into the library as stems, so that the Studio can open them one by one."""
     try:
         from services import library
-        order = ["Vocals", "Bass and synths"]
+        order = ["Vocals", "Vocal effects"]
         saved = library.add_stems({k: made[k] for k in sorted(made, key=lambda k: order.index(k) if k in order else 9)}, title, tags=req.tags, bpm=bpm)
         return {"stems": [{"name": s["stem"], "path": s["path"]} for s in saved], "stems_bpm": bpm}
     except Exception as e:  # noqa: BLE001 - the remix itself is there
@@ -1309,10 +1309,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
             try:
                 if req.remix_vocals == "keep" and not cpp:
                     raise RuntimeError("Keeping the original vocals needs the fast ACE-Step engine. Choose ACE-Step 1.5 fast as the model.")
-                stop = lambda: bool(job.get("cancel"))  # noqa: E731
                 say = lambda text: _stage(job, "prepare", text)  # noqa: E731
-                if req.remix_vocals == "keep":
-                    club_remix.ensure_base(acecpp.models_dir(), say, stop)
                 beats.ensure(stage=say)
                 plan = club_remix.prepare(req.source_track, req.remix_vocals, req.bpm, req.duration, str(out_dir / f"remix_{job_id}.wav"), say, semitones=req.remix_pitch,
                                           style=req.prompt)
@@ -1323,8 +1320,8 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
                 return
             warnings[:] = [w for w in warnings if not w.startswith("Length 'Auto'")] + plan["warnings"]
             source = {"source_audio": plan["heard"], "source_strength": req.source_strength, "source_seconds": plan["seconds"]}
-            if req.remix_vocals == "keep":
-                source["source_task"] = "complete"
+            if req.remix_vocals != "sing":       # the model plays the sketch of the new track
+                source.update(source_strength=club_remix.CLOSENESS, form=plan["lyrics"])
             req.bpm, req.key = plan["bpm"], req.key or plan["key"]
             req.instrumental = req.remix_vocals != "sing"
         stop_watch = threading.Event()
@@ -1340,8 +1337,8 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
             # music ("the last few seconds are missing"): it gets a few seconds more, and the end is faded below.
             # A voice preview is the voice alone (a cappella), singing the same lines in every take, at once (no intro)
             caption = _compose_prompt(req)
-            if plan and plan["mode"] == "keep":
-                caption = club_remix.without_drums(caption)
+            if plan and plan["mode"] != "sing":
+                caption = club_remix.club_caption(caption)
             if req.preview:
                 caption = ("a cappella, solo lead vocal only, no instruments, no drums, no music, singing from the "
                            "first second, " + caption)
@@ -1359,8 +1356,8 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
             def done(i: int, secs: float) -> None:
                 wav = wavs[i]
                 made: dict[str, str] = {}
-                if plan and plan["mode"] == "keep":
-                    _stage(job, "finish", f"{label(i)}putting the original vocals on the new music")
+                if plan and plan["mode"] != "sing":
+                    _stage(job, "finish", f"{label(i)}arranging the remix")
                     made = club_remix.finish(wav, plan)
                 _stage(job, "finish", f"{label(i)}saving and converting")
                 if not req.fade_out:
@@ -1391,7 +1388,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
                 return
         finally:
             stop_watch.set()
-            for f in ([plan["heard"], *plan["drums"].values()] if plan and plan.get("drums") else []):
+            for f in (plan["files"] if plan else []):
                 Path(f).unlink(missing_ok=True)
     job.update(status="done", engine=req.engine if cpp else "ace-step-1.5", audio_file=results[0]["audio_file"], results=results,
                duration=results[0]["duration"], warnings=warnings, finished=time.time(),

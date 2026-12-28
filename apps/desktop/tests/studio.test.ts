@@ -787,6 +787,7 @@ check('plugins: null and nameless entries are left out', cleanPlugins([null, { i
   const near = ['deep house', 'tech house', 'afro house', 'house'], three = remixIdeas(near, 122), others = remixIdeas(near, 122, 1)
   check('remix: three different ideas, none of them the style of the song', new Set(three.map((s) => s.style.name)).size === 3 && three.every((s) => s.style.name !== 'deep house') && three[1].power > three[2].power)
   check('remix: other ideas are other ones', others.some((s, i) => s.style !== three[i].style) && remixIdeas([], 0).length === 3)
+  check('remix: the volume goes along with the original vocals only', remixRequest({ ...club, remixVoice: -4 }).remix_voice === -4 && remixRequest({ ...club, remixVoice: -4, remixVocals: 'none' }).remix_voice === 0)
   check('remix: the power goes along', remixRequest({ ...club, remixPower: 85 }).remix_power === 85)
   const book: Record<string, string> = { 'loading {a} of {b} MB': '{a} von {b} MB geladen', plain: 'einfach' }
   const inGerman = (t: string): string => numberedLine((k) => book[k] ?? k, (k, v) => (book[k] ?? k).replace(/\{(\w)\}/g, (_, n: string) => String(v[n])), t)

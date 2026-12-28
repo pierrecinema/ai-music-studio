@@ -544,7 +544,7 @@ def finish(music_wav: str, plan: dict, tracker=None) -> dict[str, str]:
     voice, vsr = sf.read(plan["voice"], dtype="float32", always_2d=True)
     voice = even(resample(voice, vsr, sr) if vsr != sr else voice, sr)
     dry, fx = ca.vocals(voice, sr, bar, plan["plan"])
-    level = ca.voice_gain(dry, music, sr)
+    level = ca.voice_gain(dry, music, sr) * 10 ** (plan.get("voice_db", 0) / 20)
     dry, fx = dry * level, fx * level
     music = ca.make_room(music, dry, sr)
     gain = ca.loudness_gain(music + dry + fx, sr)

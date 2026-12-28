@@ -244,6 +244,7 @@ class GenerateMusicRequest(BaseModel):
     source_strength: float = Field(0.7, ge=0.0, le=1.0)
     remix_vocals: str = ""                  # a remix as a club version (services/club_remix.py): keep | sing | none; "" = the plain cover
     remix_power: int = Field(60, ge=0, le=100)       # how hard the remix is: 0 relaxed .. 100 peak time
+    remix_voice: float = Field(0, ge=-12, le=6)      # keep: the original vocals this many dB louder or quieter than set by ear
     remix_pitch: int = Field(0, ge=-12, le=12)       # keep: the original vocals this many semitones higher or lower
     timbre_reference: str | None = None
     # LoRA
@@ -1314,6 +1315,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
                 beats.ensure(stage=say)
                 plan = club_remix.prepare(req.source_track, req.remix_vocals, req.bpm, req.duration, str(out_dir / f"remix_{job_id}.wav"), say, semitones=req.remix_pitch,
                                           style=req.prompt, power=req.remix_power)
+                plan["voice_db"] = req.remix_voice
             except Cancelled:
                 raise
             except Exception as e:  # noqa: BLE001 - said in plain words, the job must not stay "running"

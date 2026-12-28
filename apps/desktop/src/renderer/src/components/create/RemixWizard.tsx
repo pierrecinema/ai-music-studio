@@ -13,6 +13,8 @@ interface Props {
   onPrompt: (v: string) => void
   pitch: number                  // the original vocals higher or lower, in semitones
   onPitch: (v: number) => void
+  level: number                  // the original vocals louder or quieter, in dB
+  onLevel: (v: number) => void
   power: number                  // 0 relaxed … 100 peak time
   onPower: (v: number) => void
   strength: number
@@ -223,6 +225,12 @@ export function RemixWizard(p: Props): React.ReactElement {
                   style={{ fontSize: 11.5, padding: '3px 10px', ...(p.vocals === id ? { color: 'var(--accent-light)', borderColor: 'var(--accent)' } : {}) }}>{vocalNames[id]}</button>
               ))}
             </div>
+            {p.vocals === 'keep' && p.canKeep && (
+              <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                {tr('Volume of the vocals')}: {p.level === 0 ? tr('Normal') : `${p.level > 0 ? '+' : ''}${p.level} dB`}
+                <input type="range" min={-12} max={6} step={1} value={p.level} onChange={(e) => p.onLevel(Number(e.target.value))} style={{ width: '100%' }} />
+              </label>
+            )}
             {p.vocals === 'keep' && p.canKeep && (
               <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
                 {tr('Pitch of the vocals')}: {p.pitch === 0 ? tr('Original') : `${p.pitch > 0 ? '+' : ''}${p.pitch} ${tr('semitones')}`}

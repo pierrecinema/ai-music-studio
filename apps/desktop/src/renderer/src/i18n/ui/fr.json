@@ -2699,5 +2699,6 @@
  "downloading the genre finder (only the first time)": "téléchargement du détecteur de genre (seulement la première fois)",
  "Empty: as long as the song. The suggestions set it too.": "Vide : aussi long que la chanson. Les propositions le règlent aussi.",
  "Empty: the tempo of the song. A style sets its usual tempo.": "Vide : le tempo de la chanson. Un style règle son tempo habituel.",
- "like song": "comme chanson"
+ "like song": "comme chanson",
+ "Volume of the vocals": "Volume du chant"
 }

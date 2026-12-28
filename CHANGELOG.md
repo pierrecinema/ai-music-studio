@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.209
+
+- **Remix: volume of the vocals.** A new slider in the *Vocals* box makes the original vocals quieter or louder, from -12 to +6 dB.
+- **Remix: the vocals are 3 dB quieter by default.** They were a little too loud against the new music.
+
 ## 1.0.208
 
 - **Remix: every style brings its own instruments.** The app finds the chords of your song and plays them with the typical sounds of the style: a dark running arpeggio and wide pads for melodic techno, piano for house, wide synths for trance and EDM, a log drum for amapiano ... Before, a remix could sound like a beat only, whatever style you chose.

@@ -1,4 +1,4 @@
-import { withStyle } from '../src/renderer/src/components/create/remixStyles'
+import { REMIX_STYLES, joinPrompt, nearestStyle, splitPrompt, stretchTo, suggest as remixIdeas, withStyle } from '../src/renderer/src/components/create/remixStyles'
 // Tests of the Studio logic that does not need a sound card: tempo map, automation, warp markers,
 // loop recording passes, comping, groups, several clips at once, loop range and markers.
 // Run: pnpm --filter ai-music-studio-desktop test   (bundled with esbuild, run with node)
@@ -781,6 +781,13 @@ check('plugins: null and nameless entries are left out', cleanPlugins([null, { i
   check('remix: ACE-Step v1 makes the plain cover', !('remix_vocals' in remixRequest({ ...club, engine: 'ace-step' })))
   check('remix: a style replaces the one before, own words stay', withStyle('techno, warm bass', 'house') === 'house, warm bass' && withStyle('', 'edm') === 'edm')
   check('remix: the pitch goes along with the original vocals only', remixRequest({ ...club, remixPitch: 3 }).remix_pitch === 3 && remixRequest({ ...club, remixPitch: 3, remixVocals: 'none' }).remix_pitch === 0)
+  check('remix: the style and the own words are kept apart, also while typing', splitPrompt('tech house, with sax ').own === 'with sax ' && splitPrompt('tech house').style === 'tech house' && splitPrompt('dark, loud').own === 'dark, loud' && joinPrompt('edm', 'with sax ') === 'edm, with sax ')
+  check('remix: every style lies on its own place of the map', REMIX_STYLES.length === 20 && REMIX_STYLES.every((s) => nearestStyle(s.x, s.y) === s))
+  check('remix: half and double time stretch the same', stretchTo(174, 87) === 0 && stretchTo(130, 65) === 0 && stretchTo(120, 100) > 0.2)
+  const near = ['deep house', 'tech house', 'afro house', 'house'], three = remixIdeas(near, 122), others = remixIdeas(near, 122, 1)
+  check('remix: three different ideas, none of them the style of the song', new Set(three.map((s) => s.style.name)).size === 3 && three.every((s) => s.style.name !== 'deep house') && three[1].power > three[2].power)
+  check('remix: other ideas are other ones', others.some((s, i) => s.style !== three[i].style) && remixIdeas([], 0).length === 3)
+  check('remix: the power goes along', remixRequest({ ...club, remixPower: 85 }).remix_power === 85)
   const book: Record<string, string> = { 'loading {a} of {b} MB': '{a} von {b} MB geladen', plain: 'einfach' }
   const inGerman = (t: string): string => numberedLine((k) => book[k] ?? k, (k, v) => (book[k] ?? k).replace(/\{(\w)\}/g, (_, n: string) => String(v[n])), t)
   check('messages with numbers are translated', inGerman('loading 12 of 90 MB') === '12 von 90 MB geladen' && inGerman('plain') === 'einfach' && inGerman('new 7 text') === 'new 7 text')

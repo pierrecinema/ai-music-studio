@@ -617,20 +617,21 @@ def progress_text(chunk: int, chunks: int, step: int, of: int, elapsed: float) -
     return text, frac
 
 
-def separate_cached(path: str) -> tuple[np.ndarray, np.ndarray, int]:
-    """separate(), but only once per song: the vocals and the music are kept (the last 3 songs) for the next voice."""
+def separate_cached(path: str, split=None, kind: str = "") -> tuple[np.ndarray, np.ndarray, int]:
+    """separate() (or `split`, another way called `kind`), but only once per song: the vocals and the music are kept (the last 3 songs)
+    for the next voice."""
     import hashlib
     import shutil
     import soundfile as sf
     st = os.stat(path)
-    d = CACHE / hashlib.sha1(f"{os.path.abspath(path)}|{st.st_size}|{int(st.st_mtime)}".encode()).hexdigest()[:16]
+    d = CACHE / hashlib.sha1(f"{os.path.abspath(path)}|{st.st_size}|{int(st.st_mtime)}{kind and '|' + kind}".encode()).hexdigest()[:16]
     try:
         v, sr = sf.read(str(d / "vocals.wav"), dtype="float32", always_2d=True)
         m, _ = sf.read(str(d / "music.wav"), dtype="float32", always_2d=True)
         return v, m, sr
     except Exception:  # noqa: BLE001 - not there yet
         pass
-    vocals, music, sr = separate(path)
+    vocals, music, sr = (split or separate)(path)
     try:
         d.mkdir(parents=True, exist_ok=True)
         sf.write(str(d / "vocals.wav"), vocals, sr, subtype="FLOAT")

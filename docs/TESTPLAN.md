@@ -2439,3 +2439,14 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 6. „Ohne Gesang“: derselbe Aufbau, nur Musik.
 7. „→ Studio (3 Spuren)“: Gesang, Gesangseffekte und Musik liegen einzeln ab Takt 1 und klingen zusammen wie der Remix.
 8. Es wird kein weiteres Modell (1,4 GB) mehr geladen.
+
+## 271. Version 1.0.206: Neue Remix-Seite mit Song-Analyse
+
+1. Erstellen → Remix, Song wählen: Nach kurzer Zeit erscheinen Wellenform, Genre, BPM, Tonart und Stimmung. Etwas später kommt die Stimme dazu.
+2. Stimmen Tempo und Tonart? Passt das Genre ungefähr?
+3. Drei Vorschläge ansehen, einen mit „Diesen wählen“ nehmen: Karte und Regler stellen sich mit um. „Andere Vorschläge“ bringt neue.
+4. Den Punkt auf der Karte ziehen: Er landet auf einem Stil, das Tempo stellt sich mit um.
+5. „Druck“ einmal auf 30 % und einmal auf 90 %: Der Remix klingt entspannter oder härter.
+6. Prompt-Feld leer lassen: Der Remix geht. Mit „with saxophone“: Das Saxofon ist zu hören.
+7. Rechenzeit für 2:00 notieren. Einen zweiten Remix desselben Songs machen: Das Trennen der Stimme fällt weg.
+8. Das Fenster schmal und breit ziehen: Die Seite bleibt lesbar.

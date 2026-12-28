@@ -5,8 +5,8 @@
 export const MODEL_REPO = 'Serveurperso/ACE-Step-1.5-GGUF'
 export const BUILD_REPO = 'pierrecinema/ai-music-studio'
 export const BUILD_ASSET = 'acestep-windows-x64.zip'
-/** the program: count up together with BUILD in acestep-cpp.yml. Build 1 (without build.txt) cannot use a LoRA with the 4-bit models. */
-export const ACECPP_BUILD = '2'
+/** the program: count up together with BUILD in acestep-cpp.yml. Build 1 (without build.txt) cannot use a LoRA with the 4-bit models; build 3 needs much less graphics memory for long songs. */
+export const ACECPP_BUILD = '3'
 export const PROGRAM_URL = `https://github.com/${BUILD_REPO}/releases/download/acestep-cpp-973517be-${ACECPP_BUILD}/${BUILD_ASSET}`
 
 export interface ModelPlan {

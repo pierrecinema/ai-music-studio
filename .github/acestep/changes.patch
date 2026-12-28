@@ -237,6 +237,72 @@ index 3108b54..857b5c3 100644
  // Merge one base tensor with an adapter delta entirely inside a backend graph.
  //
  // Responsibilities split between caller and helper:
+diff --git a/src/dit-graph.h b/src/dit-graph.h
+index 39c1db9..8881d66 100644
+--- a/src/dit-graph.h
++++ b/src/dit-graph.h
+@@ -116,6 +116,13 @@ static struct ggml_tensor * dit_ggml_build_temb(struct ggml_context * ctx,
+     return temb;  // [H] (used for output adaln)
+ }
+ 
++// Bytes of the attention scores that are computed at once (dit_attn_f32). DIT_SCORES_MB=0 in the environment: all of them.
++static int64_t dit_scores_max() {
++    const char *  e  = getenv("DIT_SCORES_MB");
++    const int64_t mb = e && *e ? atoll(e) : 192;
++    return mb > 0 ? mb * 1024 * 1024 : INT64_MAX / 2;
++}
++
+ // F32 manual attention (fallback when flash_attn_ext is not available or imprecise).
+ // Q: [D, S, Nh], K: [D, S_kv, Nkv], V: [D, S_kv, Nkv]
+ // mask: [S_kv, S] F16 or NULL, scale: 1/sqrt(D)
+@@ -126,10 +133,24 @@ static struct ggml_tensor * dit_attn_f32(struct ggml_context * ctx,
+                                          struct ggml_tensor *  v,
+                                          struct ggml_tensor *  mask,
+                                          float                 scale) {
+-    struct ggml_tensor * scores = ggml_mul_mat(ctx, k, q);
+-    scores                      = ggml_soft_max_ext(ctx, scores, mask, scale, 0.0f);
+-    struct ggml_tensor * vt     = ggml_cont(ctx, ggml_transpose(ctx, v));
+-    struct ggml_tensor * out    = ggml_mul_mat(ctx, vt, scores);
++    // The scores need S * S_kv * Nh floats, twice: 1.3 GB for 185 s, too much for a 4 GB card next to the XL model. Long songs are
++    // computed in parts of the queries, one after the other: the same result with a fraction of the memory.
++    const int64_t        S     = q->ne[1];
++    int64_t              parts = q->ne[3] == 1 ? 1 + (S * k->ne[1] * q->ne[2] * 4 - 1) / dit_scores_max() : 1;
++    parts                      = parts > 16 ? 16 : parts;  // the graph has room for 8192 nodes
++    const int64_t        step  = (S + parts - 1) / parts;
++    struct ggml_tensor * vt    = ggml_cont(ctx, ggml_transpose(ctx, v));
++    struct ggml_tensor * out   = NULL;
++    for (int64_t at = 0; at < S; at += step) {
++        const int64_t        n    = S - at < step ? S - at : step;
++        struct ggml_tensor * some = n == S ? q : ggml_view_4d(ctx, q, q->ne[0], n, q->ne[2], q->ne[3], q->nb[1], q->nb[2], q->nb[3], at * q->nb[1]);
++        struct ggml_tensor * rows = mask == NULL || n == S ? mask :
++                                    ggml_view_4d(ctx, mask, mask->ne[0], n, mask->ne[2], mask->ne[3], mask->nb[1], mask->nb[2], mask->nb[3], at * mask->nb[1]);
++        struct ggml_tensor * scores = ggml_mul_mat(ctx, k, some);
++        scores                      = ggml_soft_max_ext(ctx, scores, rows, scale, 0.0f);
++        struct ggml_tensor * part   = ggml_mul_mat(ctx, vt, scores);
++        out                         = out == NULL ? part : ggml_concat(ctx, out, part, 1);
++    }
+     return ggml_cont(ctx, ggml_permute(ctx, out, 0, 2, 1, 3));
+ }
+ 
+diff --git a/src/dit-sampler.h b/src/dit-sampler.h
+index 15f32a2..20f3e73 100644
+--- a/src/dit-sampler.h
++++ b/src/dit-sampler.h
+@@ -240,6 +240,14 @@ static int dit_ggml_generate(DiTGGML *           model,
+         ggml_free(ctx);
+         return -1;
+     }
++    if (dit_graph.direct) {
++        fprintf(stderr, "[DiT] Working memory: %.0f MB\n", ggml_gallocr_get_buffer_size(dit_graph.galloc, 0) / 1048576.0);
++    }
++    for (int b = 0; !dit_graph.direct && b < ggml_backend_sched_get_n_backends(model->sched); b++) {
++        ggml_backend_t be = ggml_backend_sched_get_backend(model->sched, b);
++        fprintf(stderr, "[DiT] Working memory on %s: %.0f MB\n", ggml_backend_name(be),
++                ggml_backend_sched_get_buffer_size(model->sched, be) / 1048576.0);
++    }
+ 
+     // Encoder hidden states: resident on a direct graph, refreshed per step on
+     // the scheduler fallback (the sched reuses input buffers as scratch).
 diff --git a/src/dit.h b/src/dit.h
 index 54f7f8f..d065417 100644
 --- a/src/dit.h

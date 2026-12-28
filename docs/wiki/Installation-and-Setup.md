@@ -9,6 +9,21 @@
 <sub>Click a line to open the detailed description.</sub>
 
 <details>
+<summary><b>System requirements</b> &nbsp;<sub>What your PC needs, with and without a graphics card.</sub></summary>
+
+| | Works | Recommended |
+| --- | --- | --- |
+| **System** | Windows 10 or 11 (64-bit), Linux (64-bit, AppImage), Mac with Apple Silicon (M1 or newer, test version) | Windows 10 or 11 |
+| **Memory** | 8 GB RAM | 16 GB RAM |
+| **Graphics card** | none needed; songs are made on the processor then, which is much slower | NVIDIA, AMD or Intel with 4 GB; 8 GB for long songs and remixes with the XL model |
+| **Free disk space** | under 1 GB for the Studio without AI | about 5 GB for the recommended package (8 GB with an NVIDIA card), about 28 GB for everything |
+| **Internet** | for the installation and the model downloads; after that songs, stems and mastering run offline | |
+
+The app is developed and tested on an old PC with 12 GB RAM and an AMD Radeon with 4 GB. [[Settings]] → Hardware shows what your PC can run. Some extra engines need more memory or an NVIDIA card; the app says so before you install them.
+
+</details>
+
+<details>
 <summary><b>Install the app (Windows)</b> &nbsp;<sub>Download AIMusicStudio-Setup-<version>.exe from the latest release.</sub></summary>
 
 1. Download `AIMusicStudio-Setup-<version>.exe` from the [latest release](https://github.com/pierrecinema/ai-music-studio/releases/latest).

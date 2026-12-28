@@ -1276,7 +1276,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
     cpp = acecpp.is_cpp_engine(req.engine)
     if cpp:
         generate_ace15 = lambda *a, **k: acecpp.generate(*a, engine=req.engine, cancelled=lambda: bool(_jobs[job_id].get("cancel")),  # noqa: E731
-                                                         free_card=not req.instrumental and not req.preview and bool(req.singer_voice or _vocal_voices(req)), **k)
+                                                         free_card=req.remix_vocals == "keep" or not req.instrumental and not req.preview and bool(req.singer_voice or _vocal_voices(req)), **k)
     job = _jobs[job_id]
     warnings: list[str] = []
     duration = max(10, min(req.duration or 60, 600))
@@ -1324,8 +1324,9 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
             warnings[:] = [w for w in warnings if not w.startswith("Length 'Auto'")] + plan["warnings"]
             if req.remix_vocals == "sing":       # the model plays from the song at its new tempo and length
                 source = {"source_audio": plan["heard"], "source_strength": req.source_strength, "source_seconds": plan["seconds"]}
-            else:                                # it plays a new track from the words, tempo and key; the song joins it in club_remix.finish
-                source = {"source_seconds": plan["seconds"] + club_remix.EXTRA_BARS * 240 / plan["tempo"], "form": plan["lyrics"], "plan": False}
+            else:                                # it plays the song anew as a club track; the original vocals join it in club_remix.finish
+                source = {"source_audio": plan["heard"], "source_strength": club_remix.CLOSENESS, "form": plan["lyrics"],
+                          "source_seconds": plan["seconds"] + club_remix.EXTRA_BARS * 240 / plan["tempo"]}
             req.bpm, req.key = plan["bpm"], req.key or plan["key"]
             req.instrumental = req.remix_vocals != "sing"
         stop_watch = threading.Event()
@@ -1342,7 +1343,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
             # A voice preview is the voice alone (a cappella), singing the same lines in every take, at once (no intro)
             caption = _compose_prompt(req)
             if plan and plan["mode"] != "sing":
-                caption = club_remix.club_caption(caption, req.remix_power)
+                caption = club_remix.club_caption(caption, req.remix_power, plan["mode"] == "keep")
             if req.preview:
                 caption = ("a cappella, solo lead vocal only, no instruments, no drums, no music, singing from the "
                            "first second, " + caption)

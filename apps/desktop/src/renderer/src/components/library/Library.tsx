@@ -291,6 +291,8 @@ export function Library(): React.ReactElement {
           <button className="btn btn-ghost" style={{ fontSize: 16, color: t.favorite ? 'var(--yellow)' : 'var(--text-muted)' }} title={tr('Favourite')}
             onClick={() => void act(() => api.library.patch(t.id, { favorite: !t.favorite }))}>{t.favorite ? '★' : '☆'}</button>
           <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={!t.exists} onClick={() => void toProject(t)}>{tr('Add to project')}</button>
+          <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={!t.exists} title={tr('Open this song in Create → Remix, to make a club version of it')}
+            onClick={() => { useUIStore.getState().setCreatePrefill({ prompt: '', lyrics: '', seed: null, remix: t.path }); setActiveView('create') }}>⇄ {tr('Remix')}</button>
           <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={!t.exists} title={tr('Open this song in Mastering')} onClick={() => sendToMastering(t.path, t.title)}>{tr('Mastering')}</button>
           <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={!t.exists} title={tr('Split this song into vocals, drums, bass and more')} onClick={() => sendToStemSplitter(t.path, t.title)}>{tr('Stem Splitter')}</button>
           {t.source !== 'stem' && (

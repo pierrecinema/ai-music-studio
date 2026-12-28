@@ -49,7 +49,7 @@ def test_the_vocals_land_on_their_bars():
 
 def test_a_style_is_written_out_for_the_model():
     t = cr.style_text("dark Tech House, my own words")
-    assert t.startswith("dark tech house, groovy") and "my own words" in t
+    assert t.startswith("dark tech house, hard punchy") and "my own words" in t
     assert "dusty" in cr.style_text("lofi hip hop")
     assert cr.style_text("smooth jazz") == "smooth jazz"
 
@@ -62,14 +62,15 @@ def test_the_phrases_of_the_song_are_found():
     assert cr.phrase_start(np.full((64, 2), -20.0)) == 0 and cr.phrase_start(levels[:10]) == 0
 
 
-def test_the_words_for_the_model_are_those_of_the_style_only():
+def test_the_words_for_the_model_say_style_and_production():
     t = cr.club_caption(cr.style_text("drum and bass, dark") + ", instrumental")
-    assert "breakbeat" in t and ", dark, instrumental" in t and t.lower().count("instrumental") == 1
+    assert "breakbeat" in t and ", dark, peak time" in t and "heavy drop" in t and t.lower().count("instrumental") == 1
+    assert "instrumental" not in cr.club_caption(cr.style_text("trance"), sung=True) and "drop" not in cr.club_caption(cr.style_text("lofi hip hop"))
     soft, hard = (cr.club_caption(cr.style_text("house"), p) for p in (30, 90))
     assert "laid-back" in soft and "high energy" in hard and "energy" not in cr.club_caption(cr.style_text("house"))
-    # nothing in common: the same long list behind every style made the model play deep house every time
-    words = [set(x.strip() for x in cr.club_caption(cr.style_text(n)).split(",")) for n in cr.STYLES]
-    assert set.intersection(*words) == {"instrumental"} and max(sum(w in x for x in words) for w in set.union(*words) - {"instrumental"}) <= 4
+    # what a style sounds like stands first and is its own: the same long list behind every style made the model play deep house every time
+    words = [set(x.strip() for x in cr.STYLES[n].split(",")) for n in cr.STYLES]
+    assert max(sum(w in x for x in words) for w in set.union(*words)) <= 4 and all(any(k in cr.STYLES[n] for k in ("kick", "drum", "beat", "dembow")) for n in cr.STYLES)
 
 
 def test_a_style_is_described_once():
@@ -120,22 +121,25 @@ def test_prepare_plans_the_remix_at_the_new_tempo_and_length(tmp_path, monkeypat
     out = str(tmp_path / "out.wav")
     plan = cr.prepare(path, mode, 126, 60, out, stems=stems, grid={"bpm": 120.0, "downbeat": 0.0, "steady": True}, style="techno")
     assert plan["bpm"] == 126 and plan["bars"] == 32 and plan["seconds"] == pytest.approx(32 * 240 / 126, abs=0.01)
-    if mode == "sing":                                                    # only then the model plays from the song itself
-        assert sf.info(plan["heard"]).duration == pytest.approx(plan["seconds"], abs=0.01)
-    else:
-        assert plan["heard"] is None and plan["free"] and plan["kit"] == "techno"
+    # the model plays from the song itself, laid out like the remix; two bars more, because it may begin a little late
+    assert sf.info(plan["heard"]).duration == pytest.approx(plan["seconds"] + (0 if mode == "sing" else cr.EXTRA_BARS * 240 / 126), abs=0.01)
+    if mode != "sing":
+        assert plan["kit"] == "techno" and plan["heard"] in plan["files"]
     assert plan["key"] == (None if mode == "sing" else "A minor")
     n = int(plan["seconds"] * 44100)
     sf.write(tmp_path / "m.wav", np.random.default_rng(1).normal(0, 0.1, (n - 3000, 2)).astype(np.float32), 44100)
-    made = cr.finish(str(tmp_path / "m.wav"), plan, tracker=lambda x, sr: None)
+    sung = []                                                              # the model's own singing is taken out only under the original vocals
+    without = lambda p: sung.append(p) or sf.read(p, dtype="float32", always_2d=True)  # noqa: E731
+    made = cr.finish(str(tmp_path / "m.wav"), plan, tracker=lambda x, sr: None, without=without)
+    assert len(sung) == (mode == "keep")
     assert set(made) == ({"Vocals", "Vocal effects", "Drums", "Music"} if mode == "keep" else set())
     if mode == "sing":
         return
     if mode == "keep":                                                    # the volume dial: 6 dB down is half as loud against the music
         share = lambda m: sf.read(m["Vocals"])[0].std() / sf.read(m["Music"])[0].std()  # noqa: E731
         sf.write(tmp_path / "m2.wav", np.random.default_rng(1).normal(0, 0.1, (n - 3000, 2)).astype(np.float32), 44100)
-        assert share(cr.finish(str(tmp_path / "m2.wav"), {**plan, "voice_db": -6}, tracker=lambda x, sr: None)) == pytest.approx(share(made) / 2, rel=0.08)
-    assert plan["lyrics"].startswith("[Intro]") and "[Drop]" in plan["lyrics"] and len(plan["files"]) == (2 if mode == "keep" else 1)
+        assert share(cr.finish(str(tmp_path / "m2.wav"), {**plan, "voice_db": -6}, tracker=lambda x, sr: None, without=lambda p: None)) == pytest.approx(share(made) / 2, rel=0.08)
+    assert plan["lyrics"].startswith("[Intro]") and "[Drop]" in plan["lyrics"] and len(plan["files"]) == (3 if mode == "keep" else 2)
     whole = sf.info(tmp_path / "m.wav").frames
     assert whole == int(round(32 * 240 / 126 * 44100)) and all(sf.info(f).frames == whole for f in made.values())
     y, _ = sf.read(tmp_path / "m.wav")
@@ -181,7 +185,7 @@ def test_a_song_without_singing_cannot_keep_its_vocals(tmp_path):
         cr.prepare(path, "keep", 124, None, str(tmp_path / "o.wav"), stems=silent, grid={"bpm": 120.0, "downbeat": 0.0})
 
 
-def test_free_music_begins_on_the_one_that_is_heard(tmp_path):
+def test_music_that_begins_late_starts_on_the_one_that_is_heard(tmp_path):
     import soundfile as sf
     sr, beat = 22050, 0.5
     x = np.zeros((sr * 40, 2), np.float32)
@@ -190,12 +194,13 @@ def test_free_music_begins_on_the_one_that_is_heard(tmp_path):
         x[a:a + 2000] += ((0.8 if i % 4 == 2 else 0.2) * np.sin(2 * np.pi * 60 * np.arange(2000) / sr) * np.exp(-np.arange(2000) / 500))[:, None]
     heard = {"beats": np.arange(80) * beat, "one": 2, "sure": 11.0, "bpm": 120.0, "steady": True}
 
-    def loud(plan):
+    def loud(beats):
         sf.write(tmp_path / "m.wav", x, sr)
-        cr.finish(str(tmp_path / "m.wav"), {"mode": "none", "tempo": 120.0, "bars": 16, "seconds": 32.0, **plan}, tracker=lambda m, r: heard)
+        cr.finish(str(tmp_path / "m.wav"), {"mode": "none", "tempo": 120.0, "bars": 16, "seconds": 32.0}, tracker=lambda m, r: {**heard, "beats": beats})
         y, _ = sf.read(tmp_path / "m.wav", dtype="float32", always_2d=True)
         return int(np.argmax([np.abs(y[int(i * beat * sr):][:2000]).max() for i in range(4)]))
-    assert loud({"free": True}) == 0 and loud({}) == 2                       # otherwise the start of the file is the start of the bar
+    assert loud(np.arange(80) * beat) == 2                                   # it follows the song it was played from: the start of the file is the start of the bar
+    assert loud(np.arange(80) * beat * 1.01) == 0                            # it has a tempo of its own: bar 1 begins at the "one" that is heard
 
 
 def test_the_drums_of_the_style_join_in_only_where_the_beat_is_missing():

@@ -340,29 +340,6 @@ def vocals(voice: np.ndarray, sr: int, bar: float, plan: list[dict]) -> tuple[np
     return dry, out
 
 
-def shape(music: np.ndarray, sr: int, bar: float, plan: list[dict]) -> np.ndarray:
-    """The new music follows the plan: no drums and no bass in the break, less and less bass in the build-up and a beat of silence before the
-    drop. The model often plays straight through (28.12.2026: the bass of the owner's second remix never stopped)."""
-    out = music.copy()
-    soft = int(0.01 * sr)
-    for s in plan:
-        if s["part"] not in ("break", "build"):
-            continue
-        a, b = (int(round(k * bar * sr)) for k in (s["at"], s["at"] + s["bars"]))
-        x = music[a:b]
-        if len(x) < 4 * soft:
-            continue
-        if s["part"] == "break":
-            y = _high(_tones(x, 1.5), sr, 180)
-        else:
-            up = np.linspace(0, 1, len(x), dtype=np.float32)[:, None]
-            y = _high(x, sr, 150) * (1 - up) + _high(x, sr, 500) * up
-            y[-int(bar / 4 * sr):] *= 0.05
-        y[:soft] = y[:soft] * np.linspace(0, 1, soft, dtype=np.float32)[:, None] + x[:soft] * np.linspace(1, 0, soft, dtype=np.float32)[:, None]
-        out[a:b] = y
-    return out
-
-
 # ── levels ────────────────────────────────────────────────────────────────────
 
 def _as_heard(x: np.ndarray, sr: int) -> np.ndarray:

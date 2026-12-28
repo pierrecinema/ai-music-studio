@@ -24,8 +24,8 @@ interface UIState {
   snap: boolean         // snap to the grid while moving, trimming and drawing
   tool: 'pointer' | 'scissors'   // the Studio's tool: select and move, or cut clips with a click
   singingToMidi: boolean          // the Vocal Editor turns the selected audio clip into a melody when it opens
-  createPrefill: { prompt: string; lyrics: string; seed: number | null; more?: boolean; title?: string; settings?: Record<string, unknown> | null } | null   // Create music opens with these (from the Library)
-  setCreatePrefill: (p: { prompt: string; lyrics: string; seed: number | null; more?: boolean; title?: string; settings?: Record<string, unknown> | null } | null) => void
+  createPrefill: { prompt: string; lyrics: string; seed: number | null; more?: boolean; title?: string; settings?: Record<string, unknown> | null; remix?: string } | null   // Create music opens with these (from the Library)
+  setCreatePrefill: (p: { prompt: string; lyrics: string; seed: number | null; more?: boolean; title?: string; settings?: Record<string, unknown> | null; remix?: string } | null) => void
   setSingingToMidi: (on: boolean) => void
   libraryTab: 'tracks' | 'stems' | 'samples'   // open tab of the Library (other views can open it on a tab)
   panelHeight: number   // the panel under the Studio (mixer, piano roll, ...): drag its top edge

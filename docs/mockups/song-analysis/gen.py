@@ -77,3 +77,17 @@ page(5, 'Stil-Karte', 'Der erkannte Song liegt als Punkt auf einer Karte. Zieh d
 <div class=card><b>Gesang</b><div style="margin-top:9px">{chips(VOC,['Original behalten'])}</div><div class=s>Tonhöhe: Original</div></div>
 <div class=card><b>Das wird gemacht</b><div class=s style="margin:7px 0 0">Tech House, 126 BPM, A-Moll, dunkel und treibend, rollender Bass, Original-Gesang, Break in der Mitte.</div></div>
 <div><span class=go>⇄ Remix erstellen</span></div></div></div>''')
+
+# the owner's choice (28.12.2026): proposal 3 with the map of proposal 5 and an optional prompt
+MAP = f'''<div style="position:relative;height:330px;background:radial-gradient(circle at 58% 52%,#4a3512,#121316 62%);border-radius:8px;border:1px solid #000">{dots}
+<svg style="position:absolute;inset:0" width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio=none><line x1=22 y1=70 x2=56 y2=54 stroke="#ffb62e" stroke-width=2 stroke-dasharray="5 5" vector-effect="non-scaling-stroke"/></svg>
+<div style="position:absolute;left:22%;top:70%;width:24px;height:24px;margin:-12px;border:3px solid #7fc4ff;border-radius:50%"></div><div style="position:absolute;left:56%;top:54%;width:32px;height:32px;margin:-16px;border:4px solid #ffb62e;border-radius:50%"></div>
+<span class=l style="position:absolute;left:10px;bottom:7px">ruhig</span><span class=l style="position:absolute;right:10px;bottom:7px">hart</span><span class=l style="position:absolute;left:10px;top:7px">hell</span></div>'''
+page(6, 'Drei Vorschläge mit Stil-Karte und Prompt', 'Entwurf 3, dazu die Karte aus Entwurf 5 und ein Prompt-Feld, das leer bleiben darf.', f'''
+<div class=card><div style="display:flex;align-items:center;margin-bottom:8px">{song}<span style="margin-left:auto">{chips(['Deep House','122 BPM','A-Moll','dunkel','Männerstimme'],[])}</span></div>{wave()}</div>
+<div class=row style="margin:14px 0">{prop('Tech House',126,'Bleibt nah am Original: rollender Bass, trockene Drums, die Stimme steht vorne.',['3:00','viel Druck'],5,1)}{prop('Melodic Techno',128,'Dunkler und größer: lange Aufbauten, breite Synths, ein großer Break.',['5:00','Peak Time'],8)}{prop('Afro House',121,'Wärmer: Percussion, weicher Bass, lockerer Groove.',['4:00','entspannt'],11)}</div>
+<div class=row><div class=card style="width:610px"><div style="display:flex;margin-bottom:9px"><b>Oder selbst einstellen: zieh den Punkt</b><span class=s style="margin-left:auto"><span style="color:#7fc4ff">◯</span> dein Song &nbsp; <span class=o>◯</span> der Remix</span></div>{MAP}</div>
+<div class="g col"><div class=card style="display:flex">{knob('Tempo','126',10)}{knob('Druck','75 %',68)}{knob('Länge','3:00',-30)}</div>
+<div class=card><b>Gesang</b><div style="margin-top:9px">{chips(VOC,['Original behalten'])}</div><div class=s>Tonhöhe: Original</div></div>
+<div class=card><b>Eigener Prompt</b> <span class=s>(freiwillig)</span><div style="margin-top:9px;background:#121316;border:1px solid #000;border-radius:6px;padding:9px;height:62px" class=s>z. B. mit Saxofon, langer Aufbau vor dem Drop</div></div></div></div>
+<div class=row style="margin-top:14px;align-items:center"><span class=go>⇄ Remix erstellen</span><span class=gh>↻ Andere Vorschläge</span><span class=s>Tech House, 126 BPM, 3:00, Original-Gesang</span></div>''')

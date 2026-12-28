@@ -406,7 +406,7 @@ What the owner means by a remix: take **any song** (also a rock song) and make a
 
 - **Owner's verdict on the remix of 1.0.204 (28.12.2026): "terrible, the voice much too loud"**; the vocals themselves fit. Measured on their file: between 300 Hz and 5 kHz the voice is 13 to 15 dB above the music (in the original 2 dB below). The music of the Base model is almost only sub bass, and `finish` set the levels by plain RMS, which hears mostly bass. To do for 1.0.205: levels by ear (K-weighting, presence band), better music (being tried: Turbo `cover` of the song's own instrumental on the new grid, 8 calculations instead of 60).
 - **Graphics card in a remix:** Compute 0 was at 99 % on the owner's Radeon, only its memory was half full: more speed needs fewer calculations.
-- **Remix page:** the owner wants no free text for the style, but more fixed genres (20 in the mock-ups). 5 layouts with song analysis and questions: `docs/mockups/song-analysis/`, waiting for the owner's choice.
+- **Remix page:** the owner wants no free text for the style, but more fixed genres (20 in the mock-ups). 5 layouts with song analysis and questions: `docs/mockups/song-analysis/`. **Chosen (28.12.2026): proposal 3 (three suggestions) with the style map of proposal 5 and an optional prompt field: `option-6.png`.**
 
 ## Remix memory (25.12.2026, 1.0.190)
 

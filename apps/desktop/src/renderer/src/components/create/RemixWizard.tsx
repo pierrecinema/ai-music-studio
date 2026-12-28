@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { api, type SongFacts } from '../../lib/api'
 import { tr } from '../../i18n/tr'
-import { REMIX_STYLES, joinPrompt, nearestStyle, powerWord, splitPrompt, styleName, suggest } from './remixStyles'
+import { REMIX_STYLES, joinPrompt, nearestStyle, powerWord, previewWave, splitPrompt, styleName, suggest } from './remixStyles'
 
 // Create → Remix (layout option 6, docs/mockups/song-analysis): the app listens to the song, suggests three remixes, and everything can be
 // set by hand: the style on a map, tempo, power, length, the singing and own words (services/club_remix.py, services/song_analysis.py).
@@ -49,9 +49,6 @@ const warn: React.CSSProperties = { fontSize: 11.5, color: 'var(--yellow)', line
 const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
 
 const VOICES: Record<string, string> = { low: 'Low voice', high: 'High voice', voice: 'With vocals', none: 'No vocals' }
-// how a club track grows and falls: intro, verse, build-up, drop, break, build-up, drop
-const SHAPE = [[8, 0.35, 0.45], [8, 0.55, 0.65], [4, 0.4, 0.85], [16, 1, 0.95], [8, 0.3, 0.35], [4, 0.4, 0.85], [16, 1, 0.95]].flatMap(([n, a, b]) =>
-  Array.from({ length: n }, (_, i) => (a + (b - a) * (i / n)) * (0.82 + 0.18 * Math.abs(Math.sin(i * 2.4 + n)))))
 
 const known = new Map<string, SongFacts>()       // a song is listened to once, also when the page is left in between
 
@@ -92,13 +89,34 @@ function useSong(song: string, busy: boolean): { facts: SongFacts | null; state:
   return { facts, state }
 }
 
-function Bars({ levels, color, height }: { levels: number[]; color: string; height: number }): React.ReactElement {
+/** a track as it looks on the other pages: a fine wave form, mirrored around the middle */
+const Wave = React.memo(function Wave({ peaks, color, height }: { peaks: number[]; color: string; height: number }): React.ReactElement {
+  const box = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const seen = new ResizeObserver(() => setWidth(Math.round(el.clientWidth)))
+    seen.observe(el)
+    return () => seen.disconnect()
+  }, [])
+  const d = useMemo(() => {
+    const n = Math.min(peaks.length, Math.round(width * Math.min(2, window.devicePixelRatio || 1)))      // one line per pixel of the screen
+    let up = ''
+    for (let x = 0; x < n; x++) {
+      const a = Math.floor(x / n * peaks.length), b = Math.max(a + 1, Math.floor((x + 1) / n * peaks.length))
+      let top = 0.01
+      for (let k = a; k < b; k++) if (peaks[k] > top) top = peaks[k]
+      up += `M${x + 0.5} ${(50 - 47 * top).toFixed(1)}V${(50 + 47 * top).toFixed(1)}`
+    }
+    return { up, n }
+  }, [peaks, width])
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 1.5, height, background: 'var(--bg-primary)', borderRadius: 6, padding: '0 8px', overflow: 'hidden' }}>
-      {levels.map((v, i) => <span key={i} style={{ flex: 1, minWidth: 0, height: `${8 + 80 * v}%`, background: color, borderRadius: 1 }} />)}
+    <div ref={box} style={{ height, background: 'var(--bg-primary)', borderRadius: 6, overflow: 'hidden' }}>
+      {d.n > 0 && <svg width="100%" height="100%" viewBox={`0 0 ${d.n} 100`} preserveAspectRatio="none" style={{ display: 'block' }} aria-hidden="true"><path d={d.up} stroke={color} strokeWidth={1} /></svg>}
     </div>
   )
-}
+})
 
 /** the styles on a map: soft to hard, dark to bright. The point can be dragged; it always lands on a style. */
 function StyleMap({ chosen, song, onChoose }: { chosen: string; song: string; onChoose: (name: string) => void }): React.ReactElement {
@@ -150,6 +168,7 @@ export function RemixWizard(p: Props): React.ReactElement {
   useEffect(() => setRound(0), [p.song])
   const { style, own } = splitPrompt(p.prompt)
   const ideas = useMemo(() => suggest(facts?.styles ?? [], facts?.bpm ?? 0, round), [facts?.styles, facts?.bpm, round])
+  const waves = useMemo(() => ideas.map((s) => previewWave(facts?.wave ?? [], facts?.seconds ?? 0, facts?.bpm ?? 0, s.seconds, s.style.bpm)), [ideas, facts])
   const songBpm = Math.round(facts?.bpm ?? 0)
   const choose = (name: string): void => {
     p.onPrompt(joinPrompt(name, own))
@@ -172,7 +191,7 @@ export function RemixWizard(p: Props): React.ReactElement {
           {facts?.mood && <span style={chip}>{tr(facts.mood)}</span>}
           {facts?.voice && <span style={chip} title={tr('Measured from the pitch of the vocals')}>{tr(VOICES[facts.voice])}</span>}
         </div>
-        {facts ? <Bars levels={facts.wave} color="var(--text-muted)" height={48} /> : null}
+        {facts ? <Wave peaks={facts.wave} color="var(--text-muted)" height={56} /> : null}
         {!p.song && <span style={hint}>{tr('Choose the song you want to remix, or drag it from the Library or the takes onto the button.')}</span>}
         {state === 'listening' && <span style={hint}>{tr('The app is listening to the song … (the first time it downloads two small models, together 160 MB)')}</span>}
         {state === 'voice' && <span style={hint}>{tr('The vocals are being separated already, so the remix starts faster. You can press Make remix at any time.')}</span>}
@@ -182,7 +201,7 @@ export function RemixWizard(p: Props): React.ReactElement {
 
       {p.song && state !== 'listening' && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }}>
-          {ideas.map((s) => {
+          {ideas.map((s, i) => {
             const on = s.style.name === style
             const take = (): void => { choose(s.style.name); p.onPower(s.power); if (!p.plainOnly) p.onSeconds(String(s.seconds)) }
             return (
@@ -191,7 +210,7 @@ export function RemixWizard(p: Props): React.ReactElement {
                   <b style={{ fontSize: 14 }}>{styleName(s.style.name)}</b>
                   {!p.plainOnly && <span style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 13, color: '#7fc4ff', background: '#000', borderRadius: 5, padding: '2px 8px' }}>{s.style.bpm}</span>}
                 </div>
-                <Bars levels={SHAPE} color="var(--accent)" height={36} />
+                {waves[i].length > 0 && <Wave peaks={waves[i]} color="var(--accent)" height={44} />}
                 <span style={{ ...hint, flex: 1 }}>{tr(s.style.text)}</span>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{!p.plainOnly && <span style={chip}>{clock(s.seconds)}</span>}<span style={chip}>{tr(powerWord(s.power))}</span></div>
                 <div><button className={`btn ${on ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={on} onClick={take}>{on ? `✓ ${tr('Chosen')}` : tr('Choose this')}</button></div>

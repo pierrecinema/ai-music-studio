@@ -56,11 +56,11 @@ def describe(heard: np.ndarray) -> dict:
     return {"genres": order[:3], "styles": [g for g in order if g in STYLES], "mood": str(w["moods"][int(np.argmax(w["mood"] @ heard))])}
 
 
-def outline(mono: np.ndarray, bars: int = 120) -> list[float]:
-    """the wave form for the page, 0 to 1"""
-    cut = np.array_split(np.abs(mono), bars) if len(mono) >= bars else [np.abs(mono)]
-    level = np.array([np.sqrt(np.mean(c ** 2)) for c in cut])
-    return [round(float(v), 2) for v in level / (level.max() or 1)]
+def outline(mono: np.ndarray, columns: int = 2400) -> list[float]:
+    """The wave form for the page: the peak of every column, 0 to 1. Fine enough to see the single beats, like on the other pages"""
+    step = max(1, int(np.ceil(len(mono) / columns)))
+    x = np.abs(mono[: len(mono) // step * step]).reshape(-1, step).max(1)
+    return [round(float(v), 2) for v in x / (float(x.max()) or 1)]
 
 
 def analyze_song(path: str) -> dict:

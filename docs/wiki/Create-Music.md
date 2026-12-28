@@ -113,6 +113,7 @@ Style or sound add-ons for ACE-Step:
 - The **+ Add LoRA** list shows the LoRAs that fit the chosen model; LoRAs made for another model (v1 or XL) are greyed out with the reason. The backend decides, with the same check it uses to load them (PEFT folders, LoKr files, packs).
 - **Import LoRA file… / folder…** (`.safetensors`, `.pt`, `.bin`), **+ Add LoRA**, strength slider. One LoRA is used per run (the strongest).
 - **Find LoRA on Hugging Face…:** search, see license, likes and downloads, check if it fits the engine, **Download** with progress. An ACE-Step 1.5 LoRA is saved as a folder with its `adapter_config.json`; one downloaded before 0.30.6 as a single file gets its config fetched (or written from the weights) the first time it is used.
+- **Trigger word:** many LoRAs need a certain word in the prompt. With ACE-Step 1.5 the app looks it up in the files of the LoRA or on its Hugging Face page and adds it by itself (since 1.0.214).
 - **Which LoRA fits which model:** ACE-Step v1 uses LoRAs made for v1. **ACE-Step 1.5 turbo** uses LoRAs made for ACE-Step 1.5 (a folder with `adapter_config.json`); LoRAs for the larger **XL** model ("xl" in the name) do not fit turbo and are left out with a note.
 - **Train your own LoRA…:** choose a folder of songs you own, describe each one, choose length and rank; trains on an NVIDIA card or builds a ZIP bundle for another PC.
 
@@ -173,7 +174,7 @@ A measured example: on an **NVIDIA RTX 5090**, ACE-Step made **4 songs of 2 minu
 
 Next to *Loops*: this page makes a **club version** (or any other version) of a song. New layout since 1.0.206.
 
-1. **The song:** choose a file, or drag a song from the [[Library]] or the takes onto the button. The app listens to it and shows its length, what it sounds like, tempo, key, mood and voice. Genre and mood are estimates. Everything runs on your computer; the first time two small models are downloaded (together 160 MB). While you choose, the vocals are already being separated, so the remix starts sooner.
+1. **The song:** choose a file, drag a song from the [[Library]] or the takes onto the button, or press **⇄ Remix** at a song in the Library. The app listens to it and shows its length, what it sounds like, tempo, key, mood and voice. Genre and mood are estimates. Everything runs on your computer; the first time two small models are downloaded (together 160 MB). While you choose, the vocals are already being separated, so the remix starts sooner.
 2. **Three suggestions:** one close to the song, a harder one and a softer one. **Choose this** takes over style, tempo, length and power. **Other suggestions** shows new ones.
 3. **Or set it yourself:**
    - **Style map:** 20 styles from *soft* to *hard* and from dark to *bright*. Drag the point or click a style; it also sets its usual tempo. The blue ring is your song.
@@ -184,7 +185,6 @@ Next to *Loops*: this page makes a **club version** (or any other version) of a 
 4. **Vocals:**
    - **Keep the original:** the voice of the song is separated from the music, fitted to the new tempo at the same pitch, and arranged into a new track. This needs a **fast ACE-Step** model (Turbo or XL Turbo).
      If the new music comes out without any chords, the app adds the chords of the song to it, so the vocals always have a harmony (since 1.0.207).
-     **Instruments of the style** (since 1.0.208): the app finds the chords of the song and plays them with the typical sounds of the chosen style, for example a dark arpeggio and pads for melodic techno, or piano for house. If the new music already has clear notes, they step back. In the Studio they are a track of their own (*Instruments*).
      **Volume of the vocals** (since 1.0.209): *Normal* is set by the app against the new music; with the slider the vocals are up to 12 dB quieter or 6 dB louder.
      **Pitch of the vocals:** *Original* changes only the tempo. With the slider the vocals sing up to 12 semitones higher or lower, and the music follows; a few semitones sound most natural.
    - **New voice:** paste the lyrics, and the song is sung again. *How close to the original*: a low value is a loose reinterpretation, a high one keeps the melody and structure.
@@ -194,13 +194,13 @@ Next to *Loops*: this page makes a **club version** (or any other version) of a 
 
 **On the beat:** the app follows every beat of the song (model "Beat This!", 83 MB, downloaded with the first remix) and puts it exactly on the beat of the remix, also when the song gets a little faster or slower.
 
-**How it is made** (with the original vocals and without vocals): the app finds the verse and the chorus of the song (the chorus is what is sung strongly and comes back) and plans a club track. The ACE-Step model you have chosen plays new music freely in your style, at the tempo and in the key of the song (since 1.0.210; before, it played from a sketch of the song, and the styles sounded too much alike). The app puts the music exactly on the beat. If it has no beat of its own, the **drums of the style** join in. The original vocals are arranged into the new music: a hint of the chorus in the intro, chopped faster and faster in the build-up, the chorus in the drops, more room in the break, echoes at the ends of the lines. Their level is set by ear.
+**How it is made** (with the original vocals and without vocals): the app finds the verse and the chorus of the song (the chorus is what is sung strongly and comes back) and lays the song out as a club track, at the new tempo. The ACE-Step model you have chosen then plays all of it anew in your style (since 1.0.214), so the new music fits the vocals from the start. The app puts it exactly on the beat, takes the model's own singing out and arranges the original vocals into it: a hint of the chorus in the intro, chopped faster and faster in the build-up, the chorus in the drops, more room in the break, echoes at the ends of the lines. Their level is set by ear. If the new music has no beat of its own, the **drums of the style** join in.
 
-**In harmony with the vocals:** the app compares every bar of the new music with the vocals and the chords of the song, and builds each part from the bars that fit best. Where few of them fit, the chords of your song lead.
+**The waveforms:** at the top your song, below it in every suggestion the same song in the planned arrangement of that remix. It is a preview of the arrangement, not of the finished sound.
 
 **Which model:** *ACE-Step 1.5 XL Turbo, fast* plays the styles more clearly than the small Turbo model. Every seed gives another remix: if one does not sound like the style, make another one.
 
-**Mix it yourself:** with the original vocals, **→ Studio** puts the tracks of the remix (vocals, vocal effects, instruments, music, and drums if the app added them) on tracks of their own, in one group and in time. They are also saved in the [[Library]] under *Stems*: **All stems into the Studio**.
+**Mix it yourself:** with the original vocals, **→ Studio** puts the tracks of the remix (vocals, vocal effects, music, and drums if the app added them) on tracks of their own, in one group and in time. They are also saved in the [[Library]] under *Stems*: **All stems into the Studio**.
 
 **Tip:** with *Fast vocal separation* (Settings → AI Engines) the vocals are separated on the graphics card, also on AMD and Intel cards. Without it, Demucs separates them, which runs on the processor when there is no NVIDIA card.
 

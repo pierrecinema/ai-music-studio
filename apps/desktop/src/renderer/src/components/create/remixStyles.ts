@@ -78,3 +78,39 @@ export function suggest(near: string[], songBpm: number, round = 0): Suggestion[
 }
 
 export const powerWord = (power: number): string => power <= 40 ? 'relaxed' : power < 75 ? 'driving' : 'peak time'
+
+/** the parts of a club track in bars, as the server lays them out (club_arrange.form), roughly: [part, bars] */
+export function remixForm(bars: number): Array<[string, number]> {
+  if (bars < 32) return [['verse', 8], ['build', 4], ['drop', Math.max(4, bars - 12)]]
+  if (bars < 48) return [['intro', 4], ['verse', 8], ['build', 4], ['drop', bars - 16]]
+  if (bars < 72) return [['intro', 4], ['verse', 8], ['build', 4], ['drop', 8], ['break', 8], ['build', 4], ['drop', bars - 36]]
+  const out: Array<[string, number]> = [['intro', 8], ['verse', 8], ['build', 4], ['drop', 16], ['break', 8], ['build', 4], ['drop', 16], ['outro', 8]]
+  let left = bars - 72
+  while (left >= 36) { out.splice(-1, 0, ['verse', 8], ['break', 8], ['build', 4], ['drop', 16]); left -= 36 }
+  out[3][1] += left
+  return out
+}
+
+/** How the remix will look: the wave of the song itself, cut and put together like the remix (verse, build-up, drop, break), at its tempo.
+ *  wave: the peaks of the song, 0 to 1 */
+export function previewWave(wave: number[], songSeconds: number, songBpm: number, seconds: number, bpm: number, columns = 900): number[] {
+  if (!wave.length || !(songSeconds > 0)) return []
+  const bar = 240 / bpm, own = 240 / (songBpm || bpm), bars = Math.max(12, Math.round(seconds / bar / 4) * 4), songBars = songSeconds / own
+  const at = (b: number): number => wave[Math.min(wave.length - 1, Math.max(0, Math.floor(b / songBars * wave.length)))]
+  const mean = (b: number, n: number): number => { let s = 0; for (let k = 0; k < 32; k++) s += at(b + k / 32 * n); return s / 32 }
+  const starts = Array.from({ length: Math.max(1, Math.floor((songBars - 8) / 4)) }, (_, k) => k * 4)
+  const loud = [...starts].sort((a, b) => mean(b, 8) - mean(a, 8)), hook = loud[0], verse = loud[Math.floor(loud.length / 2)]
+  const level: Record<string, (p: number) => number> = { intro: (p) => 0.45 + 0.1 * p, verse: () => 0.7, build: (p) => p > 0.94 ? 0.04 : 0.35 + 0.5 * p, drop: () => 1, break: (p) => 0.3 + 0.08 * p, outro: (p) => 0.6 - 0.4 * p }
+  const parts = remixForm(bars), total = parts.reduce((s, [, n]) => s + n, 0)
+  const out: number[] = []
+  let first = 0, k = 0
+  for (const [part, n] of parts) {
+    const from = part === 'verse' || part === 'intro' ? verse : hook
+    for (; k < Math.round((first + n) / total * columns); k++) {
+      const p = k / columns * total - first, room = Math.max(1, songBars - from)
+      out.push(Math.min(1, at(from + p % Math.min(16, room)) * level[part](p / n)))
+    }
+    first += n
+  }
+  return out
+}

@@ -1172,6 +1172,21 @@ def _hf_config_for(f: Path) -> dict | None:
         return None
 
 
+def _stage_named(entry: dict, weights: Path, config: Path) -> str:
+    """The folder of a LoRA once more, with its weights under the name the engines look for."""
+    stage = LORA_DIR / ".engine" / ("named-" + re.sub(r"[^\w-]+", "_", entry["id"]))
+    stage.mkdir(parents=True, exist_ok=True)
+    target = stage / "adapter_model.safetensors"
+    if not target.exists() or target.stat().st_size != weights.stat().st_size:
+        target.unlink(missing_ok=True)
+        try:
+            os.link(weights, target)
+        except OSError:
+            shutil.copy2(weights, target)
+    shutil.copy2(config, stage / "adapter_config.json")
+    return str(stage)
+
+
 def _stage_peft(entry: dict, f: Path, rank: int, targets: list[str], warnings: list[str] | None) -> str:
     """A folder ACE-Step 1.5 can load: the weights (hard link) and an adapter_config.json, fetched from the LoRA's
     Hugging Face page or, if that fails, written from what the weights show (rank, layers; alpha = 2 x rank, the
@@ -1217,6 +1232,9 @@ def ace15_adapter(entry: dict, warnings: list[str] | None = None, prepare: bool 
         return None, (f"The LoRA '{name}' was made for the 2B turbo model; it does not fit the XL model, so it was left out.")
     if p.is_dir():
         if (p / "adapter_config.json").exists():
+            weights = sorted(p.glob("*.safetensors"))
+            if len(weights) == 1 and weights[0].name != "adapter_model.safetensors" and prepare:      # "techno-xl-v1.safetensors": the engines look for one name only
+                return _stage_named(entry, weights[0], p / "adapter_config.json"), ""
             return str(p), ""
         found = sorted(p.rglob("adapter_config.json"))
         if found:
@@ -1265,7 +1283,8 @@ def _ace15_lora(req: "GenerateMusicRequest", warnings: list[str]) -> dict | None
     if len(usable) > 1:
         warnings.append(f"ACE-Step 1.5 uses one LoRA per song: '{entry['name']}' (the strongest) was used, "
                         + ", ".join(f"'{e['name']}'" for e, _, _ in usable[1:]) + " not.")
-    return {"lora_path": path, "lora_scale": float(strength), "lora_name": entry["name"]}
+    from services.lora_info import trigger_word
+    return {"lora_path": path, "lora_scale": float(strength), "lora_name": entry["name"], "lora_word": trigger_word(entry)}
 
 
 def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
@@ -1276,7 +1295,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
     cpp = acecpp.is_cpp_engine(req.engine)
     if cpp:
         generate_ace15 = lambda *a, **k: acecpp.generate(*a, engine=req.engine, cancelled=lambda: bool(_jobs[job_id].get("cancel")),  # noqa: E731
-                                                         free_card=not req.instrumental and not req.preview and bool(req.singer_voice or _vocal_voices(req)), **k)
+                                                         free_card=req.remix_vocals == "keep" or not req.instrumental and not req.preview and bool(req.singer_voice or _vocal_voices(req)), **k)
     job = _jobs[job_id]
     warnings: list[str] = []
     duration = max(10, min(req.duration or 60, 600))
@@ -1324,8 +1343,9 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
             warnings[:] = [w for w in warnings if not w.startswith("Length 'Auto'")] + plan["warnings"]
             if req.remix_vocals == "sing":       # the model plays from the song at its new tempo and length
                 source = {"source_audio": plan["heard"], "source_strength": req.source_strength, "source_seconds": plan["seconds"]}
-            else:                                # it plays a new track from the words, tempo and key; the song joins it in club_remix.finish
-                source = {"source_seconds": plan["seconds"] + club_remix.EXTRA_BARS * 240 / plan["tempo"], "form": plan["lyrics"], "plan": False}
+            else:                                # it plays the song anew as a club track; the original vocals join it in club_remix.finish
+                source = {"source_audio": plan["heard"], "source_strength": club_remix.CLOSENESS, "form": plan["lyrics"],
+                          "source_seconds": plan["seconds"] + club_remix.EXTRA_BARS * 240 / plan["tempo"]}
             req.bpm, req.key = plan["bpm"], req.key or plan["key"]
             req.instrumental = req.remix_vocals != "sing"
         stop_watch = threading.Event()
@@ -1342,7 +1362,10 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
             # A voice preview is the voice alone (a cappella), singing the same lines in every take, at once (no intro)
             caption = _compose_prompt(req)
             if plan and plan["mode"] != "sing":
-                caption = club_remix.club_caption(caption, req.remix_power)
+                caption = club_remix.club_caption(caption, req.remix_power, plan["mode"] == "keep")
+            if lora:                         # many LoRAs do next to nothing without their word in the prompt
+                from services.lora_info import with_trigger
+                caption = with_trigger(caption, lora["lora_word"])
             if req.preview:
                 caption = ("a cappella, solo lead vocal only, no instruments, no drums, no music, singing from the "
                            "first second, " + caption)

@@ -455,6 +455,7 @@ export function CreateMusic(): React.ReactElement {
   useEffect(() => {
     if (!prefill) return
     useUIStore.getState().setCreatePrefill(null)
+    if (prefill.remix) { setMode('remix'); set('sourceTrack', prefill.remix); return }            // "Remix" at a song in the Library
     if (prefill.more) setNotice(trf('"{name}" is loaded with a random seed: every press of Create makes a new song in the same style.', { name: prefill.title ?? '' }))
     if (prefill.settings) {                       // a song made since 1.0.8: all its settings, to see, change and render again
       const next = paramsFromSettings(prefill.settings, prefill)

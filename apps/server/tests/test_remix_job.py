@@ -32,9 +32,9 @@ def test_the_remix_job(tmp_path, monkeypatch, mode, form):
     job = mg._jobs.pop("t")
     assert job["status"] == "done", job
     s = asked["song"]
-    source, secs = (plan["heard"], 90.0) if mode == "sing" else (None, 90 + 2 * 240 / 122)       # a new track is played freely, two bars longer than needed
-    assert (s.get("source_audio"), s["bpm"], s["key"], s.get("form")) == (source, 122, "D minor", form) and s["seconds"] == pytest.approx(secs)
-    assert mode == "sing" or s["plan"] is False
+    secs, close = (90.0, req.source_strength) if mode == "sing" else (90 + 2 * 240 / 122, club_remix.CLOSENESS)       # two bars longer than needed
+    assert (s["source_audio"], s["source_strength"], s["bpm"], s["key"], s.get("form")) == (plan["heard"], close, 122, "D minor", form) and s["seconds"] == pytest.approx(secs)
+    assert ("instrumental" in s["caption"], "vocal hook" in s["caption"]) == {"keep": (False, True), "none": (True, False)}.get(mode, (False, False))
     assert (asked["bpm"], asked["secs"]) == (122, 90)
     assert len(finished) == (0 if mode == "sing" else 1) and job["warnings"] == ["note"]
     assert [x["name"] for x in job["results"][0].get("stems", [])] == (["Vocals", "Music"] if mode == "keep" else [])

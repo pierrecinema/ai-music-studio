@@ -124,7 +124,7 @@ def test_prepare_writes_the_sketch_at_the_new_tempo_and_length(tmp_path, monkeyp
     n = int(plan["seconds"] * 44100)
     sf.write(tmp_path / "m.wav", np.random.default_rng(1).normal(0, 0.1, (n - 3000, 2)).astype(np.float32), 44100)
     made = cr.finish(str(tmp_path / "m.wav"), plan, tracker=lambda x, sr: None)
-    assert set(made) == ({"Vocals", "Vocal effects", "Music"} if mode == "keep" else set())
+    assert set(made) == ({"Vocals", "Vocal effects", "Drums", "Music"} if mode == "keep" else set())
     if mode == "sing":
         return
     if mode == "keep":                                                    # the volume dial: 6 dB down is half as loud against the music
@@ -192,3 +192,23 @@ def test_free_music_begins_on_the_one_that_is_heard(tmp_path):
         y, _ = sf.read(tmp_path / "m.wav", dtype="float32", always_2d=True)
         return int(np.argmax([np.abs(y[int(i * beat * sr):][:2000]).max() for i in range(4)]))
     assert loud({"free": True}) == 0 and loud({}) == 2                       # with a sketch the start of the file is the start of the bar
+
+
+def test_the_drums_of_the_style_join_in_only_where_the_beat_is_missing():
+    from services import club_arrange as ca, club_drums
+    sr, tempo = 22050, 126.0
+    bar = 240 / tempo
+    parts, at = [], 0
+    for part, bars in (("intro", 4), ("build", 4), ("drop", 8), ("break", 4), ("drop", 4)):
+        parts.append({"part": part, "at": at, "bars": bars, "song": [0]})
+        at += bars
+    plan = {"tempo": tempo, "bars": at, "plan": parts, "kit": "progressive house"}
+    t = np.arange(int(round(at * bar * sr))) / sr
+    pads = (0.1 * sum(np.sin(2 * np.pi * f * t) for f in (73.4, 220, 277, 330)))[:, None].repeat(2, 1).astype(np.float32)
+    made = cr.drums_for(pads, sr, plan)
+    level = lambda b: float(np.abs(made[int(b * bar * sr):int((b + 1) * bar * sr)]).max())  # noqa: E731
+    assert ca.groove(pads, sr, bar, parts)[0] < cr.KICK_CLEAR < ca.groove(pads + made, sr, bar, parts)[0]
+    assert level(10) > 0.2 and level(17) == 0 and np.abs(made[int(7.76 * bar * sr):int(7.99 * bar * sr)]).max() == 0      # drop, break, silence before the drop
+    own = club_drums.render("house", tempo, [True] * at, sr)[0][: len(pads)]
+    assert cr.drums_for(pads + own, sr, plan) is None                        # music with a groove stays as it is
+

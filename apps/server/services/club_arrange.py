@@ -253,6 +253,24 @@ def beat_positions(beats: np.ndarray, beat: float, seconds: float) -> np.ndarray
     return np.arange(count) * beat + np.interp(np.arange(count), k, smooth)
 
 
+def groove(x: np.ndarray, sr: int, bar: float, plan: list[dict]) -> tuple[float, float]:
+    """How far the beat stands out in the drops, in dB: (kick, claps and hi-hats). `x` lies on the grid. The owner heard "only pads, no beats"
+    at 3 to 5 dB for the kick, and a real house and drum and bass groove at 11 (28.12.2026)."""
+    from scipy.signal import butter, sosfiltfilt
+    found = []
+    for lo, hi in ((35, 110), (1500, 14000)):
+        y = sosfiltfilt(butter(4, (lo, min(hi, 0.45 * sr)), "band", fs=sr, output="sos"), x.mean(1)) ** 2
+        bars = []
+        for s in plan:
+            for b in range(s["at"], s["at"] + s["bars"]) if s["part"] == "drop" else ():
+                cut = np.linspace(b * bar * sr, (b + 1) * bar * sr, 65).astype(int)
+                if cut[-1] <= len(y):
+                    bars.append([y[i:j].mean() for i, j in zip(cut[:-1], cut[1:])])
+        usual = np.sqrt(np.median(bars, 0)) if bars else np.zeros(64)                          # the bar as it is most of the time
+        found.append(float(20 * np.log10((usual.max() + 1e-7) / (np.percentile(usual, 25) + 1e-7))))
+    return found[0], found[1]
+
+
 def own_beats(beats: np.ndarray, one: int, beat: float, seconds: float) -> np.ndarray | None:
     """The same for music that keeps its own tempo (a little faster or slower than asked for): its beats in their order, from its first "one"
     on. None when it is too far from the tempo of the plan, or has no steady beat."""

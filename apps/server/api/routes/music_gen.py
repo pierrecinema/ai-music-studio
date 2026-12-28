@@ -760,7 +760,7 @@ def _keep_remix_tracks(made: dict[str, str], title: str, bpm: float, req: "Gener
     """The tracks of a remix go into the library as stems, so that the Studio can open them one by one."""
     try:
         from services import library
-        order = ["Vocals", "Vocal effects", "Instruments"]
+        order = ["Vocals", "Vocal effects", "Drums", "Instruments"]
         saved = library.add_stems({k: made[k] for k in sorted(made, key=lambda k: order.index(k) if k in order else 9)}, title, tags=req.tags, bpm=bpm)
         return {"stems": [{"name": s["stem"], "path": s["path"]} for s in saved], "stems_bpm": bpm}
     except Exception as e:  # noqa: BLE001 - the remix itself is there

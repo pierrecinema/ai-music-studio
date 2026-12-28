@@ -430,7 +430,7 @@ def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_
     if played is not None:
         files.append(os.path.splitext(out_wav)[0] + "_keys.flac")
         sf.write(files[-1], played * (0.9 / max(0.9, float(np.abs(played).max()))), sr, subtype="PCM_16")
-    return {**made, "heard": out_wav, "keys": files[-1] if played is not None else None, "voice": files[2] if mode == "keep" else None, "song": files[1], "pump": len(club_drums.KITS[kit]["kick"]) == 4, "files": files, "seconds": len(y) / sr, "key": key,
+    return {**made, "heard": out_wav, "keys": files[-1] if played is not None else None, "voice": files[2] if mode == "keep" else None, "song": files[1], "kit": kit, "pump": len(club_drums.KITS[kit]["kick"]) == 4, "files": files, "seconds": len(y) / sr, "key": key,
             "plan": plan, "parts": parts, "tuned": round(up, 1), "power": power, "lyrics": ca.words(plan)}
 
 
@@ -482,6 +482,37 @@ KEYS_LEVEL = ((0.25, 0.45), (2.2, 1.0))       # clarity of the notes in the new 
 NO_CHORDS = 0.12        # finished songs measure 0.23 to 0.43, the owner's remix that "sounds strange" 0.03
 
 
+KICK_CLEAR, TOPS_CLEAR = 8.0, 14.0       # dB, club_arrange.groove: below that the drums of the style join in
+
+
+def drums_for(music: np.ndarray, sr: int, plan: dict) -> np.ndarray | None:
+    """The drums of the style where the new music has no beat of its own (the model sometimes plays only pads). None: it has one."""
+    from services import club_arrange as ca, club_drums
+    bar = 240 / plan["tempo"]
+    kick, tops = ca.groove(music, sr, bar, plan["plan"])
+    groups = (("Kick",) if kick < KICK_CLEAR else ()) + (("Claps", "Hi-Hats", "Percussion") if tops < TOPS_CLEAR or kick < KICK_CLEAR else ())
+    if not groups:
+        return None
+    played = {g: club_drums.render(plan["kit"], plan["tempo"], [True] * plan["bars"], sr, g)[0] for g in groups}
+    out = np.zeros_like(music)
+    for s in plan["plan"]:
+        a, b = (int(round(k * bar * sr)) for k in (s["at"], s["at"] + s["bars"]))
+        for g, x in played.items():
+            x = x[a:b]
+            if s["part"] == "break" or (s["part"] in ("intro", "outro") and g == "Claps") or (s["part"] == "build" and g == "Kick"):
+                continue
+            if s["part"] == "build":                                     # rises, and one beat of silence before the drop
+                x = x * np.linspace(0.2, 1, len(x), dtype=np.float32)[:, None]
+                x[-int(bar / 4 * sr):] = 0
+            out[a:a + len(x)] += x[: max(0, len(out) - a)]
+    drop = np.concatenate([np.arange(int(s["at"] * bar * sr), min(len(music), int((s["at"] + s["bars"]) * bar * sr))) for s in plan["plan"] if s["part"] == "drop"])
+    band = lambda x, lo, hi: float(np.sqrt(np.mean(club_drums._band(x[drop].mean(1), sr, lo, hi) ** 2)))  # noqa: E731
+    # as loud as in the demos with a real groove: the kick 2 dB over the middle of the music, the hats 11 dB below it
+    want = band(music, 150, 1000) * 10 ** ((2 if "Kick" in groups else -11) / 20)
+    now = band(out, 35, 110) if "Kick" in groups else band(out, 1500, 5000)
+    return out * (want / now) if now > 1e-6 else None
+
+
 def with_chords(music: np.ndarray, sr: int, plan: dict) -> np.ndarray:
     """The new music came out as drums and noise only: the chords of the song join it, pumping with the kick, so the vocals have a harmony."""
     import soundfile as sf
@@ -508,7 +539,7 @@ def finish(music_wav: str, plan: dict, tracker=None) -> dict[str, str]:
     if plan["mode"] == "sing":
         return {}
     import soundfile as sf
-    from services import beats, club_arrange as ca
+    from services import beats, club_arrange as ca, club_drums
     from services.library import resample
     from services.revoice import limit
     music, sr = sf.read(music_wav, dtype="float32", always_2d=True)
@@ -529,6 +560,13 @@ def finish(music_wav: str, plan: dict, tracker=None) -> dict[str, str]:
     played = None
     if plan.get("plan"):
         music = ca.shape(music, sr, bar, plan["plan"])
+    drums = drums_for(music, sr, plan) if plan.get("kit") else None
+    if drums is not None:
+        if plan.get("pump"):
+            hits = _kicks(plan, ("intro", "verse", "drop", "outro"))
+            top = ca._high(music, sr, 120)                                # the bass makes more room for the kick than the rest does
+            music = club_drums.duck(top, sr, hits, 0.5) + club_drums.duck(music - top, sr, hits, 0.92, 0.3)
+        music = music + drums
     if plan.get("keys"):
         played = instruments(music, sr, plan)
         music = music + played
@@ -544,8 +582,8 @@ def finish(music_wav: str, plan: dict, tracker=None) -> dict[str, str]:
     gain = ca.loudness_gain(music + dry + fx, sr)
     root, tracks = os.path.splitext(music_wav)[0], {}
     pieces = [("Vocals", dry), ("Vocal effects", fx), ("Music", music)]
-    if played is not None:
-        pieces[2:] = [("Instruments", played), ("Music", music - played)]
+    more = [(name, x) for name, x in (("Drums", drums), ("Instruments", played)) if x is not None]
+    pieces[2:] = more + [("Music", music - sum(x for _, x in more))]
     for name, x in pieces:
         tracks[name] = f"{root}_{name.lower().replace(' ', '_')}.flac"
         sf.write(tracks[name], limit(x * gain, sr, 0.98), sr, subtype="PCM_16")

@@ -2672,5 +2672,6 @@
  "Percussion": "Перкуссия",
  "More like this": "Ещё такие же",
  "Open Create music with the prompt, lyrics and settings of this song and a new seed, to make more songs like it": "Открывает создание музыки с промптом, текстом и настройками этой песни и новым seed, чтобы сделать ещё похожие",
- "\"{name}\" is loaded with a random seed: every press of Create makes a new song in the same style.": "«{name}» загружена со случайным seed: каждое нажатие «Создать» делает новую песню в том же стиле."
+ "\"{name}\" is loaded with a random seed: every press of Create makes a new song in the same style.": "«{name}» загружена со случайным seed: каждое нажатие «Создать» делает новую песню в том же стиле.",
+ "downloading the beat finder (only the first time)": "загружается распознавание ритма (только в первый раз)"
 }

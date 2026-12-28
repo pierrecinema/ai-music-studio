@@ -56,9 +56,11 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.203: club remixes with the original vocals
+### New in 1.0.204: remixes that sit on the beat
 
-- **Create → Remix:** make a club version of any song. The original vocals stay and are fitted to the new tempo; the app plays the drums exactly on the beat, and the AI adds bass and synths. Load every track into the Studio with one click. Choose the style, the tempo and the length, or make a remix with a new voice or without vocals.
+- **Remix:** the original vocals now follow every beat of the song and lie exactly on the new drums. In 1.0.203 they could be half a beat off: please make those remixes again.
+- **Library:** *✦ More like this* loads a finished song with all its settings back into Create, for more songs in the same style. The seed stands with the prompt and lyrics.
+- Since 1.0.203: **Create → Remix:** make a club version of any song. The original vocals stay and are fitted to the new tempo; the app plays the drums exactly on the beat, and the AI adds bass and synths. Load every track into the Studio with one click. Choose the style, the tempo and the length, or make a remix with a new voice or without vocals.
 - Since 1.0.202: **Voice exchange:** the new voice follows the level of the original singer line by line. Before, some lines were too quiet and others too loud.
 - Since 1.0.201: **My Voices:** choose an audio file of a voice and use it at once, without recording and training. Only your own voice, or a voice you have the permission to use.
 - Since 1.0.200: **Fast ACE-Step:** the same seed with the same settings gives the same song, and **Steps** goes up to 100.

@@ -2419,3 +2419,12 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 7. „Tonhöhe des Gesangs“ auf +3 und auf −3 stellen: Die Stimme singt höher oder tiefer und bleibt natürlich, die Musik passt dazu.
 8. Beim fertigen Remix „→ Studio (7 Spuren)“ drücken: Jede Spur liegt einzeln in einer Gruppe ab Takt 1, zusammen klingen sie wie der Remix, das Tempo des leeren Projekts stellt sich um. Dasselbe aus der Bibliothek → Stems → „Alle Stems ins Studio“.
 9. Nacheinander house, techno, reggaeton und drum and bass wählen: Das Tempo stellt sich mit um, und jeder Remix klingt nach seinem Genre.
+
+## 269. Version 1.0.204: Remix auf dem Beat, „Mehr davon“
+
+1. Sandman noch einmal: „Original-Gesang behalten“, tech house, 124 BPM, Länge 1:00. Beim ersten Mal lädt die App 83 MB (Takterkennung). Die Stimme sitzt von Anfang bis Ende auf dem Beat.
+2. Einen mit der App gemachten Song mit Gesang remixen: Die Stimme bleibt auch am Ende noch im Takt.
+3. Rechenzeit für Länge 1:00 notieren.
+4. Bibliothek → „✦ Mehr davon“: Erstellen öffnet sich mit Prompt, Text und Einstellungen, der Seed steht auf „Zufällig“. „Prompt & Text“ zeigt den Seed mit „Kopieren“.
+5. Einen fertigen Remix mit „✦ Mehr davon“ öffnen: Die Remix-Seite geht auf.
+6. Einen Song ins Studio legen und das Tempo messen lassen: Bei einem Song mit festem Tempo kommt kein „nicht stabil“ mehr.

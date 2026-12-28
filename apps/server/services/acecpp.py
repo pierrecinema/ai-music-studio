@@ -567,20 +567,20 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
     state["file"] = dit
 
     def smaller_step(why: str) -> bool:
-        """A remix that is too big for the graphics card: first the smaller Turbo model on the card (minutes), only then the
+        """A song that is too big for the graphics card: first the smaller Turbo model on the card (minutes), only then the
         processor (hours). False when there is nothing left to try."""
         turbo = pick_dit(names, "ace-step-cpp")
         if state.get("synth_cpu"):
             return False
         if turbo and "-xl-" in (state["file"] or "").lower():
             state["file"] = turbo
-            msg = why + ": the remix is made with the smaller Turbo model on the graphics card."
+            msg = why + ": it is made with the smaller Turbo model on the graphics card."
             if state["adapter"]:
                 state["adapter"] = ""
                 msg += " The LoRA belongs to the big model and is left out."
         else:
             state["synth_cpu"] = True
-            msg = why + ": the remix is made on the processor (this can take hours). A shorter part of the song is much quicker."
+            msg = why + ": it is made on the processor (this can take hours). A shorter song is much quicker."
         log("[acestep.cpp] " + msg)
         if on_warning:
             on_warning(msg)
@@ -669,9 +669,11 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
                              adapter=state["adapter"], adapter_scale=scale)
         item = dict(body)
         if use_lm:
-            planned: dict = {}
+            planned: dict = state.get("plans", {}).get(i) or {}      # the card failed while making the music: the plan of this song is still good
             secs = float(song.get("seconds") or 0) or 60.0
-            if not state["lm_cpu"]:
+            if planned:
+                log("[acestep.cpp] the finished plan of this song is used again")
+            elif not state["lm_cpu"]:
                 stage("render", prefix + "planning the song (lyrics and structure)")
                 planned = plan_on_card(srv, body, prefix + "planning the song")
                 if srv.fp16 is False and os.environ.get("AMS_ACECPP_LM_GPU", "") != "1":
@@ -716,6 +718,7 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
                     log("[acestep.cpp] planning on the processor failed: %s" % e)
                     planned = {}
             if codes_fit(planned, secs):
+                state.setdefault("plans", {})[i] = planned
                 log("[acestep.cpp] plan: %s codes (%s different), bpm %s, key %s, caption: %s" % (
                     count_codes(planned.get("audio_codes")), len(set(re.findall(r"\d+", str(planned.get("audio_codes"))))),
                     planned.get("bpm"), planned.get("keyscale"), str(planned.get("caption"))[:200]))
@@ -810,7 +813,13 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
                     memory = any(w in text for w in MEMORY_WORDS)
                     if memory and state["chunk"] > 128:
                         state["chunk"] = max(128, state["chunk"] // 2)
-                    if source_audio and attempt >= 2 and smaller_step("The graphics card failed twice"):
+                    # the music model itself does not fit into the graphics memory: trying the same again would fail again
+                    full = "[dit] fatal: failed to allocate graph" in text
+                    small = pick_dit(names, "ace-step-cpp")
+                    if full and not source_audio and (not small or state["file"] == small):
+                        raise RuntimeError("This song needs more graphics memory than the card has. Make it shorter (%d seconds did not fit)."
+                                           % float(song.get("seconds") or 0)) from None
+                    if (full or source_audio and attempt >= 2) and smaller_step("This song needs more graphics memory than the card has" if full else "The graphics card failed twice"):
                         stage("load", prefix + "restarting the engine after a graphics card error")
                         time.sleep(2)
                         srv = start()

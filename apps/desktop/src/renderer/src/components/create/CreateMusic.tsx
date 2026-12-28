@@ -444,9 +444,17 @@ export function CreateMusic(): React.ReactElement {
     setP((s) => ({ ...s, [k]: v })), [])
   // Loop is a mode of its own (one of our main functions): it makes loops, instrumental by default; the other modes
   // make songs
+  // the Remix page starts with the XL model when it is there: the smaller one makes thin remixes with a stumbling beat (28.12.2026). It can be changed.
+  const xl = engines.find((e) => e.id === 'ace-step-cpp-xl' && e.usable && e.status === 'ready')
+  const [remixAsked, setRemixAsked] = useState(0), remixDone = useRef(0)
+  useEffect(() => {
+    if (remixAsked === remixDone.current || !engines.length) return
+    remixDone.current = remixAsked
+    if (xl) setP((s) => (s.engine === 'ace-step-cpp' ? { ...s, engine: xl.id } : s))
+  }, [remixAsked, engines, xl])
   const setMode = (m: 'simple' | 'studio' | 'loop' | 'remix'): void => {
     setModeRaw(m)
-    if (m === 'remix') setP((s) => ({ ...s, loop: false, sourceTask: 'cover', instrumental: false, acapella: false }))
+    if (m === 'remix') { setP((s) => ({ ...s, loop: false, sourceTask: 'cover', instrumental: false, acapella: false })); setRemixAsked((n) => n + 1) }
     if (m === 'loop') setP((s) => ({ ...s, loop: true, instrumental: s.loop ? s.instrumental : true, acapella: false, bpm: s.bpm || '120' }))
     else setP((s) => (s.loop ? { ...s, loop: false } : s))
   }
@@ -773,6 +781,7 @@ export function CreateMusic(): React.ReactElement {
               bpm={p.remixBpm} onBpm={(v) => set('remixBpm', v)}
               seconds={p.remixSeconds} onSeconds={(v) => set('remixSeconds', v)}
               plainOnly={p.engine === 'ace-step'} canKeep={isFastAce(p.engine)}
+              better={p.engine === 'ace-step-cpp' ? xl?.name ?? '' : ''} onUseBetter={() => xl && set('engine', xl.id)}
               fastName={fastAlt?.name ?? ''} onUseFast={() => fastAlt && set('engine', fastAlt.id)}
               lyrics={p.lyrics} onLyrics={(v) => set('lyrics', v)}
               busy={busy} canCreate={!!canCreate} onCreate={create} />

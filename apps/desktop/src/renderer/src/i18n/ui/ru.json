@@ -2719,5 +2719,6 @@
  "like song": "как песня",
  "Volume of the vocals": "Громкость вокала",
  "Open this song in Create → Remix, to make a club version of it": "Открыть эту песню в «Создать → Remix» и сделать из неё клубную версию",
- "The AI part of the app does not answer. After a new installation: Settings → AI Engines → Setup assistant. Otherwise it has just stopped (often because the memory was full) and starts again by itself: wait ten seconds and try again.": "AI-часть приложения не отвечает. После новой установки: Настройки → AI-движки → Помощник установки. Иначе она только что остановилась (часто из-за нехватки памяти) и запустится сама: подождите десять секунд и попробуйте снова."
+ "The AI part of the app does not answer. After a new installation: Settings → AI Engines → Setup assistant. Otherwise it has just stopped (often because the memory was full) and starts again by itself: wait ten seconds and try again.": "AI-часть приложения не отвечает. После новой установки: Настройки → AI-движки → Помощник установки. Иначе она только что остановилась (часто из-за нехватки памяти) и запустится сама: подождите десять секунд и попробуйте снова.",
+ "This smaller model makes thin remixes with less music. The XL model sounds much better.": "Эта меньшая модель делает бедные ремиксы, в них мало музыки. Модель XL звучит намного лучше."
 }

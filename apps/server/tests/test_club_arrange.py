@@ -50,7 +50,7 @@ def test_the_voice_is_set_by_ear_and_not_by_the_bass():
     synth = 0.02 * np.sin(2 * np.pi * 900 * t)
     voice = np.repeat((0.2 * np.sin(2 * np.pi * 1000 * t))[:, None], 2, 1)
     g = ca.voice_gain(voice, np.repeat((bass + synth)[:, None], 2, 1), SR)
-    assert 0.2 * g / 0.02 < 10 ** (2.5 / 20)                                               # not far above the synth, whatever the bass does
+    assert 0.2 * g / 0.02 < 10 ** (0 / 20)                                               # not far above the synth, whatever the bass does
 
 
 def test_the_tuning_of_a_song_is_heard():

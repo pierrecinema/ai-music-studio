@@ -185,6 +185,7 @@ Next to *Loops*: this page makes a **club version** (or any other version) of a 
    - **Keep the original:** the voice of the song is separated from the music, fitted to the new tempo at the same pitch, and arranged into a new track. This needs a **fast ACE-Step** model (Turbo or XL Turbo).
      If the new music comes out without any chords, the app adds the chords of the song to it, so the vocals always have a harmony (since 1.0.207).
      **Instruments of the style** (since 1.0.208): the app finds the chords of the song and plays them with the typical sounds of the chosen style, for example a dark arpeggio and pads for melodic techno, or piano for house. If the new music already has clear notes, they step back. In the Studio they are a track of their own (*Instruments*).
+     **Volume of the vocals** (since 1.0.209): *Normal* is set by the app against the new music; with the slider the vocals are up to 12 dB quieter or 6 dB louder.
      **Pitch of the vocals:** *Original* changes only the tempo. With the slider the vocals sing up to 12 semitones higher or lower, and the music follows; a few semitones sound most natural.
    - **New voice:** paste the lyrics, and the song is sung again. *How close to the original*: a low value is a loose reinterpretation, a high one keeps the melody and structure.
    - **No vocals:** only music.

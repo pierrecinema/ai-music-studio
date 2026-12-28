@@ -380,15 +380,15 @@ def _presence(x: np.ndarray, sr: int) -> np.ndarray:
 
 
 def voice_gain(voice: np.ndarray, music: np.ndarray, sr: int) -> float:
-    """How loud the vocals go onto the music: 5 dB below it as the ear hears both, and where words are heard (300 Hz to 5 kHz) at most
-    1.5 dB above it. Until 1.0.204 both were set by plain level, which is mostly bass: the vocals ended up 13 to 15 dB above the music."""
+    """How loud the vocals go onto the music: 7 dB below it as the ear hears both, and where words are heard (300 Hz to 5 kHz) at least
+    1.5 dB below it (3 dB more until 1.0.208: "rather too loud in every version", the owner). Until 1.0.204 both were set by plain level, which is mostly bass: the vocals ended up 13 to 15 dB above the music."""
     v, m = _power(_as_heard(voice, sr), sr), _power(_as_heard(music, sr), sr)
     on = (v > 0.1 * np.percentile(v[v > 1e-11], 95) if (v > 1e-11).any() else v < 0) & (m > 0.25 * np.percentile(m, 90))
     if not on.any():
         return 1.0
     vp, mp = _power(_presence(voice, sr), sr), _power(_presence(music, sr), sr)
-    loud = -5 - 10 * np.log10(v[on].mean() / m[on].mean())
-    clear = 1.5 - 10 * np.log10(vp[on].mean() / mp[on].mean())
+    loud = -7 - 10 * np.log10(v[on].mean() / m[on].mean())
+    clear = -1.5 - 10 * np.log10(vp[on].mean() / mp[on].mean())
     return float(10 ** (min(loud, clear) / 20))
 
 

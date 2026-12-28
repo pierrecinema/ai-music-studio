@@ -68,9 +68,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.208: every remix style with its own instruments
+### New in 1.0.209: set the volume of the vocals in a remix
 
-- **Remix:** the app finds the chords of your song and plays them with the typical sounds of the style: a running arpeggio for melodic techno, piano for house, wide synths for trance. The break is a real break now, without kick and bass. In the Studio, the instruments are a track of their own.
+- **Remix:** a slider makes the original vocals quieter or louder, and they are a little quieter by default.
+- Since 1.0.208: **Remix:** the app finds the chords of your song and plays them with the typical sounds of the style: a running arpeggio for melodic techno, piano for house, wide synths for trance. The break is a real break now, without kick and bass. In the Studio, the instruments are a track of their own.
 - Since 1.0.207: **Remix:** the app checks the new music. If it came out without chords, the chords of your song are added, and the key of the song is recognized more often. Tempo and length are in the Parameters column on the right, like on the other pages.
 - Since 1.0.206: **New Remix page:** the app finds genre, tempo, key, mood and voice of your song and suggests three remixes. Or set it yourself: drag the point on the style map, turn the dials for tempo, power and length, and add your own words if you like.
 - Since 1.0.205: **Remix, made anew:** the app finds the verse and the chorus of your song and plans a club track with intro, build-up, drop and break. The music is played new in your style, and the original vocals are arranged into it, at the right level and in tune. 20 styles to choose from.

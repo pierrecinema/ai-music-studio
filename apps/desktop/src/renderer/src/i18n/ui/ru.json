@@ -2716,5 +2716,6 @@
  "downloading the genre finder (only the first time)": "загрузка определителя жанра (только в первый раз)",
  "Empty: as long as the song. The suggestions set it too.": "Пусто: как длина песни. Варианты тоже задают её.",
  "Empty: the tempo of the song. A style sets its usual tempo.": "Пусто: темп песни. Стиль задаёт свой обычный темп.",
- "like song": "как песня"
+ "like song": "как песня",
+ "Volume of the vocals": "Громкость вокала"
 }

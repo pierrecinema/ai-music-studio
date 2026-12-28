@@ -2466,3 +2466,9 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 4. Die Klänge sind weder zu laut noch zu leise gegen Stimme und Musik.
 5. „→ Studio (4 Spuren)“: Die Klänge liegen auf der Spur „Instruments“ und lassen sich einzeln lauter und leiser machen.
 6. Rechenzeit notieren: Die Klänge dürfen den Remix nur um Sekunden verlängern.
+
+## 274. Version 1.0.209: Lautstärke des Gesangs im Remix
+
+1. Denselben Remix wie bei 1.0.208 machen, Regler auf „Normal“: Die Stimme ist leiser als vorher und liegt gut in der Musik.
+2. Regler auf -4 dB und auf +3 dB: Die Stimme ist deutlich leiser und lauter, die Musik bleibt gleich.
+3. „Ohne Gesang“ und „Neue Stimme“: Der Regler ist nicht da.

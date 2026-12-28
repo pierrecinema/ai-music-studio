@@ -126,6 +126,10 @@ def test_prepare_writes_the_sketch_at_the_new_tempo_and_length(tmp_path, monkeyp
     assert set(made) == ({"Vocals", "Vocal effects", "Music"} if mode == "keep" else set())
     if mode == "sing":
         return
+    if mode == "keep":                                                    # the volume dial: 6 dB down is half as loud against the music
+        share = lambda m: sf.read(m["Vocals"])[0].std() / sf.read(m["Music"])[0].std()  # noqa: E731
+        sf.write(tmp_path / "m2.wav", np.random.default_rng(1).normal(0, 0.1, (n - 3000, 2)).astype(np.float32), 44100)
+        assert share(cr.finish(str(tmp_path / "m2.wav"), {**plan, "voice_db": -6}, tracker=lambda x, sr: None)) == pytest.approx(share(made) / 2, rel=0.08)
     assert plan["lyrics"].startswith("[Intro]") and "[Drop]" in plan["lyrics"] and len(plan["files"]) == (3 if mode == "keep" else 2)
     whole = sf.info(tmp_path / "m.wav").frames
     assert whole == int(round(32 * 240 / 126 * 44100)) and all(sf.info(f).frames == whole for f in made.values())

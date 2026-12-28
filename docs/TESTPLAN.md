@@ -2450,3 +2450,10 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 6. Prompt-Feld leer lassen: Der Remix geht. Mit „with saxophone“: Das Saxofon ist zu hören.
 7. Rechenzeit für 2:00 notieren. Einen zweiten Remix desselben Songs machen: Das Trennen der Stimme fällt weg.
 8. Das Fenster schmal und breit ziehen: Die Seite bleibt lesbar.
+
+## 272. Version 1.0.207: Remix mit Akkorden, Tempo und Länge rechts
+
+1. Erstellen → Remix: Tempo und Länge stehen rechts bei den Parametern. „Druck“ und „Gesang“ bleiben neben der Karte.
+2. Einen Vorschlag mit „Diesen wählen“ nehmen: Tempo und Länge rechts stellen sich mit um. Felder leeren: Es steht „wie Song“ darin.
+3. Denselben Remix wie bei 1.0.206 machen (Tech House, 126 BPM, 1:00): Ab 0:30 liegt unter der Stimme eine Harmonie, sie hängt nicht mehr in der Luft.
+4. Einen zweiten Remix mit anderem Stil: Musik und Stimme passen in der Tonart zusammen.

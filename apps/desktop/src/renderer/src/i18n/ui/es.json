@@ -2696,5 +2696,8 @@
  "epic": "épica",
  "major": "mayor",
  "minor": "menor",
- "downloading the genre finder (only the first time)": "descargando el detector de géneros (solo la primera vez)"
+ "downloading the genre finder (only the first time)": "descargando el detector de géneros (solo la primera vez)",
+ "Empty: as long as the song. The suggestions set it too.": "Vacío: tan largo como la canción. Las propuestas también lo ajustan.",
+ "Empty: the tempo of the song. A style sets its usual tempo.": "Vacío: el tempo de la canción. Un estilo pone su tempo habitual.",
+ "like song": "como canción"
 }

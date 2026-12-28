@@ -276,7 +276,7 @@ def key_name(music: np.ndarray, sr: int, voice: np.ndarray | None = None) -> str
     has a tone of its own and used to be counted as the root."""
     import librosa
     from scipy.signal import butter, sosfiltfilt
-    from services.transcribe import KEY_NAMES, key_of
+    from services.transcribe import _MAJ, _MIN, KEY_NAMES, key_of
     total = np.zeros(12)
     for x in (music, voice):
         if x is None or not len(x):
@@ -289,7 +289,9 @@ def key_name(music: np.ndarray, sr: int, voice: np.ndarray | None = None) -> str
     if total.max() <= 0:
         return None
     root, mode, sure = key_of(total)
-    return f"{KEY_NAMES[root]} {mode}" if sure >= 0.55 else None
+    others = [float(np.corrcoef(np.roll(p, r), total)[0, 1]) for r in range(12) for p, m in ((_MAJ, "major"), (_MIN, "minor")) if (r, m) != (root, mode)]
+    clear = sure >= 0.55 or (sure >= 0.45 and sure - max(others) >= 0.1)     # a little less sure is enough when no other key comes close
+    return f"{KEY_NAMES[root]} {mode}" if clear else None
 
 
 SPLIT_MODEL = "Kim_Vocal_2.onnx"             # made for clean vocals
@@ -412,12 +414,14 @@ def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_
     floor = len(club_drums.KITS[kit]["kick"]) == 4 and ca.four_on_the_floor(music, sr, bar)
     y = ca.sketch(music, sr, bar, plan, drums, floor)
     sf.write(out_wav, y, sr, subtype="PCM_16")
-    files = [out_wav]
+    files = [out_wav, os.path.splitext(out_wav)[0] + "_song.flac"]
+    peak = float(np.abs(music).max()) or 1.0
+    sf.write(files[1], music * min(1.0, 0.98 / peak), sr, subtype="PCM_16")   # its chords, if the new music comes without any
     if mode == "keep":
         files.append(os.path.splitext(out_wav)[0] + "_voice.flac")
         peak = float(np.abs(voice).max()) or 1.0
-        sf.write(files[1], voice * min(1.0, 0.98 / peak), sr, subtype="PCM_24")
-    return {**made, "heard": out_wav, "voice": files[1] if mode == "keep" else None, "files": files, "seconds": len(y) / sr, "key": key_name(music, sr, voice if has_vocals else None),
+        sf.write(files[2], voice * min(1.0, 0.98 / peak), sr, subtype="PCM_24")
+    return {**made, "heard": out_wav, "voice": files[2] if mode == "keep" else None, "song": files[1], "pump": len(club_drums.KITS[kit]["kick"]) == 4, "files": files, "seconds": len(y) / sr, "key": key_name(music, sr, voice if has_vocals else None),
             "plan": plan, "parts": parts, "tuned": round(up, 1), "power": power, "lyrics": ca.words(plan)}
 
 
@@ -436,6 +440,33 @@ def ready(x: np.ndarray, sr: int) -> np.ndarray:
     y, step = limit(x, sr, 0.89), 20 * sr
     peak = max((float(np.abs(resample_poly(y[a:a + step], 4, 1, axis=0)).max()) for a in range(0, len(y), step)), default=0.0)
     return y * min(1.0, 0.93 / peak) if peak > 0 else y
+
+
+NO_CHORDS = 0.12        # finished songs measure 0.23 to 0.43, the owner's remix that "sounds strange" 0.03
+
+
+def with_chords(music: np.ndarray, sr: int, plan: dict) -> np.ndarray:
+    """The new music came out as drums and noise only: the chords of the song join it, pumping with the kick, so the vocals have a harmony."""
+    import soundfile as sf
+    from scipy.signal import butter, sosfilt
+    from services import club_arrange as ca, club_drums
+    from services.library import resample
+    song, ssr = sf.read(plan["song"], dtype="float32", always_2d=True)
+    x = ca.chords(song, ssr, 240 / plan["tempo"], plan["plan"])
+    if ca.notes(x, ssr)[0] < NO_CHORDS:                                  # the song has no chords either (a drum track): nothing to add
+        return music
+    x = resample(x, ssr, sr) if ssr != sr else x
+    x = np.pad(x, ((0, max(0, len(music) - len(x))), (0, 0)))[: len(music)]
+    if plan.get("pump"):
+        kicks = [(s["at"] * 4 + k) * 60 / plan["tempo"] for s in plan["plan"] if s["part"] in ("verse", "drop") for k in range(s["bars"] * 4)]
+        x = club_drums.duck(x, sr, kicks)
+    band = butter(2, [300, 5000], "band", fs=sr, output="sos")
+    loud = lambda y: float(np.sqrt(np.mean(sosfilt(band, y.mean(1)) ** 2)))  # noqa: E731
+    now = loud(x)
+    return music + x * min(8.0, CHORD_LEVEL * loud(music) / now) if now > 1e-6 else music
+
+
+CHORD_LEVEL = 0.5       # against the new music, 300 to 5000 Hz
 
 
 def finish(music_wav: str, plan: dict, tracker=None) -> dict[str, str]:
@@ -457,6 +488,8 @@ def finish(music_wav: str, plan: dict, tracker=None) -> dict[str, str]:
     if where is not None:
         music = to_grid(music, sr, where, beat)
     music = np.pad(music, ((0, max(0, total - len(music))), (0, 0)))[:total]
+    if plan.get("song") and ca.notes(music, sr)[0] < NO_CHORDS:
+        music = with_chords(music, sr, plan)
     if plan["mode"] == "none":
         sf.write(music_wav, ready(music * min(1.0, ca.loudness_gain(music, sr)), sr), sr, subtype="PCM_16")
         return {}

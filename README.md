@@ -68,9 +68,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.206: the app listens to your song before the remix
+### New in 1.0.207: remixes with a harmony under the vocals
 
-- **New Remix page:** the app finds genre, tempo, key, mood and voice of your song and suggests three remixes. Or set it yourself: drag the point on the style map, turn the dials for tempo, power and length, and add your own words if you like.
+- **Remix:** the app checks the new music. If it came out without chords, the chords of your song are added, and the key of the song is recognized more often. Tempo and length are in the Parameters column on the right, like on the other pages.
+- Since 1.0.206: **New Remix page:** the app finds genre, tempo, key, mood and voice of your song and suggests three remixes. Or set it yourself: drag the point on the style map, turn the dials for tempo, power and length, and add your own words if you like.
 - Since 1.0.205: **Remix, made anew:** the app finds the verse and the chorus of your song and plans a club track with intro, build-up, drop and break. The music is played new in your style, and the original vocals are arranged into it, at the right level and in tune. 20 styles to choose from.
 - Since 1.0.204: **Remix:** the original vocals follow every beat of the song. **Library:** *✦ More like this* loads a finished song with all its settings back into Create, and the seed stands with the prompt and lyrics.
 - Since 1.0.203: **Create → Remix:** make a club version of any song. The original vocals stay and are fitted to the new tempo. Load every track into the Studio with one click. Choose the style, the tempo and the length, or make a remix with a new voice or without vocals.

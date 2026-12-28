@@ -124,11 +124,38 @@ def test_prepare_writes_the_sketch_at_the_new_tempo_and_length(tmp_path, monkeyp
     assert set(made) == ({"Vocals", "Vocal effects", "Music"} if mode == "keep" else set())
     if mode == "sing":
         return
-    assert plan["lyrics"].startswith("[Intro]") and "[Drop]" in plan["lyrics"] and len(plan["files"]) == (2 if mode == "keep" else 1)
+    assert plan["lyrics"].startswith("[Intro]") and "[Drop]" in plan["lyrics"] and len(plan["files"]) == (3 if mode == "keep" else 2)
     whole = sf.info(tmp_path / "m.wav").frames
     assert whole == int(round(32 * 240 / 126 * 44100)) and all(sf.info(f).frames == whole for f in made.values())
     y, _ = sf.read(tmp_path / "m.wav")
     assert y.std() > 0.02 and np.abs(y).max() <= 0.9
+
+
+def test_a_remix_of_drums_only_gets_the_chords_of_the_song(tmp_path):
+    sf = pytest.importorskip("soundfile")
+    pytest.importorskip("librosa")
+    from services import club_arrange as ca
+    sr, bar = 44100, 240 / 120
+    t = np.arange(int(16 * bar * sr)) / sr
+    noise = np.random.default_rng(2).normal(0, 0.1, (len(t), 2)).astype(np.float32)
+    chord = sum(0.1 * np.sin(2 * np.pi * f * t) for f in (293.66, 349.23, 440.0, 587.33)).astype(np.float32)[:, None].repeat(2, 1)
+    plan = {"tempo": 120, "pump": True, "song": str(tmp_path / "song.flac"),
+            "plan": [{"part": "build", "at": 0, "bars": 4, "song": [0]}, {"part": "drop", "at": 4, "bars": 12, "song": [4, 8, 12]}]}
+    sf.write(plan["song"], chord, sr)
+    assert ca.notes(noise, sr)[0] < cr.NO_CHORDS < 0.2 < ca.notes(chord, sr)[0]
+    made = cr.with_chords(noise, sr, plan)
+    clear, share = ca.notes(made, sr)
+    assert len(made) == len(noise) and clear > 0.2 and set(np.argsort(-share)[:3]) == {2, 5, 9}         # D minor
+    sf.write(plan["song"], noise, sr)
+    assert np.array_equal(cr.with_chords(noise, sr, plan), noise)
+
+
+def test_a_key_is_named_when_no_other_comes_close(monkeypatch):
+    pytest.importorskip("librosa")
+    x = np.random.default_rng(3).normal(0, 0.1, (22050 * 3, 2)).astype(np.float32)
+    for notes, key in (([.32, .3, 1, .53, .22, .19, .07, .09, .01, .09, .03, 0], "D minor"), ([1.0, 0.0] * 6, None)):
+        monkeypatch.setattr(cr, "without_overtones", lambda c, n=np.array(notes): n)
+        assert cr.key_name(x, 22050) == key
 
 
 def test_one_low_note_does_not_make_a_major_key():

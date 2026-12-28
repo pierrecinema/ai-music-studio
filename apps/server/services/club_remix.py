@@ -169,12 +169,12 @@ def phrase_start(levels: np.ndarray) -> int:
     return (-top) % 8 if total[top] > 1.5 * np.median(total) + 1e-6 else 0
 
 
-def bar_levels(music: np.ndarray, sr: int, first: float, bar: float, count: int) -> np.ndarray:
-    """dB of the bass and of the rest in every bar"""
+def bar_levels(music: np.ndarray, sr: int, starts: np.ndarray) -> np.ndarray:
+    """dB of the bass and of the rest in every bar. `starts`: seconds of every bar and of the end"""
     from scipy.signal import butter, sosfiltfilt
     mono = music.mean(1)
     low = sosfiltfilt(butter(4, 120, fs=sr, output="sos"), mono)
-    at = [max(0, int((first + k * bar) * sr)) for k in range(count + 1)]
+    at = [max(0, int(s * sr)) for s in starts]
     db = lambda x: 20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-3) if len(x) else -60.0  # noqa: E731
     return np.array([[db(low[a:b]), db((mono - low)[a:b])] for a, b in zip(at, at[1:])])
 
@@ -256,6 +256,44 @@ def stretch(x: np.ndarray, sr: int, ratio: float, semitones: int = 0) -> np.ndar
     return y[:want]
 
 
+def beat_times(found: dict, tracked: dict | None, counted: float, seconds: float) -> tuple[np.ndarray, int]:
+    """(seconds of every beat from before the start of the song to after its end, index of the first "one" inside it), counted in the
+    tempo `counted` (half, once or twice the one that was found)"""
+    if tracked:
+        t, one = np.asarray(tracked["beats"], float), int(tracked["one"])
+        own = 60 / float(np.median(np.diff(t)))
+    else:                                                                # one tempo for the whole song
+        own = float(found.get("bpm") or counted)
+        t = float(found.get("downbeat") or 0.0) + np.arange(max(8, int(seconds * own / 60) + 1)) * 60 / own
+        one = 0
+    if counted < own * 0.75:
+        t, one = t[one % 2::2], one // 2
+    elif counted > own * 1.5:
+        t, one = np.interp(np.arange(2 * len(t) - 1) / 2, np.arange(len(t)), t), one * 2
+    a, b = float(np.median(np.diff(t[:9]))), float(np.median(np.diff(t[-9:])))
+    front, back = max(0, int(np.ceil(t[0] / a))), max(0, int(np.ceil((seconds - t[-1]) / b))) + 4
+    t = np.concatenate([t[0] - a * np.arange(front, 0, -1), t, t[-1] + b * np.arange(1, back + 1)])
+    return t, (one + front) % 4
+
+
+def to_grid(x: np.ndarray, sr: int, times: np.ndarray, beat: float, semitones: int = 0) -> np.ndarray:
+    """`x` with every beat (`times`, seconds) exactly `beat` seconds after the one before; the first one lies at 0. The pitch stays, or
+    is `semitones` higher or lower."""
+    from services.samples import wsola
+    ratio = beat / float(np.mean(np.diff(times)))
+    if semitones or not 0.8 <= ratio <= 1.25:                            # the big step first, evenly
+        x, times = stretch(x, sr, ratio, semitones), times * ratio
+        if np.abs(times - times[0] - beat * np.arange(len(times))).max() < 0.002:
+            at = int(round(times[0] * sr))
+            return x[at:] if at >= 0 else np.concatenate([np.zeros((-at, x.shape[1]), np.float32), x])
+    half = 1024
+    want = (np.arange(int(np.ceil((len(times) - 1) * beat * sr / half))) + 1) * half / sr       # the middle of every piece
+    at = np.interp(want, beat * np.arange(len(times)), times) * sr - half
+    room = int(max(0, -at.min())) + 1024
+    x = np.concatenate([np.zeros((room, x.shape[1]), np.float32), x, np.zeros((4096, x.shape[1]), np.float32)])
+    return wsola(x, 1.0, at=at + room)
+
+
 def key_name(vocals: np.ndarray, sr: int) -> str | None:
     """The key of the vocals as the music model reads it, None when it is not clear (rap)."""
     import librosa
@@ -297,40 +335,45 @@ def separate(path: str, report=lambda text: None) -> tuple[np.ndarray, np.ndarra
     return revoice.separate_cached(path)
 
 
-def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_wav: str, report=lambda text: None, stems=None, grid=None, semitones: int = 0,
+def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_wav: str, report=lambda text: None, stems=None, grid=None, semitones: int = 0, tracker=None,
             style: str = "") -> dict:
     """Writes what the music model hears (`out_wav`) and says how the remix is laid out: bpm, seconds, key, warnings."""
     import soundfile as sf
-    from services import revoice
+    from services import beats, revoice
     from services.samples import analyze
     if mode not in MODES:
         raise ValueError("Unknown remix mode: %s" % mode)
     warnings: list[str] = []
+    report("separating the vocals from the music (once per song)")
+    vocals, music, sr = (stems or separate)(path, report)
+    if mode == "keep" and not revoice._has_vocals(vocals, music):
+        raise RuntimeError("The song has no vocals to keep. Choose “No vocals” for this song.")
     report("finding the tempo of the song")
-    found = grid or analyze(path)
+    tracked = None if grid else (tracker or beats.track)((vocals + music).mean(1), sr)
+    found = grid or tracked or analyze(path)
     own = float(found.get("bpm") or 0)
     if not own:
         own = float(bpm or 120)
         warnings.append("No clear beat was found in the song: its vocals may not sit exactly on the new beat.")
-    elif found.get("steady") is False:
+    elif not tracked and found.get("steady") is False:
         warnings.append("The tempo of the song is not steady (live playing?): its vocals may drift a little against the new beat.")
     target = float(bpm or round(own))
     counted = matching_tempo(own, target)
     ratio = counted / target
     if not 0.7 <= ratio <= 1.4:
         warnings.append("The new tempo (%d BPM) is far from the song (%d BPM): the vocals can sound stretched." % (round(target), round(own)))
-    report("separating the vocals from the music (once per song)")
-    vocals, music, sr = (stems or separate)(path, report)
-    if mode == "keep" and not revoice._has_vocals(vocals, music):
-        raise RuntimeError("The song has no vocals to keep. Choose “No vocals” for this song.")
     x = {"keep": vocals, "sing": vocals + music, "none": music}[mode]
-    old_bar, bar = 240 / counted, 240 / target
-    first = float(found.get("downbeat") or 0.0) % old_bar
-    count = max(1, int(np.ceil((len(x) / sr - first) / old_bar - 0.25)))
+    bar, length = 240 / target, len(x) / sr
+    times, one = beat_times(found, tracked, counted, length)
+    starts = times[one::4]                                               # of every bar, in the song
+    count = max(1, int(np.sum(starts < length - 0.25 * 240 / counted)))
+    starts = np.concatenate([starts, starts[-1] + 240 / counted * np.arange(1, 3)])[: count + 1]
+    first = one * 60 / target                                            # bar 0 once every beat lies on the grid
     if mode == "keep" and found.get("bpm"):
-        before = phrase_start(bar_levels(music, sr, first, old_bar, count))
-        first, count = first - before * old_bar, count + before           # bar 0 is the start of a phrase now, maybe before the file starts
-    level = lambda k: float(np.sqrt(np.mean(vocals[max(0, int((first + k * old_bar) * sr)): max(1, int((first + (k + 1) * old_bar) * sr) + 1)] ** 2) + 1e-12))  # noqa: E731
+        before = phrase_start(bar_levels(music, sr, starts))              # bar 0 is the start of a phrase then, maybe before the file starts
+        starts = np.concatenate([starts[0] - 240 / counted * np.arange(before, 0, -1), starts])
+        first, count = first - before * bar, count + before
+    level = lambda k: float(np.sqrt(np.mean(vocals[max(0, int(starts[k] * sr)): max(1, int(starts[k + 1] * sr) + 1)] ** 2) + 1e-12))  # noqa: E731
     sung = np.array([level(k) for k in range(count)])
     top = float(np.percentile(sung, 90))
     sung = np.where(sung > 0.12 * top, sung / max(top, 1e-9), 0.0)
@@ -338,8 +381,8 @@ def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_
     want = min(want, int(600 / bar) // BLOCK * BLOCK)                    # the engine makes ten minutes at most
     plan = layout(sung.tolist(), want)
     report("bringing the song to the new tempo")
-    x = stretch(x, sr, ratio, semitones if mode == "keep" else 0)
-    y = lay_out(x, sr, first * ratio, bar, plan)
+    x = to_grid(x, sr, times, 60 / target, semitones if mode == "keep" else 0)
+    y = lay_out(x, sr, first, bar, plan)
     if mode == "keep":
         report("finding the key of the vocals")
     key = key_name(x, sr) if mode == "keep" else None

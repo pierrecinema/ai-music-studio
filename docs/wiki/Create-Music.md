@@ -184,6 +184,8 @@ Next to *Loops*: a step-by-step page that makes a **club version** (or any other
 5. **Tempo and length** (since 1.0.203): the tempo of the song or 60 to 180 BPM, and the length of the song or 1 to 6 minutes. A longer remix gets an intro, a break and an ending without vocals; a shorter one takes the part with the most singing. A tempo close to that of the song sounds best: the further away, the more the voice is stretched. Songs without a steady tempo (live playing) can drift a little against the new beat.
 6. **Make remix.** The result appears in the takes list with the buttons for the [[Studio]], [[Mastering]] and the Library.
 
+**On the beat:** the app follows every beat of the song (model "Beat This!", 83 MB, downloaded with the first remix) and puts it exactly on the beat of the remix, also when the song gets a little faster or slower.
+
 **How it is made with the original vocals:** the app plays the drums itself in the pattern of the style (a style it does not know gets house drums), exactly on the beat, with an intro, breaks, build-ups and drops. The model hears the vocals and the drums and adds bass and synths.
 
 **Mix it yourself:** with the original vocals, **→ Studio** puts every track of the remix (vocals, bass and synths, kick, claps, hi-hats, percussion, effects) on a track of its own, in one group and in time. They are also saved in the [[Library]] under *Stems*: **All stems into the Studio**.

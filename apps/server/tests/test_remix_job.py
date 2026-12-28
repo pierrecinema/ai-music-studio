@@ -7,7 +7,7 @@ pytest.importorskip("fastapi")
 @pytest.mark.parametrize("mode,engine_task", [("keep", "complete"), ("none", None)])
 def test_the_remix_job(tmp_path, monkeypatch, mode, engine_task):
     from api.routes import music_gen as mg
-    from services import acecpp, club_remix, library
+    from services import acecpp, beats, club_remix, library
     song = tmp_path / "song.wav"
     song.write_bytes(b"x")
     asked, finished = {}, []
@@ -25,6 +25,7 @@ def test_the_remix_job(tmp_path, monkeypatch, mode, engine_task):
     monkeypatch.setattr(mg, "_device_text", lambda cpp=False: "test")
     monkeypatch.setattr(mg, "_finalize", lambda wav, req, w: wav)
     monkeypatch.setattr(mg, "_keep", lambda *a: {"audio_file": "x.flac", "title": "t"})
+    monkeypatch.setattr(beats, "ensure", lambda **k: None)                  # no download in a test
     monkeypatch.setattr(library, "add_stems", lambda stems, title, **k: [{"stem": n, "path": n + ".flac"} for n in stems] if k["bpm"] == 122.0 else [])
     req = mg.GenerateMusicRequest(engine="ace-step-cpp", prompt="afro house", source_track=str(song), remix_vocals=mode, bpm=122, duration=90, instrumental=True)
     mg._jobs["t"] = {"id": "t", "status": "queued", "warnings": [], "results": []}

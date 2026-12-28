@@ -2652,5 +2652,9 @@
  "Kick": "Cassa",
  "Claps": "Clap",
  "Hi-Hats": "Hi-hat",
- "Percussion": "Percussioni"
+ "Percussion": "Percussioni",
+ "More like this": "Altri così",
+ "Open Create music with the prompt, lyrics and settings of this song and a new seed, to make more songs like it": "Apre Crea musica con prompt, testo e impostazioni di questo brano e un nuovo seed, per farne altri simili",
+ "\"{name}\" is loaded with a random seed: every press of Create makes a new song in the same style.": "«{name}» è caricato con un seed casuale: ogni clic su Crea fa un nuovo brano nello stesso stile.",
+ "downloading the beat finder (only the first time)": "download del rilevatore di battute (solo la prima volta)"
 }

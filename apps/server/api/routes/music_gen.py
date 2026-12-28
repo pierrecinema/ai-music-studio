@@ -1305,7 +1305,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
         job["device"] = _device_text(cpp)
         plan: dict | None = None               # a remix with its own tempo and length: the song is laid out anew first
         if source and req.remix_vocals:
-            from services import club_remix
+            from services import beats, club_remix
             try:
                 if req.remix_vocals == "keep" and not cpp:
                     raise RuntimeError("Keeping the original vocals needs the fast ACE-Step engine. Choose ACE-Step 1.5 fast as the model.")
@@ -1313,6 +1313,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
                 say = lambda text: _stage(job, "prepare", text)  # noqa: E731
                 if req.remix_vocals == "keep":
                     club_remix.ensure_base(acecpp.models_dir(), say, stop)
+                beats.ensure(stage=say)
                 plan = club_remix.prepare(req.source_track, req.remix_vocals, req.bpm, req.duration, str(out_dir / f"remix_{job_id}.wav"), say, semitones=req.remix_pitch,
                                           style=req.prompt)
             except Cancelled:

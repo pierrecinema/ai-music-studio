@@ -175,11 +175,13 @@ def analyze(path: str) -> dict:
         pass
     if len(y) < sr:                                                  # under a second: a one-shot, no tempo
         return {"bpm": None, "first_beat": None, "duration": round(len(y) / sr, 2), "note": "Too short to have a tempo (a one-shot)."}
+    from services import beats as finder
+    tracked = finder.track(y, sr)                                      # knows the beat from the off-beat; None until its model is there
     env = librosa.onset.onset_strength(y=y, sr=sr, hop_length=hop)
     tempo, beats = librosa.beat.beat_track(onset_envelope=env, sr=sr, hop_length=hop, units="frames")
     times = librosa.frames_to_time(beats, sr=sr, hop_length=hop)
     guess = float(np.atleast_1d(tempo)[0])
-    if len(times) < 3 or guess <= 0:
+    if not tracked and (len(times) < 3 or guess <= 0):
         return {"bpm": None, "first_beat": None, "duration": total, "note": "No clear beat found (no steady rhythm)."}
     bpm = guess
     if len(times) >= 6:
@@ -201,7 +203,8 @@ def analyze(path: str) -> dict:
     e = np.maximum(env - np.median(env), 0)
     best, best_r = bpm, -1.0
     for cand in np.arange(bpm * 0.985, bpm * 1.015, 0.01):
-        r = abs(np.sum(e * np.exp(2j * np.pi * ft * cand / 60.0)))
+        # the second term counts in half beats: a kick that moves by half a beat in the middle of a song cannot bend the tempo
+        r = max(abs(np.sum(e * np.exp(2j * np.pi * ft * cand / 60.0))), abs(np.sum(e * np.exp(4j * np.pi * ft * cand / 60.0))))
         if r > best_r:
             best, best_r = float(cand), r
     bpm = best
@@ -234,6 +237,8 @@ def analyze(path: str) -> dict:
         if abs(r - bpm) <= 0.1 and grid_error(r) <= fitted_err + 0.003:
             bpm = float(r)
             break
+    if tracked:
+        bpm = tracked["bpm"]
     interval = 60.0 / bpm
 
     # phase: where the tracker's beats sit within the beat (circular mean), so hi-hats on the off-beats cannot
@@ -241,17 +246,21 @@ def analyze(path: str) -> dict:
     def circ(t: np.ndarray, w: np.ndarray) -> float | None:
         z = np.sum(w * np.exp(2j * np.pi * (t % interval) / interval))
         return float((np.angle(z) % (2 * np.pi)) / (2 * np.pi) * interval) if abs(z) > 1e-9 else None
-    phase = circ(times, np.ones(len(times))) or float(times[0] % interval)
+    if tracked:
+        near_start = tracked["beats"] if tracked["steady"] else tracked["beats"][:16]
+        phase = circ(near_start, np.ones(len(near_start))) or 0.0
+    else:
+        phase = circ(times, np.ones(len(times))) or float(times[0] % interval)
     # beat trackers often lock onto loud off-beat hi-hats: the beat is where the low end (kick, bass) hits
     def low_at(ph: float) -> float:
         grid = ph + np.arange(int((len(y) / sr - ph) / interval)) * interval
         idx = np.clip(librosa.time_to_frames(grid, sr=sr, hop_length=hop), 0, len(low) - 1)
         return float(np.mean([low[max(0, j - 2):j + 3].max() for j in idx])) if len(idx) else 0.0
 
-    if low_at((phase + interval / 2) % interval) > 1.25 * low_at(phase):
+    if not tracked and low_at((phase + interval / 2) % interval) > 1.25 * low_at(phase):
         phase = (phase + interval / 2) % interval
     peaks = librosa.onset.onset_detect(onset_envelope=env, sr=sr, hop_length=hop, units="frames", backtrack=False)
-    if len(peaks) >= 4:
+    if len(peaks) >= 4 and (not tracked or tracked["steady"]):
         pt = librosa.frames_to_time(peaks, sr=sr, hop_length=hop)
         d = (pt - phase + interval / 2) % interval - interval / 2       # signed distance to the nearest grid line
         near = np.abs(d) < interval / 6
@@ -275,6 +284,8 @@ def analyze(path: str) -> dict:
             downbeat = first + int(np.argmax(score)) * interval
     except Exception:  # noqa: BLE001 - no downbeat: beat 1 is the first beat
         downbeat = first
+    if tracked:
+        downbeat = first + round((tracked["beats"][tracked["one"]] - first) / interval) % 4 * interval
 
     # steady or not (opendj marks such grids "unsure"): live playing whose tempo moves cannot sit on one grid,
     # and a synced copy of it drifts in and out. Measured as the attacks' distance from the final grid.
@@ -285,6 +296,7 @@ def analyze(path: str) -> dict:
             w = low[pk]
             ht = librosa.frames_to_time(pk, sr=sr, hop_length=hop)[w > np.percentile(w, 60)]   # the strong hits only
             sd = (ht - first + interval / 2) % interval - interval / 2                               # signed, seconds
+            sd = sd - float(np.median(sd[np.abs(sd) < 0.06])) if (np.abs(sd) < 0.06).any() else sd    # a kick that swells: all late by the same bit
             on = np.abs(sd) < 0.06
             # the grid drifts away from the beats somewhere (compare the thirds of the song), or most strong hits
             # are nowhere near it
@@ -294,13 +306,15 @@ def analyze(path: str) -> dict:
                 steady = False
     except Exception:  # noqa: BLE001 - no verdict: treat as steady
         steady = True
+    if tracked:
+        steady = tracked["steady"]
 
     bpm, first, downbeat = float(bpm), float(first), float(downbeat)
     return {
         "steady": steady,
         **({} if steady else {"note": "The tempo of this song is not steady (live playing?): one grid cannot follow it everywhere. Check by ear; warp markers can pin the beats that drift."}),
         "bpm": round(bpm, 2), "first_beat": round(max(0.0, first), 4), "downbeat": round(max(0.0, downbeat), 4),
-        "beats": int(len(times)), "alternatives": [round(bpm / 2, 2), round(bpm * 2, 2)], "duration": total,
+        "beats": int(len(tracked["beats"] if tracked else times)), "alternatives": [round(bpm / 2, 2), round(bpm * 2, 2)], "duration": total,
     }
 
 
@@ -336,24 +350,27 @@ def stretch(path: str, ratio: float, first_beat: float | None = None, bpm: float
     return out
 
 
-def wsola(data, ratio: float, frame: int = 2048, search: int = 384, coarse: int = 4):
+def wsola(data, ratio: float, frame: int = 2048, search: int = 384, coarse: int = 4, at=None):
     """Time-stretch (samples, channels) by `ratio` (output / input length) without changing the pitch: WSOLA, the
     same method as the Studio uses for loops. Pieces of the real waveform are joined where they fit best, so a kick
     stays a sharp kick. (Up to 0.18.7 long songs went through a phase vocoder, which smeared every attack over
     about 60 ms and moved single beats by up to 40 ms: "it does not start exactly on the beat".)
-    Each piece is taken within `search` samples of its exact place, so the timing never drifts."""
+    Each piece is taken within `search` samples of its exact place, so the timing never drifts.
+    at: where in `data` every piece (one per half frame of the output) comes from, for a tempo that changes; `ratio` is not used then."""
     import numpy as np
     half = frame // 2
     n = len(data)
     guide = data.mean(axis=1).astype(np.float64)
     hop_a = half / ratio
-    frames = max(1, int(np.ceil(n / hop_a)))
+    frames = max(1, int(np.ceil(n / hop_a))) if at is None else len(at)
     g = guide[::coarse]                                                 # the search looks at every 4th sample
     fc, sc = frame // coarse, search // coarse
     pos = np.zeros(frames, dtype=np.int64)
     prev = 0
+    if at is not None:
+        pos[0] = prev = min(max(0, int(round(at[0]))), n - 1)
     for k in range(1, frames):
-        nominal = int(round(k * hop_a))
+        nominal = int(round(k * hop_a if at is None else at[k]))
         natural = prev + half
         best = nominal
         if natural + frame < n and nominal - search >= 0 and nominal + search + frame < n:
@@ -367,7 +384,7 @@ def wsola(data, ratio: float, frame: int = 2048, search: int = 384, coarse: int 
                 best = max(cands, key=lambda d: float(np.dot(guide[d:d + frame], ref))) if cands else nominal
         pos[k] = min(max(0, best), max(0, n - 1))
         prev = int(pos[k])
-    out_len = int(np.ceil(n * ratio)) + frame
+    out_len = (int(np.ceil(n * ratio)) if at is None else frames * half) + frame
     w = (0.5 - 0.5 * np.cos(2 * np.pi * np.arange(frame) / frame)).astype(np.float32)
     out = np.zeros((out_len, data.shape[1]), dtype=np.float32)
     norm = np.zeros(out_len, dtype=np.float32)

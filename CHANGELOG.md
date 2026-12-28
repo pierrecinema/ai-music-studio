@@ -3,6 +3,15 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.204
+
+- **Fixed: in a remix the original vocals could lie half a beat beside the drums.** In some songs the app took the open hi-hats between the beats for the beat. It now finds the beats and the first beat of every bar with a model made for this ("Beat This!" of the JKU Linz), downloaded once with the first remix (83 MB); it runs on the processor. Please make a remix from 1.0.203 again.
+- **Remix: the vocals follow the beat of the song.** Many songs, also those made with AI, get a little faster and slower. Every beat of the song is now put exactly on the beat of the remix; before, the voice could slowly drift away.
+- **Better tempo of songs in the Studio and the Library**, once the beat model is there: songs measured in a wrong tempo (130 instead of 98 BPM) or half a beat off are right now, and "The tempo is not steady" no longer comes up for steady songs.
+- **Library: More like this.** *✦ More like this* under a song opens Create music with its prompt, lyrics and every setting and a random seed: press Create for new songs in the same style. A remix opens on the Remix page again.
+- **Library: the seed of a song** stands with its prompt and lyrics (*📝 Prompt & lyrics*) and can be copied, even when it was set to *Random*.
+- **Fixed: wrong tempo of songs whose beat moves by half a beat in the middle.** 128 BPM was measured as 128.5, so the song drifted out of time in the Studio.
+
 ## 1.0.203
 
 - **Remix: make a club version of any song with the original vocals.** The voice of the song stays and is fitted to a new tempo; the music around it is new. This needs the fast ACE-Step engine; the first time, the app downloads a further model for it (1.4 GB). You can also let a new voice sing the lyrics, or make a remix without vocals.

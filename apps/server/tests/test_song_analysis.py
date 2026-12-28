@@ -27,7 +27,7 @@ def test_without_the_models_the_rest_is_still_found(tmp_path, monkeypatch):
     monkeypatch.setattr(club_remix, "key_name", lambda *a: "D minor")
     sf.write(tmp_path / "a.wav", np.random.default_rng(1).normal(0, 0.1, 44100 * 6), 44100)
     f = sa.analyze_song(str(tmp_path / "a.wav"))
-    assert f["bpm"] == 124.0 and f["key"] == "D minor" and f["seconds"] == 6.0 and len(f["wave"]) == 120 and "genres" not in f
+    assert f["bpm"] == 124.0 and f["key"] == "D minor" and f["seconds"] == 6.0 and 2000 < len(f["wave"]) <= 2400 and max(f["wave"]) == 1 and "genres" not in f
     sf.write(tmp_path / "b.wav", np.zeros(44100), 44100)
     with pytest.raises(ValueError, match="too short"):
         sa.analyze_song(str(tmp_path / "b.wav"))

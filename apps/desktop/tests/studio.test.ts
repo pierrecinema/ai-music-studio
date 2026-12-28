@@ -1,4 +1,4 @@
-import { REMIX_STYLES, joinPrompt, nearestStyle, splitPrompt, stretchTo, suggest as remixIdeas, withStyle } from '../src/renderer/src/components/create/remixStyles'
+import { REMIX_STYLES, joinPrompt, nearestStyle, previewWave, remixForm, splitPrompt, stretchTo, suggest as remixIdeas, withStyle } from '../src/renderer/src/components/create/remixStyles'
 // Tests of the Studio logic that does not need a sound card: tempo map, automation, warp markers,
 // loop recording passes, comping, groups, several clips at once, loop range and markers.
 // Run: pnpm --filter ai-music-studio-desktop test   (bundled with esbuild, run with node)
@@ -787,6 +787,10 @@ check('plugins: null and nameless entries are left out', cleanPlugins([null, { i
   const near = ['deep house', 'tech house', 'afro house', 'house'], three = remixIdeas(near, 122), others = remixIdeas(near, 122, 1)
   check('remix: three different ideas, none of them the style of the song', new Set(three.map((s) => s.style.name)).size === 3 && three.every((s) => s.style.name !== 'deep house') && three[1].power > three[2].power)
   check('remix: other ideas are other ones', others.some((s, i) => s.style !== three[i].style) && remixIdeas([], 0).length === 3)
+  const wave = Array.from({ length: 2400 }, (_, i) => (i > 800 && i < 1400 ? 1 : 0.4) * (i % 4 ? 0.7 : 1)), look = previewWave(wave, 180, 120, 180, 126)
+  const loudness = (a: number, b: number): number => look.slice(a, b).reduce((s, v) => s + v, 0) / (b - a)
+  check('remix: the preview is a wave form with drops louder than the intro', look.length === 900 && look.every((v) => v >= 0 && v <= 1) && loudness(300, 420) > 1.5 * loudness(0, 60) && new Set(look.slice(300, 340)).size > 1)
+  check('remix: the preview has parts for every length', [16, 32, 60, 72, 96, 160].every((n) => remixForm(n).reduce((s, [, b]) => s + b, 0) === n) && previewWave([], 0, 0, 60, 120).length === 0)
   check('remix: the volume goes along with the original vocals only', remixRequest({ ...club, remixVoice: -4 }).remix_voice === -4 && remixRequest({ ...club, remixVoice: -4, remixVocals: 'none' }).remix_voice === 0)
   check('remix: the power goes along', remixRequest({ ...club, remixPower: 85 }).remix_power === 85)
   const book: Record<string, string> = { 'loading {a} of {b} MB': '{a} von {b} MB geladen', plain: 'einfach' }

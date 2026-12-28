@@ -2428,3 +2428,14 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 4. Bibliothek → „✦ Mehr davon“: Erstellen öffnet sich mit Prompt, Text und Einstellungen, der Seed steht auf „Zufällig“. „Prompt & Text“ zeigt den Seed mit „Kopieren“.
 5. Einen fertigen Remix mit „✦ Mehr davon“ öffnen: Die Remix-Seite geht auf.
 6. Einen Song ins Studio legen und das Tempo messen lassen: Bei einem Song mit festem Tempo kommt kein „nicht stabil“ mehr.
+
+## 270. Version 1.0.205: Der neue Remix
+
+1. Sandman: „Original-Gesang behalten“, tech house, 124 BPM, Länge 2:00, Modell XL Turbo. Der Remix hat Intro, Strophe, Aufbau, Drop, Break und einen zweiten Drop. Die Musik ist neu, der Refrain sitzt in den Drops.
+2. Die Stimme liegt in der Musik und nicht darüber, und sie klingt nicht verstimmt.
+3. Rechenzeit notieren. Danach dasselbe mit dem kleinen Turbo: Zeit und Klang vergleichen.
+4. Einen Song mit anderem Tempo nehmen (Rock, Pop): Strophe und Refrain sind sinnvoll gewählt.
+5. Drei der neuen Stile (melodic techno, disco, amapiano): Das Tempo stellt sich mit um, der Remix klingt nach dem Genre.
+6. „Ohne Gesang“: derselbe Aufbau, nur Musik.
+7. „→ Studio (3 Spuren)“: Gesang, Gesangseffekte und Musik liegen einzeln ab Takt 1 und klingen zusammen wie der Remix.
+8. Es wird kein weiteres Modell (1,4 GB) mehr geladen.

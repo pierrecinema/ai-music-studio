@@ -97,7 +97,6 @@ export function RemixWizard(p: Props): React.ReactElement {
               <span style={hintStyle}>{tr('Original: only the tempo of the vocals changes. Otherwise they sing in another key, and the music follows.')}</span>
             </label>
           )}
-          {p.vocals === 'keep' && p.canKeep && <span style={hintStyle}>{tr('The first time the app downloads a further model for this (1.4 GB).')}</span>}
           {p.vocals === 'keep' && !p.canKeep && (
             <div style={{ fontSize: 11.5, color: 'var(--yellow)', lineHeight: 1.45 }}>
               {tr('Keeping the original vocals needs the fast ACE-Step engine.')}{' '}
@@ -125,7 +124,7 @@ export function RemixWizard(p: Props): React.ReactElement {
           <textarea value={p.prompt} onChange={(e) => p.onPrompt(e.target.value)} rows={2} style={{ width: '100%', resize: 'vertical' }}
             placeholder={tr('e.g. dark techno, 130 bpm, rolling bass')} />
           {!p.plainOnly && <span style={hintStyle}>{tr('A style also sets its usual tempo. You can change it below.')}</span>}
-          {p.vocals !== 'keep' && <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+          {p.vocals === 'sing' && <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
             {tr('How close to the original')}: {Math.round(p.strength * 100)} %
             <input type="range" min={0.1} max={1} step={0.05} value={p.strength} onChange={(e) => p.onStrength(Number(e.target.value))} style={{ width: '100%' }} />
             <span style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)' }}><span>{tr('Free')}</span><span>{tr('Close')}</span></span>
@@ -152,7 +151,8 @@ export function RemixWizard(p: Props): React.ReactElement {
               {LENGTHS.map(([v, name]) => <option key={v} value={v}>{v === '' ? tr(name) : name}</option>)}
             </select>
           </label>
-          <span style={hintStyle}>{tr('A longer remix gets an intro, a break and an ending without vocals. A shorter one takes the part with the most singing.')}</span>
+          <span style={hintStyle}>{p.vocals === 'sing' ? tr('A longer remix gets an intro, a break and an ending without vocals. A shorter one takes the part with the most singing.')
+            : tr('The app plans a track of its own: intro, verse, build-up, drop and break. The chorus of the song goes into the drops.')}</span>
         </>
       ))}
       {step(6, tr('Make the remix'), (

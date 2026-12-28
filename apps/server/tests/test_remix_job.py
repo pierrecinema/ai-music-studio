@@ -4,18 +4,17 @@ import pytest
 pytest.importorskip("fastapi")
 
 
-@pytest.mark.parametrize("mode,engine_task", [("keep", "complete"), ("none", None)])
-def test_the_remix_job(tmp_path, monkeypatch, mode, engine_task):
+@pytest.mark.parametrize("mode,form", [("keep", "[Drop]"), ("none", "[Drop]"), ("sing", None)])
+def test_the_remix_job(tmp_path, monkeypatch, mode, form):
     from api.routes import music_gen as mg
     from services import acecpp, beats, club_remix, library
     song = tmp_path / "song.wav"
     song.write_bytes(b"x")
     asked, finished = {}, []
-    plan = {"mode": mode, "wav": str(tmp_path / "laid.wav"), "heard": str(tmp_path / "heard.wav"), "bpm": 122, "tempo": 122.0, "seconds": 90.0, "key": "D minor", "warnings": ["note"]}
+    plan = {"mode": mode, "wav": str(tmp_path / "laid.wav"), "heard": str(tmp_path / "heard.wav"), "bpm": 122, "tempo": 122.0, "seconds": 90.0, "key": "D minor", "warnings": ["note"], "files": [], "lyrics": "[Drop]"}
     monkeypatch.setattr(library, "_duration", lambda p: 200.0)
-    monkeypatch.setattr(club_remix, "ensure_base", lambda *a: asked.setdefault("base", True))
     monkeypatch.setattr(club_remix, "prepare", lambda path, m, bpm, secs, out, say, semitones=0, style="": asked.update(bpm=bpm, secs=secs) or plan)
-    monkeypatch.setattr(club_remix, "finish", lambda wav, p: finished.append(wav) or {"Kick": str(tmp_path / "k.flac"), "Vocals": str(tmp_path / "v.flac")})
+    monkeypatch.setattr(club_remix, "finish", lambda wav, p: finished.append(wav) or ({"Music": str(tmp_path / "k.flac"), "Vocals": str(tmp_path / "v.flac")} if mode == "keep" else {}))
 
     def generate(song, wav, on_done=None, **k):
         asked["song"] = song
@@ -33,7 +32,7 @@ def test_the_remix_job(tmp_path, monkeypatch, mode, engine_task):
     job = mg._jobs.pop("t")
     assert job["status"] == "done", job
     s = asked["song"]
-    assert (s["source_audio"], s["seconds"], s["bpm"], s["key"], s.get("source_task")) == (plan["heard"], 90.0, 122, "D minor", engine_task)
-    assert (asked["bpm"], asked["secs"], bool(asked.get("base"))) == (122, 90, mode == "keep")
-    assert len(finished) == (1 if mode == "keep" else 0) and job["warnings"] == ["note"]
-    assert [x["name"] for x in job["results"][0].get("stems", [])] == (["Vocals", "Kick"] if mode == "keep" else [])
+    assert (s["source_audio"], s["seconds"], s["bpm"], s["key"], s.get("form")) == (plan["heard"], 90.0, 122, "D minor", form)
+    assert (asked["bpm"], asked["secs"]) == (122, 90)
+    assert len(finished) == (0 if mode == "sing" else 1) and job["warnings"] == ["note"]
+    assert [x["name"] for x in job["results"][0].get("stems", [])] == (["Vocals", "Music"] if mode == "keep" else [])

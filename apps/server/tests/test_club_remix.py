@@ -1,6 +1,4 @@
 """A remix as a club version: tempo, layout of the vocals and the beat of the new music (services/club_remix.py)."""
-import io
-
 import numpy as np
 import pytest
 
@@ -64,10 +62,9 @@ def test_the_phrases_of_the_song_are_found():
     assert cr.phrase_start(np.full((64, 2), -20.0)) == 0 and cr.phrase_start(levels[:10]) == 0
 
 
-def test_the_model_is_not_asked_for_drums():
-    t = cr.without_drums(cr.style_text("drum and bass, dark"))
-    assert t.startswith("drum and bass") and "reese bass" in t and "snare" not in t and "breakbeat" not in t
-    assert "kick" not in cr.without_drums(cr.style_text("tech house")) and "synth stabs" in cr.without_drums(cr.style_text("tech house"))
+def test_the_model_is_asked_for_a_whole_track():
+    t = cr.club_caption(cr.style_text("drum and bass, dark") + ", instrumental")
+    assert t.startswith("drum and bass") and "breakbeat" in t and "drops" in t and t.lower().count("instrumental") == 1
 
 
 def test_a_style_is_described_once():
@@ -109,23 +106,32 @@ def _song(tmp_path, bpm=120, seconds=40):
     return str(p), (lambda path, report: (voice, music, sr))
 
 
-@pytest.mark.parametrize("mode", ["keep", "none"])
-def test_prepare_writes_the_song_at_the_new_tempo_and_length(tmp_path, monkeypatch, mode):
+@pytest.mark.parametrize("mode", ["keep", "none", "sing"])
+def test_prepare_writes_the_sketch_at_the_new_tempo_and_length(tmp_path, monkeypatch, mode):
     sf = pytest.importorskip("soundfile")
-    monkeypatch.setattr(cr, "key_name", lambda v, sr: "A minor")
+    pytest.importorskip("librosa")
+    monkeypatch.setattr(cr, "key_name", lambda m, sr, v=None: "A minor")
     path, stems = _song(tmp_path)
     out = str(tmp_path / "out.wav")
-    plan = cr.prepare(path, mode, 126, 30, out, stems=stems, grid={"bpm": 120.0, "downbeat": 0.0, "steady": True})
-    assert plan["bpm"] == 126 and plan["bars"] == 16 and plan["seconds"] == pytest.approx(16 * 240 / 126, abs=0.01)
-    assert sf.info(out).duration == pytest.approx(plan["seconds"], abs=0.01) and plan["key"] == ("A minor" if mode == "keep" else None)
-    if mode == "keep":
-        n = int(plan["seconds"] * 44100)
-        sf.write(tmp_path / "m.wav", np.full((n, 2), 0.1, np.float32), 44100)
-        made = cr.finish(str(tmp_path / "m.wav"), plan)
-        assert {"Vocals", "Bass and synths", "Kick", "Claps", "Hi-Hats"} <= set(made)
-        assert all(sf.info(f).frames == n and sf.info(f).samplerate == 44100 for f in made.values())      # every track from bar 1 to the end
-        y, _ = sf.read(tmp_path / "m.wav")
-        assert len(y) == n and y.std() > 0.02 and np.abs(y).max() < 1.0
+    plan = cr.prepare(path, mode, 126, 60, out, stems=stems, grid={"bpm": 120.0, "downbeat": 0.0, "steady": True}, style="techno")
+    assert plan["bpm"] == 126 and plan["bars"] == 32 and plan["seconds"] == pytest.approx(32 * 240 / 126, abs=0.01)
+    assert sf.info(plan["heard"]).duration == pytest.approx(plan["seconds"], abs=0.01) and plan["key"] == (None if mode == "sing" else "A minor")
+    n = int(plan["seconds"] * 44100)
+    sf.write(tmp_path / "m.wav", np.random.default_rng(1).normal(0, 0.1, (n - 3000, 2)).astype(np.float32), 44100)
+    made = cr.finish(str(tmp_path / "m.wav"), plan, tracker=lambda x, sr: None)
+    assert set(made) == ({"Vocals", "Vocal effects", "Music"} if mode == "keep" else set())
+    if mode == "sing":
+        return
+    assert plan["lyrics"].startswith("[Intro]") and "[Drop]" in plan["lyrics"] and len(plan["files"]) == (2 if mode == "keep" else 1)
+    whole = sf.info(tmp_path / "m.wav").frames
+    assert whole == int(round(32 * 240 / 126 * 44100)) and all(sf.info(f).frames == whole for f in made.values())
+    y, _ = sf.read(tmp_path / "m.wav")
+    assert y.std() > 0.02 and np.abs(y).max() <= 0.9
+
+
+def test_one_low_note_does_not_make_a_major_key():
+    c = np.array([.2, .3, 1, .2, .1, .3, .41, .16, .1, .25, .1, .1])            # a D and its overtones
+    assert cr.without_overtones(c)[6] < 0.1 < cr.without_overtones(c)[5]
 
 
 def test_a_song_without_singing_cannot_keep_its_vocals(tmp_path):
@@ -133,25 +139,3 @@ def test_a_song_without_singing_cannot_keep_its_vocals(tmp_path):
     silent = lambda p, r: (np.zeros((44100 * 40, 2), np.float32), stems(p, r)[1], 44100)  # noqa: E731
     with pytest.raises(RuntimeError, match="no vocals to keep"):
         cr.prepare(path, "keep", 124, None, str(tmp_path / "o.wav"), stems=silent, grid={"bpm": 120.0, "downbeat": 0.0})
-
-
-class _Answer(io.BytesIO):
-    def __init__(self, data, status, length):
-        super().__init__(data)
-        self.status, self.headers = status, {"Content-Length": str(length)}
-
-
-def test_the_model_download_goes_on_where_it_stopped(tmp_path):
-    seen = []
-
-    def half(req, timeout):
-        return _Answer(b"abc", 200, 6)
-
-    def rest(req, timeout):
-        seen.append(req.get_header("Range"))
-        return _Answer(b"def", 206, 3)
-    with pytest.raises(RuntimeError, match="cut off"):
-        cr.ensure_base(str(tmp_path), opener=half)
-    path = cr.ensure_base(str(tmp_path), opener=rest)
-    assert seen == ["bytes=3-"] and open(path, "rb").read() == b"abcdef"
-    assert cr.ensure_base(str(tmp_path), opener=None) == path               # there already: nothing is loaded

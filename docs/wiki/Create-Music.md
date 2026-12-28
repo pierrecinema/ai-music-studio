@@ -176,19 +176,19 @@ Next to *Loops*: a step-by-step page that makes a **club version** (or any other
 1. **What you want:** *a remix of one song* (*mashup of two songs* and *same notes, new instruments* follow).
 2. **The song:** a file, or drag a song from the [[Library]] or the takes onto the button.
 3. **The singing** (since 1.0.203):
-   - **Keep the original vocals:** the voice of the song is separated from the music, fitted to the new tempo at the same pitch, and new music is made around it. This needs a **fast ACE-Step** model; the first time, the app downloads a further model (1.4 GB). It takes longer than a normal song, because this model calculates more steps.
+   - **Keep the original vocals:** the voice of the song is separated from the music, fitted to the new tempo at the same pitch, and arranged into a new track. This needs a **fast ACE-Step** model (Turbo or XL Turbo).
      **Pitch of the vocals:** *Original* changes only the tempo. With the slider the vocals sing up to 12 semitones higher or lower, and the music follows; a few semitones sound most natural.
    - **A new voice sings the lyrics:** paste the lyrics, and the song is sung again.
    - **No vocals:** only music, made from the song without its voice.
-4. **The style:** click a style (it also sets its usual tempo) and add your own words, for example *afro house, warm bass, percussion*. With a new voice or without vocals there is also *How close to the original*: *free* is a loose reinterpretation, *close* keeps the melody and structure.
-5. **Tempo and length** (since 1.0.203): the tempo of the song or 60 to 180 BPM, and the length of the song or 1 to 6 minutes. A longer remix gets an intro, a break and an ending without vocals; a shorter one takes the part with the most singing. A tempo close to that of the song sounds best: the further away, the more the voice is stretched. Songs without a steady tempo (live playing) can drift a little against the new beat.
+4. **The style:** click a style (it also sets its usual tempo) and add your own words, for example *afro house, warm bass, percussion*. With a new voice there is also *How close to the original*: *free* is a loose reinterpretation, *close* keeps the melody and structure.
+5. **Tempo and length** (since 1.0.203): the tempo of the song or 60 to 180 BPM, and the length of the song or 1 to 6 minutes. The app plans a track of that length: intro, verse, build-up, drop and break. (*A new voice sings the lyrics* works from the song as it is: a longer remix gets an intro, a break and an ending without vocals, a shorter one takes the part with the most singing.) A tempo close to that of the song sounds best: the further away, the more the voice is stretched. Songs without a steady tempo (live playing) can drift a little against the new beat.
 6. **Make remix.** The result appears in the takes list with the buttons for the [[Studio]], [[Mastering]] and the Library.
 
 **On the beat:** the app follows every beat of the song (model "Beat This!", 83 MB, downloaded with the first remix) and puts it exactly on the beat of the remix, also when the song gets a little faster or slower.
 
-**How it is made with the original vocals:** the app plays the drums itself in the pattern of the style (a style it does not know gets house drums), exactly on the beat, with an intro, breaks, build-ups and drops. The model hears the vocals and the drums and adds bass and synths.
+**How it is made** (since 1.0.205, with the original vocals and without vocals): the app finds the verse and the chorus of the song (the chorus is what is sung strongly and comes back) and plans a club track. From the chords of the song and the drums of the style it makes a sketch, and the ACE-Step model you have chosen plays it new in your style. The original vocals are arranged into the new music: a hint of the chorus in the intro, chopped faster and faster in the build-up, the chorus in the drops, more room in the break, echoes at the ends of the lines. Their level is set by ear and they are tuned to the new music.
 
-**Mix it yourself:** with the original vocals, **→ Studio** puts every track of the remix (vocals, bass and synths, kick, claps, hi-hats, percussion, effects) on a track of its own, in one group and in time. They are also saved in the [[Library]] under *Stems*: **All stems into the Studio**.
+**Mix it yourself:** with the original vocals, **→ Studio** puts the tracks of the remix (vocals, vocal effects, music) on tracks of their own, in one group and in time. They are also saved in the [[Library]] under *Stems*: **All stems into the Studio**.
 
 **Tip:** with *Fast vocal separation* (Settings → AI Engines) the vocals are separated on the graphics card, also on AMD and Intel cards. Without it, Demucs separates them, which runs on the processor when there is no NVIDIA card.
 

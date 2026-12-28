@@ -1,11 +1,13 @@
-"""A remix as a club version (owner, 27.12.2026): any song in, new music around it, with a tempo and a length of its own.
+"""A remix as a club version (owner, 27.12.2026): any song in, a new club track out, with a tempo and a length of its own.
 
 Three ways with the singing:
-- keep: the original vocals stay. They are taken out of the song, brought to the new tempo (same pitch) and laid out in the new
-  length; ACE-Step 1.5 *Base* hears them and makes the music around them (task "complete", which the Turbo models cannot do).
-  The original vocals are then laid on top of that music.
+- keep: a new track with an arrangement of its own (services/club_arrange.py), the original vocals arranged into it. The Turbo model the
+  user has chosen plays a sketch made from the song's own chords anew in the style (task "cover", 8 calculations).
+- none: the same without the vocals.
 - sing: the lyrics are sung again by a new voice. The model works from the whole song (cover), at the new tempo and length.
-- none: no singing at all. The model works from the music without the vocals.
+
+Until 1.0.204 "keep" let the Base model make bass and synths around the vocals and the app played the drums. The owner's verdict: "only a
+simple beat with the vocals over it, no new creation, no arrangement". That way is gone.
 """
 from __future__ import annotations
 
@@ -13,34 +15,37 @@ import os
 import re
 import subprocess
 import tempfile
-import time
-import urllib.request
 
 import numpy as np
 
 MODES = ("keep", "sing", "none")
 BLOCK = 4                                   # bars: songs are cut and lengthened in whole phrases
-BASE_FILE = "acestep-v15-base-Q4_K_M.gguf"
-BASE_URL = "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/main/" + BASE_FILE
-STEPS = 30
-GUIDANCE = 5.0
-TRACKS = "BASS | SYNTH"                      # the drums come from the app (services/club_drums.py)
+CLOSENESS = 0.33                            # acecpp.cover_params → cover strength 0.4: chords and form of the sketch stay, the sound is new
+CLUB_WORDS = "risers and build-ups, powerful drops, breakdown without drums, professional studio production, rich full mix, instrumental, no vocals"
 # what makes a style that style: one word alone gives the model too much room
 STYLES = {
     "tech house": "tech house, four-on-the-floor punchy kick, groovy rolling bassline, crisp off-beat open hi-hats, claps, percussive loops, short synth stabs",
     "deep house": "deep house, soft four-on-the-floor kick, warm deep sub bass, mellow electric piano chords, shuffled hi-hats, smooth pads",
     "afro house": "afro house, four-on-the-floor kick, organic african percussion, congas and shakers, deep warm bass, hypnotic marimba melody",
+    "progressive house": "progressive house, four-on-the-floor kick, long evolving synth layers, plucked melody, wide emotional chords, driving bass",
     "house": "house, four-on-the-floor kick, off-beat open hi-hats, claps on two and four, funky bassline, bright piano chords",
+    "melodic techno": "melodic techno, deep four-on-the-floor kick, dark arpeggiated synth melody, rolling bass, wide cinematic pads, hypnotic tension",
+    "hard techno": "hard techno, very fast pounding distorted four-on-the-floor kick, screaming acid synth, rumbling bass, industrial rave energy",
     "techno": "techno, hard driving four-on-the-floor kick, dark rumbling bass, metallic hi-hats, hypnotic synth sequence, industrial warehouse atmosphere",
     "trance": "uplifting trance, four-on-the-floor kick, rolling off-beat bass, supersaw lead, arpeggios, big breakdown and build-up",
     "edm": "festival edm, big room kick, sidechained supersaw chords, energetic build-ups and drops, bright synth lead",
     "drum and bass": "drum and bass, fast breakbeat drums, snappy snare, deep reese bass, atmospheric pads",
+    "dubstep": "dubstep, half-time drums, huge snare on three, growling wobble bass, heavy sub, dark atmosphere",
+    "uk garage": "uk garage, shuffled two-step drums, skippy hi-hats, warm bouncing bassline, chopped organ chords",
+    "disco": "disco, four-on-the-floor live drums, open hi-hats, funky slap bass, rhythm guitar, strings and brass, glittering dance floor",
+    "amapiano": "amapiano, deep log drum bassline, soft shakers, jazzy piano chords, laid-back south african groove, airy pads",
+    "moombahton": "moombahton, dembow drums, fat bass, bright brass stabs, tropical synth lead",
     "reggaeton": "reggaeton, dembow rhythm, deep 808 bass, latin percussion, plucked synth melody",
+    "lofi hip hop": "lofi hip hop, dusty laid-back drums, warm vinyl crackle, jazzy electric piano, soft bass",
     "hip hop": "hip hop, boom bap drums, hard snare, deep 808 bass, sampled melody loop",
     "synthwave": "synthwave, 80s analog synths, gated reverb snare, pulsing bass arpeggio, nostalgic neon atmosphere",
-    "lofi hip hop": "lofi hip hop, dusty laid-back drums, warm vinyl crackle, jazzy electric piano, soft bass",
 }
-DANCE = ("tech house", "deep house", "afro house", "house", "techno", "trance", "edm", "drum and bass", "reggaeton")
+QUIET = ("lofi hip hop", "hip hop", "synthwave")          # not made for the dance floor
 
 
 def style_text(prompt: str) -> str:
@@ -51,44 +56,7 @@ def style_text(prompt: str) -> str:
         return prompt
     name = m[1].lower()
     text = prompt[:m.start()] + STYLES[name] + prompt[m.end():]
-    return text + (", energetic club remix for the dance floor, modern polished club mix" if name in DANCE else ", modern polished remix")
-
-
-# ── the model that hears the vocals ───────────────────────────────────────────
-
-def ensure_base(folder: str, stage=lambda text: None, cancelled=lambda: False, opener=urllib.request.urlopen) -> str:
-    """The Base model file; downloaded once (1.4 GB). A download that was cut off goes on where it stopped."""
-    path = os.path.join(folder, BASE_FILE)
-    if os.path.isfile(path):
-        return path
-    part = path + ".part"
-    have = os.path.getsize(part) if os.path.isfile(part) else 0
-    req = urllib.request.Request(BASE_URL, headers={"Range": f"bytes={have}-"} if have else {})
-    try:
-        with opener(req, timeout=60) as r:
-            if have and getattr(r, "status", 206) != 206:          # the server starts from the beginning
-                have = 0
-            total = have + int(r.headers.get("Content-Length") or 0)
-            shown = 0.0
-            with open(part, "ab" if have else "wb") as f:
-                while True:
-                    if cancelled():
-                        raise RuntimeError("Stopped.")
-                    data = r.read(1 << 20)
-                    if not data:
-                        break
-                    f.write(data)
-                    have += len(data)
-                    if time.time() - shown > 1:
-                        shown = time.time()
-                        stage("downloading the model that hears the vocals (only the first time): %d of %d MB" % (have >> 20, total >> 20))
-    except OSError as e:
-        raise RuntimeError("The model for remixes with the original vocals could not be downloaded (%s). Check the internet connection "
-                           "and the free disk space (1.5 GB) and try again: the download goes on where it stopped." % e) from None
-    if total and have != total:
-        raise RuntimeError("The download of the model for remixes was cut off. Try again: it goes on where it stopped.")
-    os.replace(part, path)
-    return path
+    return text + (", energetic club remix for the dance floor, modern polished club mix" if name not in QUIET else ", modern polished remix")
 
 
 # ── tempo and layout (pure) ───────────────────────────────────────────────────
@@ -149,10 +117,9 @@ def layout(sung: list[float], want: int) -> list[int | None]:
     return out
 
 
-def without_drums(caption: str) -> str:
-    """The description for bass and synths only: the app plays the drums, words about them make the model add its own."""
-    drums = re.compile(r"kick|hi-?hat|clap|snare|percussi|conga|shaker|dembow|\bdrums\b|breakbeat", re.I)
-    return ", ".join(t for t in (x.strip() for x in caption.split(",")) if t and not drums.search(t))
+def club_caption(caption: str) -> str:
+    """The style with the words that make a whole club track of it"""
+    return ", ".join([t for t in (x.strip() for x in caption.split(",")) if t and t.lower() != "instrumental"] + [CLUB_WORDS])
 
 
 def phrase_start(levels: np.ndarray) -> int:
@@ -294,15 +261,31 @@ def to_grid(x: np.ndarray, sr: int, times: np.ndarray, beat: float, semitones: i
     return wsola(x, 1.0, at=at + room)
 
 
-def key_name(vocals: np.ndarray, sr: int) -> str | None:
-    """The key of the vocals as the music model reads it, None when it is not clear (rap)."""
+def without_overtones(chroma: np.ndarray) -> np.ndarray:
+    """A single low note also sounds a fifth and a major third higher: a song that rests on one D looked like D major even in minor."""
+    c = np.asarray(chroma, float) / (float(np.max(chroma)) or 1.0)
+    return np.maximum(0, c - 0.35 * np.roll(c, 4) - 0.2 * np.roll(c, 7))
+
+
+def key_name(music: np.ndarray, sr: int, voice: np.ndarray | None = None) -> str | None:
+    """The key as the music model reads it (music and vocals count the same), None when it is not clear. Without bass and drums: the kick
+    has a tone of its own and used to be counted as the root."""
     import librosa
+    from scipy.signal import butter, sosfiltfilt
     from services.transcribe import KEY_NAMES, key_of
-    y = librosa.resample(vocals.mean(1), orig_sr=sr, target_sr=22050)[: 22050 * 180]
-    c = librosa.feature.chroma_cqt(y=y, sr=22050)
-    level = librosa.feature.rms(y=y, hop_length=512)[0][: c.shape[1]]
-    root, mode, sure = key_of((c[:, : len(level)] * level).sum(1))
-    return f"{KEY_NAMES[root]} {mode}" if sure >= 0.6 else None
+    total = np.zeros(12)
+    for x in (music, voice):
+        if x is None or not len(x):
+            continue
+        y = librosa.resample(x.mean(1).astype(np.float32), orig_sr=sr, target_sr=22050)[: 22050 * 150]
+        y = sosfiltfilt(butter(6, 220, "high", fs=22050, output="sos"), y).astype(np.float32)
+        y = librosa.effects.harmonic(y, margin=4.0)
+        c = librosa.feature.chroma_cqt(y=y, sr=22050, fmin=librosa.note_to_hz("C4"), n_octaves=4).mean(1)
+        total += without_overtones(c)
+    if total.max() <= 0:
+        return None
+    root, mode, sure = key_of(total)
+    return f"{KEY_NAMES[root]} {mode}" if sure >= 0.55 else None
 
 
 SPLIT_MODEL = "Kim_Vocal_2.onnx"             # made for clean vocals
@@ -335,18 +318,26 @@ def separate(path: str, report=lambda text: None) -> tuple[np.ndarray, np.ndarra
     return revoice.separate_cached(path)
 
 
+def tuned(x: np.ndarray, cents: float) -> np.ndarray:
+    """`x` that many cents higher, and that much shorter (the beats are laid on the grid afterwards)"""
+    from scipy.signal import resample_poly
+    return resample_poly(x, 4000, int(round(4000 * 2 ** (cents / 1200))), axis=0).astype(np.float32)
+
+
 def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_wav: str, report=lambda text: None, stems=None, grid=None, semitones: int = 0, tracker=None,
             style: str = "") -> dict:
-    """Writes what the music model hears (`out_wav`) and says how the remix is laid out: bpm, seconds, key, warnings."""
+    """Writes what the music model plays from (`out_wav`) and says how the remix is laid out: bpm, seconds, key, warnings. keep and none: the
+    sketch of a new club track (services/club_arrange.py). sing: the song itself, at the new tempo and length."""
     import soundfile as sf
-    from services import beats, revoice
+    from services import beats, club_arrange as ca, club_drums, revoice
     from services.samples import analyze
     if mode not in MODES:
         raise ValueError("Unknown remix mode: %s" % mode)
     warnings: list[str] = []
     report("separating the vocals from the music (once per song)")
     vocals, music, sr = (stems or separate)(path, report)
-    if mode == "keep" and not revoice._has_vocals(vocals, music):
+    has_vocals = revoice._has_vocals(vocals, music)
+    if mode == "keep" and not has_vocals:
         raise RuntimeError("The song has no vocals to keep. Choose “No vocals” for this song.")
     report("finding the tempo of the song")
     tracked = None if grid else (tracker or beats.track)((vocals + music).mean(1), sr)
@@ -362,50 +353,59 @@ def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_
     ratio = counted / target
     if not 0.7 <= ratio <= 1.4:
         warnings.append("The new tempo (%d BPM) is far from the song (%d BPM): the vocals can sound stretched." % (round(target), round(own)))
-    x = {"keep": vocals, "sing": vocals + music, "none": music}[mode]
-    bar, length = 240 / target, len(x) / sr
+    bar, length = 240 / target, len(music) / sr
     times, one = beat_times(found, tracked, counted, length)
     starts = times[one::4]                                               # of every bar, in the song
     count = max(1, int(np.sum(starts < length - 0.25 * 240 / counted)))
     starts = np.concatenate([starts, starts[-1] + 240 / counted * np.arange(1, 3)])[: count + 1]
     first = one * 60 / target                                            # bar 0 once every beat lies on the grid
-    if mode == "keep" and found.get("bpm"):
+    if mode != "sing" and found.get("bpm"):
         before = phrase_start(bar_levels(music, sr, starts))              # bar 0 is the start of a phrase then, maybe before the file starts
         starts = np.concatenate([starts[0] - 240 / counted * np.arange(before, 0, -1), starts])
         first, count = first - before * bar, count + before
-    level = lambda k: float(np.sqrt(np.mean(vocals[max(0, int(starts[k] * sr)): max(1, int(starts[k + 1] * sr) + 1)] ** 2) + 1e-12))  # noqa: E731
-    sung = np.array([level(k) for k in range(count)])
-    top = float(np.percentile(sung, 90))
-    sung = np.where(sung > 0.12 * top, sung / max(top, 1e-9), 0.0)
     want = bars_for(seconds, target) if seconds else int(np.ceil(count / BLOCK)) * BLOCK
     want = min(want, int(600 / bar) // BLOCK * BLOCK)                    # the engine makes ten minutes at most
-    plan = layout(sung.tolist(), want)
+    made = {"mode": mode, "bpm": int(round(target)), "tempo": target, "song_bpm": own, "bars": want, "warnings": warnings}
+    if mode == "sing":
+        level = lambda k: float(np.sqrt(np.mean(vocals[max(0, int(starts[k] * sr)): max(1, int(starts[k + 1] * sr) + 1)] ** 2) + 1e-12))  # noqa: E731
+        sung = np.array([level(k) for k in range(count)])
+        top = float(np.percentile(sung, 90))
+        plan = layout(np.where(sung > 0.12 * top, sung / max(top, 1e-9), 0.0).tolist(), want)
+        report("bringing the song to the new tempo")
+        y = lay_out(to_grid(vocals + music, sr, times, 60 / target), sr, first, bar, plan)
+        peak = float(np.abs(y).max()) if len(y) else 0.0
+        sf.write(out_wav, y * (0.98 / peak) if peak > 0.98 else y, sr, subtype="PCM_16")
+        return {**made, "heard": out_wav, "files": [out_wav], "seconds": len(y) / sr, "key": None}
     report("bringing the song to the new tempo")
-    x = to_grid(x, sr, times, 60 / target, semitones if mode == "keep" else 0)
-    y = lay_out(x, sr, first, bar, plan)
-    if mode == "keep":
-        report("finding the key of the vocals")
-    key = key_name(x, sr) if mode == "keep" else None
-    peak = float(np.abs(y).max()) if len(y) else 0.0
-    if peak > 0.98:
-        y = y * (0.98 / peak)
+    cents = ca.tuning(music, sr)
+    up = -cents if cents is not None and abs(cents) > 4 else 0.0         # the new music is at 440 Hz
+
+    def on_grid(x: np.ndarray) -> np.ndarray:                            # bar 0 at 0 s, in tune, every beat in its place
+        t = times
+        if up:
+            x, t = tuned(x, up), times / 2 ** (up / 1200)
+        x = to_grid(x, sr, t, 60 / target, semitones if mode == "keep" else 0)
+        a = int(round(first * sr))
+        return x[a:] if a >= 0 else np.concatenate([np.zeros((-a, x.shape[1]), np.float32), x])
+    music = on_grid(music)
+    voice = on_grid(vocals) if has_vocals else music
+    report("finding verse and chorus, and planning the remix")
+    sung = ca.bar_loudness(voice, sr, bar)
+    parts = ca.song_parts(sung, ca.likeness(voice, sr, bar, max(1, len(sung) // ca.BLOCK)))
+    plan = ca.sections(want, parts)
+    kit = club_drums.kit_for(style)
+    longest = max(s["bars"] for s in plan)
+    drums = sum(club_drums.render(kit, target, [True] * longest, sr, g)[0] for g in ("Kick", "Claps", "Hi-Hats", "Percussion"))
+    floor = len(club_drums.KITS[kit]["kick"]) == 4 and ca.four_on_the_floor(music, sr, bar)
+    y = ca.sketch(music, sr, bar, plan, drums, floor)
     sf.write(out_wav, y, sr, subtype="PCM_16")
-    heard, drums, kicks = out_wav, {}, []                              # heard: what the model works from
+    files = [out_wav]
     if mode == "keep":
-        from services import club_drums
-        name = club_drums.kit_for(style)
-        root = os.path.splitext(out_wav)[0]
-        beat = np.zeros_like(y)
-        for g in club_drums.GROUPS:                                      # one after the other: six minutes are a lot of memory
-            part, kicks = club_drums.render(name, target, [b is not None and sung[b] > 0 for b in plan], sr, g)
-            if part.any():
-                drums[g] = f"{root}_{g.lower()}.flac"
-                sf.write(drums[g], np.clip(part * DRUM_LEVEL, -1, 1), sr, subtype="PCM_16")
-                beat[: len(part)] += part[: len(beat)]
-        heard = root + "_heard.wav"
-        both = y + beat * (min(1.0, 3 * float(revoice._rms(y))))
-        sf.write(heard, both * min(1.0, 0.95 / float(np.abs(both).max())), sr, subtype="PCM_16")
-    return {"mode": mode, "wav": out_wav, "heard": heard, "drums": drums, "kicks": kicks, "bpm": int(round(target)), "tempo": target, "song_bpm": own, "seconds": len(y) / sr, "key": key, "bars": want, "warnings": warnings}
+        files.append(os.path.splitext(out_wav)[0] + "_voice.flac")
+        peak = float(np.abs(voice).max()) or 1.0
+        sf.write(files[1], voice * min(1.0, 0.98 / peak), sr, subtype="PCM_24")
+    return {**made, "heard": out_wav, "voice": files[1] if mode == "keep" else None, "files": files, "seconds": len(y) / sr, "key": key_name(music, sr, voice if has_vocals else None),
+            "plan": plan, "parts": parts, "tuned": round(up, 1), "lyrics": ca.words(plan)}
 
 
 def even(voice: np.ndarray, sr: int) -> np.ndarray:
@@ -416,43 +416,48 @@ def even(voice: np.ndarray, sr: int) -> np.ndarray:
     return (voice * (over ** (-2 / 3))[:, None]).astype(np.float32)
 
 
-def finish(music_wav: str, plan: dict) -> dict[str, str]:
-    """keep: bass and synths of the model, the drums of the app and the original vocals, all on one grid. Writes over `music_wav`.
-    Returns the tracks it is made of (name → file, all from bar 1 and as loud as in the remix), for the Studio."""
-    if plan["mode"] != "keep":
+def ready(x: np.ndarray, sr: int) -> np.ndarray:
+    """The finished song: peaks held, and also between the samples below 0 dB, so that an MP3 of it does not clip."""
+    from scipy.signal import resample_poly
+    from services.revoice import limit
+    y, step = limit(x, sr, 0.89), 20 * sr
+    peak = max((float(np.abs(resample_poly(y[a:a + step], 4, 1, axis=0)).max()) for a in range(0, len(y), step)), default=0.0)
+    return y * min(1.0, 0.93 / peak) if peak > 0 else y
+
+
+def finish(music_wav: str, plan: dict, tracker=None) -> dict[str, str]:
+    """The new music exactly on the grid, and with keep the original vocals arranged into it. Writes over `music_wav`. Returns the tracks it is
+    made of (name → file, all from bar 1 and as loud as in the remix), for the Studio."""
+    if plan["mode"] == "sing":
         return {}
     import soundfile as sf
-    from services import club_drums
+    from services import beats, club_arrange as ca
     from services.library import resample
-    from services.revoice import _rms, limit
+    from services.revoice import limit
     music, sr = sf.read(music_wav, dtype="float32", always_2d=True)
     if music.shape[1] == 1:
         music = np.repeat(music, 2, 1)
-
-    def load(path: str) -> np.ndarray:
-        x, xsr = sf.read(path, dtype="float32", always_2d=True)
-        x = resample(x, xsr, sr) if xsr != sr else x
-        return np.pad(x, ((0, max(0, len(music) - len(x))), (0, 0)))[: len(music)]
+    beat, bar = 60 / plan["tempo"], 240 / plan["tempo"]
+    total = int(round(plan["bars"] * bar * sr))
+    heard = (tracker or beats.track)(music.mean(1), sr)
+    where = ca.beat_positions(heard["beats"], beat, plan["seconds"]) if heard else None
+    if where is not None:
+        music = to_grid(music, sr, where, beat)
+    music = np.pad(music, ((0, max(0, total - len(music))), (0, 0)))[:total]
+    if plan["mode"] == "none":
+        sf.write(music_wav, ready(music * min(1.0, ca.loudness_gain(music, sr)), sr), sr, subtype="PCM_16")
+        return {}
+    voice, vsr = sf.read(plan["voice"], dtype="float32", always_2d=True)
+    voice = even(resample(voice, vsr, sr) if vsr != sr else voice, sr)
+    dry, fx = ca.vocals(voice, sr, bar, plan["plan"])
+    level = ca.voice_gain(dry, music, sr)
+    dry, fx = dry * level, fx * level
+    music = ca.make_room(music, dry, sr)
+    gain = ca.loudness_gain(music + dry + fx, sr)
     root, tracks = os.path.splitext(music_wav)[0], {}
-
-    def track(name: str, x: np.ndarray) -> np.ndarray:
+    for name, x in (("Vocals", dry), ("Vocal effects", fx), ("Music", music)):
         tracks[name] = f"{root}_{name.lower().replace(' ', '_')}.flac"
-        sf.write(tracks[name], np.clip(x, -1, 1), sr, subtype="PCM_16")
-        return x
-    music = club_drums.duck(music * (MUSIC_LEVEL / _rms(music)), sr, plan["kicks"])
-    voice = even(load(plan["wav"]), sr)
-    voice = track("Vocals", voice * (VOICE_LEVEL / _rms(voice)))
-    beat = 60 / plan["tempo"]
-    out = track("Bass and synths", music).copy()
-    for name, path in plan["drums"].items():
-        out += track(name, load(path))
-    for delay, gain in ((0.0, 1.0), (beat * 0.5, 0.08), (beat * 0.75, 0.05)):           # dry, with a little echo in time
-        at = int(round(delay * sr))
-        out[at:] += voice[: len(voice) - at] * gain
-    sf.write(music_wav, limit(np.tanh(out * 0.9) / np.tanh(0.9), sr), sr, subtype="PCM_16")
+        sf.write(tracks[name], limit(x * gain, sr, 0.98), sr, subtype="PCM_16")
+    out = (music + dry + fx) * gain
+    sf.write(music_wav, ready(np.tanh(out * 0.8) / np.tanh(0.8), sr), sr, subtype="PCM_16")
     return tracks
-
-
-DRUM_LEVEL = 0.62                          # the kick reaches this peak
-MUSIC_LEVEL = 0.17                         # loud parts of bass and synths (RMS)
-VOICE_LEVEL = 0.15                         # the sung parts (RMS)

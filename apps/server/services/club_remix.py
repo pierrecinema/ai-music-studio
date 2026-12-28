@@ -15,6 +15,7 @@ import os
 import re
 import subprocess
 import tempfile
+import threading
 
 import numpy as np
 
@@ -117,9 +118,12 @@ def layout(sung: list[float], want: int) -> list[int | None]:
     return out
 
 
-def club_caption(caption: str) -> str:
-    """The style with the words that make a whole club track of it"""
-    return ", ".join([t for t in (x.strip() for x in caption.split(",")) if t and t.lower() != "instrumental"] + [CLUB_WORDS])
+def club_caption(caption: str, power: int = 60) -> str:
+    """The style with the words that make a whole club track of it. power: 0 relaxed .. 100 peak time"""
+    if power <= 40:
+        caption = caption.replace("energetic club remix", "relaxed club remix")
+    feel = ["warm laid-back groove, soft drums"] if power <= 40 else ["hard-hitting drums, relentless peak time energy"] if power >= 75 else []
+    return ", ".join([t for t in (x.strip() for x in caption.split(",")) if t and t.lower() != "instrumental"] + feel + [CLUB_WORDS])
 
 
 def phrase_start(levels: np.ndarray) -> int:
@@ -291,31 +295,40 @@ def key_name(music: np.ndarray, sr: int, voice: np.ndarray | None = None) -> str
 SPLIT_MODEL = "Kim_Vocal_2.onnx"             # made for clean vocals
 
 
-def separate(path: str, report=lambda text: None) -> tuple[np.ndarray, np.ndarray, int]:
-    """(vocals, music, sample rate). With "Fast vocal separation" installed: that one, it also computes on AMD and Intel graphics
-    cards; else Demucs, which without an NVIDIA card computes on the processor."""
+_separating = threading.Lock()               # the analysis and the remix may ask for the same song: the second one waits and takes the result
+
+
+def _split_fast(path: str, report) -> tuple[np.ndarray, np.ndarray, int]:
     import shutil
     import soundfile as sf
+    from api.routes.stems import StemSplitRequest, run_mdx
+    files = run_mdx(StemSplitRequest(filePath=path, model="mdx_vocals"), lambda pct, text=None: report(f"separating the vocals from the music: {int(pct)} %"),
+                    model=SPLIT_MODEL)
+    folder = os.path.dirname(files["vocals"])
+    try:
+        v, sr = sf.read(files["vocals"], dtype="float32", always_2d=True)
+        m, msr = sf.read(files["instrumental"], dtype="float32", always_2d=True)
+    finally:
+        if os.path.basename(folder).startswith("stems_"):
+            shutil.rmtree(folder, ignore_errors=True)
+    if sr != msr:
+        raise RuntimeError("the two files do not have the same sample rate")
+    n = min(len(v), len(m))
+    return v[:n], m[:n], sr
+
+
+def separate(path: str, report=lambda text: None) -> tuple[np.ndarray, np.ndarray, int]:
+    """(vocals, music, sample rate), once per song. With "Fast vocal separation" installed: that one, it also computes on AMD and Intel
+    graphics cards; else Demucs, which without an NVIDIA card computes on the processor."""
     from services import revoice
-    py = os.environ.get("AMS_SEP_PYTHON")
-    if py and os.path.exists(py):
-        folder = None
-        try:
-            from api.routes.stems import StemSplitRequest, run_mdx
-            files = run_mdx(StemSplitRequest(filePath=path, model="mdx_vocals"), lambda pct, text=None: report(f"separating the vocals from the music: {int(pct)} %"),
-                            model=SPLIT_MODEL)
-            folder = os.path.dirname(files["vocals"])
-            v, sr = sf.read(files["vocals"], dtype="float32", always_2d=True)
-            m, msr = sf.read(files["instrumental"], dtype="float32", always_2d=True)
-            if sr == msr:
-                n = min(len(v), len(m))
-                return v[:n], m[:n], sr
-        except Exception as e:  # noqa: BLE001 - not usable here: the other way
-            print(f"[remix] fast vocal separation: {getattr(e, 'detail', e)}; Demucs separates the vocals", flush=True)
-        finally:
-            if folder and os.path.basename(folder).startswith("stems_"):
-                shutil.rmtree(folder, ignore_errors=True)
-    return revoice.separate_cached(path)
+    with _separating:
+        py = os.environ.get("AMS_SEP_PYTHON")
+        if py and os.path.exists(py):
+            try:
+                return revoice.separate_cached(path, lambda p: _split_fast(p, report), "mdx")
+            except Exception as e:  # noqa: BLE001 - not usable here: the other way
+                print(f"[remix] fast vocal separation: {getattr(e, 'detail', e)}; Demucs separates the vocals", flush=True)
+        return revoice.separate_cached(path)
 
 
 def tuned(x: np.ndarray, cents: float) -> np.ndarray:
@@ -325,7 +338,7 @@ def tuned(x: np.ndarray, cents: float) -> np.ndarray:
 
 
 def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_wav: str, report=lambda text: None, stems=None, grid=None, semitones: int = 0, tracker=None,
-            style: str = "") -> dict:
+            style: str = "", power: int = 60) -> dict:
     """Writes what the music model plays from (`out_wav`) and says how the remix is laid out: bpm, seconds, key, warnings. keep and none: the
     sketch of a new club track (services/club_arrange.py). sing: the song itself, at the new tempo and length."""
     import soundfile as sf
@@ -395,7 +408,7 @@ def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_
     plan = ca.sections(want, parts)
     kit = club_drums.kit_for(style)
     longest = max(s["bars"] for s in plan)
-    drums = sum(club_drums.render(kit, target, [True] * longest, sr, g)[0] for g in ("Kick", "Claps", "Hi-Hats", "Percussion"))
+    drums = sum(club_drums.render(kit, target, [True] * longest, sr, g)[0] for g in ("Kick", "Claps", "Hi-Hats", "Percussion")) * (0.64 + 0.006 * power)
     floor = len(club_drums.KITS[kit]["kick"]) == 4 and ca.four_on_the_floor(music, sr, bar)
     y = ca.sketch(music, sr, bar, plan, drums, floor)
     sf.write(out_wav, y, sr, subtype="PCM_16")
@@ -405,7 +418,7 @@ def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_
         peak = float(np.abs(voice).max()) or 1.0
         sf.write(files[1], voice * min(1.0, 0.98 / peak), sr, subtype="PCM_24")
     return {**made, "heard": out_wav, "voice": files[1] if mode == "keep" else None, "files": files, "seconds": len(y) / sr, "key": key_name(music, sr, voice if has_vocals else None),
-            "plan": plan, "parts": parts, "tuned": round(up, 1), "lyrics": ca.words(plan)}
+            "plan": plan, "parts": parts, "tuned": round(up, 1), "power": power, "lyrics": ca.words(plan)}
 
 
 def even(voice: np.ndarray, sr: int) -> np.ndarray:
@@ -458,6 +471,6 @@ def finish(music_wav: str, plan: dict, tracker=None) -> dict[str, str]:
     for name, x in (("Vocals", dry), ("Vocal effects", fx), ("Music", music)):
         tracks[name] = f"{root}_{name.lower().replace(' ', '_')}.flac"
         sf.write(tracks[name], limit(x * gain, sr, 0.98), sr, subtype="PCM_16")
-    out = (music + dry + fx) * gain
-    sf.write(music_wav, ready(np.tanh(out * 0.8) / np.tanh(0.8), sr), sr, subtype="PCM_16")
+    out, push = (music + dry + fx) * gain, 0.5 + 0.005 * plan.get("power", 60)
+    sf.write(music_wav, ready(np.tanh(out * push) / np.tanh(push), sr), sr, subtype="PCM_16")
     return tracks

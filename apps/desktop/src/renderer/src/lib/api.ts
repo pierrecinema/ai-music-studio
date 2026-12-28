@@ -2,6 +2,12 @@ import { noteAction } from './lastActions'
 const DEFAULT_BASE = 'http://127.0.0.1:38765'
 
 // The main process picks a free port, so ask it every time (cheap IPC call).
+/** what the Remix page shows about a song; what could not be found out is missing (services/song_analysis.py) */
+export interface SongFacts {
+  seconds: number; wave: number[]; bpm?: number; key?: string; genres?: string[]; styles?: string[]; mood?: string
+  voice?: 'none' | 'low' | 'high' | 'voice'
+}
+
 export async function baseUrl(): Promise<string> {
   try {
     return (await window.api.server.getUrl()) || DEFAULT_BASE
@@ -298,6 +304,8 @@ export const api = {
       engine_state: EngineState; engine_error: string; engine_installed: boolean; resources: Resources
     }>('/music/status'),
     generate: (body: Record<string, unknown>) => post<{ jobId: string }>('/music/generate', body),
+    analyzeSong: (path: string) => post<SongFacts>('/music/analyze-song', { path }),
+    songVoice: (path: string) => post<{ voice: SongFacts['voice'] }>('/music/song-voice', { path }),
     job: (id: string) => get<MusicJob>(`/music/jobs/${id}`),
     // sing a finished song with other voices: mode 'preview' = an excerpt per voice (not saved), 'full' = the whole song (saved)
     revoice: (body: { audio_file: string; voices?: string[]; mode: 'preview' | 'full'; title?: string; library_id?: string | null; steps?: number; region?: [number, number] | null }) =>

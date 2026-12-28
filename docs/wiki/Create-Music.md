@@ -171,17 +171,21 @@ A measured example: on an **NVIDIA RTX 5090**, ACE-Step made **4 songs of 2 minu
 <details>
 <summary><b>Remix (tab ⇄ Remix)</b> &nbsp;<sub>Next to Loops:</sub></summary>
 
-Next to *Loops*: a step-by-step page that makes a **club version** (or any other version) of a song.
+Next to *Loops*: this page makes a **club version** (or any other version) of a song. New layout since 1.0.206.
 
-1. **What you want:** *a remix of one song* (*mashup of two songs* and *same notes, new instruments* follow).
-2. **The song:** a file, or drag a song from the [[Library]] or the takes onto the button.
-3. **The singing** (since 1.0.203):
-   - **Keep the original vocals:** the voice of the song is separated from the music, fitted to the new tempo at the same pitch, and arranged into a new track. This needs a **fast ACE-Step** model (Turbo or XL Turbo).
+1. **The song:** choose a file, or drag a song from the [[Library]] or the takes onto the button. The app listens to it and shows its length, what it sounds like, tempo, key, mood and voice. Genre and mood are estimates. Everything runs on your computer; the first time two small models are downloaded (together 160 MB). While you choose, the vocals are already being separated, so the remix starts sooner.
+2. **Three suggestions:** one close to the song, a harder one and a softer one. **Choose this** takes over style, tempo, length and power. **Other suggestions** shows new ones.
+3. **Or set it yourself:**
+   - **Style map:** 20 styles from *soft* to *hard* and from dark to *bright*. Drag the point or click a style; it also sets its usual tempo. The blue ring is your song.
+   - **Tempo:** 60 to 180 BPM, or *Tempo of the song*. A tempo close to that of the song sounds best: the further away, the more the voice is stretched. Songs without a steady tempo (live playing) can drift a little against the new beat.
+   - **Power:** from relaxed to peak time: how strong the drums are and how hard the music is played.
+   - **Length:** 30 seconds to 6 minutes, or *Length of the song*. The app plans a track of that length: intro, verse, build-up, drop and break. (With a new voice it works from the song as it is.)
+4. **Vocals:**
+   - **Keep the original:** the voice of the song is separated from the music, fitted to the new tempo at the same pitch, and arranged into a new track. This needs a **fast ACE-Step** model (Turbo or XL Turbo).
      **Pitch of the vocals:** *Original* changes only the tempo. With the slider the vocals sing up to 12 semitones higher or lower, and the music follows; a few semitones sound most natural.
-   - **A new voice sings the lyrics:** paste the lyrics, and the song is sung again.
-   - **No vocals:** only music, made from the song without its voice.
-4. **The style:** click a style (it also sets its usual tempo) and add your own words, for example *afro house, warm bass, percussion*. With a new voice there is also *How close to the original*: *free* is a loose reinterpretation, *close* keeps the melody and structure.
-5. **Tempo and length** (since 1.0.203): the tempo of the song or 60 to 180 BPM, and the length of the song or 1 to 6 minutes. The app plans a track of that length: intro, verse, build-up, drop and break. (*A new voice sings the lyrics* works from the song as it is: a longer remix gets an intro, a break and an ending without vocals, a shorter one takes the part with the most singing.) A tempo close to that of the song sounds best: the further away, the more the voice is stretched. Songs without a steady tempo (live playing) can drift a little against the new beat.
+   - **New voice:** paste the lyrics, and the song is sung again. *How close to the original*: a low value is a loose reinterpretation, a high one keeps the melody and structure.
+   - **No vocals:** only music.
+5. **Your own prompt** (optional): more words for the music, for example *with saxophone, dark, a warm bass*. English words work best.
 6. **Make remix.** The result appears in the takes list with the buttons for the [[Studio]], [[Mastering]] and the Library.
 
 **On the beat:** the app follows every beat of the song (model "Beat This!", 83 MB, downloaded with the first remix) and puts it exactly on the beat of the remix, also when the song gets a little faster or slower.

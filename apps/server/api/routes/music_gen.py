@@ -243,6 +243,7 @@ class GenerateMusicRequest(BaseModel):
     source_task: str = "cover"              # cover | repaint | extend
     source_strength: float = Field(0.7, ge=0.0, le=1.0)
     remix_vocals: str = ""                  # a remix as a club version (services/club_remix.py): keep | sing | none; "" = the plain cover
+    remix_power: int = Field(60, ge=0, le=100)       # how hard the remix is: 0 relaxed .. 100 peak time
     remix_pitch: int = Field(0, ge=-12, le=12)       # keep: the original vocals this many semitones higher or lower
     timbre_reference: str | None = None
     # LoRA
@@ -1312,7 +1313,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
                 say = lambda text: _stage(job, "prepare", text)  # noqa: E731
                 beats.ensure(stage=say)
                 plan = club_remix.prepare(req.source_track, req.remix_vocals, req.bpm, req.duration, str(out_dir / f"remix_{job_id}.wav"), say, semitones=req.remix_pitch,
-                                          style=req.prompt)
+                                          style=req.prompt, power=req.remix_power)
             except Cancelled:
                 raise
             except Exception as e:  # noqa: BLE001 - said in plain words, the job must not stay "running"
@@ -1338,7 +1339,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
             # A voice preview is the voice alone (a cappella), singing the same lines in every take, at once (no intro)
             caption = _compose_prompt(req)
             if plan and plan["mode"] != "sing":
-                caption = club_remix.club_caption(caption)
+                caption = club_remix.club_caption(caption, req.remix_power)
             if req.preview:
                 caption = ("a cappella, solo lead vocal only, no instruments, no drums, no music, singing from the "
                            "first second, " + caption)
@@ -1727,6 +1728,38 @@ def _run_revoice(job_id: str, req: RevoiceRequest, voices: list[str]) -> None:
         job.update(status="cancelled", results=results, warnings=warnings, finished=time.time(), stage="done", stage_text="Cancelled")
     except Exception as e:  # noqa: BLE001 - a job must never stay "running" forever
         job.update(status="error", error=_short(e), results=results, warnings=warnings)
+
+
+class SongRequest(BaseModel):
+    path: str
+
+
+def _song_file(req: SongRequest) -> str:
+    if not os.path.isfile(req.path):
+        raise HTTPException(404, "The song file was not found.")
+    return req.path
+
+
+@router.post("/analyze-song")
+def analyze_song(req: SongRequest) -> dict:
+    """What the Remix page shows about a song, in some seconds"""
+    from services import song_analysis
+    path = _song_file(req)
+    try:
+        return song_analysis.analyze_song(path)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(400, f"The song could not be analyzed: {e}") from e
+
+
+@router.post("/song-voice")
+def song_voice(req: SongRequest) -> dict:
+    """Who sings. The separated vocals are kept, so the remix starts faster afterwards."""
+    from services import club_remix, song_analysis
+    path = _song_file(req)
+    try:
+        return {"voice": song_analysis.voice_kind(*club_remix.separate(path))}
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(400, f"The vocals could not be separated: {e}") from e
 
 
 @router.post("/revoice")

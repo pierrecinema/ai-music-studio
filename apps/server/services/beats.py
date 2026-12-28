@@ -32,25 +32,29 @@ def model_path(folder: str | None = None) -> str:
 
 def ensure(folder: str | None = None, stage=lambda text: None, opener=urllib.request.urlopen) -> str | None:
     """The model file (83 MB, downloaded once); None when it cannot be had: the older measuring is used then."""
+    return fetch(URL, SHA256, model_path(folder), "the beat finder", stage, opener)
+
+
+def fetch(url: str, sha256: str, path: str, name: str, stage=lambda text: None, opener=urllib.request.urlopen) -> str | None:
+    """A small model file, downloaded once and checked; None when it cannot be had"""
     import hashlib
-    path = model_path(folder)
     if os.path.isfile(path):
         return path
     part = path + ".part"
     try:
-        stage("downloading the beat finder (only the first time)")
+        stage(f"downloading {name} (only the first time)")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         digest = hashlib.sha256()
-        with opener(urllib.request.Request(URL), timeout=60) as r, open(part, "wb") as f:
+        with opener(urllib.request.Request(url), timeout=60) as r, open(part, "wb") as f:
             while data := r.read(1 << 20):
                 f.write(data)
                 digest.update(data)
-        if digest.hexdigest() != SHA256:
+        if digest.hexdigest() != sha256:
             raise OSError("the file is not the expected one")
         os.replace(part, path)
         return path
     except OSError as e:
-        print(f"[beats] the beat finder could not be downloaded: {e}", flush=True)
+        print(f"[models] {name} could not be downloaded: {e}", flush=True)
         try:
             os.unlink(part)
         except OSError:

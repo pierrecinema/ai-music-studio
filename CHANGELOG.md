@@ -3,6 +3,15 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.206
+
+- **New Remix page: the app listens to your song first.** It shows what the song sounds like, its tempo, key, mood and voice, and suggests three remixes: one close to the song, a harder one and a softer one. *Other suggestions* brings new ideas.
+- **Style map:** all 20 styles on one map, from soft to hard and from dark to bright. Drag the point to the style you want; the map also shows where your song is.
+- **Dials for tempo, power and length.** *Power* is new: from relaxed to peak time.
+- **Your own prompt** is a field of its own now and can stay empty.
+- **Faster start:** the vocals are separated while you are still choosing, and only once per song. A second remix of the same song starts sooner.
+- The analysis runs on your computer. The first time it downloads a small model (78 MB, and the beat finder with 83 MB if it is not there yet). The genre and the mood are estimates ("sounds like").
+
 ## 1.0.205
 
 - **Remix, made anew: a track of its own instead of a beat under the vocals.** The app now looks for the verse and the chorus of your song and plans a club track with intro, verse, build-up, drop and break. ACE-Step plays the whole music new in your style, from the chords of the song, and the original vocals are arranged into it: chopped in the build-up, the chorus in the drops, with room and echoes in the break.

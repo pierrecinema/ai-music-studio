@@ -65,6 +65,8 @@ def test_the_phrases_of_the_song_are_found():
 def test_the_model_is_asked_for_a_whole_track():
     t = cr.club_caption(cr.style_text("drum and bass, dark") + ", instrumental")
     assert t.startswith("drum and bass") and "breakbeat" in t and "drops" in t and t.lower().count("instrumental") == 1
+    soft, hard = (cr.club_caption(cr.style_text("house"), p) for p in (30, 90))
+    assert "relaxed club remix" in soft and "energetic" not in soft and "peak time" in hard and "peak time" not in t
 
 
 def test_a_style_is_described_once():

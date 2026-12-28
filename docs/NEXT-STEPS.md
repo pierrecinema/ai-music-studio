@@ -5,7 +5,7 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
 
 ## Order (owner, 23.12.2026)
 
-1. **Now: singing with your own voice.** 1.0.173 has the voice training; the owner tests it on the Radeon R9 290 (time, sound). Then version 1.1 with its two videos. **Owner, 27.12.2026: the big version is called 1.2.0 (this list still says 1.1); first the voice swap test, then the voice cloner video and 1.2.0.** **Videos, order (owner, 27.12.2026):** (1) tutorial "Free AI Voice Cloner" (**online since 27.12.2026: https://www.youtube.com/watch?v=a7gzMFH3cPk**; rack look, two songs, each original and own voice, zoom on the button that is pressed, a scene for producers about "Voice from an audio file"); (2) a tutorial only about the **Settings**, every menu item in Settings explained one by one (**on hold**, owner, 27.12.2026: we wait with it; 14 menu items, needs one or two songs of one genre); (3) the 1.2 video with all news since the 1.1 video.
+1. **Now: singing with your own voice.** 1.0.173 has the voice training; the owner tests it on the Radeon R9 290 (time, sound). Then version 1.1 with its two videos. **Owner, 27.12.2026: the big version is called 1.2.0 (this list still says 1.1); first the voice swap test, then the voice cloner video and 1.2.0.** **Videos, order (owner, 27.12.2026):** (1) tutorial "Free AI Voice Cloner" (**online since 27.12.2026: https://www.youtube.com/watch?v=a7gzMFH3cPk**; rack look, two songs, each original and own voice, zoom on the button that is pressed, a scene for producers about "Voice from an audio file"); (2) a tutorial only about the **Settings**, every menu item in Settings explained one by one (the next tutorial; content fixed by the owner on 28.12.2026, see *Settings tutorial* below); (3) the 1.2 video with all news since the 1.1 video.
 2. **First step after the voice: the mastering analysis without autopilot** (issue #428, told gntaxxl-cpu there on 23.12.2026: after 1.1, no fixed date). It only shows what is wrong and where; the user corrects just that spot. In steps:
    - a list of the problem spots with timestamps, a click jumps to the spot; show the owner 5 layout proposals first;
    - checks in the order gntaxxl-cpu named: frequency balance per band, low end and mono stability, then the technical checks (inter-sample peaks, clicks, transients, phase of the upper bands);
@@ -13,6 +13,35 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
    - **the same analysis goes into the Mix section too** (owner, 24.12.2026: decided; wish of gntaxxl-cpu): build the checks once and use them in Mastering and in Mix. Order they named for the mix: frequency balance of the whole, clashing tracks / masking, phase, LUFS per track, stereo balance. New there: masking and the level per track, because Mix has the separate tracks.
 
 **Videos for 1.1: use HyperFrames** (owner, 24.12.2026; HTML rendered to MP4, Apache-2.0, github.com/heygen-com/hyperframes). It is gone when a cloud session ends; again: clone the repository, copy `skills/hyperframes`, `hyperframes-cli`, `hyperframes-registry` and `media-use` to `~/.claude/skills/`. Run it with `HYPERFRAMES_NO_TELEMETRY=1` and `--cli-version 0.10.67` (tested: 4 s in Full HD rendered in 18 s). No usage notes to HeyGen, no paid HeyGen functions without asking.
+
+## Settings tutorial: content (owner, 28.12.2026)
+
+All 14 pages in Settings, in this order. Style as in the voice cloner video (rack look, zoom on the button that is pressed).
+
+1. **General:** language, and *Interface size* (zoom) for small screens; shortcut Ctrl + plus / minus / 0.
+2. **Plugins:** install a plugin, add a plugin folder, search for plugins, show the installed ones.
+3. **AI:** for every service, show briefly where the API key comes from and how to make one; where it cannot be shown, describe it. On the page: Claude, ChatGPT, Gemini, Grok (own keys), Ollama and a local server (free, no key). The ElevenLabs key too (it is entered with the voices).
+4. **AI Engines:** explain each one: what it is for, how to install it, what the log must say afterwards, possible error messages and what they mean.
+5. **Hardware:** above all the part with the log.
+6. **Models:** choose the model folder, for example on another drive.
+7. **Keyboard shortcuts:** and how to set a key of your own.
+8. **Audio:** the page and every setting on it.
+9. **MIDI:** and how to teach it a key or fader of a device (*Learn*).
+10. **MCP:** how to add it to Claude, and how it is with ChatGPT.
+11. **Appearance:** show all 3 looks (Dark, Light, Hardware rack).
+12. **Updates:** the app looks once a day by itself, or by hand with the button.
+13. **Help:** then show the links or the wiki page.
+14. **About:** mention a star on GitHub or a small donation to the developer.
+
+To settle before the script is written:
+
+- Never show a real key, e-mail address or user name in the pictures (made-up keys, sign-in pages without an account).
+- ChatGPT and MCP: the app's server only runs on the own PC (`http://127.0.0.1:38765/mcp`). Check on the current OpenAI pages whether ChatGPT can reach such an address or only servers on the internet, and say in the video what is true.
+- With every engine in detail (19 on the page) it gets long: suggest chapters, or a part 2 only for the AI Engines.
+
+## Open for the next version (28.12.2026)
+
+- **The app's own Python on Linux and Mac:** its address is asked for at api.github.com, which refuses with 403 when too many requests come from one connection (seen in the *Linux engines check* of 1.0.215). Add a second way: a fixed, known release file when the question fails.
 
 ## Singing with the own voice: what was tried (24.12.2026)
 

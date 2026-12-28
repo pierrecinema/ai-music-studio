@@ -8,6 +8,8 @@ on its GitHub release page, so every version needs a `## <version>` section here
 - **Remix, much better club tracks:** the music model now plays your whole song anew as a club version, in the arrangement, tempo and style of the remix. So the music fits the vocals from the start, with more bass and a stronger beat. Its own singing is taken out, and your original vocals go on top.
 - **Remix: fine waveforms.** Your song is drawn as finely as on the other pages. The three suggestions show your song in the planned arrangement of that remix, with intro, build-up, drop and break.
 - **Library: ⇄ Remix.** A new button at every song opens it on the Remix page.
+- **LoRA: the trigger word is added by itself.** Many LoRAs do next to nothing without a certain word in the prompt. The app now looks it up in the files of the LoRA or on its Hugging Face page and puts it in front of your prompt (ACE-Step 1.5).
+- **Fixed: LoRA folders whose weights file has a name of its own** (for example `techno-xl-v1.safetensors`) now work with ACE-Step 1.5.
 
 ## 1.0.213
 

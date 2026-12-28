@@ -35,7 +35,7 @@ All 14 pages in Settings, in this order. Style as in the voice cloner video (rac
 
 To settle before the script is written:
 
-- Never show a real key, e-mail address or user name in the pictures (made-up keys, sign-in pages without an account).
+- Never show a real key, e-mail address or user name in the pictures (owner, 28.12.2026: keys only as dots ••••••••, no letters or digits, also on the pages of the services; sign-in pages without an account).
 - ChatGPT and MCP: the app's server only runs on the own PC (`http://127.0.0.1:38765/mcp`). Check on the current OpenAI pages whether ChatGPT can reach such an address or only servers on the internet, and say in the video what is true.
 - With every engine in detail (19 on the page) it gets long: suggest chapters, or a part 2 only for the AI Engines.
 

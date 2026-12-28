@@ -1,5 +1,5 @@
 diff --git a/src/adapter-merge.h b/src/adapter-merge.h
-index 3108b54..df51426 100644
+index 3108b54..857b5c3 100644
 --- a/src/adapter-merge.h
 +++ b/src/adapter-merge.h
 @@ -39,6 +39,11 @@
@@ -42,8 +42,8 @@ index 3108b54..df51426 100644
 +    }
 +    float min = 0.0f, max = hi[0], sum_x2 = 0.0f;
 +    for (int k = 0; k < LANES; k++) {
-+        min = std::min(min, lo[k]);
-+        max = std::max(max, hi[k]);
++        min = (std::min)(min, lo[k]);
++        max = (std::max)(max, hi[k]);
 +        sum_x2 += q[k];
 +    }
 +    *the_min = -min;
@@ -132,16 +132,16 @@ index 3108b54..df51426 100644
 +        uint8_t L[256];
 +        for (int j = 0; j < 8; j++) {
 +            scales[j] = adapter_q4_K_scale(x + 32 * j, &mins[j]);
-+            max_scale = std::max(max_scale, scales[j]);
-+            max_min   = std::max(max_min, mins[j]);
++            max_scale = (std::max)(max_scale, scales[j]);
++            max_min   = (std::max)(max_min, mins[j]);
 +        }
 +        y->d      = ggml_fp32_to_fp16(max_scale / 63.0f);
 +        y->dmin   = ggml_fp32_to_fp16(max_min / 63.0f);
 +        float d63 = ggml_fp16_to_fp32(y->d), m63 = ggml_fp16_to_fp32(y->dmin);
 +        float is = max_scale > 0.0f ? 63.0f / max_scale : 0.0f, im = max_min > 0.0f ? 63.0f / max_min : 0.0f;
 +        for (int j = 0; j < 8; j++) {
-+            int ls = std::max(0, std::min(63, (int) lrintf(is * scales[j])));
-+            int lm = std::max(0, std::min(63, (int) lrintf(im * mins[j])));
++            int ls = (std::max)(0, (std::min)(63, (int) lrintf(is * scales[j])));
++            int lm = (std::max)(0, (std::min)(63, (int) lrintf(im * mins[j])));
 +            if (j < 4) {
 +                y->scales[j]     = (uint8_t) ls;
 +                y->scales[j + 4] = (uint8_t) lm;
@@ -238,7 +238,7 @@ index 3108b54..df51426 100644
  //
  // Responsibilities split between caller and helper:
 diff --git a/src/dit.h b/src/dit.h
-index 54f7f8f..e7d77d5 100644
+index 54f7f8f..d065417 100644
 --- a/src/dit.h
 +++ b/src/dit.h
 @@ -421,7 +421,16 @@ static bool dit_ggml_load(DiTGGML *    m,
@@ -247,7 +247,7 @@ index 54f7f8f..e7d77d5 100644
          Timer adapter_timer;
 -        if (!adapter_merge(&m->wctx, gf, adapter_path, adapter_scale, m->backend)) {
 +        // the graphics card cannot unpack these weights itself (Vulkan and the K-quants): merge on the processor
-+        ggml_backend_t merge_cpu = adapter_backend_can_decode(m->backend, gf) ? NULL : cpu_backend_new((int) std::max(1u, std::thread::hardware_concurrency()));
++        ggml_backend_t merge_cpu = adapter_backend_can_decode(m->backend, gf) ? NULL : cpu_backend_new((int) (std::max)(1u, std::thread::hardware_concurrency()));
 +        if (merge_cpu) {
 +            fprintf(stderr, "[Adapter] merging on the CPU\n");
 +        }

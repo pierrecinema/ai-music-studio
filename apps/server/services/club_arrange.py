@@ -253,6 +253,25 @@ def beat_positions(beats: np.ndarray, beat: float, seconds: float) -> np.ndarray
     return np.arange(count) * beat + np.interp(np.arange(count), k, smooth)
 
 
+def own_beats(beats: np.ndarray, one: int, beat: float, seconds: float) -> np.ndarray | None:
+    """The same for music that keeps its own tempo (a little faster or slower than asked for): its beats in their order, from its first "one"
+    on. None when it is too far from the tempo of the plan, or has no steady beat."""
+    t = np.asarray(beats, float)
+    if len(t) < 16:
+        return None
+    usual = float(np.median(np.diff(t)))
+    if not 0.92 < usual / beat < 1.08:
+        return None
+    k = np.concatenate([[0], np.cumsum(np.maximum(1, np.round(np.diff(t) / usual)))])      # a beat that was not heard leaves a gap
+    line = np.polyfit(k, t, 1)
+    off = t - np.polyval(line, k)
+    if np.median(np.abs(off)) > 0.1 * beat:
+        return None
+    smooth = np.array([np.median(off[max(0, i - 4):i + 5]) for i in range(len(off))])
+    want = np.arange(int(np.ceil(seconds / beat)) + 2) + k[min(int(one), 3)]
+    return np.polyval(line, want) + np.interp(want, k, smooth)
+
+
 def tuning(x: np.ndarray, sr: int) -> float | None:
     """Cents above (or below) 440 Hz, None when that is not clear. The new music is always at 440: a song 25 cents lower sounds sour on it."""
     import librosa

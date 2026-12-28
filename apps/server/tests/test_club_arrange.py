@@ -44,6 +44,16 @@ def test_the_beats_of_the_new_music_are_matched_to_the_plan():
     assert ca.beat_positions(np.arange(0, 120, 60 / 101), beat, 120) is None                 # another tempo: hands off
 
 
+def test_music_with_its_own_tempo_is_followed_beat_by_beat():
+    beat, own = 60 / 124, 60 / 125.9
+    t = 0.2 + own * np.arange(130)
+    assert ca.beat_positions(t, beat, 60) is None
+    where = ca.own_beats(np.delete(t, [40, 41]), 2, beat, 60)              # two beats not heard, bar 1 begins at the third beat
+    assert np.abs(where[:120] - t[2:122]).max() < 0.005 and len(where) >= 60 / beat
+    assert ca.own_beats(0.2 + 60 / 150 * np.arange(130), 0, beat, 60) is None
+    assert ca.own_beats(np.cumsum(np.random.default_rng(1).uniform(0.2, 0.8, 130)), 0, beat, 60) is None
+
+
 def test_the_voice_is_set_by_ear_and_not_by_the_bass():
     t = np.arange(SR * 8) / SR
     bass = 0.5 * np.sin(2 * np.pi * 45 * t)

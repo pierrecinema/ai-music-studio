@@ -518,6 +518,8 @@ def finish(music_wav: str, plan: dict, tracker=None) -> dict[str, str]:
     total = int(round(plan["bars"] * bar * sr))
     heard = (tracker or beats.track)(music.mean(1), sr)
     where = ca.beat_positions(heard["beats"], beat, plan["seconds"]) if heard else None
+    if where is None and heard:
+        where = ca.own_beats(heard["beats"], heard.get("one") or 0, beat, plan["seconds"])
     if where is not None:
         music = to_grid(music, sr, where, beat)
     music = np.pad(music, ((0, max(0, total - len(music))), (0, 0)))[:total]

@@ -175,3 +175,20 @@ def test_a_song_without_singing_cannot_keep_its_vocals(tmp_path):
     silent = lambda p, r: (np.zeros((44100 * 40, 2), np.float32), stems(p, r)[1], 44100)  # noqa: E731
     with pytest.raises(RuntimeError, match="no vocals to keep"):
         cr.prepare(path, "keep", 124, None, str(tmp_path / "o.wav"), stems=silent, grid={"bpm": 120.0, "downbeat": 0.0})
+
+
+def test_free_music_begins_on_the_one_that_is_heard(tmp_path):
+    import soundfile as sf
+    sr, beat = 22050, 0.5
+    x = np.zeros((sr * 40, 2), np.float32)
+    for i in range(80):                                                      # a kick on every beat, the loud "one" is the third beat of the file
+        a = int(i * beat * sr)
+        x[a:a + 2000] += ((0.8 if i % 4 == 2 else 0.2) * np.sin(2 * np.pi * 60 * np.arange(2000) / sr) * np.exp(-np.arange(2000) / 500))[:, None]
+    heard = {"beats": np.arange(80) * beat, "one": 2, "sure": 11.0, "bpm": 120.0, "steady": True}
+
+    def loud(plan):
+        sf.write(tmp_path / "m.wav", x, sr)
+        cr.finish(str(tmp_path / "m.wav"), {"mode": "none", "tempo": 120.0, "bars": 16, "seconds": 32.0, **plan}, tracker=lambda m, r: heard)
+        y, _ = sf.read(tmp_path / "m.wav", dtype="float32", always_2d=True)
+        return int(np.argmax([np.abs(y[int(i * beat * sr):][:2000]).max() for i in range(4)]))
+    assert loud({"free": True}) == 0 and loud({}) == 2                       # with a sketch the start of the file is the start of the bar

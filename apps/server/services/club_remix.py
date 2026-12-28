@@ -517,7 +517,8 @@ def finish(music_wav: str, plan: dict, tracker=None) -> dict[str, str]:
     beat, bar = 60 / plan["tempo"], 240 / plan["tempo"]
     total = int(round(plan["bars"] * bar * sr))
     heard = (tracker or beats.track)(music.mean(1), sr)
-    where = ca.beat_positions(heard["beats"], beat, plan["seconds"]) if heard else None
+    # music played without a sketch ("free") begins on any beat of the bar: there the "one" that is heard counts, not the start of the file
+    where = ca.beat_positions(heard["beats"], beat, plan["seconds"]) if heard and not plan.get("free") else None
     if where is None and heard:
         where = ca.own_beats(heard["beats"], heard.get("one") or 0, beat, plan["seconds"])
     if where is not None:

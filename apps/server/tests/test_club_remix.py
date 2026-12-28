@@ -112,7 +112,7 @@ def _song(tmp_path, bpm=120, seconds=40):
 
 
 @pytest.mark.parametrize("mode", ["keep", "none", "sing"])
-def test_prepare_writes_the_sketch_at_the_new_tempo_and_length(tmp_path, monkeypatch, mode):
+def test_prepare_plans_the_remix_at_the_new_tempo_and_length(tmp_path, monkeypatch, mode):
     sf = pytest.importorskip("soundfile")
     pytest.importorskip("librosa")
     monkeypatch.setattr(cr, "key_name", lambda m, sr, v=None: "A minor")
@@ -120,7 +120,11 @@ def test_prepare_writes_the_sketch_at_the_new_tempo_and_length(tmp_path, monkeyp
     out = str(tmp_path / "out.wav")
     plan = cr.prepare(path, mode, 126, 60, out, stems=stems, grid={"bpm": 120.0, "downbeat": 0.0, "steady": True}, style="techno")
     assert plan["bpm"] == 126 and plan["bars"] == 32 and plan["seconds"] == pytest.approx(32 * 240 / 126, abs=0.01)
-    assert sf.info(plan["heard"]).duration == pytest.approx(plan["seconds"], abs=0.01) and plan["key"] == (None if mode == "sing" else "A minor")
+    if mode == "sing":                                                    # only then the model plays from the song itself
+        assert sf.info(plan["heard"]).duration == pytest.approx(plan["seconds"], abs=0.01)
+    else:
+        assert plan["heard"] is None and plan["free"] and plan["kit"] == "techno"
+    assert plan["key"] == (None if mode == "sing" else "A minor")
     n = int(plan["seconds"] * 44100)
     sf.write(tmp_path / "m.wav", np.random.default_rng(1).normal(0, 0.1, (n - 3000, 2)).astype(np.float32), 44100)
     made = cr.finish(str(tmp_path / "m.wav"), plan, tracker=lambda x, sr: None)
@@ -131,7 +135,7 @@ def test_prepare_writes_the_sketch_at_the_new_tempo_and_length(tmp_path, monkeyp
         share = lambda m: sf.read(m["Vocals"])[0].std() / sf.read(m["Music"])[0].std()  # noqa: E731
         sf.write(tmp_path / "m2.wav", np.random.default_rng(1).normal(0, 0.1, (n - 3000, 2)).astype(np.float32), 44100)
         assert share(cr.finish(str(tmp_path / "m2.wav"), {**plan, "voice_db": -6}, tracker=lambda x, sr: None)) == pytest.approx(share(made) / 2, rel=0.08)
-    assert plan["lyrics"].startswith("[Intro]") and "[Drop]" in plan["lyrics"] and len(plan["files"]) == (3 if mode == "keep" else 2)
+    assert plan["lyrics"].startswith("[Intro]") and "[Drop]" in plan["lyrics"] and len(plan["files"]) == (2 if mode == "keep" else 1)
     whole = sf.info(tmp_path / "m.wav").frames
     assert whole == int(round(32 * 240 / 126 * 44100)) and all(sf.info(f).frames == whole for f in made.values())
     y, _ = sf.read(tmp_path / "m.wav")
@@ -191,7 +195,7 @@ def test_free_music_begins_on_the_one_that_is_heard(tmp_path):
         cr.finish(str(tmp_path / "m.wav"), {"mode": "none", "tempo": 120.0, "bars": 16, "seconds": 32.0, **plan}, tracker=lambda m, r: heard)
         y, _ = sf.read(tmp_path / "m.wav", dtype="float32", always_2d=True)
         return int(np.argmax([np.abs(y[int(i * beat * sr):][:2000]).max() for i in range(4)]))
-    assert loud({"free": True}) == 0 and loud({}) == 2                       # with a sketch the start of the file is the start of the bar
+    assert loud({"free": True}) == 0 and loud({}) == 2                       # otherwise the start of the file is the start of the bar
 
 
 def test_the_drums_of_the_style_join_in_only_where_the_beat_is_missing():
@@ -211,4 +215,3 @@ def test_the_drums_of_the_style_join_in_only_where_the_beat_is_missing():
     assert level(10) > 0.2 and level(17) == 0 and np.abs(made[int(7.76 * bar * sr):int(7.99 * bar * sr)]).max() == 0      # drop, break, silence before the drop
     own = club_drums.render("house", tempo, [True] * at, sr)[0][: len(pads)]
     assert cr.drums_for(pads + own, sr, plan) is None                        # music with a groove stays as it is
-

@@ -719,7 +719,7 @@ export function CreateMusic(): React.ReactElement {
   const remixTooSmall = false                          // small cards remix too (shorter songs, slower): the server limits the length
   // a remix must work from the song: a model that cannot do that (MusicGen ...) would ignore it and make music from the text alone
   const remixBlocked = mode === 'remix' && (!COVER_ENGINES.includes(p.engine) || remixTooSmall || !p.sourceTrack || (p.remixVocals === 'keep' && !isFastAce(p.engine)))
-  const fastAlt = ['ace-step-cpp', 'ace-step-cpp-xl'].map((id) => engines.find((e) => e.id === id)).find((e) => e && e.usable && e.installed !== false)
+  const fastAlt = ['ace-step-cpp-xl', 'ace-step-cpp'].map((id) => engines.find((e) => e.id === id)).find((e) => e && e.usable && e.installed !== false)
   const remixOwn = mode === 'remix' && p.engine !== 'ace-step'      // the Remix page has its own tempo and length
   const canCreate = !busy && (p.prompt.trim() || p.lyrics.trim() || p.sourceTrack) && online && !remixBlocked
   const takeName = (i: number): string => `${p.title || tr('Untitled')} · ${tr('take')} ${i + 1}`

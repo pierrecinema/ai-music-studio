@@ -70,17 +70,13 @@ def test_the_tuning_of_a_song_is_heard():
     assert ca.tuning(np.repeat(x[:, None], 2, 1), SR) == pytest.approx(-25, abs=5)
 
 
-def test_sketch_and_vocals_follow_the_plan():
+def test_the_vocals_follow_the_plan():
     pytest.importorskip("librosa")
     bar = 0.5
     parts = {"hooks": [(8, 8)], "verses": [0]}
     plan = ca.sections(64, parts)
     n = int(16 * bar * SR)
     x = np.repeat((0.3 * np.sin(2 * np.pi * 440 * np.arange(n) / SR))[:, None], 2, 1).astype(np.float32)
-    y = ca.sketch(x, SR, bar, plan, np.zeros((int(16 * bar * SR), 2), np.float32))
-    assert len(y) == int(64 * bar * SR) and np.abs(y).max() <= 0.91
-    last_beat = y[int((20 * bar - bar / 8) * SR):int(20 * bar * SR)]
-    assert np.abs(last_beat).max() < 0.1                                                     # silence before the drop
     dry, fx = ca.vocals(x, SR, bar, plan)
     level = lambda k: float(np.abs(dry[int((k + .3) * bar * SR):int((k + .7) * bar * SR)]).max())  # noqa: E731
-    assert len(dry) == len(fx) == len(y) and level(0) == 0 and level(10) > 0.2 and level(22) > 0.2 and np.abs(fx).max() > 0
+    assert len(dry) == len(fx) == int(64 * bar * SR) and level(0) == 0 and level(10) > 0.2 and level(22) > 0.2 and np.abs(fx).max() > 0

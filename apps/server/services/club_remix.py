@@ -2,7 +2,8 @@
 
 Three ways with the singing:
 - keep: a new track with an arrangement of its own (services/club_arrange.py), the original vocals arranged into it. The Turbo model the
-  user has chosen plays a sketch made from the song's own chords anew in the style (task "cover", 8 calculations).
+  user has chosen plays the new music freely in the style, at the tempo and in the key of the vocals; instruments of the app add the song's
+  chords, and drums of the app where the model plays none.
 - none: the same without the vocals.
 - sing: the lyrics are sung again by a new voice. The model works from the whole song (cover), at the new tempo and length.
 
@@ -21,7 +22,7 @@ import numpy as np
 
 MODES = ("keep", "sing", "none")
 BLOCK = 4                                   # bars: songs are cut and lengthened in whole phrases
-CLOSENESS = 0.33                            # acecpp.cover_params → cover strength 0.4: chords and form of the sketch stay, the sound is new
+EXTRA_BARS = 2                              # the model may begin on any beat of the bar and play a little faster than asked for
 # what makes a style that style: one word alone gives the model too much room
 STYLES = {
     "tech house": "tech house, groovy rolling bassline, punchy four-on-the-floor kick, crisp off-beat hi-hats, percussive loops, short funky synth stabs",
@@ -337,8 +338,9 @@ def tuned(x: np.ndarray, cents: float) -> np.ndarray:
 
 def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_wav: str, report=lambda text: None, stems=None, grid=None, semitones: int = 0, tracker=None,
             style: str = "", power: int = 60) -> dict:
-    """Writes what the music model plays from (`out_wav`) and says how the remix is laid out: bpm, seconds, key, warnings. keep and none: the
-    sketch of a new club track (services/club_arrange.py). sing: the song itself, at the new tempo and length."""
+    """Says how the remix is laid out: bpm, seconds, key, warnings. keep and none: a new club track (services/club_arrange.py), which the music
+    model plays freely from the words, the tempo and the key; the song's voice and chords are written next to `out_wav` for `finish`. sing: the
+    song itself, at the new tempo and length, is written to `out_wav`: the model plays from it."""
     import soundfile as sf
     from services import beats, club_arrange as ca, club_drums, club_keys, revoice
     from services.samples import analyze
@@ -405,32 +407,24 @@ def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_
     parts = ca.song_parts(sung, ca.likeness(voice, sr, bar, max(1, len(sung) // ca.BLOCK)))
     plan = ca.sections(want, parts)
     kit = club_drums.kit_for(style)
-    longest = max(s["bars"] for s in plan)
-    drums = sum(club_drums.render(kit, target, [True] * longest, sr, g)[0] for g in ("Kick", "Claps", "Hi-Hats", "Percussion")) * (0.64 + 0.006 * power)
-    floor = len(club_drums.KITS[kit]["kick"]) == 4 and ca.four_on_the_floor(music, sr, bar)
     key = key_name(music, sr, voice if has_vocals else None)
     played = None
-    if ca.notes(music, sr)[0] < NO_CHORDS:                                # a drum track has no chords the instruments could play
-        y = ca.sketch(music, sr, bar, plan, drums, floor)
-    else:
+    if ca.notes(music, sr)[0] >= NO_CHORDS:                               # a drum track has no chords the instruments could play
         report("playing the chords of the song in the new style")
         played = club_keys.play(kit, plan, club_keys.chords(music, sr, bar, max(1, int(len(music) / sr / bar)), key), bar, sr, power)
-        # the sound of the song stays out: it pulled every style in the same direction
-        y = ca.sketch(np.zeros_like(music), sr, bar, plan, drums, False) * 0.6
-        y = y + played * (0.12 / (_presence(played, sr) or 1))
-        y *= 0.9 / max(0.9, float(np.abs(y).max()))
-    sf.write(out_wav, y, sr, subtype="PCM_16")
-    files = [out_wav, os.path.splitext(out_wav)[0] + "_song.flac"]
+    base = os.path.splitext(out_wav)[0]
+    files = [base + "_song.flac"]
     peak = float(np.abs(music).max()) or 1.0
-    sf.write(files[1], music * min(1.0, 0.98 / peak), sr, subtype="PCM_16")   # its chords, if the new music comes without any
+    sf.write(files[0], music * min(1.0, 0.98 / peak), sr, subtype="PCM_16")   # its chords, if the new music comes without any
     if mode == "keep":
-        files.append(os.path.splitext(out_wav)[0] + "_voice.flac")
+        files.append(base + "_voice.flac")
         peak = float(np.abs(voice).max()) or 1.0
-        sf.write(files[2], voice * min(1.0, 0.98 / peak), sr, subtype="PCM_24")
+        sf.write(files[1], voice * min(1.0, 0.98 / peak), sr, subtype="PCM_24")
     if played is not None:
-        files.append(os.path.splitext(out_wav)[0] + "_keys.flac")
+        files.append(base + "_keys.flac")
         sf.write(files[-1], played * (0.9 / max(0.9, float(np.abs(played).max()))), sr, subtype="PCM_16")
-    return {**made, "heard": out_wav, "keys": files[-1] if played is not None else None, "voice": files[2] if mode == "keep" else None, "song": files[1], "kit": kit, "pump": len(club_drums.KITS[kit]["kick"]) == 4, "files": files, "seconds": len(y) / sr, "key": key,
+    return {**made, "heard": None, "free": True, "keys": files[-1] if played is not None else None, "voice": files[1] if mode == "keep" else None,
+            "song": files[0], "kit": kit, "pump": len(club_drums.KITS[kit]["kick"]) == 4, "files": files, "seconds": want * bar, "key": key,
             "plan": plan, "parts": parts, "tuned": round(up, 1), "power": power, "lyrics": ca.words(plan)}
 
 
@@ -478,7 +472,7 @@ def instruments(music: np.ndarray, sr: int, plan: dict) -> np.ndarray:
     return x * min(8.0, level * _presence(music, sr) / now) if now > 1e-6 else x
 
 
-KEYS_LEVEL = ((0.25, 0.45), (2.2, 1.0))       # clarity of the notes in the new music → how loud against it, 300 to 5000 Hz (2.2: the demo the owner approved)
+KEYS_LEVEL = ((0.05, 0.15), (1.2, 0.5))       # clarity of the notes in the new music → how loud against it, 300 to 5000 Hz. Louder, they made all styles sound alike
 NO_CHORDS = 0.12        # finished songs measure 0.23 to 0.43, the owner's remix that "sounds strange" 0.03
 
 

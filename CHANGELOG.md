@@ -3,6 +3,13 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.210
+
+- **Remix: the styles sound clearly different now.** Before, most remixes came out like deep house, whatever style you chose. The model now gets only the words of your style and plays the new music freely, at the tempo and in the key of your song.
+- **Remix: no more remixes without a beat.** The app checks whether the new music has a beat. If it is missing, the drums of the style join in, exactly on the beat. In the Studio they are a track of their own (*Drums*).
+- **Remix: the vocals start on the "one".** When the new music begins in the middle of a bar, the app finds the first beat and puts the vocals there.
+- Tip: **ACE-Step 1.5 XL Turbo, fast** plays the styles more clearly than the small Turbo model.
+
 ## 1.0.209
 
 - **Remix: volume of the vocals.** A new slider in the *Vocals* box makes the original vocals quieter or louder, from -12 to +6 dB.

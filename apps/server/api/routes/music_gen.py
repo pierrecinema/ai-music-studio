@@ -1322,9 +1322,10 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
                 job.update(status="error", error=_short(e), warnings=warnings, results=results)
                 return
             warnings[:] = [w for w in warnings if not w.startswith("Length 'Auto'")] + plan["warnings"]
-            source = {"source_audio": plan["heard"], "source_strength": req.source_strength, "source_seconds": plan["seconds"]}
-            if req.remix_vocals != "sing":       # the model plays the sketch of the new track
-                source.update(source_strength=club_remix.CLOSENESS, form=plan["lyrics"])
+            if req.remix_vocals == "sing":       # the model plays from the song at its new tempo and length
+                source = {"source_audio": plan["heard"], "source_strength": req.source_strength, "source_seconds": plan["seconds"]}
+            else:                                # it plays a new track from the words, tempo and key; the song joins it in club_remix.finish
+                source = {"source_seconds": plan["seconds"] + club_remix.EXTRA_BARS * 240 / plan["tempo"], "form": plan["lyrics"], "plan": False}
             req.bpm, req.key = plan["bpm"], req.key or plan["key"]
             req.instrumental = req.remix_vocals != "sing"
         stop_watch = threading.Event()

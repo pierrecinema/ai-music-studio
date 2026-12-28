@@ -562,7 +562,7 @@ def remix(tmp_path, monkeypatch, seconds, vram, fail=0, engine="ace-step-cpp-xl"
     return [("XL" if "-xl-" in a else "Turbo", "CPU" if b else "GPU") for a, b in made], warnings
 
 
-@pytest.mark.parametrize("seconds,vram,engine,want", [(100, 4, "ace-step-cpp-xl", ("XL", "GPU")), (240, 4, "ace-step-cpp-xl", ("Turbo", "GPU")),
+@pytest.mark.parametrize("seconds,vram,engine,want", [(100, 4, "ace-step-cpp-xl", ("XL", "GPU")), (300, 4, "ace-step-cpp-xl", ("XL", "GPU")), (420, 4, "ace-step-cpp-xl", ("Turbo", "GPU")),
                                                       (600, 4, "ace-step-cpp", ("Turbo", "GPU")), (600, 8, "ace-step-cpp-xl", ("XL", "GPU")),
                                                       (600, 2, "ace-step-cpp-xl", ("Turbo", "CPU")), (600, 0, "ace-step-cpp-xl", ("XL", "GPU"))])
 def test_a_remix_stays_on_the_graphics_card_when_it_fits(tmp_path, monkeypatch, seconds, vram, engine, want):
@@ -578,7 +578,7 @@ def test_a_remix_that_fails_on_the_card_goes_on_with_the_smaller_model_and_then_
 
 
 def test_a_remix_without_the_small_model_goes_to_the_processor(tmp_path, monkeypatch):
-    made, _ = remix(tmp_path, monkeypatch, 240, 4, turbo=False)
+    made, _ = remix(tmp_path, monkeypatch, 420, 4, turbo=False)
     assert made == [("XL", "CPU")]
 
 

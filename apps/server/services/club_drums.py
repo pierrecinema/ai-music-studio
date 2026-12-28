@@ -134,13 +134,14 @@ PLAYS = {"intro": ("kick", "closed", "shaker", "perc", "rim", "rumble", "snare")
          "break": ("shaker", "rim", "perc"), "build": ("shaker", "closed")}
 
 
-def render(style: str, bpm: float, sung: list[bool], sr: int = 44100, group: str | None = None) -> tuple[np.ndarray, list[float]]:
-    """(the drums in stereo, the time of every kick in s). Beat 1 of the first bar lies at 0. group: only this one of GROUPS."""
+def render(style: str, bpm: float, sung: list[bool], sr: int = 44100, group: str | None = None, through: bool = False) -> tuple[np.ndarray, list[float]]:
+    """(the drums in stereo, the time of every kick in s). Beat 1 of the first bar lies at 0. group: only this one of GROUPS.
+    through: they play in every bar, without breaks of their own (a remix has its own plan of where the break is)."""
     wanted = GROUPS[group] if group else None
     kit = KITS[style]
     hit = sounds(sr, kit["tone"])
     step = 15 / bpm
-    bars = parts(sung)
+    bars = ["main"] * len(sung) if through else parts(sung)
     n = int(round(len(sung) * 16 * step * sr))
     out = np.zeros((n, 2), np.float32)
     kicks: list[float] = []

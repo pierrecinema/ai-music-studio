@@ -512,13 +512,14 @@ def vae_chunk_for(vram_gb: float) -> int:
 DESKTOP_MB = 600            # graphics memory that is left for Windows, the browser and the driver
 
 
-def remix_needs_mb(xl: bool, seconds: float, no_fa: bool, model_mb: float) -> float:
+def remix_needs_mb(xl: bool, seconds: float, model_mb: float) -> float:
     """Graphics memory of a remix of `seconds` in MB: the music model and its working memory. The source song itself needs almost
     nothing (measured 25.12.2026 with the 4-bit models: encoding it 1 GB at most, tile by tile, before the music model is loaded).
-    Working memory measured: Turbo 579 MB for 240 s and 1512 MB for 600 s, XL 855 and 2200 MB; without flash attention (older
-    cards) 959 and 4491 MB, XL 1673 and 8364 MB."""
-    per, square, plain = (3.42, 0.0004, 0.0172) if xl else (2.3, 0.0004, 0.0083)
-    return model_mb + per * seconds + (square + (plain if no_fa else 0)) * seconds ** 2
+    Working memory measured: Turbo 579 MB for 240 s and 1512 MB for 600 s, XL 855 and 2200 MB. Without flash attention (older cards)
+    it is the same since engine build 3 (28.12.2026: Turbo 581 and 1409 MB, XL 832 and 2249 MB; 1652 MB for 185 s before). About
+    480 MB of the model file are the text parts, which are gone before the music model is loaded."""
+    per = 3.42 if xl else 2.3
+    return max(0.0, model_mb - 480) + per * seconds + 0.0004 * seconds ** 2
 
 
 def explain(tail: str) -> str:
@@ -595,7 +596,7 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
                 size = os.path.getsize(os.path.join(folder, file if file.lower().endswith(".gguf") else file + ".gguf")) / 1048576
             except OSError:
                 return True
-            return vram <= 0 or remix_needs_mb("-xl-" in file.lower(), secs_src, state["no_fa"], size) <= vram * 1024 - DESKTOP_MB
+            return vram <= 0 or remix_needs_mb("-xl-" in file.lower(), secs_src, size) <= vram * 1024 - DESKTOP_MB
         while dit and not state.get("synth_cpu") and not fits(state["file"]):
             smaller_step("This song (%d s) does not fit the %.0f GB graphics memory with this model" % (secs_src, vram))
 

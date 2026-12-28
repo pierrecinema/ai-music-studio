@@ -496,7 +496,7 @@ def drums_for(music: np.ndarray, sr: int, plan: dict) -> np.ndarray | None:
         if not needs[g]:
             continue
         where = [s for s in plan["plan"] if s["part"] != "break" and (g or s["part"] != "build")]
-        played = {n: club_drums.render(plan["kit"], plan["tempo"], [True] * plan["bars"], sr, n)[0] for n in groups}
+        played = {n: club_drums.render(plan["kit"], plan["tempo"], [True] * plan["bars"], sr, n, through=True)[0] for n in groups}
         gain = max(middle * 10 ** (level / 20), deep if g == 0 else 0) / (band(sum(played.values()), lo, hi) or 1)
         for s in where:
             a, b = (int(round(k * bar * sr)) for k in (s["at"], s["at"] + s["bars"]))

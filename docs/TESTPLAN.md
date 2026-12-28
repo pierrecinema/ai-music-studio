@@ -2537,3 +2537,11 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 7. Audio-Clip wählen: Die Wellenform unten in den Details kann dasselbe.
 8. Loop aus, Abspielkopf auf Takt 9, Punch-in einschalten: Der Bereich beginnt bei Takt 9, und die Aufnahme ebenfalls.
 9. Spur mit einem VST-Limiter oder -Equalizer und eine zweite Spur ohne: beide sind genau im Takt.
+
+## 283. Version 1.0.218: lange Songs auf älteren Grafikkarten
+
+1. App nach dem Update öffnen und etwa eine Minute warten: Die Engine (17 MB) wird im Hintergrund ausgetauscht.
+2. Erstellen, XL Turbo (fast), 180 Sekunden: Der Song läuft auf der Karte durch, mit XL. Zeit notieren.
+3. Gleicher Song mit 240 und 300 Sekunden.
+4. Erscheint der Hinweis „The graphics card failed during song 1 (device lost) … with smaller pieces of work“, einfach weiterlaufen lassen: Die App versucht es mit kleineren Paketen nochmals. Danach das Protokoll schicken, dort steht jetzt, nach wie vielen Sekunden und bei welchem Schritt es passiert ist.
+5. Gleicher Song nochmals: Er startet sofort mit der Einstellung, die funktioniert hat.

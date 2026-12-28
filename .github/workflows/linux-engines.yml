@@ -1,0 +1,31 @@
+name: Linux engines check
+
+# The app's own Python under Linux and the AI Instruments with it, installed by the code of the app on Ubuntu 24.04
+# (Python 3.12 only, like Linux Mint 22 and Zorin OS 18). Runs when that code changes, or by hand.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/linux-engines.yml'
+      - '.github/scripts/linux-engines-check.cjs'
+      - '.github/scripts/stubs/electron.cjs'
+      - 'apps/desktop/src/main/macPythonLogic.ts'
+
+permissions:
+  contents: read
+
+jobs:
+  aiinst:
+    name: AI Instruments on Ubuntu 24.04
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install with the app's code
+        run: |
+          python3 --version; which python3.11 python3.10 || true
+          mkdir -p "$RUNNER_TEMP/ams"
+          S="$PWD/.github/scripts/stubs/electron.cjs"
+          npx --yes esbuild@0.24.0 apps/desktop/src/main/engines.ts --bundle --platform=node --outfile=apps/desktop/out/main/engines-check.cjs \
+            "--alias:electron=$S" "--alias:@electron-toolkit/utils=$S" --log-level=error
+          AMS_CHECK_DIR="$RUNNER_TEMP/ams" HOME="$RUNNER_TEMP/ams" node .github/scripts/linux-engines-check.cjs "$PWD/apps/desktop/out/main/engines-check.cjs"

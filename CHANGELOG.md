@@ -3,6 +3,13 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.215
+
+- **LoRA works with the fast ACE-Step models on AMD, Intel and all other cards that use Vulkan.** Until now the graphics card could not work a LoRA into the 4-bit models, and the song was made without it. Now the processor does this step, about half a minute per song, and the song itself is still made on the graphics card. The app replaces the engine program by itself at the start (about 17 MB, Windows).
+- **Linux: the app sets up its own Python 3.11** when the system has no fitting version. AI Instruments could not be installed on Ubuntu 24.04, Linux Mint 22 or Zorin OS 18, because these only have Python 3.12 (#512). Settings → AI Engines → tick AI Instruments → **Install selected**.
+- **Fixed: the waveform on the Remix page was a solid block** for songs that are mastered loud. It now shows how loud the song is, so beats, breaks and drops can be seen, also in the three suggestions.
+- **A clear message instead of "Failed to fetch"** when the AI part of the app does not answer: it now says what to do.
+
 ## 1.0.214
 
 - **Remix, much better club tracks:** the music model now plays your whole song anew as a club version, in the arrangement, tempo and style of the remix. So the music fits the vocals from the start, with more bass and a stronger beat. Its own singing is taken out, and your original vocals go on top.

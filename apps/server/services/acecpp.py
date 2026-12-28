@@ -347,6 +347,7 @@ class Server:
         self.extra = list(extra or [])
         self.lines: list[str] = []
         self.dit: tuple[int, int] | None = None   # (step, steps) of the music model, read from its "[DiT] Step 3/8" lines: a real progress bar
+        self.merging = False                # a LoRA is being worked into the 4-bit model on the processor (about half a minute)
         self.fp16: bool | None = None       # from the start-up line of the Vulkan backend ("fp16: 0" = no fast 16-bit maths)
 
     def start(self, timeout: float = 120.0) -> subprocess.Popen:
@@ -387,6 +388,8 @@ class Server:
                     d = re.search(r"\[DiT\]\s+Step\s+(\d+)\s*/\s*(\d+)", line)
                     if d:
                         self.dit = (int(d.group(1)), int(d.group(2)))
+                    elif "[Adapter] merging on the CPU" in line or "[Adapter] Merge time" in line:
+                        self.merging = "Merge time" not in line
                     elif "[VAE]" in line:
                         self.dit = None             # the music model is done: decoding to audio has no step count
                     self.lines.append(line)
@@ -753,6 +756,8 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
                 # on the processor the first step of a long song takes many minutes: say so, with the running time, instead of looking frozen
                 stage("render", prefix + "making the music on the processor, %d:%02d running; the first step has not finished yet "
                       "(a long song takes hours), a time estimate appears after it" % (s // 60, s % 60))
+            elif srv.merging:
+                stage("render", prefix + "working the LoRA into the model, %d s" % s)
             else:
                 stage("render", prefix + "making the music, %d s" % s)
             if on_step and srv.dit:
@@ -791,8 +796,9 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
                             raise RuntimeError(why + " (" + str(e) + ")") from None
                         raise
                     if "missing cpy op" in text and state["adapter"]:
-                        # the Vulkan program cannot merge a LoRA into the 4-bit model: the song is made without it
-                        msg = "The LoRA cannot be used with the 4-bit model on this graphics card (the Vulkan engine cannot merge it yet); the song is made without it."
+                        # build 1 of the program cannot merge a LoRA into the 4-bit model on Vulkan: the song is made without it
+                        msg = ("The LoRA cannot be used: the engine program is an older one, so the song is made without the LoRA. Start the app again "
+                               "with an internet connection; it then updates the program by itself.")
                         state["adapter"] = ""
                         log("[acestep.cpp] " + msg)
                         if on_warning:

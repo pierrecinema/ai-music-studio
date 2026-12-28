@@ -6,6 +6,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { ServerManager } from './server-manager'
 import { seedvcDir } from './engines'
 import { updateVoiceCpp } from './voicecpp'
+import { updateAceCpp } from './acecpp'
 import { pathWithToolDirs, projectFromArgv } from './platform'
 import { registerIpcHandlers } from './ipc-handlers'
 import { setupUpdater } from './updater'
@@ -197,6 +198,7 @@ app.whenReady().then(async () => {
 
   void serverManager.start()
   void updateVoiceCpp(seedvcDir())
+  void updateAceCpp()
 
   createWindow()
 

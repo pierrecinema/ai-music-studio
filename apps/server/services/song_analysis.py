@@ -57,10 +57,11 @@ def describe(heard: np.ndarray) -> dict:
 
 
 def outline(mono: np.ndarray, columns: int = 2400) -> list[float]:
-    """The wave form for the page: the peak of every column, 0 to 1. Fine enough to see the single beats, like on the other pages"""
+    """The wave form for the page: how loud every column is, 0 to 1. Fine enough to see the single beats. Not the peaks: in a song that is
+    mastered loud they are at the top nearly everywhere, and the picture is one solid block."""
     step = max(1, int(np.ceil(len(mono) / columns)))
-    x = np.abs(mono[: len(mono) // step * step]).reshape(-1, step).max(1)
-    return [round(float(v), 2) for v in x / (float(x.max()) or 1)]
+    x = np.sqrt((mono[: len(mono) // step * step].reshape(-1, step) ** 2).mean(1))
+    return [round(float(v), 2) for v in np.minimum(1, x / (float(np.percentile(x, 99)) or 1))]
 
 
 def analyze_song(path: str) -> dict:

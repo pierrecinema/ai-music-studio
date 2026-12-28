@@ -2701,5 +2701,6 @@
  "Empty: the tempo of the song. A style sets its usual tempo.": "Vazio: o tempo da música. Um estilo define o seu tempo habitual.",
  "like song": "como música",
  "Volume of the vocals": "Volume da voz",
- "Open this song in Create → Remix, to make a club version of it": "Abrir esta música em Criar → Remix para fazer uma versão de club"
+ "Open this song in Create → Remix, to make a club version of it": "Abrir esta música em Criar → Remix para fazer uma versão de club",
+ "The AI part of the app does not answer. After a new installation: Settings → AI Engines → Setup assistant. Otherwise it has just stopped (often because the memory was full) and starts again by itself: wait ten seconds and try again.": "A parte de IA do aplicativo não responde. Após uma nova instalação: Configurações → Motores de IA → Assistente de configuração. Caso contrário, ela acabou de parar (muitas vezes porque a memória estava cheia) e reinicia sozinha: espere dez segundos e tente de novo."
 }

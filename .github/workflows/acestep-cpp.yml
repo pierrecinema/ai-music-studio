@@ -17,19 +17,34 @@ on:
 permissions:
   contents: write
 
+env:
+  BUILD: 2          # count up with every change of changes.patch, together with ACECPP_BUILD (acecpp-files.ts)
+
 jobs:
   build-windows:
     name: "acestep.cpp (Windows x64, Vulkan and CPU)"
     runs-on: windows-latest
     steps:
+      - name: This repository (for the changes)
+        uses: actions/checkout@v4
+        with:
+          path: app
+
       - name: Get the source
         shell: bash
+        env:
+          REF: ${{ inputs.ref }}
         run: |
-          git clone https://github.com/ServeurpersoCom/acestep.cpp src
+          # .github/acestep/changes.patch: a LoRA is merged on the processor when the graphics card cannot unpack the
+          # weights of the 4-bit model (Vulkan), and the weights are packed again much faster, on all cores
+          git clone -c core.autocrlf=false https://github.com/ServeurpersoCom/acestep.cpp src
+          tr -d '\r' < app/.github/acestep/changes.patch > changes.patch
           cd src
-          git checkout "${{ inputs.ref }}"
+          git checkout "$REF"
           git submodule update --init --recursive
           echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          git apply --verbose ../changes.patch
+          git diff --stat
 
       - name: Install Vulkan SDK
         uses: humbletim/install-vulkan-sdk@v1.2
@@ -67,7 +82,9 @@ jobs:
           Copy-Item "build-msvc\Release\*.dll" ../dist/ -ErrorAction SilentlyContinue
           Copy-Item LICENSE ../dist/LICENSE-acestep.cpp.txt
           if (Test-Path ggml/LICENSE) { Copy-Item ggml/LICENSE ../dist/LICENSE-ggml.txt }
-          "acestep.cpp, commit $env:SHA, built from https://github.com/ServeurpersoCom/acestep.cpp (MIT)." | Set-Content ../dist/SOURCE.txt
+          Copy-Item ../changes.patch ../dist/
+          "$env:BUILD" | Set-Content -NoNewline ../dist/build.txt
+          "acestep.cpp, commit $env:SHA, built from https://github.com/ServeurpersoCom/acestep.cpp (MIT) with changes.patch." | Set-Content ../dist/SOURCE.txt
           Get-ChildItem ../dist | Select-Object Name, Length
 
       - name: Smoke test (the program starts, finds its libraries and looks for models)
@@ -92,9 +109,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tag="acestep-cpp-${SHA:0:8}"
+          tag="acestep-cpp-${SHA:0:8}-$BUILD"
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create "$tag" --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
-              --title "acestep.cpp ${SHA:0:8} (engine program for the fast ACE-Step option)" \
-              --notes "Windows build of acestep.cpp (commit $SHA, MIT) for AI Music Studio: Settings → AI Engines downloads it from here. Not an app version."
+              --title "acestep.cpp ${SHA:0:8} build $BUILD (engine program for the fast ACE-Step option)" \
+              --notes "Windows build of acestep.cpp (commit $SHA, MIT, with changes.patch) for AI Music Studio: Settings → AI Engines downloads it from here. Not an app version."
           gh release upload "$tag" acestep-windows-x64.zip --repo "$GITHUB_REPOSITORY" --clobber

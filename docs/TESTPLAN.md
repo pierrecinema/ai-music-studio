@@ -2507,3 +2507,12 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 4. Gleicher Song mit Melodic Techno und Trance: klingt je nach Stil anders.
 5. Rechenzeit notieren (1.0.209 mit XL Turbo: 3:10 für 1:00). Der Gesang des Modells wird zusätzlich herausgetrennt.
 6. Länge 3:00 auf einer Karte mit 4 GB: läuft durch, ein Hinweis sagt, falls das kleinere Turbo-Modell genommen wird.
+
+## 280. Version 1.0.215: LoRA mit den schnellen Modellen
+
+1. App nach dem Update öffnen und etwa eine Minute warten: Die Engine (17 MB) wird im Hintergrund ausgetauscht.
+2. Erstellen, XL Turbo (fast), eine LoRA für XL wählen, 30 Sekunden: Der Fortschritt zeigt „working the LoRA into the model“, danach läuft der Song auf der Karte. Es erscheint kein Hinweis, dass der Song ohne LoRA gemacht wird. Zeit notieren.
+3. Gleicher Song mit gleichem Seed ohne LoRA: klingt hörbar anders.
+4. Stärke 0,75 und 1,0 vergleichen: Was klingt besser?
+5. Erstellen → Remix, ein laut gemasterter Song: Die Wellenform zeigt Beats, Pausen und laute Teile, nicht nur einen Block, auch bei den drei Vorschlägen.
+6. Linux (Ubuntu 24.04, Mint 22, Zorin 18): Einstellungen → AI-Engines → KI-Instrumente → Ausgewählte installieren läuft durch.

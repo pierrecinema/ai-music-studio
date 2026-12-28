@@ -599,3 +599,13 @@ def test_a_program_that_crashes_while_planning_goes_on_the_safer_way(tmp_path, m
     assert acecpp.no_fa_enabled() == (crash == "fa")               # kept only when it helped
     assert any("crashed" in w for w in warnings) == (crash != "memory")
     assert not any("song is tried again" in w for w in warnings)
+
+
+def test_the_merge_of_a_lora_is_shown_while_it_runs():
+    import io
+    srv = acecpp.Server.__new__(acecpp.Server)
+    srv.lines, srv.dit, srv.fp16, srv.merging, seen = [], None, None, False, []
+    srv.log = lambda _l: seen.append(srv.merging)
+    srv.proc = type("P", (), {"stdout": io.BytesIO(b"[Adapter] merging on the CPU\n[Adapter] LoRA merged 256 pairs\n[Adapter] Merge time: 32290.0 ms\n")})()
+    srv._read()
+    assert seen == [True, True, False]

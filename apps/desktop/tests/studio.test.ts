@@ -19,7 +19,7 @@ import { amplify, loadVolume } from '../src/renderer/src/components/my-voice/rec
 import { LENGTHS, singingOrder, speakingNote, stairs, VOWELS } from '../src/renderer/src/components/my-voice/plan'
 import { SENTENCES, sentencesFor } from '../src/renderer/src/components/my-voice/sentences'
 import { stemFile, pianoFocus, deleteBelongsToNotes } from '../src/renderer/src/components/timeline/studioOps'
-import { pickPythonAsset } from '../src/main/macPythonLogic'
+import { LINUX_TARGET, pickPythonAsset } from '../src/main/macPythonLogic'
 import { useMasteringStore } from '../src/renderer/src/stores/mastering.store'
 import { DEFAULT_PARAMS, paramsFromSettings, remixRequest, settingsOf, toRequest } from '../src/renderer/src/components/create/params'
 import { settingLines } from '../src/renderer/src/lib/songSettings'
@@ -70,7 +70,7 @@ import { projectFromArgv, pathWithToolDirs, execSuffix, isAiInstrumentsPython, p
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'fs'
 import { pluginFolders } from '../src/main/plugin-folders'
 import { parseWindowState, pickWindowState } from '../src/main/window-state'
-import { findBuild, pickBuild, planModels, installsOnlyAceCpp } from '../src/main/acecpp-files'
+import { ACECPP_BUILD, PROGRAM_URL, findBuild, pickBuild, planModels, installsOnlyAceCpp } from '../src/main/acecpp-files'
 import { scanSegment } from '../src/renderer/src/audio/dsp/scanSegment'
 import { createAnalyzer, analyze as analyzeWhole } from '../src/renderer/src/audio/master/dsp'
 import { convertPcm, etaText, parseWavHeader, wavSupported, wavFloatHeader } from '../src/renderer/src/audio/wavStream'
@@ -1014,6 +1014,9 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   check('window: a place off every screen (screen unplugged) falls back to maximised', pickWindowState({ x: 3000, y: 0, width: 1300, height: 800, maximized: false }, screens).maximized)
   check('window: broken file or tiny size = first start', parseWindowState('{oops') === null && parseWindowState('{"x":0,"y":0,"width":50,"height":50}') === null)
   check('fast ACE-Step: no build ends the search after the last page', (await findBuild(async (p) => (p === 1 ? pages[1] : []))) === null)
+  const flow = readFileSync('../../.github/workflows/acestep-cpp.yml', 'utf-8')
+  check('fast ACE-Step: the app asks for the build that the workflow makes', flow.includes(`BUILD: ${ACECPP_BUILD} `) &&
+    PROGRAM_URL.endsWith(`/acestep-cpp-${/default: '([0-9a-f]{8})/.exec(flow)?.[1]}-${ACECPP_BUILD}/acestep-windows-x64.zip`))
 }
 
 {
@@ -1132,6 +1135,8 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
     asset('cpython-3.12.8+20260101-aarch64-apple-darwin-install_only.tar.gz'),
     asset('cpython-3.11.14+20260101-aarch64-apple-darwin-debug-full.tar.zst')] }
   check('mac python: takes the newest 3.11 install_only archive for Apple Silicon', pickPythonAsset(rel)?.name === 'cpython-3.11.14+20260101-aarch64-apple-darwin-install_only.tar.gz')
+  const linux = { assets: ['3.11.14', '3.12.12'].flatMap((v) => ['x86_64-unknown-linux-gnu', 'x86_64_v3-unknown-linux-gnu', 'x86_64-unknown-linux-musl', 'aarch64-unknown-linux-gnu'].map((t) => asset(`cpython-${v}+20260101-${t}-install_only.tar.gz`))) }
+  check('linux python: takes 3.11 for every 64-bit processor (#512)', pickPythonAsset(linux, '3.11', LINUX_TARGET)?.name === 'cpython-3.11.14+20260101-x86_64-unknown-linux-gnu-install_only.tar.gz' && pickPythonAsset(rel, '3.11', LINUX_TARGET) === null)
   check('mac python: another minor version can be asked for', pickPythonAsset(rel, '3.12')?.name.startsWith('cpython-3.12.8') === true)
   check('mac python: nothing found gives null', pickPythonAsset({ assets: [] }) === null && pickPythonAsset(null) === null && pickPythonAsset({ assets: [asset('cpython-3.11.9+1-x86_64-apple-darwin-install_only.tar.gz')] }) === null)
   check('ui scale: broken values give 100 %, others snap to a step', clampScale('x') === 1 && clampScale(0) === 1 && clampScale(null) === 1 && clampScale(1.3) === 1.25 && clampScale(5) === 2 && clampScale(0.1) === 0.8)

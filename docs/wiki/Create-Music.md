@@ -114,6 +114,7 @@ Style or sound add-ons for ACE-Step:
 - **Import LoRA file… / folder…** (`.safetensors`, `.pt`, `.bin`), **+ Add LoRA**, strength slider. One LoRA is used per run (the strongest).
 - **Find LoRA on Hugging Face…:** search, see license, likes and downloads, check if it fits the engine, **Download** with progress. An ACE-Step 1.5 LoRA is saved as a folder with its `adapter_config.json`; one downloaded before 0.30.6 as a single file gets its config fetched (or written from the weights) the first time it is used.
 - **Trigger word:** many LoRAs need a certain word in the prompt. With ACE-Step 1.5 the app looks it up in the files of the LoRA or on its Hugging Face page and adds it by itself (since 1.0.214).
+- **LoRA with the fast models (Vulkan: AMD, Intel, NVIDIA):** works since 1.0.215. The processor works the LoRA into the 4-bit model first, about half a minute per song; the progress says so.
 - **Which LoRA fits which model:** ACE-Step v1 uses LoRAs made for v1. **ACE-Step 1.5 turbo** uses LoRAs made for ACE-Step 1.5 (a folder with `adapter_config.json`); LoRAs for the larger **XL** model ("xl" in the name) do not fit turbo and are left out with a note.
 - **Train your own LoRA…:** choose a folder of songs you own, describe each one, choose length and rank; trains on an NVIDIA card or builds a ZIP bundle for another PC.
 

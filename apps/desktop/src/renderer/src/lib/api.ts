@@ -102,6 +102,14 @@ export type ExportFormat = 'wav16' | 'wav24' | 'wav32' | 'aiff' | 'flac' | 'mp3'
 export interface SampleEntry { path: string; name: string; folder: string; root: string; size: number; bpm: number | null }
 export interface KaraokeWord { text: string; start: number; end: number }
 
+// the browser only says "Failed to fetch" when the backend is not there: say what that means and what helps
+async function reach(url: string, init?: RequestInit): Promise<Response> {
+  try { return await fetch(url, init) } catch {
+    const { tr } = await import('../i18n/tr')          // only when it is needed: the unit tests have no language store
+    throw new Error(tr('The AI part of the app does not answer. After a new installation: Settings → AI Engines → Setup assistant. Otherwise it has just stopped (often because the memory was full) and starts again by itself: wait ten seconds and try again.'))
+  }
+}
+
 // the answer of the backend; an error is noted for a problem report
 async function noted(failed: (status: string) => void, answer: Promise<Response>): Promise<Response> {
   try {
@@ -113,7 +121,7 @@ async function noted(failed: (status: string) => void, answer: Promise<Response>
 
 async function post<T>(path: string, body: unknown): Promise<T> {
   const failed = noteAction('POST', path, body)
-  const r = await noted(failed, fetch(`${await baseUrl()}${path}`, {
+  const r = await noted(failed, reach(`${await baseUrl()}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
@@ -140,7 +148,7 @@ function describeError(detail: unknown, fallback: string): string {
 
 async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
   const failed = noteAction(method, path, body)
-  const r = await noted(failed, fetch(`${await baseUrl()}${path}`, {
+  const r = await noted(failed, reach(`${await baseUrl()}${path}`, {
     method,
     headers: { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body)
@@ -153,7 +161,7 @@ async function send<T>(method: string, path: string, body?: unknown): Promise<T>
 }
 
 async function get<T>(path: string): Promise<T> {
-  const r = await fetch(`${await baseUrl()}${path}`)
+  const r = await reach(`${await baseUrl()}${path}`)
   if (!r.ok) throw new Error(r.statusText)
   return r.json()
 }

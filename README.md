@@ -68,11 +68,13 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.214: remixes that sound like club tracks
+### New in 1.0.215: LoRA on every graphics card
 
-- **Remix:** the music model plays your whole song anew as a club version, and your original vocals go on top. The music fits the vocals from the start and has more bass and a stronger beat.
-- **Remix:** fine waveforms, and the three suggestions show your song in the planned arrangement.
-- **Library:** the new button *⇄ Remix* opens a song on the Remix page.
+- **LoRA** now works with the fast ACE-Step models on AMD, Intel and all other cards that use Vulkan. Until now the song was made without it.
+- **Linux:** the app sets up its own Python 3.11 when the system has no fitting version, so AI Instruments can be installed on Ubuntu 24.04, Linux Mint 22 and Zorin OS 18.
+- A clear message instead of "Failed to fetch" when the AI part of the app does not answer.
+- Since 1.0.214: **Remix:** the music model plays your whole song anew as a club version, and your original vocals go on top. The Library has a *⇄ Remix* button for every song.
+- Since 1.0.214: the trigger word of a LoRA is added to the prompt by itself.
 - Since 1.0.213: when the new music has only a faint kick, the kick of the style plays in its place.
 - Since 1.0.212: **Remix:** the new music follows the chords of your song. Each part is built from the bars that fit the vocals best.
 - Since 1.0.212: no more double kick where the app adds the drums of the style.

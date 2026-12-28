@@ -30,6 +30,7 @@ If the app closed unexpectedly or the window stopped working, the next start ask
 | Problem | Solution |
 |---|---|
 | Status bar: *AI backend offline* | [[Settings]] → AI Engines: is Python 3.11/3.12 installed? Run **Install selected**. Right after the start or an update it can say this for a few seconds; Create checks again by itself |
+| *Failed to fetch* (since 1.0.215: *The AI part of the app does not answer*) | New installation: [[Settings]] → AI Engines → **Setup assistant**. It worked before: the memory was probably full, the AI part starts again by itself; close other programs, wait ten seconds and try again, in the Stem Splitter with *Fast* |
 | After updating to 1.0.11 to 1.0.14: *Backend offline*, no model to choose, every engine "not installed" although the backend runs | A bug of those versions (fixed in 1.0.15): update to 1.0.15 and restart the app |
 | A package fails to install | Read the end of the log in AI Engines, press **Install selected** again; if it stays, send the log |
 | Windows shows "Windows protected your PC" | The installer is not code-signed yet: **More info → Run anyway** |

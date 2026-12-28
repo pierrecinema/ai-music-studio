@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.211
+
+- **Fixed: remixes could still come out without a kick,** most of all trance. The app took a pumping bass line for a kick and added only quiet hi-hats. It now recognizes a kick by its strike on the beat, and plays the drums of the style from the first bar on when there is none.
+- **Remix: claps and hi-hats of the added drums are louder.** They were hard to hear next to the kick.
+
 ## 1.0.210
 
 - **Remix: the styles sound clearly different now.** Before, most remixes came out like deep house, whatever style you chose. The model now gets only the words of your style and plays the new music freely, at the tempo and in the key of your song.

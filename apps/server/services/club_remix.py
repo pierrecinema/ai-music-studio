@@ -476,35 +476,37 @@ KEYS_LEVEL = ((0.05, 0.15), (1.2, 0.5))       # clarity of the notes in the new 
 NO_CHORDS = 0.12        # finished songs measure 0.23 to 0.43, the owner's remix that "sounds strange" 0.03
 
 
-KICK_CLEAR, TOPS_CLEAR = 8.0, 14.0       # dB, club_arrange.groove: below that the drums of the style join in
-
-
 def drums_for(music: np.ndarray, sr: int, plan: dict) -> np.ndarray | None:
-    """The drums of the style where the new music has no beat of its own (the model sometimes plays only pads). None: it has one."""
+    """The drums of the style where the new music has no beat of its own (the model sometimes plays only pads and a bass). None: it has one."""
     from services import club_arrange as ca, club_drums
-    bar = 240 / plan["tempo"]
-    kick, tops = ca.groove(music, sr, bar, plan["plan"])
-    groups = (("Kick",) if kick < KICK_CLEAR else ()) + (("Claps", "Hi-Hats", "Percussion") if tops < TOPS_CLEAR or kick < KICK_CLEAR else ())
-    if not groups:
-        return None
-    played = {g: club_drums.render(plan["kit"], plan["tempo"], [True] * plan["bars"], sr, g)[0] for g in groups}
+    bar, four = 240 / plan["tempo"], len(club_drums.KITS[plan["kit"]]["kick"]) == 4
+    has = {k: ca.groove(music, sr, bar, s["at"], s["bars"], four) for k, s in enumerate(plan["plan"]) if s["part"] not in ("break", "build")}
+    drops = [has[k] for k, s in enumerate(plan["plan"]) if s["part"] == "drop"]
+    # one groove for the whole track: missing in a drop, it is played everywhere
+    needs = [any(not d[g] for d in drops) for g in (0, 1)]
     out = np.zeros_like(music)
-    for s in plan["plan"]:
-        a, b = (int(round(k * bar * sr)) for k in (s["at"], s["at"] + s["bars"]))
-        for g, x in played.items():
-            x = x[a:b]
-            if s["part"] == "break" or (s["part"] in ("intro", "outro") and g == "Claps") or (s["part"] == "build" and g == "Kick"):
-                continue
+    band = lambda x, lo, hi: float(np.sqrt(np.mean(club_drums._band(x.mean(1), sr, lo, hi) ** 2)))  # noqa: E731
+    drop = np.concatenate([music[int(s["at"] * bar * sr):int((s["at"] + s["bars"]) * bar * sr)] for s in plan["plan"] if s["part"] == "drop"] or [music])
+    middle, deep = band(drop, 150, 1000), band(drop, 35, 110)
+    # as loud as in a house track of the model the owner liked: the kick 2 dB over the middle of the music (and never below its bass), claps and
+    # hi-hats 9 dB below it
+    for g, groups, (lo, hi), level in ((0, ("Kick",), (35, 110), 2), (1, ("Claps", "Hi-Hats", "Percussion"), (1500, 12000), -9)):
+        where = [s for k, s in enumerate(plan["plan"]) if s["part"] != "break" and (needs[g] if s["part"] == "build" else needs[g] or not has[k][g])]
+        if g == 0:
+            where = [s for s in where if s["part"] != "build"]
+        if not where:
+            continue
+        played = {n: club_drums.render(plan["kit"], plan["tempo"], [True] * plan["bars"], sr, n)[0] for n in groups}
+        gain = max(middle * 10 ** (level / 20), deep if g == 0 else 0) / (band(sum(played.values()), lo, hi) or 1)
+        for s in where:
+            a, b = (int(round(k * bar * sr)) for k in (s["at"], s["at"] + s["bars"]))
+            x = sum(v[a:b] for n, v in played.items() if not (n == "Claps" and s["part"] in ("intro", "outro")))
             if s["part"] == "build":                                     # rises, and one beat of silence before the drop
                 x = x * np.linspace(0.2, 1, len(x), dtype=np.float32)[:, None]
                 x[-int(bar / 4 * sr):] = 0
-            out[a:a + len(x)] += x[: max(0, len(out) - a)]
-    drop = np.concatenate([np.arange(int(s["at"] * bar * sr), min(len(music), int((s["at"] + s["bars"]) * bar * sr))) for s in plan["plan"] if s["part"] == "drop"])
-    band = lambda x, lo, hi: float(np.sqrt(np.mean(club_drums._band(x[drop].mean(1), sr, lo, hi) ** 2)))  # noqa: E731
-    # as loud as in the demos with a real groove: the kick 2 dB over the middle of the music, the hats 11 dB below it
-    want = band(music, 150, 1000) * 10 ** ((2 if "Kick" in groups else -11) / 20)
-    now = band(out, 35, 110) if "Kick" in groups else band(out, 1500, 5000)
-    return out * (want / now) if now > 1e-6 else None
+            x = x[: max(0, len(out) - a)]
+            out[a:a + len(x)] += x * gain
+    return out if np.any(out) else None
 
 
 def with_chords(music: np.ndarray, sr: int, plan: dict) -> np.ndarray:

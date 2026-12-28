@@ -70,7 +70,7 @@ import { projectFromArgv, pathWithToolDirs, execSuffix, isAiInstrumentsPython, p
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'fs'
 import { pluginFolders } from '../src/main/plugin-folders'
 import { parseWindowState, pickWindowState } from '../src/main/window-state'
-import { findBuild, pickBuild, planModels, installsOnlyAceCpp } from '../src/main/acecpp-files'
+import { ACECPP_BUILD, PROGRAM_URL, findBuild, pickBuild, planModels, installsOnlyAceCpp } from '../src/main/acecpp-files'
 import { scanSegment } from '../src/renderer/src/audio/dsp/scanSegment'
 import { createAnalyzer, analyze as analyzeWhole } from '../src/renderer/src/audio/master/dsp'
 import { convertPcm, etaText, parseWavHeader, wavSupported, wavFloatHeader } from '../src/renderer/src/audio/wavStream'
@@ -1014,6 +1014,9 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   check('window: a place off every screen (screen unplugged) falls back to maximised', pickWindowState({ x: 3000, y: 0, width: 1300, height: 800, maximized: false }, screens).maximized)
   check('window: broken file or tiny size = first start', parseWindowState('{oops') === null && parseWindowState('{"x":0,"y":0,"width":50,"height":50}') === null)
   check('fast ACE-Step: no build ends the search after the last page', (await findBuild(async (p) => (p === 1 ? pages[1] : []))) === null)
+  const flow = readFileSync('../../.github/workflows/acestep-cpp.yml', 'utf-8')
+  check('fast ACE-Step: the app asks for the build that the workflow makes', flow.includes(`BUILD: ${ACECPP_BUILD} `) &&
+    PROGRAM_URL.endsWith(`/acestep-cpp-${/default: '([0-9a-f]{8})/.exec(flow)?.[1]}-${ACECPP_BUILD}/acestep-windows-x64.zip`))
 }
 
 {

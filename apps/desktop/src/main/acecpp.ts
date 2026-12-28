@@ -1,6 +1,6 @@
 // The fast ACE-Step engine (Settings → AI Engines → "ACE-Step fast"): the acestep.cpp program (Vulkan, so AMD / Intel
 // graphics cards work, also old ones; NVIDIA through Vulkan too) plus GGUF model files. Windows only for now.
-import { createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'fs'
+import { createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync } from 'fs'
 import { join } from 'path'
 import { spawn } from 'child_process'
 import { Readable } from 'stream'
@@ -8,7 +8,7 @@ import { pipeline } from 'stream/promises'
 import { app } from 'electron'
 import { enginesRoot, modelsDir } from './settings'
 import { isWindows } from './platform'
-import { BUILD_ASSET, BUILD_REPO, MODEL_REPO, modelUrl, findBuild, planModels, type Release } from './acecpp-files'
+import { ACECPP_BUILD, BUILD_ASSET, BUILD_REPO, MODEL_REPO, PROGRAM_URL, modelUrl, findBuild, planModels, type Release } from './acecpp-files'
 
 export const acecppDir = (): string => join(enginesRoot(), 'acestep-cpp')
 export const acecppModels = (): string => join(modelsDir(), 'acestep-cpp')
@@ -63,6 +63,28 @@ export async function unzip(zip: string, dest: string): Promise<void> {
     p.on('error', rej)
     p.on('exit', (c) => (c === 0 ? res() : rej(new Error(`unpacking failed (${c})`))))
   })
+}
+
+/** At the start of the app: the program of an earlier app version is replaced by itself (the models stay). The new one is unpacked next to
+ *  the old one and then put in its place; without internet the old one stays. */
+export async function updateAceCpp(): Promise<void> {
+  const dir = acecppDir(), fresh = dir + '-new', old = dir + '-old'
+  const zip = join(app.getPath('temp'), `ams-acecpp-${Date.now()}.zip`)
+  try {
+    if (!isWindows() || !existsSync(join(dir, exeName()))) return
+    const build = join(dir, 'build.txt')
+    if (existsSync(build) && readFileSync(build, 'utf-8').trim() === ACECPP_BUILD) return
+    await fetchFile(PROGRAM_URL, zip, (l) => console.log(`[acestep.cpp] ${l}`))
+    rmSync(fresh, { recursive: true, force: true }); mkdirSync(fresh, { recursive: true })
+    await unzip(zip, fresh)
+    if (!existsSync(join(fresh, exeName())) || !existsSync(join(fresh, 'build.txt'))) throw new Error('the program is not complete')
+    rmSync(old, { recursive: true, force: true })
+    renameSync(dir, old)                    // fails while a song is being made: then it is tried again at the next start
+    try { renameSync(fresh, dir) } catch (e) { renameSync(old, dir); throw e }
+    rmSync(old, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 })
+    console.log(`[acestep.cpp] the engine program is now build ${ACECPP_BUILD}`)
+  } catch (e) { console.error('[acestep.cpp] the engine program could not be updated:', e)
+  } finally { rmSync(zip, { force: true }); rmSync(zip + '.part', { force: true }); rmSync(fresh, { recursive: true, force: true }) }
 }
 
 export async function installAceCpp(log: (l: string) => void): Promise<{ ok: boolean; error?: string }> {

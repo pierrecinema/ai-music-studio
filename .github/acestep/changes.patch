@@ -1,0 +1,261 @@
+diff --git a/src/adapter-merge.h b/src/adapter-merge.h
+index 3108b54..df51426 100644
+--- a/src/adapter-merge.h
++++ b/src/adapter-merge.h
+@@ -39,6 +39,11 @@
+ #include "yyjson.h"
+ 
+ #include <sys/stat.h>
++
++#include <thread>
++#if defined(__SSE2__) || defined(_M_X64)
++#    include <emmintrin.h>
++#endif
+ #ifdef _WIN32
+ #    ifndef S_ISDIR
+ #        define S_ISDIR(m) (((m) & _S_IFMT) == _S_IFDIR)
+@@ -215,6 +220,174 @@ static int adapter_read_lokr_dim(const STFile & st) {
+     return dim;
+ }
+ 
++// Q4_K packing with the same search as quantize_row_q4_K_ref (21 candidate scales per 32 weights, weighted least squares), but the error of a
++// candidate follows from the sums of the fit, and the loops run in lanes the compiler can vectorize: several times faster.
++struct adapter_block_q4_K {
++    ggml_fp16_t d, dmin;
++    uint8_t     scales[12];
++    uint8_t     qs[128];
++};
++
++static float adapter_q4_K_scale(const float * x, float * the_min) {
++    const int LANES = 8;
++    float     w[32], lo[LANES], hi[LANES], q[LANES] = { 0 };
++    for (int k = 0; k < LANES; k++) {
++        lo[k] = hi[k] = x[k];
++    }
++    for (int i = 0; i < 32; i += LANES) {
++        for (int k = 0; k < LANES; k++) {
++            float v = x[i + k];
++            lo[k]   = v < lo[k] ? v : lo[k];
++            hi[k]   = v > hi[k] ? v : hi[k];
++            q[k] += v * v;
++        }
++    }
++    float min = 0.0f, max = hi[0], sum_x2 = 0.0f;
++    for (int k = 0; k < LANES; k++) {
++        min = std::min(min, lo[k]);
++        max = std::max(max, hi[k]);
++        sum_x2 += q[k];
++    }
++    *the_min = -min;
++    if (!(max > min)) {
++        return 0.0f;
++    }
++    float av = sqrtf(sum_x2 / 32), a[LANES] = { 0 }, b[LANES] = { 0 }, c[LANES] = { 0 };
++    for (int i = 0; i < 32; i += LANES) {
++        for (int k = 0; k < LANES; k++) {
++            float v = x[i + k], u = av + fabsf(v);
++            w[i + k] = u;
++            a[k] += u;
++            b[k] += u * v;
++            c[k] += u * v * v;
++        }
++    }
++    float sw = 0.0f, sx = 0.0f, sxx = 0.0f;
++    for (int k = 0; k < LANES; k++) {
++        sw += a[k];
++        sx += b[k];
++        sxx += c[k];
++    }
++    float best = 0.0f, scale = 0.0f;
++    for (int step = -1; step <= 20; step++) {  // -1: the plain range
++        float inv = (step < 0 ? 15.0f : 14.0f + 0.1f * step) / (max - min);
++        float sl = 0.0f, sl2 = 0.0f, sxl = 0.0f;
++#if defined(__SSE2__) || defined(_M_X64)
++        const __m128 vinv = _mm_set1_ps(inv), vmin = _mm_set1_ps(min), top = _mm_set1_ps(15.0f);
++        __m128       v1 = _mm_setzero_ps(), v2 = _mm_setzero_ps(), v3 = _mm_setzero_ps();
++        for (int i = 0; i < 32; i += 4) {
++            __m128 v = _mm_loadu_ps(x + i);
++            __m128 l = _mm_cvtepi32_ps(_mm_cvtps_epi32(_mm_min_ps(_mm_mul_ps(vinv, _mm_sub_ps(v, vmin)), top)));
++            __m128 u = _mm_mul_ps(_mm_loadu_ps(w + i), l);
++            v1       = _mm_add_ps(v1, u);
++            v2       = _mm_add_ps(v2, _mm_mul_ps(u, l));
++            v3       = _mm_add_ps(v3, _mm_mul_ps(u, v));
++        }
++        float t[12];
++        _mm_storeu_ps(t, v1);
++        _mm_storeu_ps(t + 4, v2);
++        _mm_storeu_ps(t + 8, v3);
++        for (int k = 0; k < 4; k++) {
++            sl += t[k];
++            sl2 += t[k + 4];
++            sxl += t[k + 8];
++        }
++#else
++        for (int i = 0; i < 32; i++) {
++            float v = inv * (x[i] - min) + 0.5f;
++            float l = (float) (int) (v < 15.0f ? v : 15.0f);
++            float u = w[i] * l;
++            sl += u;
++            sl2 += u * l;
++            sxl += u * x[i];
++        }
++#endif
++        float s = 1.0f / inv, m = min;
++        if (step >= 0) {
++            float D = sw * sl2 - sl * sl;
++            if (!(D > 0.0f)) {
++                continue;
++            }
++            s = (sw * sxl - sx * sl) / D;
++            m = (sl2 * sx - sl * sxl) / D;
++            if (m > 0.0f) {
++                m = 0.0f;
++                s = sxl / sl2;
++            }
++        }
++        float err = s * s * sl2 + 2.0f * s * m * sl + m * m * sw - 2.0f * s * sxl - 2.0f * m * sx + sxx;
++        if (step < 0 || err < best) {
++            best  = err;
++            scale = s;
++            min   = m;  // the next candidates start from here, as in the library
++        }
++    }
++    *the_min = -min;
++    return scale;
++}
++
++static void adapter_quantize_q4_K(const float * x, void * dst, int64_t n) {
++    static_assert(sizeof(adapter_block_q4_K) == 144, "wrong q4_K block size");
++    adapter_block_q4_K * y = (adapter_block_q4_K *) dst;
++    for (int64_t b = 0; b < n / 256; b++, x += 256, y++) {
++        float   scales[8], mins[8], max_scale = 0.0f, max_min = 0.0f;
++        uint8_t L[256];
++        for (int j = 0; j < 8; j++) {
++            scales[j] = adapter_q4_K_scale(x + 32 * j, &mins[j]);
++            max_scale = std::max(max_scale, scales[j]);
++            max_min   = std::max(max_min, mins[j]);
++        }
++        y->d      = ggml_fp32_to_fp16(max_scale / 63.0f);
++        y->dmin   = ggml_fp32_to_fp16(max_min / 63.0f);
++        float d63 = ggml_fp16_to_fp32(y->d), m63 = ggml_fp16_to_fp32(y->dmin);
++        float is = max_scale > 0.0f ? 63.0f / max_scale : 0.0f, im = max_min > 0.0f ? 63.0f / max_min : 0.0f;
++        for (int j = 0; j < 8; j++) {
++            int ls = std::max(0, std::min(63, (int) lrintf(is * scales[j])));
++            int lm = std::max(0, std::min(63, (int) lrintf(im * mins[j])));
++            if (j < 4) {
++                y->scales[j]     = (uint8_t) ls;
++                y->scales[j + 4] = (uint8_t) lm;
++            } else {
++                y->scales[j + 4] = (uint8_t) ((ls & 0xF) | ((lm & 0xF) << 4));
++                y->scales[j - 4] |= (uint8_t) ((ls >> 4) << 6);
++                y->scales[j] |= (uint8_t) ((lm >> 4) << 6);
++            }
++            float d = d63 * ls, dm = m63 * lm, inv = d != 0.0f ? 1.0f / d : 0.0f;
++            for (int i = 0; i < 32; i++) {
++                float v       = (x[32 * j + i] + dm) * inv + 0.5f;
++                v             = v < 15.0f ? v : 15.0f;
++                L[32 * j + i] = (uint8_t) (int) (v > 0.0f ? v : 0.0f);
++            }
++        }
++        for (int j = 0; j < 4; j++) {
++            for (int l = 0; l < 32; l++) {
++                y->qs[32 * j + l] = (uint8_t) (L[64 * j + l] | (L[64 * j + l + 32] << 4));
++            }
++        }
++    }
++}
++
++// Pack rows on all cores of the processor.
++static void adapter_quantize_rows(enum ggml_type type, const float * src, void * dst, int64_t nrows, int64_t n_per_row) {
++    const size_t             row = ggml_row_size(type, n_per_row);
++    const int64_t            nt  = std::max<int64_t>(1, std::min<int64_t>(nrows, std::thread::hardware_concurrency()));
++    std::vector<std::thread> pool;
++    ggml_quantize_init(type);
++    for (int64_t t = 0; t < nt; t++) {
++        const int64_t from = nrows * t / nt, to = nrows * (t + 1) / nt;
++        pool.emplace_back([=]() {
++            if (type == GGML_TYPE_Q4_K) {
++                adapter_quantize_q4_K(src + from * n_per_row, (char *) dst + from * row, (to - from) * n_per_row);
++            } else {
++                ggml_quantize_chunk(type, src + from * n_per_row, (char *) dst + from * row, 0, to - from, n_per_row, NULL);
++            }
++        });
++    }
++    for (auto & th : pool) {
++        th.join();
++    }
++}
++
+ // Requant F32 data back to original type. Writes into dst buffer.
+ // Returns the number of bytes written. Used only as host fallback when the
+ // backend lacks an F32 -> native cast kernel (K-quants on CUDA today).
+@@ -231,7 +404,7 @@ static size_t adapter_requant(const float * src, void * dst, int64_t nel, int64_
+         // quantized types: use ggml_quantize_chunk (handles block alignment)
+         int64_t nrows = nel / n_per_row;
+         size_t  qsize = ggml_row_size(type, n_per_row) * (size_t) nrows;
+-        ggml_quantize_chunk(type, src, dst, 0, nrows, n_per_row, NULL);
++        adapter_quantize_rows(type, src, dst, nrows, n_per_row);
+         return qsize;
+     }
+ 
+@@ -255,6 +428,9 @@ static bool adapter_backend_can_encode(ggml_backend_t backend, enum ggml_type ty
+     if (type == GGML_TYPE_F32) {
+         return true;
+     }
++    if (type == GGML_TYPE_Q4_K) {
++        return false;  // adapter_quantize_rows is much faster than the cast on the processor
++    }
+     size_t                  meta   = ggml_tensor_overhead() * 4 + 1024;
+     struct ggml_init_params params = { meta, NULL, true };
+     struct ggml_context *   ctx    = ggml_init(params);
+@@ -327,6 +503,28 @@ static bool adapter_detect_lokr(const STFile & st) {
+     return false;
+ }
+ 
++// True when the backend can unpack every weight type of the model to F32 (ggml_cast), which the merge graph needs.
++static bool adapter_backend_can_decode(ggml_backend_t backend, const GGUFModel & gf) {
++    for (int64_t i = 0; i < gguf_get_n_tensors(gf.gguf); i++) {
++        enum ggml_type type = gguf_get_tensor_type(gf.gguf, i);
++        if (!ggml_is_quantized(type)) {
++            continue;
++        }
++        struct ggml_init_params params = { ggml_tensor_overhead() * 4, NULL, true };
++        struct ggml_context *   ctx    = ggml_init(params);
++        if (!ctx) {
++            return false;
++        }
++        struct ggml_tensor * src = ggml_new_tensor_2d(ctx, type, ggml_blck_size(type), 1);
++        bool                 ok  = ggml_backend_supports_op(backend, ggml_cast(ctx, src, GGML_TYPE_F32));
++        ggml_free(ctx);
++        if (!ok) {
++            return false;
++        }
++    }
++    return true;
++}
++
+ // Merge one base tensor with an adapter delta entirely inside a backend graph.
+ //
+ // Responsibilities split between caller and helper:
+diff --git a/src/dit.h b/src/dit.h
+index 54f7f8f..e7d77d5 100644
+--- a/src/dit.h
++++ b/src/dit.h
+@@ -421,7 +421,16 @@ static bool dit_ggml_load(DiTGGML *    m,
+     // Merge adapter deltas into projection weights (before GPU upload and QKV fusion)
+     if (adapter_path) {
+         Timer adapter_timer;
+-        if (!adapter_merge(&m->wctx, gf, adapter_path, adapter_scale, m->backend)) {
++        // the graphics card cannot unpack these weights itself (Vulkan and the K-quants): merge on the processor
++        ggml_backend_t merge_cpu = adapter_backend_can_decode(m->backend, gf) ? NULL : cpu_backend_new((int) std::max(1u, std::thread::hardware_concurrency()));
++        if (merge_cpu) {
++            fprintf(stderr, "[Adapter] merging on the CPU\n");
++        }
++        bool merged = adapter_merge(&m->wctx, gf, adapter_path, adapter_scale, merge_cpu ? merge_cpu : m->backend);
++        if (merge_cpu) {
++            ggml_backend_free(merge_cpu);
++        }
++        if (!merged) {
+             fprintf(stderr, "[Adapter] FATAL: no tensors merged (model mismatch)\n");
+             gf_close(&gf);
+             return false;

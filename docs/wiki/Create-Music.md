@@ -196,6 +196,8 @@ Next to *Loops*: this page makes a **club version** (or any other version) of a 
 
 **How it is made** (with the original vocals and without vocals): the app finds the verse and the chorus of the song (the chorus is what is sung strongly and comes back) and plans a club track. The ACE-Step model you have chosen plays new music freely in your style, at the tempo and in the key of the song (since 1.0.210; before, it played from a sketch of the song, and the styles sounded too much alike). The app puts the music exactly on the beat. If it has no beat of its own, the **drums of the style** join in. The original vocals are arranged into the new music: a hint of the chorus in the intro, chopped faster and faster in the build-up, the chorus in the drops, more room in the break, echoes at the ends of the lines. Their level is set by ear.
 
+**In harmony with the vocals:** the app compares every bar of the new music with the vocals and the chords of the song, and builds each part from the bars that fit best. Where few of them fit, the chords of your song lead.
+
 **Which model:** *ACE-Step 1.5 XL Turbo, fast* plays the styles more clearly than the small Turbo model. Every seed gives another remix: if one does not sound like the style, make another one.
 
 **Mix it yourself:** with the original vocals, **→ Studio** puts the tracks of the remix (vocals, vocal effects, instruments, music, and drums if the app added them) on tracks of their own, in one group and in time. They are also saved in the [[Library]] under *Stems*: **All stems into the Studio**.

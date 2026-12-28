@@ -220,3 +220,15 @@ def test_the_drums_of_the_style_join_in_only_where_the_beat_is_missing():
     assert level(10) > 0.2 and level(17) == 0 and np.abs(made[int(7.76 * bar * sr):int(7.99 * bar * sr)]).max() == 0      # drop, break, silence before the drop
     own = club_drums.render("house", tempo, [True] * at, sr)[0][: len(pads)]
     assert cr.drums_for(pads + own, sr, plan) is None                        # music with a groove stays as it is
+    soft = pads + np.where((t < 4 * bar)[:, None], club_drums._band(own[:, 0], sr, 30, 90)[:, None], own).astype(np.float32)      # a dull kick in the intro is not recognized
+    assert not ca.groove(soft, sr, bar, 0, 4)[0] and ca.groove(soft, sr, bar, 8, 8)[0]
+    assert cr.drums_for(soft, sr, plan) is None                              # no second kick
+
+
+def test_a_faint_kick_is_taken_out_before_the_kick_of_the_app_joins():
+    pytest.importorskip("librosa")
+    from services import club_drums
+    sr, beat = 22050, 60 / 126
+    own = club_drums.render("house", 126.0, [True] * 8, sr, "Kick")[0]
+    strike = lambda x: np.sqrt(np.mean([np.mean(club_drums._band(x.mean(1), sr, 35, 400)[int(k * beat * sr):int((k * beat + 0.05) * sr)] ** 2) for k in range(1, 30)]))  # noqa: E731
+    assert strike(cr.without_kick(own, sr)) < 0.3 * strike(own)

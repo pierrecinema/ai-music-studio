@@ -81,10 +81,10 @@ def _key(name: str) -> tuple[int, str]:
     return root % 12, "minor" if mode.strip().lower().startswith("min") else "major"
 
 
-def _saw(freq: float, t: np.ndarray, voices: int, spread: float, sr: int, rng: np.random.Generator) -> np.ndarray:
-    """detuned saws without the tones above what the sample rate can hold"""
+def _saw(freq: float, t: np.ndarray, voices: int, spread: float, sr: int, rng: np.random.Generator, hz: float) -> np.ndarray:
+    """detuned saws up to a good octave above `hz`, where the filter takes the rest away anyway"""
     out = np.zeros(len(t))
-    top = min(40, int(0.42 * sr / freq))
+    top = max(1, min(40, int(min(0.42 * sr, 2.5 * hz) / freq)))
     for d in (np.linspace(-spread, spread, voices) if voices > 1 else (0.0,)):
         f, p = freq * 2 ** (d / 1200), rng.uniform(0, 1)
         out += sum(np.sin(2 * np.pi * k * (f * t + p)) / k for k in range(1, top + 1))
@@ -101,16 +101,16 @@ def _note(kind: str, midi: int, seconds: float, sr: int, bright: float) -> np.nd
     for side in (0, 1):
         rng = np.random.default_rng(midi * 2 + side)
         if kind == "pad":
-            x = low(_saw(f, t, 3, 12, sr, rng), 500 + 1800 * bright) * np.minimum(1, t / 0.25)
+            x = low(_saw(f, t, 3, 12, sr, rng, 500 + 1800 * bright), 500 + 1800 * bright) * np.minimum(1, t / 0.25)
         elif kind == "saws":
-            x = low(_saw(f, t, 5, 18, sr, rng), 1500 + 6000 * bright) * np.minimum(1, t / 0.01)
+            x = low(_saw(f, t, 5, 18, sr, rng, 1500 + 6000 * bright), 1500 + 6000 * bright) * np.minimum(1, t / 0.01)
         elif kind in ("arp", "acid"):
-            raw = _saw(f, t, 2 if kind == "arp" else 1, 6, sr, np.random.default_rng(midi))
+            raw = _saw(f, t, 2 if kind == "arp" else 1, 6, sr, np.random.default_rng(midi), 1800 + 5000 * bright)
             fall = np.exp(-t * (11 if kind == "arp" else 16))
             x = (low(raw, 500 + 500 * bright) * (1 - fall) + low(raw, 1800 + 5000 * bright) * fall) * np.exp(-t * 7)
             x = np.tanh(3 * x) if kind == "acid" else x
         elif kind == "stab":
-            x = low(_saw(f, t, 3, 10, sr, rng), 1200 + 3500 * bright) * np.exp(-t * 14)
+            x = low(_saw(f, t, 3, 10, sr, rng, 1200 + 3500 * bright), 1200 + 3500 * bright) * np.exp(-t * 14)
         elif kind == "pluck":
             x = (np.sin(2 * np.pi * f * t) + 0.5 * np.sin(2 * np.pi * 4 * f * t) * np.exp(-t * 25) + 0.25 * np.sin(2 * np.pi * 2 * f * t)) * np.exp(-t * 9)
         elif kind == "epiano":
@@ -120,11 +120,11 @@ def _note(kind: str, midi: int, seconds: float, sr: int, bright: float) -> np.nd
         elif kind == "organ":
             x = sum(np.sin(2 * np.pi * k * f * t) * w for k, w in ((1, 1), (2, 0.7), (3, 0.5), (4, 0.3))) * np.exp(-t * 5)
         elif kind == "reese":
-            x = low(_saw(f, t, 3, 22, sr, np.random.default_rng(midi)), 500 + 700 * bright)
+            x = low(_saw(f, t, 3, 22, sr, np.random.default_rng(midi), 500 + 700 * bright), 500 + 700 * bright)
         elif kind == "log":
             x = np.tanh(2 * np.sin(2 * np.pi * (f * t + 0.6 * (1 - np.exp(-t * 40))))) * np.exp(-t * 5)
         else:
-            x = low(_saw(f, t, 1, 0, sr, np.random.default_rng(midi)), 280 + 500 * bright) * np.exp(-t * 4) + 0.6 * np.sin(2 * np.pi * f * t) * np.exp(-t * 4)
+            x = low(_saw(f, t, 1, 0, sr, np.random.default_rng(midi), 280 + 500 * bright), 280 + 500 * bright) * np.exp(-t * 4) + 0.6 * np.sin(2 * np.pi * f * t) * np.exp(-t * 4)
         sides.append(x)
     x = np.stack(sides, 1).astype(np.float32)
     end = min(len(x), int((0.15 if kind in ("pad", "saws") and seconds > 0.5 else 0.01) * sr))

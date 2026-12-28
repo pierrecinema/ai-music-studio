@@ -46,6 +46,11 @@ STYLES = {
     "hip hop": "hip hop, boom bap drums, hard snare, deep 808 bass, sampled melody loop",
     "synthwave": "synthwave, 80s analog synths, gated reverb snare, pulsing bass arpeggio, nostalgic neon atmosphere",
 }
+DARK = ("melodic techno", "techno")
+# Without such words the model often plays drums and noise only (measured 28.12.2026, clarity of the notes: 0.02 and 0.03 without, 0.23 and 0.14 with them)
+NOTES = "catchy synth hook, lush wide synth chords, atmospheric pads"
+NOTES_PLAYED = "catchy melodic hook, rich warm chords, atmospheric pads"
+PLAYED_STYLES = ("house", "deep house", "afro house", "disco", "amapiano", "reggaeton", "lofi hip hop", "hip hop")
 QUIET = ("lofi hip hop", "hip hop", "synthwave")          # not made for the dance floor
 
 
@@ -57,6 +62,8 @@ def style_text(prompt: str) -> str:
         return prompt
     name = m[1].lower()
     text = prompt[:m.start()] + STYLES[name] + prompt[m.end():]
+    if name in DARK:
+        return text + ", dark hypnotic club remix for the dance floor, modern polished club mix"
     return text + (", energetic club remix for the dance floor, modern polished club mix" if name not in QUIET else ", modern polished remix")
 
 
@@ -121,9 +128,10 @@ def layout(sung: list[float], want: int) -> list[int | None]:
 def club_caption(caption: str, power: int = 60) -> str:
     """The style with the words that make a whole club track of it. power: 0 relaxed .. 100 peak time"""
     if power <= 40:
-        caption = caption.replace("energetic club remix", "relaxed club remix")
+        caption = caption.replace("energetic club remix", "relaxed club remix").replace("dark hypnotic club remix", "relaxed club remix")
+    notes = NOTES_PLAYED if next((n for n in sorted(STYLES, key=len, reverse=True) if n in caption.lower()), "") in PLAYED_STYLES else NOTES
     feel = ["warm laid-back groove, soft drums"] if power <= 40 else ["hard-hitting drums, relentless peak time energy"] if power >= 75 else []
-    return ", ".join([t for t in (x.strip() for x in caption.split(",")) if t and t.lower() != "instrumental"] + feel + [CLUB_WORDS])
+    return ", ".join([t for t in (x.strip() for x in caption.split(",")) if t and t.lower() != "instrumental"] + [notes] + feel + [CLUB_WORDS])
 
 
 def phrase_start(levels: np.ndarray) -> int:
@@ -344,7 +352,7 @@ def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_
     """Writes what the music model plays from (`out_wav`) and says how the remix is laid out: bpm, seconds, key, warnings. keep and none: the
     sketch of a new club track (services/club_arrange.py). sing: the song itself, at the new tempo and length."""
     import soundfile as sf
-    from services import beats, club_arrange as ca, club_drums, revoice
+    from services import beats, club_arrange as ca, club_drums, club_keys, revoice
     from services.samples import analyze
     if mode not in MODES:
         raise ValueError("Unknown remix mode: %s" % mode)
@@ -413,6 +421,13 @@ def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_
     drums = sum(club_drums.render(kit, target, [True] * longest, sr, g)[0] for g in ("Kick", "Claps", "Hi-Hats", "Percussion")) * (0.64 + 0.006 * power)
     floor = len(club_drums.KITS[kit]["kick"]) == 4 and ca.four_on_the_floor(music, sr, bar)
     y = ca.sketch(music, sr, bar, plan, drums, floor)
+    key = key_name(music, sr, voice if has_vocals else None)
+    played = None
+    if ca.notes(music, sr)[0] >= NO_CHORDS:                               # a drum track has no chords the instruments could play
+        report("playing the chords of the song in the new style")
+        played = club_keys.play(kit, plan, club_keys.chords(music, sr, bar, max(1, int(len(music) / sr / bar)), key), bar, sr, power)
+        y = y + played * min(4.0, _presence(y, sr) / (_presence(played, sr) or 1))
+        y *= 0.9 / max(0.9, float(np.abs(y).max()))
     sf.write(out_wav, y, sr, subtype="PCM_16")
     files = [out_wav, os.path.splitext(out_wav)[0] + "_song.flac"]
     peak = float(np.abs(music).max()) or 1.0
@@ -421,7 +436,10 @@ def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_
         files.append(os.path.splitext(out_wav)[0] + "_voice.flac")
         peak = float(np.abs(voice).max()) or 1.0
         sf.write(files[2], voice * min(1.0, 0.98 / peak), sr, subtype="PCM_24")
-    return {**made, "heard": out_wav, "voice": files[2] if mode == "keep" else None, "song": files[1], "pump": len(club_drums.KITS[kit]["kick"]) == 4, "files": files, "seconds": len(y) / sr, "key": key_name(music, sr, voice if has_vocals else None),
+    if played is not None:
+        files.append(os.path.splitext(out_wav)[0] + "_keys.flac")
+        sf.write(files[-1], played * (0.9 / max(0.9, float(np.abs(played).max()))), sr, subtype="PCM_16")
+    return {**made, "heard": out_wav, "keys": files[-1] if played is not None else None, "voice": files[2] if mode == "keep" else None, "song": files[1], "pump": len(club_drums.KITS[kit]["kick"]) == 4, "files": files, "seconds": len(y) / sr, "key": key,
             "plan": plan, "parts": parts, "tuned": round(up, 1), "power": power, "lyrics": ca.words(plan)}
 
 
@@ -442,13 +460,40 @@ def ready(x: np.ndarray, sr: int) -> np.ndarray:
     return y * min(1.0, 0.93 / peak) if peak > 0 else y
 
 
+def _presence(x: np.ndarray, sr: int) -> float:
+    """how loud it is where chords and melodies are heard"""
+    from scipy.signal import butter, sosfilt
+    return float(np.sqrt(np.mean(sosfilt(butter(2, [300, 5000], "band", fs=sr, output="sos"), x.mean(1)) ** 2)))
+
+
+def _kicks(plan: dict, where: tuple) -> list[float]:
+    return [(s["at"] * 4 + k) * 60 / plan["tempo"] for s in plan["plan"] if s["part"] in where for k in range(s["bars"] * 4)]
+
+
+def instruments(music: np.ndarray, sr: int, plan: dict) -> np.ndarray:
+    """The instruments of the style for the finished remix, with room and echoes, pumping with the kick. The clearer the notes of the new music
+    are, the more they step back."""
+    import soundfile as sf
+    from services import club_arrange as ca, club_drums, club_keys
+    from services.library import resample
+    x, ksr = sf.read(plan["keys"], dtype="float32", always_2d=True)
+    x = resample(x, ksr, sr) if ksr != sr else x
+    x = ca._high(np.pad(x, ((0, max(0, len(music) - len(x))), (0, 0)))[: len(music)], sr, 110)      # the deep bass is that of the new music
+    if plan.get("pump"):
+        x = club_drums.duck(x, sr, _kicks(plan, ("intro", "verse", "drop", "outro")))
+    x = club_keys.space(x, sr, 240 / plan["tempo"])
+    level = float(np.interp(ca.notes(music, sr)[0], KEYS_LEVEL[0], KEYS_LEVEL[1]))
+    now = _presence(x, sr)
+    return x * min(8.0, level * _presence(music, sr) / now) if now > 1e-6 else x
+
+
+KEYS_LEVEL = ((0.25, 0.45), (2.2, 1.0))       # clarity of the notes in the new music → how loud against it, 300 to 5000 Hz (2.2: the demo the owner approved)
 NO_CHORDS = 0.12        # finished songs measure 0.23 to 0.43, the owner's remix that "sounds strange" 0.03
 
 
 def with_chords(music: np.ndarray, sr: int, plan: dict) -> np.ndarray:
     """The new music came out as drums and noise only: the chords of the song join it, pumping with the kick, so the vocals have a harmony."""
     import soundfile as sf
-    from scipy.signal import butter, sosfilt
     from services import club_arrange as ca, club_drums
     from services.library import resample
     song, ssr = sf.read(plan["song"], dtype="float32", always_2d=True)
@@ -458,12 +503,9 @@ def with_chords(music: np.ndarray, sr: int, plan: dict) -> np.ndarray:
     x = resample(x, ssr, sr) if ssr != sr else x
     x = np.pad(x, ((0, max(0, len(music) - len(x))), (0, 0)))[: len(music)]
     if plan.get("pump"):
-        kicks = [(s["at"] * 4 + k) * 60 / plan["tempo"] for s in plan["plan"] if s["part"] in ("verse", "drop") for k in range(s["bars"] * 4)]
-        x = club_drums.duck(x, sr, kicks)
-    band = butter(2, [300, 5000], "band", fs=sr, output="sos")
-    loud = lambda y: float(np.sqrt(np.mean(sosfilt(band, y.mean(1)) ** 2)))  # noqa: E731
-    now = loud(x)
-    return music + x * min(8.0, CHORD_LEVEL * loud(music) / now) if now > 1e-6 else music
+        x = club_drums.duck(x, sr, _kicks(plan, ("verse", "drop")))
+    now = _presence(x, sr)
+    return music + x * min(8.0, CHORD_LEVEL * _presence(music, sr) / now) if now > 1e-6 else music
 
 
 CHORD_LEVEL = 0.5       # against the new music, 300 to 5000 Hz
@@ -488,8 +530,14 @@ def finish(music_wav: str, plan: dict, tracker=None) -> dict[str, str]:
     if where is not None:
         music = to_grid(music, sr, where, beat)
     music = np.pad(music, ((0, max(0, total - len(music))), (0, 0)))[:total]
-    if plan.get("song") and ca.notes(music, sr)[0] < NO_CHORDS:
+    if plan.get("song") and not plan.get("keys") and ca.notes(music, sr)[0] < NO_CHORDS:      # the instruments of the style bring the chords otherwise
         music = with_chords(music, sr, plan)
+    played = None
+    if plan.get("plan"):
+        music = ca.shape(music, sr, bar, plan["plan"])
+    if plan.get("keys"):
+        played = instruments(music, sr, plan)
+        music = music + played
     if plan["mode"] == "none":
         sf.write(music_wav, ready(music * min(1.0, ca.loudness_gain(music, sr)), sr), sr, subtype="PCM_16")
         return {}
@@ -501,7 +549,10 @@ def finish(music_wav: str, plan: dict, tracker=None) -> dict[str, str]:
     music = ca.make_room(music, dry, sr)
     gain = ca.loudness_gain(music + dry + fx, sr)
     root, tracks = os.path.splitext(music_wav)[0], {}
-    for name, x in (("Vocals", dry), ("Vocal effects", fx), ("Music", music)):
+    pieces = [("Vocals", dry), ("Vocal effects", fx), ("Music", music)]
+    if played is not None:
+        pieces[2:] = [("Instruments", played), ("Music", music - played)]
+    for name, x in pieces:
         tracks[name] = f"{root}_{name.lower().replace(' ', '_')}.flac"
         sf.write(tracks[name], limit(x * gain, sr, 0.98), sr, subtype="PCM_16")
     out, push = (music + dry + fx) * gain, 0.5 + 0.005 * plan.get("power", 60)

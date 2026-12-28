@@ -2493,3 +2493,8 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 2. Gleicher Song mit Melodic Techno und Trance: Akkorde und Bass passen zum Gesang, nichts klingt schief.
 3. Im Drop wiederholen sich Takte, ohne Knacken oder Loch an den Übergängen.
 4. Rechenzeit: höchstens etwa eine halbe Minute länger als mit 1.0.211.
+
+## 278. Version 1.0.213: House mit gut hörbarem Kick
+
+1. Erstellen → Remix, XL Turbo, House, Länge 1:00, zwei- bis dreimal mit freiem Seed: jedes Mal ein klarer Kick, nur einer, außer im Aufbau vor dem Drop.
+2. Drum and Bass: klingt wie bisher.

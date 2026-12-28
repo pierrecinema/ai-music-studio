@@ -54,3 +54,10 @@ def test_the_vocals_are_separated_once(tmp_path, monkeypatch):
     for _ in range(2):
         v, m, sr = club_remix.separate(str(tmp_path / "s.wav"))
     assert len(asked) == 1 and sr == 44100 and np.allclose(v, 0.1)
+
+
+def test_the_wave_form_of_a_loud_song_shows_its_parts():
+    t = np.arange(44100 * 60) / 44100
+    x = np.clip(np.sin(2 * np.pi * 55 * t) * np.where(t < 30, 1.2, 8), -1, 1)         # both halves touch the top, the second one is louder
+    w = sa.outline(x)
+    assert max(w) == 1 and np.mean(w[: len(w) // 2]) < 0.9 * np.mean(w[len(w) // 2:])

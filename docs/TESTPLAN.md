@@ -2514,4 +2514,5 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 2. Erstellen, XL Turbo (fast), eine LoRA für XL wählen, 30 Sekunden: Der Fortschritt zeigt „working the LoRA into the model“, danach läuft der Song auf der Karte. Es erscheint kein Hinweis, dass der Song ohne LoRA gemacht wird. Zeit notieren.
 3. Gleicher Song mit gleichem Seed ohne LoRA: klingt hörbar anders.
 4. Stärke 0,75 und 1,0 vergleichen: Was klingt besser?
-5. Linux (Ubuntu 24.04, Mint 22, Zorin 18): Einstellungen → AI-Engines → KI-Instrumente → Ausgewählte installieren läuft durch.
+5. Erstellen → Remix, ein laut gemasterter Song: Die Wellenform zeigt Beats, Pausen und laute Teile, nicht nur einen Block, auch bei den drei Vorschlägen.
+6. Linux (Ubuntu 24.04, Mint 22, Zorin 18): Einstellungen → AI-Engines → KI-Instrumente → Ausgewählte installieren läuft durch.

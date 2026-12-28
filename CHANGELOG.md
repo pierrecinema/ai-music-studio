@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.212
+
+- **Remix: the music follows the chords of your song.** The music model stayed in the key, but played chords of its own that clashed with the vocals. The app now compares every bar with the vocals and the chords of the song, and builds each part from the bars that fit. Where the new music has few of them, its chords step back and those of your song lead.
+- **Fixed: double kick in some remixes.** The app did not recognize a soft kick in the intro and played its own on top. Music with a beat of its own is now left alone, and where the app does play the drums of the style, a faint kick of the new music is taken out first.
+
 ## 1.0.211
 
 - **Fixed: remixes could still come out without a kick,** most of all trance. The app took a pumping bass line for a kick and added only quiet hi-hats. It now recognizes a kick by its strike on the beat, and plays the drums of the style from the first bar on when there is none.

@@ -2486,3 +2486,10 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 1. Erstellen → Remix, XL Turbo, Trance, 138 BPM, Länge 1:00: Der Kick ist ab der ersten Sekunde da, nur im Aufbau vor dem Drop fehlt er.
 2. Melodic Techno und Progressive House: Clap und Hi-Hats sind neben dem Kick gut zu hören.
 3. House oder Drum and Bass: kein doppelter Kick.
+
+## 277. Version 1.0.212: Musik passt zum Gesang, kein doppelter Kick
+
+1. Erstellen → Remix, XL Turbo, House, Länge 1:00: nur ein Kick, nicht zwei kurz hintereinander.
+2. Gleicher Song mit Melodic Techno und Trance: Akkorde und Bass passen zum Gesang, nichts klingt schief.
+3. Im Drop wiederholen sich Takte, ohne Knacken oder Loch an den Übergängen.
+4. Rechenzeit: höchstens etwa eine halbe Minute länger als mit 1.0.211.

@@ -476,13 +476,24 @@ KEYS_LEVEL = ((0.05, 0.15), (1.2, 0.5))       # clarity of the notes in the new 
 NO_CHORDS = 0.12        # finished songs measure 0.23 to 0.43, the owner's remix that "sounds strange" 0.03
 
 
+def without_kick(music: np.ndarray, sr: int) -> np.ndarray:
+    """What strikes below 400 Hz taken out: a faint or uneven kick of the new music, next to that of the app, sounded like two kicks"""
+    import librosa
+    low = np.clip((500 - librosa.fft_frequencies(sr=sr, n_fft=2048)) / 200, 0, 1)[:, None]
+    out = np.empty_like(music)
+    for c in range(music.shape[1]):
+        d = librosa.stft(np.ascontiguousarray(music[:, c]), n_fft=2048)
+        out[:, c] = librosa.istft(d * (1 - low) + librosa.decompose.hpss(d)[0] * low, length=len(music))
+    return out
+
+
 def drums_for(music: np.ndarray, sr: int, plan: dict) -> np.ndarray | None:
     """The drums of the style where the new music has no beat of its own (the model sometimes plays only pads and a bass). None: it has one."""
     from services import club_arrange as ca, club_drums
     bar, four = 240 / plan["tempo"], len(club_drums.KITS[plan["kit"]]["kick"]) == 4
-    has = {k: ca.groove(music, sr, bar, s["at"], s["bars"], four) for k, s in enumerate(plan["plan"]) if s["part"] not in ("break", "build")}
-    drops = [has[k] for k, s in enumerate(plan["plan"]) if s["part"] == "drop"]
-    # one groove for the whole track: missing in a drop, it is played everywhere
+    drops = [ca.groove(music, sr, bar, s["at"], s["bars"], four) for s in plan["plan"] if s["part"] == "drop"]
+    # one groove for the whole track: missing in a drop, it is played everywhere. With a beat in the drops nothing is laid over the other parts:
+    # a soft kick in the intro was not recognized there, and the owner heard two kicks (28.12.2026)
     needs = [any(not d[g] for d in drops) for g in (0, 1)]
     out = np.zeros_like(music)
     band = lambda x, lo, hi: float(np.sqrt(np.mean(club_drums._band(x.mean(1), sr, lo, hi) ** 2)))  # noqa: E731
@@ -491,11 +502,9 @@ def drums_for(music: np.ndarray, sr: int, plan: dict) -> np.ndarray | None:
     # as loud as in a house track of the model the owner liked: the kick 2 dB over the middle of the music (and never below its bass), claps and
     # hi-hats 9 dB below it
     for g, groups, (lo, hi), level in ((0, ("Kick",), (35, 110), 2), (1, ("Claps", "Hi-Hats", "Percussion"), (1500, 12000), -9)):
-        where = [s for k, s in enumerate(plan["plan"]) if s["part"] != "break" and (needs[g] if s["part"] == "build" else needs[g] or not has[k][g])]
-        if g == 0:
-            where = [s for s in where if s["part"] != "build"]
-        if not where:
+        if not needs[g]:
             continue
+        where = [s for s in plan["plan"] if s["part"] != "break" and (g or s["part"] != "build")]
         played = {n: club_drums.render(plan["kit"], plan["tempo"], [True] * plan["bars"], sr, n)[0] for n in groups}
         gain = max(middle * 10 ** (level / 20), deep if g == 0 else 0) / (band(sum(played.values()), lo, hi) or 1)
         for s in where:
@@ -535,7 +544,7 @@ def finish(music_wav: str, plan: dict, tracker=None) -> dict[str, str]:
     if plan["mode"] == "sing":
         return {}
     import soundfile as sf
-    from services import beats, club_arrange as ca, club_drums
+    from services import beats, club_arrange as ca, club_drums, club_harmony
     from services.library import resample
     from services.revoice import limit
     music, sr = sf.read(music_wav, dtype="float32", always_2d=True)
@@ -550,6 +559,13 @@ def finish(music_wav: str, plan: dict, tracker=None) -> dict[str, str]:
         where = ca.own_beats(heard["beats"], heard.get("one") or 0, beat, plan["seconds"])
     if where is not None:
         music = to_grid(music, sr, where, beat)
+    dry = fit = None
+    if plan["mode"] == "keep":
+        voice, vsr = sf.read(plan["voice"], dtype="float32", always_2d=True)
+        dry, fx = ca.vocals(even(resample(voice, vsr, sr) if vsr != sr else voice, sr), sr, bar, plan["plan"])
+    if plan.get("free") and plan.get("plan"):
+        chords = sf.read(plan["keys"], dtype="float32", always_2d=True) if plan.get("keys") else None
+        music, fit = club_harmony.follow(music, sr, plan["tempo"], plan["plan"], (dry, sr) if dry is not None else None, chords)
     music = np.pad(music, ((0, max(0, total - len(music))), (0, 0)))[:total]
     if plan.get("song") and not plan.get("keys") and ca.notes(music, sr)[0] < NO_CHORDS:      # the instruments of the style bring the chords otherwise
         music = with_chords(music, sr, plan)
@@ -558,6 +574,8 @@ def finish(music_wav: str, plan: dict, tracker=None) -> dict[str, str]:
         music = ca.shape(music, sr, bar, plan["plan"])
     drums = drums_for(music, sr, plan) if plan.get("kit") else None
     if drums is not None:
+        if np.sqrt(np.mean(club_drums._band(drums.mean(1), sr, 35, 110) ** 2)) > 0.01:        # its kick plays, not only claps and hi-hats
+            music = without_kick(music, sr)
         if plan.get("pump"):
             hits = _kicks(plan, ("intro", "verse", "drop", "outro"))
             top = ca._high(music, sr, 120)                                # the bass makes more room for the kick than the rest does
@@ -565,13 +583,12 @@ def finish(music_wav: str, plan: dict, tracker=None) -> dict[str, str]:
         music = music + drums
     if plan.get("keys"):
         played = instruments(music, sr, plan)
+        if fit is not None:                                              # the new music plays other chords: those of the song lead
+            played = played * float(np.interp(fit, club_harmony.POOR, (2.0, 1.0)))
         music = music + played
     if plan["mode"] == "none":
         sf.write(music_wav, ready(music * min(1.0, ca.loudness_gain(music, sr)), sr), sr, subtype="PCM_16")
         return {}
-    voice, vsr = sf.read(plan["voice"], dtype="float32", always_2d=True)
-    voice = even(resample(voice, vsr, sr) if vsr != sr else voice, sr)
-    dry, fx = ca.vocals(voice, sr, bar, plan["plan"])
     level = ca.voice_gain(dry, music, sr) * 10 ** (plan.get("voice_db", 0) / 20)
     dry, fx = dry * level, fx * level
     music = ca.make_room(music, dry, sr)

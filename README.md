@@ -68,9 +68,11 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.211: every remix gets its beat
+### New in 1.0.212: remixes in harmony with the song
 
-- **Remix, fixed:** some remixes, most of all trance, still came out without a kick. The app now recognizes a missing beat reliably and plays the drums of the style, with clearly audible claps and hi-hats.
+- **Remix:** the new music follows the chords of your song. Each part is built from the bars that fit the vocals best.
+- **Remix, fixed:** no more double kick where the app adds the drums of the style.
+- Since 1.0.211: some remixes, most of all trance, still came out without a kick. The app now recognizes a missing beat reliably and plays the drums of the style, with clearly audible claps and hi-hats.
 - Since 1.0.210: **Remix:** the styles sound clearly different now, and when the new music has no beat, the drums of the style join in. In the Studio the drums are a track of their own.
 - Since 1.0.209: **Remix:** a slider makes the original vocals quieter or louder, and they are a little quieter by default.
 - Since 1.0.208: **Remix:** the app finds the chords of your song and plays them with the typical sounds of the style: a running arpeggio for melodic techno, piano for house, wide synths for trance. The break is a real break now, without kick and bass. In the Studio, the instruments are a track of their own.

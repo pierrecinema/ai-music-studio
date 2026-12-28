@@ -210,7 +210,7 @@ export function RemixWizard(p: Props): React.ReactElement {
                   <b style={{ fontSize: 14 }}>{styleName(s.style.name)}</b>
                   {!p.plainOnly && <span style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 13, color: '#7fc4ff', background: '#000', borderRadius: 5, padding: '2px 8px' }}>{s.style.bpm}</span>}
                 </div>
-                <Wave peaks={waves[i]} color="var(--accent)" height={44} />
+                {waves[i].length > 0 && <Wave peaks={waves[i]} color="var(--accent)" height={44} />}
                 <span style={{ ...hint, flex: 1 }}>{tr(s.style.text)}</span>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{!p.plainOnly && <span style={chip}>{clock(s.seconds)}</span>}<span style={chip}>{tr(powerWord(s.power))}</span></div>
                 <div><button className={`btn ${on ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={on} onClick={take}>{on ? `✓ ${tr('Chosen')}` : tr('Choose this')}</button></div>

@@ -24,6 +24,7 @@ Songs and loops from [[Create Music]] and files you added. Each song shows its f
 | **Rename** (or double-click the name) | renames it |
 | **Tags** | genre, mood or anything to search for. Type a tag and press **Enter** (or a comma): it becomes a box, **✕** removes it. **Used before** shows every tag you have used; one click adds it to the song, and typing narrows the list. **✕** on a tag that no song has any more makes the app forget it |
 | **Add to project** | puts it into the [[Studio]], always on a **new audio track** (at bar 1, or at the playhead) |
+| **⇄ Remix** | opens the song in [[Create Music]] on the **Remix** page, to make a club version of it |
 | **Mastering** | opens the song in [[Mastering]] |
 | **Stem Splitter** | opens the song in the [[Stem Splitter]], ready to split |
 | **🎤 Change the voice** | sings the song with another voice, for example your own or an ElevenLabs voice you added ([[My Voice]]); the music stays the same. Tick the voices under **Choose the voices** (**only this one** ticks a single voice), then **Excerpt with …** (about 12 seconds each, or the part you mark by dragging over the waveform) or, with one voice ticked, **Whole song with …** at once. You see how far it is, and it runs on when you go to another page. The new song is saved here next to the old one. Works for every song with vocals, also for older ones and files you added. Needs the Voice exchange (Settings → AI Engines) |

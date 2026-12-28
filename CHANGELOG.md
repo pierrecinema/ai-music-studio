@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.214
+
+- **Remix, much better club tracks:** the music model now plays your whole song anew as a club version, in the arrangement, tempo and style of the remix. So the music fits the vocals from the start, with more bass and a stronger beat. Its own singing is taken out, and your original vocals go on top.
+- **Remix: fine waveforms.** Your song is drawn as finely as on the other pages. The three suggestions show your song in the planned arrangement of that remix, with intro, build-up, drop and break.
+- **Library: ⇄ Remix.** A new button at every song opens it on the Remix page.
+
 ## 1.0.213
 
 - **Fixed: remixes with a kick that could hardly be heard,** most of all house. The app now asks for a clearly audible kick. When the new music has only a faint one, it is taken out and the kick and drums of the style play instead, once and not doubled.

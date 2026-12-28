@@ -2498,3 +2498,12 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 
 1. Erstellen → Remix, XL Turbo, House, Länge 1:00, zwei- bis dreimal mit freiem Seed: jedes Mal ein klarer Kick, nur einer, außer im Aufbau vor dem Drop.
 2. Drum and Bass: klingt wie bisher.
+
+## 279. Version 1.0.214: Remix spielt den ganzen Song neu
+
+1. Bibliothek: Bei jedem Song steht „⇄ Remix“. Ein Klick öffnet Erstellen → Remix mit diesem Song.
+2. Remix-Seite: Die Wellenform des Songs ist fein gezeichnet, die drei Vorschläge zeigen den Song im geplanten Aufbau (Intro, Aufbau, Drop, Pause) und sehen verschieden aus.
+3. Tech House, 126 BPM, Länge 1:00, XL Turbo, Original-Gesang: klingt wie ein Clubtrack, mit Kick und Bass. Musik und Gesang passen zusammen, die Stimme ist nicht doppelt zu hören.
+4. Gleicher Song mit Melodic Techno und Trance: klingt je nach Stil anders.
+5. Rechenzeit notieren (1.0.209 mit XL Turbo: 3:10 für 1:00). Der Gesang des Modells wird zusätzlich herausgetrennt.
+6. Länge 3:00 auf einer Karte mit 4 GB: läuft durch, ein Hinweis sagt, falls das kleinere Turbo-Modell genommen wird.

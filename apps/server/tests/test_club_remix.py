@@ -49,8 +49,8 @@ def test_the_vocals_land_on_their_bars():
 
 def test_a_style_is_written_out_for_the_model():
     t = cr.style_text("dark Tech House, my own words")
-    assert t.startswith("dark tech house, four-on-the-floor") and "my own words" in t and "dance floor" in t
-    assert "dance floor" not in cr.style_text("lofi hip hop") and "dusty" in cr.style_text("lofi hip hop")
+    assert t.startswith("dark tech house, groovy") and "my own words" in t
+    assert "dusty" in cr.style_text("lofi hip hop")
     assert cr.style_text("smooth jazz") == "smooth jazz"
 
 
@@ -62,20 +62,21 @@ def test_the_phrases_of_the_song_are_found():
     assert cr.phrase_start(np.full((64, 2), -20.0)) == 0 and cr.phrase_start(levels[:10]) == 0
 
 
-def test_the_model_is_asked_for_a_whole_track():
+def test_the_words_for_the_model_are_those_of_the_style_only():
     t = cr.club_caption(cr.style_text("drum and bass, dark") + ", instrumental")
-    assert t.startswith("drum and bass") and "breakbeat" in t and "drops" in t and t.lower().count("instrumental") == 1
-    assert "synth hook" in t and "melodic hook" in cr.club_caption(cr.style_text("disco"))       # words that bring notes
-    assert "hypnotic club remix" in cr.style_text("melodic techno") and "energetic" not in cr.style_text("melodic techno")
+    assert "breakbeat" in t and ", dark, instrumental" in t and t.lower().count("instrumental") == 1
     soft, hard = (cr.club_caption(cr.style_text("house"), p) for p in (30, 90))
-    assert "relaxed club remix" in soft and "energetic" not in soft and "peak time" in hard and "peak time" not in t
+    assert "laid-back" in soft and "high energy" in hard and "energy" not in cr.club_caption(cr.style_text("house"))
+    # nothing in common: the same long list behind every style made the model play deep house every time
+    words = [set(x.strip() for x in cr.club_caption(cr.style_text(n)).split(",")) for n in cr.STYLES]
+    assert set.intersection(*words) == {"instrumental"} and max(sum(w in x for x in words) for w in set.union(*words) - {"instrumental"}) <= 4
 
 
 def test_a_style_is_described_once():
     pytest.importorskip("fastapi")
     from api.routes.music_gen import GenerateMusicRequest, _compose_prompt
     ask = lambda text, **k: _compose_prompt(GenerateMusicRequest(engine="ace-step-cpp", prompt=text, **k))  # noqa: E731
-    assert ask("techno", remix_vocals="keep").lower().count("four-on-the-floor") == 1
+    assert ask("techno", remix_vocals="keep").lower().count("warehouse") == 1
     assert "dance floor" not in ask("techno") and "warehouse" in ask("techno")          # outside the Remix page as before
     assert "warehouse" in ask("industrial techno, rave", remix_vocals="keep")
 

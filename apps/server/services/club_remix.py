@@ -22,23 +22,22 @@ import numpy as np
 MODES = ("keep", "sing", "none")
 BLOCK = 4                                   # bars: songs are cut and lengthened in whole phrases
 CLOSENESS = 0.33                            # acecpp.cover_params → cover strength 0.4: chords and form of the sketch stay, the sound is new
-CLUB_WORDS = "risers and build-ups, powerful drops, breakdown without drums, professional studio production, rich full mix, instrumental, no vocals"
 # what makes a style that style: one word alone gives the model too much room
 STYLES = {
-    "tech house": "tech house, four-on-the-floor punchy kick, groovy rolling bassline, crisp off-beat open hi-hats, claps, percussive loops, short synth stabs",
-    "deep house": "deep house, soft four-on-the-floor kick, warm deep sub bass, mellow electric piano chords, shuffled hi-hats, smooth pads",
-    "afro house": "afro house, four-on-the-floor kick, organic african percussion, congas and shakers, deep warm bass, hypnotic marimba melody",
-    "progressive house": "progressive house, four-on-the-floor kick, long evolving synth layers, plucked melody, wide emotional chords, driving bass",
-    "house": "house, four-on-the-floor kick, off-beat open hi-hats, claps on two and four, funky bassline, bright piano chords",
-    "melodic techno": "melodic techno, deep four-on-the-floor kick, dark arpeggiated synth melody, rolling bass, wide cinematic pads, hypnotic tension",
-    "hard techno": "hard techno, very fast pounding distorted four-on-the-floor kick, screaming acid synth, rumbling bass, industrial rave energy",
-    "techno": "techno, hard driving four-on-the-floor kick, dark rumbling bass, metallic hi-hats, hypnotic synth sequence, industrial warehouse atmosphere",
-    "trance": "uplifting trance, four-on-the-floor kick, rolling off-beat bass, supersaw lead, arpeggios, big breakdown and build-up",
-    "edm": "festival edm, big room kick, sidechained supersaw chords, energetic build-ups and drops, bright synth lead",
-    "drum and bass": "drum and bass, fast breakbeat drums, snappy snare, deep reese bass, atmospheric pads",
+    "tech house": "tech house, groovy rolling bassline, punchy four-on-the-floor kick, crisp off-beat hi-hats, percussive loops, short funky synth stabs",
+    "deep house": "deep house, warm deep sub bass, mellow electric piano chords, shuffled hi-hats, smooth pads, soulful, late night",
+    "afro house": "afro house, organic african percussion, congas and shakers, deep warm bass, hypnotic marimba melody, tribal, spiritual",
+    "progressive house": "progressive house, long evolving synth layers, plucked melody, wide emotional chords, driving bass, uplifting",
+    "house": "classic 1990s chicago house, bright piano chords, organ bass, off-beat open hi-hats, claps on two and four, funky, soulful, joyful",
+    "melodic techno": "melodic techno, dark arpeggiated synth melody, rolling bass, wide cinematic pads, deep kick, hypnotic, melancholic",
+    "hard techno": "hard techno, very fast pounding distorted kick, screaming acid synth, rumbling bass, industrial rave, aggressive",
+    "techno": "techno, hard driving kick, dark rumbling bass, metallic hi-hats, hypnotic synth sequence, industrial warehouse atmosphere",
+    "trance": "uplifting trance, supersaw lead melody, arpeggiated synths, rolling off-beat bass, euphoric, emotional, epic",
+    "edm": "festival edm, huge sidechained supersaw chords, bright synth lead melody, big room kick, energetic, anthemic",
+    "drum and bass": "liquid drum and bass, fast breakbeat, chopped amen break, snappy snare, deep reese bass, atmospheric pads",
     "dubstep": "dubstep, half-time drums, huge snare on three, growling wobble bass, heavy sub, dark atmosphere",
-    "uk garage": "uk garage, shuffled two-step drums, skippy hi-hats, warm bouncing bassline, chopped organ chords",
-    "disco": "disco, four-on-the-floor live drums, open hi-hats, funky slap bass, rhythm guitar, strings and brass, glittering dance floor",
+    "uk garage": "uk garage, 2-step shuffled drums, skippy hi-hats, warm bouncing bassline, chopped organ chords",
+    "disco": "1970s disco, funk, live drum kit, open hi-hats, slap bass guitar, wah rhythm guitar, string section, brass stabs, groovy, joyful",
     "amapiano": "amapiano, deep log drum bassline, soft shakers, jazzy piano chords, laid-back south african groove, airy pads",
     "moombahton": "moombahton, dembow drums, fat bass, bright brass stabs, tropical synth lead",
     "reggaeton": "reggaeton, dembow rhythm, deep 808 bass, latin percussion, plucked synth melody",
@@ -46,25 +45,15 @@ STYLES = {
     "hip hop": "hip hop, boom bap drums, hard snare, deep 808 bass, sampled melody loop",
     "synthwave": "synthwave, 80s analog synths, gated reverb snare, pulsing bass arpeggio, nostalgic neon atmosphere",
 }
-DARK = ("melodic techno", "techno")
-# Without such words the model often plays drums and noise only (measured 28.12.2026, clarity of the notes: 0.02 and 0.03 without, 0.23 and 0.14 with them)
-NOTES = "catchy synth hook, lush wide synth chords, atmospheric pads"
-NOTES_PLAYED = "catchy melodic hook, rich warm chords, atmospheric pads"
-PLAYED_STYLES = ("house", "deep house", "afro house", "disco", "amapiano", "reggaeton", "lofi hip hop", "hip hop")
-QUIET = ("lofi hip hop", "hip hop", "synthwave")          # not made for the dance floor
 
 
 def style_text(prompt: str) -> str:
-    """The user's words with the first style named in them written out; dance styles are asked for as a mix for the dance floor."""
+    """The user's words with the first style named in them written out."""
     names = sorted(STYLES, key=len, reverse=True)
     m = re.search(r"\b(" + "|".join(names) + r")\b", prompt, re.I)
     if not m:
         return prompt
-    name = m[1].lower()
-    text = prompt[:m.start()] + STYLES[name] + prompt[m.end():]
-    if name in DARK:
-        return text + ", dark hypnotic club remix for the dance floor, modern polished club mix"
-    return text + (", energetic club remix for the dance floor, modern polished club mix" if name not in QUIET else ", modern polished remix")
+    return prompt[:m.start()] + STYLES[m[1].lower()] + prompt[m.end():]
 
 
 # ── tempo and layout (pure) ───────────────────────────────────────────────────
@@ -126,12 +115,11 @@ def layout(sung: list[float], want: int) -> list[int | None]:
 
 
 def club_caption(caption: str, power: int = 60) -> str:
-    """The style with the words that make a whole club track of it. power: 0 relaxed .. 100 peak time"""
-    if power <= 40:
-        caption = caption.replace("energetic club remix", "relaxed club remix").replace("dark hypnotic club remix", "relaxed club remix")
-    notes = NOTES_PLAYED if next((n for n in sorted(STYLES, key=len, reverse=True) if n in caption.lower()), "") in PLAYED_STYLES else NOTES
-    feel = ["warm laid-back groove, soft drums"] if power <= 40 else ["hard-hitting drums, relentless peak time energy"] if power >= 75 else []
-    return ", ".join([t for t in (x.strip() for x in caption.split(",")) if t and t.lower() != "instrumental"] + [notes] + feel + [CLUB_WORDS])
+    """The words for the music model: the style and nothing that is the same for every style. Until 1.0.209 every style was followed by the
+    same long list ("club remix for the dance floor, risers, powerful drops ..."), and the model played deep house whatever the style was
+    (28.12.2026: "it all sounds very alike"). power: 0 relaxed .. 100 peak time"""
+    feel = ["laid-back"] if power <= 40 else ["high energy"] if power >= 75 else []
+    return ", ".join([t for t in (x.strip() for x in caption.split(",")) if t and t.lower() != "instrumental"] + feel + ["instrumental"])
 
 
 def phrase_start(levels: np.ndarray) -> int:
@@ -420,13 +408,16 @@ def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_
     longest = max(s["bars"] for s in plan)
     drums = sum(club_drums.render(kit, target, [True] * longest, sr, g)[0] for g in ("Kick", "Claps", "Hi-Hats", "Percussion")) * (0.64 + 0.006 * power)
     floor = len(club_drums.KITS[kit]["kick"]) == 4 and ca.four_on_the_floor(music, sr, bar)
-    y = ca.sketch(music, sr, bar, plan, drums, floor)
     key = key_name(music, sr, voice if has_vocals else None)
     played = None
-    if ca.notes(music, sr)[0] >= NO_CHORDS:                               # a drum track has no chords the instruments could play
+    if ca.notes(music, sr)[0] < NO_CHORDS:                                # a drum track has no chords the instruments could play
+        y = ca.sketch(music, sr, bar, plan, drums, floor)
+    else:
         report("playing the chords of the song in the new style")
         played = club_keys.play(kit, plan, club_keys.chords(music, sr, bar, max(1, int(len(music) / sr / bar)), key), bar, sr, power)
-        y = y + played * min(4.0, _presence(y, sr) / (_presence(played, sr) or 1))
+        # the sound of the song stays out: it pulled every style in the same direction
+        y = ca.sketch(np.zeros_like(music), sr, bar, plan, drums, False) * 0.6
+        y = y + played * (0.12 / (_presence(played, sr) or 1))
         y *= 0.9 / max(0.9, float(np.abs(y).max()))
     sf.write(out_wav, y, sr, subtype="PCM_16")
     files = [out_wav, os.path.splitext(out_wav)[0] + "_song.flac"]

@@ -10,7 +10,7 @@ import { hasAceCpp, installAceCpp } from './acecpp'
 import { installVoiceCpp } from './voicecpp'
 import { installsOnlyAceCpp } from './acecpp-files'
 import { lowSpaceMessage, torchSpaceNeededGb } from './diskSpace'
-import { pickPythonAsset, PBS_RELEASE_API, type ReleaseInfo } from './macPythonLogic'
+import { LINUX_TARGET, MAC_TARGET, pickPythonAsset, PBS_RELEASE_API, type ReleaseInfo } from './macPythonLogic'
 import { isAiInstrumentsPython, isWindows, pythonCandidates, pythonGuidance, pythonMinorFromVenv, pythonVersionFromOutput, sitePackagesPath, venvPythonPath } from './platform'
 
 export interface EngineStatus {
@@ -215,14 +215,14 @@ function capture(cmd: string, args: string[], timeout = 15000): Promise<{ code: 
 // The app's own Python 3.11: installed by the app itself (python.org installer, for this user only, no admin, not on
 // PATH) when the PC has no Python 3.10 to 3.12. All engines have packages for 3.11.
 const PY_VERSION = '3.11.9'
-/** The app's own Python 3.11 — Windows only: the installer is a Windows program. Everywhere else the
- *  interpreter of the distribution is used (Settings → AI Engines shows which one was found). */
+/** The app's own Python 3.11: from the installer on Windows, unpacked from a standalone build on the Mac and on Linux
+ *  (Settings → AI Engines shows which interpreter was found). */
 export function bundledPythonDir(): string {
   const own = enginesDirSetting()
   return own ? join(own, 'python311') : join(app.getPath('userData'), 'python311')
 }
 export function bundledPython(): string {
-  return isWindows() ? join(bundledPythonDir(), 'python.exe') : join(bundledPythonDir(), 'bin', 'python3.11')   // on the Mac the unpacked standalone build
+  return isWindows() ? join(bundledPythonDir(), 'python.exe') : join(bundledPythonDir(), 'bin', 'python3.11')   // Mac and Linux: the unpacked standalone build
 }
 
 /** the folder itself, or the nearest parent that exists (a folder not made yet still tells which drive it is on) */
@@ -262,10 +262,7 @@ function download(url: string, dest: string, log: (l: string) => void, redirects
 /** installs the app's own Python 3.11 (Windows): the official installer, silently, for this user, into the app's data */
 export async function installPython(log: (l: string) => void): Promise<{ ok: boolean; error?: string }> {
   if (existsSync(bundledPython())) return { ok: true }
-  if (process.platform === 'darwin') return installMacPython(log)
-  // Windows only past this line: everywhere else the interpreter of the distribution is used, and the
-  // sentence names the package manager of that distribution (see platform.ts).
-  if (!isWindows()) return { ok: false, error: pythonGuidance(process.platform, osReleaseText()) }
+  if (!isWindows()) return installStandalonePython(log)
   log(`Step: setting up Python ${PY_VERSION} for the app (about 25 MB, only once; nothing else on the PC is changed)`)
   const exe = join(tmpdir(), `python-${PY_VERSION}-amd64.exe`)
   try {
@@ -284,24 +281,27 @@ export async function installPython(log: (l: string) => void): Promise<{ ok: boo
   return { ok: true }
 }
 
-/** the Mac: a standalone Python 3.11 (python-build-standalone, Apple Silicon) is downloaded and unpacked into the app's data; no administrator password, nothing else on the Mac is changed */
-async function installMacPython(log: (l: string) => void): Promise<{ ok: boolean; error?: string }> {
-  const hand = 'Install Python 3.11 from python.org by hand (any Python 3.10 to 3.12 is found by the app) and press Install again.'
-  if (process.arch !== 'arm64') return { ok: false, error: `The app sets up its own Python only for Apple Silicon Macs (M1 or newer). ${hand}` }
-  log('Step: setting up Python 3.11 for the app (a download of about 50 MB, only once; nothing else on the Mac is changed)')
+/** Mac and Linux: a standalone Python 3.11 (python-build-standalone) is downloaded and unpacked into the app's data; no administrator password, nothing else on the computer is changed */
+async function installStandalonePython(log: (l: string) => void): Promise<{ ok: boolean; error?: string }> {
+  const mac = process.platform === 'darwin'
+  const hand = mac ? 'Install Python 3.11 from python.org by hand (any Python 3.10 to 3.12 is found by the app) and press Install again.'
+    : pythonGuidance(process.platform, osReleaseText())
+  if (mac && process.arch !== 'arm64') return { ok: false, error: `The app sets up its own Python only for Apple Silicon Macs (M1 or newer). ${hand}` }
+  if (!mac && process.arch !== 'x64') return { ok: false, error: `The app sets up its own Python only for 64-bit Intel and AMD processors. ${hand}` }
+  log('Step: setting up Python 3.11 for the app (a download of about 50 MB, only once; nothing else on the computer is changed)')
   const tmp = join(tmpdir(), `ams-python-${Date.now()}`)
   const dir = bundledPythonDir()
   try {
     mkdirSync(tmp, { recursive: true })
     const jsonFile = join(tmp, 'release.json')
     await download(PBS_RELEASE_API, jsonFile, () => undefined)
-    const asset = pickPythonAsset(JSON.parse(readFileSync(jsonFile, 'utf-8')) as ReleaseInfo)
-    if (!asset) return { ok: false, error: `No Python 3.11 build for Apple Silicon was found in the download list. ${hand}` }
+    const asset = pickPythonAsset(JSON.parse(readFileSync(jsonFile, 'utf-8')) as ReleaseInfo, '3.11', mac ? MAC_TARGET : LINUX_TARGET)
+    if (!asset) return { ok: false, error: `No Python 3.11 build for this computer was found in the download list. ${hand}` }
     const archive = join(tmp, asset.name)
     await download(asset.browser_download_url, archive, log)
     const out = join(tmp, 'unpacked')
     mkdirSync(out, { recursive: true })
-    const code = await run('/usr/bin/tar', ['-xzf', archive, '-C', out], log)
+    const code = await run(mac ? '/usr/bin/tar' : 'tar', ['-xzf', archive, '-C', out], log)
     if (code !== 0 || !existsSync(join(out, 'python', 'bin', 'python3.11'))) return { ok: false, error: `Python could not be unpacked (code ${code}). ${hand}` }
     mkdirSync(dirname(dir), { recursive: true })
     rmSync(dir, { recursive: true, force: true })
@@ -312,7 +312,10 @@ async function installMacPython(log: (l: string) => void): Promise<{ ok: boolean
     try { rmSync(tmp, { recursive: true, force: true }) } catch { /* temp folder */ }
   }
   const r = await capture(bundledPython(), ['--version'], 8000)
-  if (r.code !== 0) return { ok: false, error: `The unpacked Python does not start (${r.out.trim()}). ${hand}` }
+  if (r.code !== 0) {
+    rmSync(dir, { recursive: true, force: true })            // for example on NixOS: do not find it again next time
+    return { ok: false, error: `The unpacked Python does not start (${r.out.trim()}). ${hand}` }
+  }
   log(`Python ${r.out.trim().replace(/^Python /, '')} is ready.`)
   return { ok: true }
 }
@@ -921,17 +924,13 @@ async function installDdsp(py: PythonCmd | null, log: (l: string) => void): Prom
       return null
     })()
     if (!other) {
-      // Windows: the app sets up its own Python 3.11 (nothing to do by hand), like for the other engines
-      if (process.platform === 'win32' || process.platform === 'darwin') {
-        log(`AI Instruments need Python 3.10 or 3.11, this PC has ${py.version}: the app sets up its own Python 3.11 now.`)
-        const r = await installPython(log)
-        if (!r.ok) return { ok: false, error: r.error }
-        const own = await findPython()
-        if (!own || !isAiInstrumentsPython(Number(own.version.split('.')[1]))) return { ok: false, error: 'The app\'s own Python 3.11 was set up, but could not be started.' }
-        cmd = own
-      } else {
-        return { ok: false, error: `AI Instruments need Python 3.10 or 3.11 (found ${py.version}). ${pythonGuidance(process.platform, osReleaseText())}` }
-      }
+      // the app sets up its own Python 3.11 (nothing to do by hand), like for the other engines
+      log(`AI Instruments need Python 3.10 or 3.11, this PC has ${py.version}: the app sets up its own Python 3.11 now.`)
+      const r = await installPython(log)
+      if (!r.ok) return { ok: false, error: r.error }
+      const own = await findPython()
+      if (!own || !isAiInstrumentsPython(Number(own.version.split('.')[1]))) return { ok: false, error: 'The app\'s own Python 3.11 was set up, but could not be started.' }
+      cmd = own
     } else cmd = other
   }
   if (!existsSync(ddspPython())) {
@@ -1003,7 +1002,7 @@ export async function installGroups(
     return r
   }
   const pyMinor = py ? Number(py.version.split('.')[1]) : 0
-  if ((process.platform === 'win32' || process.platform === 'darwin') && (!py || pyMinor > 12 || pyMinor < 10 || (groups.includes('ace15') && pyMinor < 11))) {
+  if (!py || pyMinor > 12 || pyMinor < 10 || (groups.includes('ace15') && pyMinor < 11)) {
     const r = await installPython(log)
     if (r.ok) py = await findPython()
     else if (!py) return { ok: false, error: r.error }

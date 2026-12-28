@@ -19,7 +19,7 @@ import { amplify, loadVolume } from '../src/renderer/src/components/my-voice/rec
 import { LENGTHS, singingOrder, speakingNote, stairs, VOWELS } from '../src/renderer/src/components/my-voice/plan'
 import { SENTENCES, sentencesFor } from '../src/renderer/src/components/my-voice/sentences'
 import { stemFile, pianoFocus, deleteBelongsToNotes } from '../src/renderer/src/components/timeline/studioOps'
-import { pickPythonAsset } from '../src/main/macPythonLogic'
+import { LINUX_TARGET, pickPythonAsset } from '../src/main/macPythonLogic'
 import { useMasteringStore } from '../src/renderer/src/stores/mastering.store'
 import { DEFAULT_PARAMS, paramsFromSettings, remixRequest, settingsOf, toRequest } from '../src/renderer/src/components/create/params'
 import { settingLines } from '../src/renderer/src/lib/songSettings'
@@ -1135,6 +1135,8 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
     asset('cpython-3.12.8+20260101-aarch64-apple-darwin-install_only.tar.gz'),
     asset('cpython-3.11.14+20260101-aarch64-apple-darwin-debug-full.tar.zst')] }
   check('mac python: takes the newest 3.11 install_only archive for Apple Silicon', pickPythonAsset(rel)?.name === 'cpython-3.11.14+20260101-aarch64-apple-darwin-install_only.tar.gz')
+  const linux = { assets: ['3.11.14', '3.12.12'].flatMap((v) => ['x86_64-unknown-linux-gnu', 'x86_64_v3-unknown-linux-gnu', 'x86_64-unknown-linux-musl', 'aarch64-unknown-linux-gnu'].map((t) => asset(`cpython-${v}+20260101-${t}-install_only.tar.gz`))) }
+  check('linux python: takes 3.11 for every 64-bit processor (#512)', pickPythonAsset(linux, '3.11', LINUX_TARGET)?.name === 'cpython-3.11.14+20260101-x86_64-unknown-linux-gnu-install_only.tar.gz' && pickPythonAsset(rel, '3.11', LINUX_TARGET) === null)
   check('mac python: another minor version can be asked for', pickPythonAsset(rel, '3.12')?.name.startsWith('cpython-3.12.8') === true)
   check('mac python: nothing found gives null', pickPythonAsset({ assets: [] }) === null && pickPythonAsset(null) === null && pickPythonAsset({ assets: [asset('cpython-3.11.9+1-x86_64-apple-darwin-install_only.tar.gz')] }) === null)
   check('ui scale: broken values give 100 %, others snap to a step', clampScale('x') === 1 && clampScale(0) === 1 && clampScale(null) === 1 && clampScale(1.3) === 1.25 && clampScale(5) === 2 && clampScale(0.1) === 0.8)

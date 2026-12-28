@@ -2457,3 +2457,12 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 2. Einen Vorschlag mit „Diesen wählen“ nehmen: Tempo und Länge rechts stellen sich mit um. Felder leeren: Es steht „wie Song“ darin.
 3. Denselben Remix wie bei 1.0.206 machen (Tech House, 126 BPM, 1:00): Ab 0:30 liegt unter der Stimme eine Harmonie, sie hängt nicht mehr in der Luft.
 4. Einen zweiten Remix mit anderem Stil: Musik und Stimme passen in der Tonart zusammen.
+
+## 273. Version 1.0.208: Remix mit den Klängen des Stils
+
+1. Denselben Remix wie bei 1.0.207 machen (Melodic Techno, 128 BPM, 2:00): Dunkles Arpeggio, rollender Bass und Flächen sind zu hören, nicht nur ein Beat.
+2. Der Break (bei 2:00 und 128 BPM ab 1:07) hat keinen Kick und keinen Bass. Der zweite Drop kommt mit vollem Druck.
+3. House (Klavier), Trance (breite Synths, Arpeggio), Amapiano (Log Drum): Der Stil ist erkennbar, die Klänge passen zur Tonart der Stimme.
+4. Die Klänge sind weder zu laut noch zu leise gegen Stimme und Musik.
+5. „→ Studio (4 Spuren)“: Die Klänge liegen auf der Spur „Instruments“ und lassen sich einzeln lauter und leiser machen.
+6. Rechenzeit notieren: Die Klänge dürfen den Remix nur um Sekunden verlängern.

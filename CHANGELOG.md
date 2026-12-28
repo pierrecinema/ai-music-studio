@@ -3,6 +3,14 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.208
+
+- **Remix: every style brings its own instruments.** The app finds the chords of your song and plays them with the typical sounds of the style: a dark running arpeggio and wide pads for melodic techno, piano for house, wide synths for trance and EDM, a log drum for amapiano ... Before, a remix could sound like a beat only, whatever style you chose.
+- **Remix: the break is a real break now.** Kick and bass stop, and they come back with the drop. Before, the music model sometimes just played on.
+- **Remix: better words for the music model**, so that it plays chords and melodies of its own more often. The dark styles are no longer asked for as an "energetic" remix.
+- **→ Studio** has one more track: *Instruments*. Make it louder or quieter, or replace it.
+- **Limits:** the instruments are made by the app itself, not by the music model. They were tried by ear with melodic techno only; tell us which styles do not fit yet.
+
 ## 1.0.207
 
 - **Fixed: a remix could come out without chords.** The new music was only drums and noise then, and the vocals hung in the air. The app now checks the new music, and if it has no chords, it adds those of your song, pumping with the kick.

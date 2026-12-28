@@ -184,6 +184,7 @@ Next to *Loops*: this page makes a **club version** (or any other version) of a 
 4. **Vocals:**
    - **Keep the original:** the voice of the song is separated from the music, fitted to the new tempo at the same pitch, and arranged into a new track. This needs a **fast ACE-Step** model (Turbo or XL Turbo).
      If the new music comes out without any chords, the app adds the chords of the song to it, so the vocals always have a harmony (since 1.0.207).
+     **Instruments of the style** (since 1.0.208): the app finds the chords of the song and plays them with the typical sounds of the chosen style, for example a dark arpeggio and pads for melodic techno, or piano for house. If the new music already has clear notes, they step back. In the Studio they are a track of their own (*Instruments*).
      **Pitch of the vocals:** *Original* changes only the tempo. With the slider the vocals sing up to 12 semitones higher or lower, and the music follows; a few semitones sound most natural.
    - **New voice:** paste the lyrics, and the song is sung again. *How close to the original*: a low value is a loose reinterpretation, a high one keeps the melody and structure.
    - **No vocals:** only music.
@@ -194,7 +195,7 @@ Next to *Loops*: this page makes a **club version** (or any other version) of a 
 
 **How it is made** (since 1.0.205, with the original vocals and without vocals): the app finds the verse and the chorus of the song (the chorus is what is sung strongly and comes back) and plans a club track. From the chords of the song and the drums of the style it makes a sketch, and the ACE-Step model you have chosen plays it new in your style. The original vocals are arranged into the new music: a hint of the chorus in the intro, chopped faster and faster in the build-up, the chorus in the drops, more room in the break, echoes at the ends of the lines. Their level is set by ear and they are tuned to the new music.
 
-**Mix it yourself:** with the original vocals, **→ Studio** puts the tracks of the remix (vocals, vocal effects, music) on tracks of their own, in one group and in time. They are also saved in the [[Library]] under *Stems*: **All stems into the Studio**.
+**Mix it yourself:** with the original vocals, **→ Studio** puts the tracks of the remix (vocals, vocal effects, instruments, music) on tracks of their own, in one group and in time. They are also saved in the [[Library]] under *Stems*: **All stems into the Studio**.
 
 **Tip:** with *Fast vocal separation* (Settings → AI Engines) the vocals are separated on the graphics card, also on AMD and Intel cards. Without it, Demucs separates them, which runs on the processor when there is no NVIDIA card.
 

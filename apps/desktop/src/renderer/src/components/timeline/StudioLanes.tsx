@@ -15,6 +15,7 @@ import { trackLevel } from '../../audio/engine'
 import type { AutoParam, AutoPoint, InsertFx, InsertType, ReturnTrack, TakeLane, TempoPoint, Track } from '../../types'
 import { AUTO_HEIGHT, AUTO_MIN_HEIGHT, FX_HEIGHT, HEADER_WIDTH, openLanes, RETURN_HEIGHT, TAKE_HEIGHT, TEMPO_HEIGHT, trackPointer } from './studioLayout'
 import { AUTOMATABLE, fromUnit, INSERT_LABEL, INSERT_PARAMS, insertDefaults, toUnit } from '../../audio/fx'
+import { FxAmount } from './FxAmount'
 import { useAudioStore } from '../../stores/audio.store'
 import { nanoid } from 'nanoid'
 import type { PopoverSpec } from './Popover'
@@ -329,7 +330,7 @@ export function FxHeader({ track }: { track: Track }): React.ReactElement {
   return (
     <div style={{ display: 'flex', gap: 4, alignItems: 'center', padding: '4px 8px 4px 18px', fontSize: 10, color: 'var(--text-muted)' }}>
       <span style={{ flex: 1 }}>{tr('Effects (')}{track.fx?.length ?? 0})</span>
-      <FxAddSelect track={track} />
+      <FxAddSelect track={track} style={{ flex: 1, minWidth: 0, maxWidth: 184 }} />
       <button className="btn btn-ghost" style={small} title={tr('Close the effects lane (the effects keep playing)')} onClick={() => updateTrack(track.id, { showFx: false })}>×</button>
     </div>
   )
@@ -400,6 +401,7 @@ export function FxLane({ track, onSet, sticky = true }: { track: Track; onSet?: 
         <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 6px', borderRadius: 6, border: `1px solid ${f.on ? track.color : 'var(--border-mid)'}`, background: 'var(--bg-secondary)', opacity: f.on ? 1 : 0.55, fontSize: 10, color: 'var(--text-secondary)', flexShrink: 0 }}>
           <button className="btn btn-ghost" style={{ ...small, padding: '0 4px', color: f.on ? 'var(--green)' : 'var(--text-muted)' }} title={f.on ? tr('On: click to bypass') : tr('Bypassed: click to switch on')} onClick={() => set(f.id, { on: !f.on })}>⏻</button>
           <b style={{ color: 'var(--text-primary)' }}>{f.type === 'vst' ? f.vst?.name ?? tr('VST plugin') : tr(INSERT_LABEL[f.type])}</b>
+          <FxAmount fx={f} set={(patch) => set(f.id, patch)} />
           {f.type === 'vst' && <VstControls fx={f} track={track} />}
           <FxParams track={track} fx={f} set={(patch) => set(f.id, patch)} />
           {f.type !== 'vst' && <AutomateButton track={track} fx={f} />}

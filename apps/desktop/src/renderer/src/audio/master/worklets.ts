@@ -72,7 +72,7 @@ class AmsVst extends AudioWorkletProcessor {
     this.first = true
     this.wport = null
     this.lastUnder = 0
-    this.link = new VstLink({ block: o.block, delay: o.delay, on: o.on, send: (seq, b, midi) => this.toWorker(seq, b, midi) })
+    this.link = new VstLink({ block: o.block, delay: o.delay, latency: o.latency, wet: o.wet, on: o.on, send: (seq, b, midi) => this.toWorker(seq, b, midi) })
     this.start = -1            // context frame of the link's first input sample
     this.pending = []          // MIDI with context times (seconds), until the start is known
     this.port.onmessage = (e) => {
@@ -86,6 +86,7 @@ class AmsVst extends AudioWorkletProcessor {
         }
       }
       if ('on' in d) this.link.on = !!d.on
+      if (typeof d.wet === 'number') this.link.wet = d.wet
       if (d.events) { for (const e of d.events) this.pending.push(e); this.place() }
       if (d.hold) this.link.held = d.hold
       if (d.dispose) { this.alive = false; if (this.wport) this.wport.close() }

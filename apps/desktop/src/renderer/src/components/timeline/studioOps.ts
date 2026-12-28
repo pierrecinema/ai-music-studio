@@ -4,6 +4,7 @@ import { useProjectStore } from '../../stores/project.store'
 import { useAudioStore } from '../../stores/audio.store'
 import { bufferOf, putBuffer, renderClips, seek, sourceSecPerBeat } from '../../audio/engine'
 import { bpmAt } from '../../audio/timemap'
+import { punchRange } from '../../audio/transport'
 import { beatOfSrc, srcOfBeat } from '../../audio/warp'
 import { encodeWav } from '../../audio/wav'
 import { api } from '../../lib/api'
@@ -65,7 +66,7 @@ interface Copied { trackId: string; audio: boolean; clip: Omit<Clip, 'id'>; rel:
 let clipboard: { items: Copied[]; length: number } | null = null
 
 const AUDIO_TRACKS: Track['type'][] = ['audio', 'vocal', 'instrument']
-const fits = (t: Track, audio: boolean): boolean => (audio ? AUDIO_TRACKS.includes(t.type) : t.type === 'midi')
+const fits = (t: Track, audio: boolean): boolean => !t.locked && (audio ? AUDIO_TRACKS.includes(t.type) : t.type === 'midi')
 
 function snapshot(sel: Array<{ track: Track; clip: Clip }>): { items: Copied[]; length: number; start: number } {
   const start = Math.min(...sel.map((x) => x.clip.startTime))
@@ -184,8 +185,11 @@ export function jumpMarker(direction: 1 | -1): void {
 
 export function togglePunch(which: 'punchIn' | 'punchOut'): void {
   const st = useProjectStore.getState()
-  st.updateProject({ [which]: !st.project[which] })
-  if (!st.project.loop) st.setLoop({ start: 0, end: 16, enabled: false })
+  const p = st.project
+  const on = !p[which]
+  // punch in: from the playhead on. Punch out keeps a range that is there already.
+  const loop = on && (which === 'punchIn' || !p.loop) ? punchRange(p.loop, useAudioStore.getState().currentBeat) : p.loop
+  st.updateProject({ [which]: on, loop })
 }
 
 // ── tracks ───────────────────────────────────────────────────────────────────

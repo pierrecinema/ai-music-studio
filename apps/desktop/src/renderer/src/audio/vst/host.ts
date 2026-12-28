@@ -577,12 +577,12 @@ function instanceFor(ctx: BaseAudioContext, fx: InsertFx): { instance: number; l
   return live.get(fx.id)
 }
 
-export function makeVstInsert(ctx: BaseAudioContext, fx: InsertFx): { input: AudioNode; output: AudioNode; dispose: () => void; automate: (events: Array<[number, number, number | string, number]>) => void; hold: (params: number[]) => void } {
+export function makeVstInsert(ctx: BaseAudioContext, fx: InsertFx): { input: AudioNode; output: AudioNode; dispose: () => void; automate: (events: Array<[number, number, number | string, number]>) => void; hold: (params: number[]) => void; setWet: (v: number) => void } {
   const inst = instanceFor(ctx, fx)
   const node = new AudioWorkletNode(ctx, 'ams-vst', {
     numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit',
     // a plugin that could not be loaded plays the sound unchanged (with the same delay)
-    processorOptions: { block: inst?.block ?? VST_BLOCK, delay: (inst?.block ?? VST_BLOCK) * VST_BLOCKS_AHEAD + (inst?.latency ?? 0), on: fx.on && !!inst },
+    processorOptions: { block: inst?.block ?? VST_BLOCK, delay: (inst?.block ?? VST_BLOCK) * VST_BLOCKS_AHEAD, latency: inst?.latency ?? 0, wet: fx.wet ?? 1, on: fx.on && !!inst },
   })
   const key = `${offline.has(ctx) ? 'off:' : 'live:'}${fx.id}#${nodeCount++}`
   if (inst) inst.client.attach(node, key, inst.instance)
@@ -591,6 +591,7 @@ export function makeVstInsert(ctx: BaseAudioContext, fx: InsertFx): { input: Aud
     // automation: [context time in seconds, 0xF4, parameter index, value 0..1]
     automate: (events: Array<[number, number, number | string, number]>) => { if (events.length) node.port.postMessage({ events }) },
     hold: (params) => node.port.postMessage({ hold: params }),
+    setWet: (v) => node.port.postMessage({ wet: v }),
     dispose: () => { node.port.postMessage({ dispose: true }); inst?.client.detach(key) },
   }
 }
@@ -608,7 +609,7 @@ export function makeVstInstrument(ctx: BaseAudioContext, fx: InsertFx): { output
   if (!inst || !fx.on) return null
   const node = new AudioWorkletNode(ctx, 'ams-vst', {
     numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit',
-    processorOptions: { block: inst.block ?? VST_BLOCK, delay: (inst.block ?? VST_BLOCK) * VST_BLOCKS_AHEAD + inst.latency, on: true },
+    processorOptions: { block: inst.block ?? VST_BLOCK, delay: (inst.block ?? VST_BLOCK) * VST_BLOCKS_AHEAD, latency: inst.latency, on: true },
   })
   const key = `${offline.has(ctx) ? 'off:' : 'live:'}${fx.id}#${nodeCount++}`
   inst.client.attach(node, key, inst.instance)

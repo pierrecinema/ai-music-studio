@@ -8,7 +8,7 @@ import { useProjectStore } from '../../stores/project.store'
 import { useUIStore } from '../../stores/ui.store'
 import { useAudioStore } from '../../stores/audio.store'
 import { minMax } from '../../audio/wave'
-import { HeaderMix, SquareBtn } from './HeaderParts'
+import { HeaderMix, LockBtn, SquareBtn } from './HeaderParts'
 import { bufferOf, failedFiles, loadBuffer, onBuffersChanged, projectEndBeat, secToBeats, seek } from '../../audio/engine'
 import type { Clip, Track } from '../../types'
 import { makeMaster, retune, runSyncAll, runSyncSelected, syncOne, useBeatMatch } from '../../beatmatch/store'
@@ -18,6 +18,7 @@ import { GridControls, SnapButton } from '../../edit/GridControls'
 import { EXPORT_EVENT } from '../layout/FileMenu'
 import { beatOfSrc, srcOfBeat, validMarkers } from '../../audio/warp'
 import { hasTempoChanges } from '../../audio/timemap'
+import { zoomScroll } from '../../audio/transport'
 import { Ruler } from './Ruler'
 import { Popover, type PopoverSpec } from './Popover'
 import { AutomationHeader, AutomationLane, FxHeader, FxLane, MasterFxBar, MiniMeter, ReturnRow, TakeHeader, TempoLane, TempoPencil } from './StudioLanes'
@@ -57,7 +58,7 @@ export async function importAudioFiles(
     const store = useProjectStore.getState()
     let trackId = i === 0 ? at?.trackId : undefined
     const target = store.project.tracks.find((t) => t.id === trackId)
-    if (!target || !AUDIO_TYPES.includes(target.type)) {
+    if (!target || target.locked || !AUDIO_TYPES.includes(target.type)) {      // a locked track takes nothing: a new one
       store.addTrack('audio')
       const tracks = useProjectStore.getState().project.tracks
       trackId = tracks[tracks.length - 1].id
@@ -245,7 +246,7 @@ const Waveform = React.memo(function Waveform({ clip, color, height, width, warp
 
 // ── the Studio ───────────────────────────────────────────────────────────────
 
-interface ClipDrag { kind: 'move' | 'trimL' | 'trimR' | 'fadeIn' | 'fadeOut' | 'gain'; trackId: string; clipId: string; startX: number; startY: number; orig: Clip; moved: boolean; group?: Map<string, number>; toNew?: boolean; h?: number }
+interface ClipDrag { kind: 'move' | 'trimL' | 'trimR' | 'fadeIn' | 'fadeOut' | 'gain'; trackId: string; clipId: string; startX: number; startY: number; orig: Clip; moved: boolean; group?: Map<string, number>; toNew?: boolean; h?: number; locked?: Track }
 
 export function Timeline({ fill = false }: { fill?: boolean }): React.ReactElement {
   const project = useProjectStore((s) => s.project)
@@ -285,6 +286,14 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
     update()
     return () => { el.removeEventListener('scroll', update); window.removeEventListener('resize', update); cancelAnimationFrame(raf) }
   }, [])
+  // zooming (buttons, keys, Ctrl + wheel) keeps the playhead where it is on the screen (audio/transport.ts zoomScroll)
+  const zoomed = useRef<{ zoom: number; mouse?: number; fit?: boolean }>({ zoom })
+  useLayoutEffect(() => {
+    const was = zoomed.current, el = scrollRef.current
+    zoomed.current = { zoom }
+    if (!el || was.zoom === zoom) return
+    el.scrollLeft = was.fit ? 0 : zoomScroll({ scroll: el.scrollLeft, width: el.clientWidth - HEADER_WIDTH, beat: useAudioStore.getState().currentBeat, from: BEAT_WIDTH * was.zoom, to: BEAT_WIDTH * zoom, mouse: was.mouse })
+  }, [zoom])
   const drag = useRef<ClipDrag | null>(null)
   const [renaming, setRenaming] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -301,6 +310,15 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
   const [showMasterFx, setShowMasterFx] = useState(() => { try { return localStorage.getItem('ams-show-master-fx') === '1' } catch { return false } })
   const remember = (k: string, v: boolean): void => { try { localStorage.setItem(k, v ? '1' : '0') } catch { /* storage unavailable */ } }
   const notice = useBeatMatch((s) => s.notice)
+  // an edit of a locked track was refused: say so for a few seconds
+  const lockHint = useProjectStore((s) => s.lockHint)
+  useEffect(() => {
+    if (!lockHint) return undefined
+    const text = trf('“{name}” is locked: click the lock in its header to edit it.', { name: lockHint.name })
+    setMessage(text)
+    const id = window.setTimeout(() => setMessage((m) => (m === text ? null : m)), 5000)
+    return () => window.clearTimeout(id)
+  }, [lockHint])
   const [dockOpen, toggleDock] = useDockOpen()
   const [menu, setMenu] = useState<{ x: number; y: number; kind: 'track' | 'clip' | 'take'; trackId: string; clipId?: string; laneId?: string } | null>(null)
   useEffect(() => {
@@ -357,7 +375,9 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
       const d = drag.current
       if (!d) return
       if (!d.moved && Math.abs(e.clientX - d.startX) + Math.abs(e.clientY - d.startY) < 3) return
+      if (d.locked && !d.moved) useProjectStore.getState().refuseLocked(d.locked)
       d.moved = true
+      if (d.locked) return
       const dBeats = (e.clientX - d.startX) / beatWidth
       const free = e.altKey
       const o = d.orig
@@ -373,7 +393,7 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
         const from = p.tracks.find((t) => t.clips.some((c) => c.id === d.clipId))
         let toId = from?.id ?? d.trackId
         const hover = rowAt(e.clientY)
-        const accepts = (t: Track): boolean => (o.audioFile ? AUDIO_TYPES.includes(t.type) : NOTE_TYPES.includes(t.type))
+        const accepts = (t: Track): boolean => !t.locked && (o.audioFile ? AUDIO_TYPES.includes(t.type) : NOTE_TYPES.includes(t.type))
         if (hover?.kind === 'track' && accepts(hover.track)) toId = hover.track.id
         // below the last track: on release the clip gets a new track of its kind (audio or MIDI)
         const y = e.clientY - lanesRef.current!.getBoundingClientRect().top
@@ -414,7 +434,7 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
       const d = drag.current
       drag.current = null
       setNewTrackHint(null)
-      if (!d || !d.moved || d.kind !== 'move' || d.group || !d.toNew) return
+      if (!d || !d.moved || d.locked || d.kind !== 'move' || d.group || !d.toNew) return
       const st = useProjectStore.getState()
       const clip = st.project.tracks.find((t) => t.id === d.trackId)?.clips.find((c) => c.id === d.clipId)
       if (!clip) return
@@ -447,7 +467,9 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
     const group = keepGroup && kind === 'move'
       ? new Map(project.tracks.flatMap((t) => t.clips.filter((c) => selected.has(c.id)).map((c) => [c.id, c.startTime] as [string, number])))
       : undefined
-    drag.current = { kind, trackId: track.id, clipId: clip.id, startX: e.clientX, startY: e.clientY, orig: { ...clip }, moved: false, group }
+    drag.current = { kind, trackId: track.id, clipId: clip.id, startX: e.clientX, startY: e.clientY, orig: { ...clip }, moved: false, group,
+      // a locked track (also one of several selected clips): nothing moves, the message line says why
+      locked: track.locked ? track : group ? project.tracks.find((t) => t.locked && t.clips.some((c) => group.has(c.id))) : undefined }
   }
 
   const clipDoubleClick = (e: React.MouseEvent, track: Track, clip: Clip, width: number): void => {
@@ -479,7 +501,7 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
   const laneDoubleClick = async (e: React.MouseEvent, track: Track): Promise<void> => {
     const beat = snap(beatAt(e.clientX), false)
     seek(Math.max(0, snapBeat(beatAt(e.clientX), e.altKey)))       // double-click anywhere: the playhead jumps there
-    if (NOTE_TYPES.includes(track.type)) {
+    if (NOTE_TYPES.includes(track.type) && !track.locked) {
       const bar = (project.timeSignature?.[0] ?? 4)
       const start = Math.floor(beat / bar) * bar
       addClip(track.id, { startTime: start, duration: bar, notes: [], name: 'MIDI clip' })
@@ -595,6 +617,9 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
   const onWheel = (e: React.WheelEvent): void => {
     if (!e.ctrlKey) return
     e.preventDefault()
+    // a playhead out of sight: the place under the mouse stays instead
+    const el = scrollRef.current
+    if (el) zoomed.current.mouse = Math.max(0, e.clientX - el.getBoundingClientRect().left - HEADER_WIDTH)
     setZoom(Math.min(MAX_ZOOM, Math.max(minZoom, +(zoom * (e.deltaY < 0 ? 1.15 : 0.87)).toFixed(4))))
   }
 
@@ -669,6 +694,7 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
                   style={{ fontSize: 12.5, fontWeight: 650, color: 'var(--text-primary)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{track.name}</div>
               )}
             </div>
+            {!isGroup && <LockBtn on={!!track.locked} disabled={isRecording && !!track.armed} onClick={() => updateTrack(track.id, { locked: !track.locked })} />}
           </div>
           {/* row 1 above: name; row 2: type, ● M S and ⋯ (the rest: FX, channel, automation, takes, delete); row 3: fader, dB, pan */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
@@ -863,8 +889,8 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
         <ToolGroup><GridControls noSnap /></ToolGroup>
         <ToolGroup>
           {toolbarBtn('⟳ Loop', 'Loop on / off (Ableton: loop switch, Cubase: cycle, Num /). Drag in the strip under the markers to set the range.', toggleLoop, !!loop?.enabled)}
-          {toolbarBtn('Punch in', 'Punch in (Cubase I): recording starts at the start of the loop range', () => togglePunch('punchIn'), !!project.punchIn)}
-          {toolbarBtn('Punch out', 'Punch out (Cubase O): recording stops at the end of the loop range', () => togglePunch('punchOut'), !!project.punchOut)}
+          {toolbarBtn('Punch in', 'Punch in (Cubase I): recording starts at the start of the range. Switching it on puts the start at the playhead (unless the loop is on)', () => togglePunch('punchIn'), !!project.punchIn)}
+          {toolbarBtn('Punch out', 'Punch out (Cubase O): recording stops at the end of the range', () => togglePunch('punchOut'), !!project.punchOut)}
           <select value={String(project.countIn ?? 0)} style={{ ...tb, padding: '2px 4px' }} title={tr('Count-in: bars of clicks before recording starts')}
             onChange={(e) => { useProjectStore.getState().updateProject({ countIn: Number(e.target.value) }); e.target.blur() }}>
             <option value="0">♩ {tr('off')}</option><option value="1">♩ {tr('1 bar')}</option><option value="2">♩ {tr('2 bars')}</option><option value="4">♩ {tr('4 bars')}</option>
@@ -880,9 +906,9 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
         {retiming && !loadingAudio && <span style={{ fontSize: 11, color: 'var(--accent-light)' }} title={tr('The songs are stretched to the new tempo; until then the old tempo plays on.')}>⟳ {tr('Adjusting to the new tempo…')}</span>}
         {(message ?? notice) && <span style={{ fontSize: 11, color: 'var(--yellow)', maxWidth: 420, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={message ?? notice ?? ''}>{message ?? notice}</span>}
         <ToolGroup label={tr('Zoom')}>
-          <button className="btn btn-ghost" style={{ ...tb, padding: '2px 7px' }} title={tr('Zoom out (Ctrl + wheel)')} onClick={() => setZoom(Math.max(minZoom, +(zoom * 0.8).toFixed(4)))}>−</button>
-          <button className="btn btn-ghost" style={{ ...tb, padding: '2px 7px' }} title={tr('Zoom in (Ctrl + wheel)')} onClick={() => setZoom(Math.min(MAX_ZOOM, +(zoom * 1.25).toFixed(4)))}>+</button>
-          <button className="btn btn-ghost" style={{ ...tb, padding: '2px 7px' }} title={tr('Show the whole song (and a few bars after its end)')} onClick={() => { setZoom(fitZoom()); if (scrollRef.current) scrollRef.current.scrollLeft = 0 }}>⤢</button>
+          <button className="btn btn-ghost" style={{ ...tb, padding: '2px 7px' }} title={tr('Zoom out at the playhead (Ctrl + wheel)')} onClick={() => setZoom(Math.max(minZoom, +(zoom * 0.8).toFixed(4)))}>−</button>
+          <button className="btn btn-ghost" style={{ ...tb, padding: '2px 7px' }} title={tr('Zoom in at the playhead (Ctrl + wheel)')} onClick={() => setZoom(Math.min(MAX_ZOOM, +(zoom * 1.25).toFixed(4)))}>+</button>
+          <button className="btn btn-ghost" style={{ ...tb, padding: '2px 7px' }} title={tr('Show the whole song (and a few bars after its end)')} onClick={() => { zoomed.current.fit = true; setZoom(fitZoom()); if (scrollRef.current) scrollRef.current.scrollLeft = 0 }}>⤢</button>
         </ToolGroup>
         <ToolGroup>
           {toolbarBtn('Master FX', 'Show / hide the effects on the master (built in or VST plugins, after all tracks)', () => { setShowMasterFx(!showMasterFx); remember('ams-show-master-fx', !showMasterFx) }, showMasterFx || !!project.masterFx?.length)}

@@ -3,6 +3,20 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.217
+
+Most of this version comes from a musician's wishes for the Studio (#332).
+
+- **Amount of every effect (dry / wet).** Next to the on/off switch of each effect there is now a small knob with a percentage: for the built-in effects, for your VST plugins and on the master. You hear the change while the song plays.
+- **Lock a track.** The small lock in the track header protects its clips, notes, takes and automation from accidental edits. Volume, pan, mute, solo and effects still work.
+- **Click into the waveform.** The Mixer has a strip at the bottom with the whole song. The waveform of a clip in the details under the tracks works the same way: click or drag and the playhead jumps there, Ctrl + mouse wheel or − / + zooms.
+- **Zoom at the playhead.** − / + in the Studio keep the playhead where it is on the screen, instead of moving away from it. Ctrl + mouse wheel does the same.
+- **Punch in at the playhead.** When you switch Punch in on, the recording range starts at the playhead and no longer at the start of the song. While the loop is on, its range is used as before.
+- **Stop does what you chose, also with the space bar.** Right-click the Stop button and choose where the playhead goes. Until now the space bar always stopped in place. *Start of the previous clip* now goes to the clip before the one that is playing.
+- **Fixed: VST plugins with a delay of their own were heard too late** (for example some limiters and equalizers). They are now in time with the other tracks.
+- **Fixed: the “+ Effect…” menu covered the switch of the first effect** in the effects lane in some languages.
+- **Linux and Mac: the app's own Python can also be set up when GitHub refuses the list of the newest versions** (error 403).
+
 ## 1.0.216
 
 - **Longer songs with the XL model on graphics cards with 4 GB.** On older cards (without the fast attention mode) a song of 3 minutes needed more memory than the card has. The engine now works in smaller steps with exactly the same result and needs about 1 GB less for 3 minutes, so by our measurements songs of up to about 5 minutes have room. The app replaces the engine program by itself at the start (about 17 MB, Windows).

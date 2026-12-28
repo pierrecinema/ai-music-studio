@@ -156,7 +156,7 @@ export function TopBar(): React.ReactElement {
         {/* Back to start */}
         <button className="tb-btn" onClick={() => stopByChoice()}
           onContextMenu={(e) => { e.preventDefault(); setStopMenu({ x: e.clientX, y: e.clientY }) }}
-          data-tooltip={`${tr(STOP_LABEL[stopWay])}. ${tr('Right-click: choose where the playhead goes')}`}>
+          data-tooltip={`${tr(STOP_LABEL[stopWay])}. ${tr('Right-click: choose where the playhead goes (the space bar then does the same)')}`}>
           <svg width="13" height="13" viewBox="0 0 13 13" fill="currentColor">
             <rect x="2" y="2" width="9" height="9" rx="1" />
           </svg>

@@ -1,11 +1,13 @@
 // The detail area under the Studio (0.99.4): the selected track (instrument, input, output, colour), its selected
 // clip (the notes or the waveform, larger) and its effects. It can be folded away; the choice is remembered.
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { useProjectStore } from '../../stores/project.store'
 import { useUIStore } from '../../stores/ui.store'
 import { bufferOf, onBuffersChanged } from '../../audio/engine'
 import { minMax } from '../../audio/wave'
 import { srcAt } from './studioOps'
+import { FxAmount } from './FxAmount'
+import { WaveStrip, type DrawStrip } from '../common/WaveStrip'
 import { FxAddSelect, InstrumentSelect, openPlugin } from './StudioLanes'
 import { TrackInput } from './TrackInput'
 import { canRecordAudio } from '../../audio/recInput'
@@ -141,12 +143,13 @@ function FxPart({ track }: { track: Track }): React.ReactElement {
           <button className="btn btn-ghost" style={{ fontSize: 10.5, padding: '0 6px', color: f.on ? 'var(--green, #22c55e)' : 'var(--text-muted)' }}
             title={f.on ? tr('On: click to bypass') : tr('Bypassed: click to switch on')}
             onClick={() => set(list.map((x) => (x.id === f.id ? { ...x, on: !x.on } : x)))}>{f.on ? `● ${tr('on')}` : `○ ${tr('off')}`}</button>
+          <FxAmount fx={f} set={(patch) => set(list.map((x) => (x.id === f.id ? { ...x, ...patch } : x)))} />
           <button className="btn btn-ghost" style={{ fontSize: 10.5, padding: '0 5px', color: 'var(--red)' }} title={tr('Remove this effect')}
             onClick={() => set(list.filter((x) => x.id !== f.id))}>×</button>
         </div>
       ))}
       <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-        <FxAddSelect track={track} style={{ flex: 1, fontSize: 11 }} />
+        <FxAddSelect track={track} style={{ flex: 1, minWidth: 0, fontSize: 11 }} />
         {list.length > 0 && (
           <button className="btn btn-ghost" style={{ fontSize: 10.5, padding: '1px 8px' }} title={tr('Show the settings of the effects in a lane under the track')}
             onClick={() => updateTrack(track.id, { showFx: !track.showFx })}>{track.showFx ? tr('Hide settings') : tr('Settings')}</button>
@@ -156,41 +159,28 @@ function FxPart({ track }: { track: Track }): React.ReactElement {
   )
 }
 
-// the notes of a MIDI clip on a small piano-roll grid, or the waveform of an audio clip, over the whole width
+// the notes of a MIDI clip on a small piano-roll grid, or the waveform of an audio clip, over the whole width, with the
+// playhead: click to jump there, Ctrl + wheel to zoom
 function ClipPicture({ clip, track }: { clip: Clip; track: Track }): React.ReactElement {
-  const ref = useRef<HTMLCanvasElement>(null)
   const project = useProjectStore((s) => s.project)
   const [version, bump] = useState(0)
   useEffect(() => onBuffersChanged(() => bump((n) => n + 1)), [])
-  const [size, setSize] = useState({ w: 600, h: 120 })
-  useEffect(() => {
-    const el = ref.current?.parentElement
-    if (!el) return undefined
-    const ro = new ResizeObserver(() => setSize({ w: Math.max(50, el.clientWidth), h: Math.max(40, el.clientHeight) }))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-  useEffect(() => {
-    const cv = ref.current
-    if (!cv) return
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
-    const W = size.w, H = size.h
-    cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr)
-    const g = cv.getContext('2d')!
-    g.setTransform(dpr, 0, 0, dpr, 0, 0)
-    g.fillStyle = '#0f1318'; g.fillRect(0, 0, W, H)
-    const beats = Math.max(1e-6, clip.duration)
-    // beat lines, stronger every bar
-    for (let b = 0; b <= beats; b++) { g.fillStyle = b % 4 === 0 ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.05)'; g.fillRect(Math.round((b / beats) * W), 0, 1, H) }
+  const { bpm, tempoMap } = project
+  const draw = useCallback<DrawStrip>((g, W, H, from, span, dpr) => {
+    const px = W / span
+    // beat lines, stronger every bar (zoomed far out only the bars)
+    for (let b = Math.ceil(from); b <= from + span; b++) {
+      if (b % 4 && px < 5) continue
+      g.fillStyle = b % 4 === 0 ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.05)'; g.fillRect(Math.round((b - from) * px), 0, 1, H)
+    }
     if (clip.notes?.length) {
       const lo = Math.min(...clip.notes.map((n) => n.pitch)) - 2, hi = Math.max(...clip.notes.map((n) => n.pitch)) + 2
       const rows = Math.max(12, hi - lo + 1), rh = H / rows
       for (let r = 0; r < rows; r++) { if ([1, 3, 6, 8, 10].includes((hi - r) % 12)) { g.fillStyle = 'rgba(255,255,255,0.025)'; g.fillRect(0, r * rh, W, rh) } }
       g.fillStyle = track.color
       for (const n of clip.notes) {
-        const x = (n.startTime / beats) * W, w = Math.max(2, (n.duration / beats) * W - 1)
         g.globalAlpha = 0.55 + 0.45 * Math.min(1, (n.velocity ?? 100) / 127)
-        g.fillRect(x, (hi - n.pitch) * rh + 1, w, Math.max(2, rh - 2))
+        g.fillRect((n.startTime - from) * px, (hi - n.pitch) * rh + 1, Math.max(2, n.duration * px - 1), Math.max(2, rh - 2))
       }
       g.globalAlpha = 1
     } else if (clip.audioFile) {
@@ -200,18 +190,13 @@ function ClipPicture({ clip, track }: { clip: Clip; track: Track }): React.React
       g.setTransform(1, 0, 0, 1, 0, 0)
       g.fillStyle = track.color
       for (let x = 0; x < cols; x++) {
-        const t0 = srcAt(clip, project, (x / cols) * beats), t1 = srcAt(clip, project, ((x + 1) / cols) * beats)
+        const t0 = srcAt(clip, project, from + (x / cols) * span), t1 = srcAt(clip, project, from + ((x + 1) / cols) * span)
         const [l, h] = minMax(buf, t0, t1)
         const top = (mid - Math.min(1, h * gain) * mid * 0.95) * dpr, bot = (mid - Math.max(-1, l * gain) * mid * 0.95) * dpr
         g.fillRect(x, top, 1, Math.max(1, bot - top))
       }
       g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(0, Math.floor(mid * dpr), cols, 1)
     }
-  }, [clip, track.color, size, project, version])
-  return (
-    <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
-      <canvas ref={ref} onDoubleClick={() => { if (clip.notes) useUIStore.getState().setActiveView('piano-roll') }}
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
-    </div>
-  )
+  }, [clip, track.color, bpm, tempoMap, version])      // eslint-disable-line react-hooks/exhaustive-deps
+  return <WaveStrip id={clip.id} start={clip.startTime} length={clip.duration} draw={draw} onDoubleClick={clip.notes ? () => useUIStore.getState().setActiveView('piano-roll') : undefined} />
 }

@@ -9,7 +9,7 @@ import { pluginMoved, useAutoWrite } from '../src/renderer/src/audio/autoWrite'
 import { useAudioStore } from '../src/renderer/src/stores/audio.store'
 import { beatOfSrc, srcOfBeat, validMarkers, warpSegments } from '../src/renderer/src/audio/warp'
 import { isAudible, recordingPieces } from '../src/renderer/src/audio/engine'
-import { useProjectStore } from '../src/renderer/src/stores/project.store'
+import { pastLock, useProjectStore } from '../src/renderer/src/stores/project.store'
 import type { Project, Track } from '../src/renderer/src/types'
 import { forgetTag, joinTags, offeredTags, rememberTags, rememberedTags } from '../src/renderer/src/lib/tagMemory'
 import { matchesQuery, tagCounts } from '../src/renderer/src/lib/librarySearch'
@@ -19,7 +19,7 @@ import { amplify, loadVolume } from '../src/renderer/src/components/my-voice/rec
 import { LENGTHS, singingOrder, speakingNote, stairs, VOWELS } from '../src/renderer/src/components/my-voice/plan'
 import { SENTENCES, sentencesFor } from '../src/renderer/src/components/my-voice/sentences'
 import { stemFile, pianoFocus, deleteBelongsToNotes } from '../src/renderer/src/components/timeline/studioOps'
-import { LINUX_TARGET, pickPythonAsset } from '../src/main/macPythonLogic'
+import { fixedPython, LINUX_TARGET, pickPythonAsset } from '../src/main/macPythonLogic'
 import { useMasteringStore } from '../src/renderer/src/stores/mastering.store'
 import { DEFAULT_PARAMS, paramsFromSettings, remixRequest, settingsOf, toRequest } from '../src/renderer/src/components/create/params'
 import { settingLines } from '../src/renderer/src/lib/songSettings'
@@ -63,7 +63,9 @@ import { drawTempo, timeTicks } from '../src/renderer/src/audio/timemap'
 import { dbText, numberOf, panOf, percentOf, rangeValueOf, volumeOf } from '../src/renderer/src/lib/typedValue'
 import { newTrackVolume } from '../src/renderer/src/lib/trackDefaults'
 import { pluginGroups, usedNow } from '../src/renderer/src/lib/pluginList'
-import { mmss, stopTarget } from '../src/renderer/src/audio/transport'
+import { amountOf, withAmount } from '../src/renderer/src/audio/fx'
+import { mmss, punchRange, stopTarget, stripFit, stripFollow, stripZoom, zoomScroll } from '../src/renderer/src/audio/transport'
+import { lockedChange, lockedClips } from '../src/renderer/src/stores/trackLock'
 import { renderDirect, chainIsDirect, biquadCoef } from '../src/renderer/src/audio/master/direct'
 import { defaultChain } from '../src/renderer/src/audio/master/chain'
 import { projectFromArgv, pathWithToolDirs, execSuffix, isAiInstrumentsPython, pythonCandidates, pythonGuidance, pythonMinorFromVenv, pythonVersionFromOutput, sitePackagesPath, venvPythonPath } from '../src/main/platform'
@@ -875,7 +877,83 @@ check('plugins: null and nameless entries are left out', cleanPlugins([null, { i
   check('ruler time follows the tempo: bar 33 at 120 BPM is 1:04', mmss(beatToSec({ bpm: 120 } as never, 32 * 4)) === '1:04')
   check('Stop: to the start, or stay (a second press goes to the start)', stopTarget('start', true, 9, 4, []) === 0 && stopTarget('stay', true, 9, 4, []) === 9 && stopTarget('stay', false, 9, 4, []) === 0)
   check('Stop: back to where playback started', stopTarget('from', true, 9, 4, []) === 4 && stopTarget('from', false, 4, 4, []) === 0)
-  check('Stop: start of the previous clip, then the one before', stopTarget('clip', true, 9, 4, [0, 4, 8, 12]) === 8 && stopTarget('clip', false, 8, 4, [0, 4, 8, 12]) === 4 && stopTarget('clip', true, 2, 0, [4]) === 0)
+  const row: Array<[number, number]> = [[0, 4], [4, 8], [8, 12], [12, 16]]
+  check('Stop: the clip before the one that plays, then the one before', stopTarget('clip', true, 9, 4, row) === 4 && stopTarget('clip', false, 4, 4, row) === 0 && stopTarget('clip', false, 0, 4, row) === 0)
+  check('Stop: between two clips the one that has just ended is the previous one', stopTarget('clip', true, 20, 0, [[0, 4], [8, 12]]) === 8 && stopTarget('clip', true, 2, 0, [[4, 8]]) === 0)
+  check('Stop: clips that start together count once', stopTarget('clip', true, 9, 4, [[0, 8], [0, 8], [8, 12], [8, 16]]) === 0)
+  // punch in at the playhead
+  const pr = (l: { start: number; end: number; enabled: boolean } | undefined, b: number): string => { const r = punchRange(l, b); return `${r.start}-${r.end}${r.enabled ? ' on' : ''}` }
+  check('Punch in: the range starts at the playhead', pr(undefined, 32) === '32-48' && pr(undefined, 0) === '0-16' && pr({ start: 0, end: 40, enabled: false }, 32) === '32-40')
+  check('Punch in: a range that ended before the playhead moves there with its length', pr({ start: 0, end: 8, enabled: false }, 32) === '32-40')
+  check('Punch in: a loop that is switched on keeps its range', pr({ start: 4, end: 8, enabled: true }, 32) === '4-8 on')
+  // zoom at the playhead
+  const z = (o: { scroll: number; beat: number; mouse?: number }): number => zoomScroll({ width: 1000, from: 80, to: 160, ...o })
+  check('Zoom: the playhead keeps its place on the screen', z({ scroll: 800, beat: 15 }) === 15 * 160 - (15 * 80 - 800) && z({ scroll: 0, beat: 0 }) === 0)
+  check('Zoom: a playhead out of sight: the place under the mouse stays, or the playhead comes to the middle', z({ scroll: 4000, beat: 2, mouse: 400 }) === ((4000 + 400) / 80) * 160 - 400 && z({ scroll: 4000, beat: 20 }) === 20 * 160 - 500)
+  // the waveform strip
+  const near2 = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9
+  const v1 = stripZoom({ from: 0, span: 100 }, 100, 2, 25)
+  check('Strip: zooming keeps the playhead at its place', near2(v1.span, 50) && near2((25 - v1.from) / v1.span, 0.25))
+  check('Strip: a playhead out of sight: around the mouse, or to the playhead', near2(stripZoom({ from: 50, span: 50 }, 100, 2, 5, 75).from, 62.5) && near2(stripZoom({ from: 50, span: 50 }, 100, 5, 20).from, 15))
+  check('Strip: never beyond the song, never closer than one beat', near2(stripZoom({ from: 0, span: 100 }, 100, 0.1, 25).span, 100) && near2(stripZoom({ from: 0, span: 2 }, 100, 50, 1).span, 1) && stripFit({ from: 90, span: 20 }, 100).from === 80)
+  const f0 = { from: 0, span: 20 }
+  check('Strip: turns the page when the playhead leaves it', stripFollow(f0, 100, 10) === f0 && near2(stripFollow(f0, 100, 19.9).from, 17.9) && near2(stripFollow({ from: 40, span: 20 }, 100, 3).from, 1))
+}
+// ---- the lock of a track, and how much of an effect is heard ----
+{
+  const c = (id: string, startTime = 0): never => ({ id, startTime, duration: 4 }) as never
+  const tr1 = (id: string, locked: boolean, clips: never[]): never => ({ id, name: id, type: 'audio', color: '', volume: 1, pan: 0, muted: false, soloed: false, clips, locked, automation: { volume: [] } }) as never
+  const a1 = c('a1'), b1 = c('b1')
+  const base = { tracks: [tr1('A', true, [a1]), tr1('B', false, [b1])] } as never as { tracks: Array<Record<string, unknown>> }
+  const to = (f: (t: Record<string, unknown>) => Record<string, unknown> | null): never => ({ ...base, tracks: base.tracks.map(f).filter(Boolean) }) as never
+  const hit = (p: never): string | undefined => lockedChange(base as never, p)?.name
+  check('Lock: moving, cutting or removing a clip of a locked track is refused', hit(to((t) => (t.id === 'A' ? { ...t, clips: [c('a1', 8)] } : t))) === 'A' && hit(to((t) => (t.id === 'A' ? { ...t, clips: [] } : t))) === 'A')
+  check('Lock: a clip cannot be put onto a locked track, and the track cannot be deleted', hit(to((t) => ({ ...t, clips: t.id === 'A' ? [a1, b1] : [] }))) === 'A' && hit(to((t) => (t.id === 'A' ? null : t))) === 'A')
+  check('Lock: its automation and takes are protected too', hit(to((t) => (t.id === 'A' ? { ...t, automation: { volume: [{ beat: 0, value: 1 }] } } : t))) === 'A' && hit(to((t) => (t.id === 'A' ? { ...t, takes: [{ id: 'x' }] } : t))) === 'A')
+  check('Lock: volume, mute, effects, unlocking and other tracks stay free', !hit(to((t) => (t.id === 'A' ? { ...t, volume: 0.2, muted: true, fx: [{}], clips: [a1] } : { ...t, clips: [] }))) && !hit(to((t) => ({ ...t, locked: false }))))
+  check('Lock: the clips on locked tracks are known', [...lockedClips(base as never)].join() === 'a1')
+  // the same through the store: every way to edit goes through it
+  const st = useProjectStore
+  st.getState().loadProject({ id: 'p', name: '', bpm: 120, timeSignature: [4, 4], sampleRate: 48000, createdAt: '', updatedAt: '', tracks: [
+    { id: 'A', name: 'Voice', type: 'midi', color: '', volume: 1, pan: 0, muted: false, soloed: false, locked: true, clips: [{ id: 'a1', startTime: 0, duration: 8, notes: [{ id: 'n', pitch: 60, startTime: 0, duration: 1, velocity: 100 }] }] },
+    { id: 'B', name: 'Bass', type: 'midi', color: '', volume: 1, pan: 0, muted: false, soloed: false, clips: [{ id: 'b1', startTime: 0, duration: 8 }] }] } as never, null)
+  const s0 = st.getState(), was = s0.project.tracks[0]
+  s0.moveClip('A', 'a1', 'A', 4); s0.moveClip('A', 'a1', 'B', 4); s0.moveClip('B', 'b1', 'A', 4); s0.updateClip('A', 'a1', { duration: 2 }); s0.removeClip('A', 'a1')
+  s0.addClip('A', { startTime: 9, duration: 1 }); s0.duplicateClip('A', 'a1'); s0.removeNote('A', 'a1', 'n'); s0.moveClips(['a1', 'b1'], 4); s0.setAutomation('A', 'volume', [{ beat: 0, value: 1 }]); s0.removeTrack('A')
+  check('Lock: no way through the store changes the track, and no clip gets lost', st.getState().project.tracks[0] === was && st.getState().project.tracks[1].clips[0]?.startTime === 0 && !s0.splitClip('A', 'a1', 4))
+  check('Lock: a refused edit says which track', st.getState().lockHint?.name === 'Voice' && st.getState().lockHint!.n >= 12)
+  s0.removeClips(['a1', 'b1'])
+  check('Lock: deleting a selection leaves only what is locked', st.getState().project.tracks[0].clips.length === 1 && st.getState().project.tracks[1].clips.length === 0)
+  s0.setBpm(140); s0.updateTrack('A', { volume: 0.5, name: 'Lead' })
+  check('Lock: tempo, name and volume still work', st.getState().project.bpm === 140 && st.getState().project.tracks[0].volume === 0.5 && st.getState().project.tracks[0].name === 'Lead')
+  pastLock(() => s0.addClip('A', { startTime: 9, duration: 1 }))
+  check('Lock: a recording that is being saved is never lost', st.getState().project.tracks[0].clips.length === 2)
+  s0.updateTrack('A', { locked: false }); s0.removeClip('A', 'a1')
+  check('Lock: unlocked, everything can be edited again', st.getState().project.tracks[0].clips.length === 1)
+  s0.newProject()
+
+  const eqFx = { id: 'e', type: 'eq', on: true, p: {} } as never, rev = { id: 'r', type: 'reverb', on: true, p: { decay: 2, mix: 0.4 } } as never, plug = { id: 'v', type: 'vst', on: true, p: {} } as never
+  check('Effect amount: 100 % unless set; reverb and delay use their own Mix', amountOf(eqFx) === 1 && amountOf(plug) === 1 && amountOf(rev) === 0.4)
+  check('Effect amount: set as a mix or as wet', JSON.stringify(withAmount(rev, 0.7)) === '{"p":{"decay":2,"mix":0.7}}' && withAmount(plug, 0.333).wet === 0.33 && withAmount(eqFx, 3).wet === 1)
+
+  // a plugin with a delay of its own (look-ahead): dry and wet are heard at the same moment, whatever the mix
+  const run = (wet: number, on = true, own = 100): Float32Array => {
+    const B = 256, D = 768, N = 128 * 60
+    const mem = new Float32Array(own)
+    const l: VstLink = new VstLink({ block: B, delay: D, latency: own, wet, on, send: (seq, b) => {
+      const o = new Float32Array(B)
+      for (let i = 0; i < B; i++) o[i] = i < own ? mem[i] : b[0][i - own]
+      mem.set(b[0].subarray(B - own))
+      l.receive(seq, [o, o])
+    } })
+    const inp = new Float32Array(N).map((_, i) => Math.sin(i * 0.05) + 0.3 * Math.sin(i * 0.61)), out = new Float32Array(N)
+    for (let p = 0; p < N; p += 128) l.process([inp.subarray(p, p + 128), inp.subarray(p, p + 128)], [out.subarray(p, p + 128), new Float32Array(128)], 128)
+    let worst = 0
+    for (let i = D + own; i < N; i++) worst = Math.max(worst, Math.abs(out[i] - inp[i - D - own]))
+    out[0] = worst
+    return out
+  }
+  check('Effect amount: a plugin with its own delay stays in time at every mix, also switched off', [1, 0.5, 0.25, 0].every((w) => run(w)[0] < 1e-6) && run(1, false)[0] < 1e-6, String([1, 0.5, 0, 1].map((w) => run(w)[0])))
 }
 // ---- ruler in time, tempo pencil, typed values, plugin menus, start volume ----
 {
@@ -1138,6 +1216,7 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   const linux = { assets: ['3.11.14', '3.12.12'].flatMap((v) => ['x86_64-unknown-linux-gnu', 'x86_64_v3-unknown-linux-gnu', 'x86_64-unknown-linux-musl', 'aarch64-unknown-linux-gnu'].map((t) => asset(`cpython-${v}+20260101-${t}-install_only.tar.gz`))) }
   check('linux python: takes 3.11 for every 64-bit processor (#512)', pickPythonAsset(linux, '3.11', LINUX_TARGET)?.name === 'cpython-3.11.14+20260101-x86_64-unknown-linux-gnu-install_only.tar.gz' && pickPythonAsset(rel, '3.11', LINUX_TARGET) === null)
   check('mac python: another minor version can be asked for', pickPythonAsset(rel, '3.12')?.name.startsWith('cpython-3.12.8') === true)
+  check('python: a known build when the list cannot be read (403)', pickPythonAsset({ assets: [fixedPython(LINUX_TARGET)] }, '3.11', LINUX_TARGET) !== null && pickPythonAsset({ assets: [fixedPython()] }) !== null && /\/download\/\d{8}\/cpython-3\.11\.\d+%2B\d{8}-x86_64-unknown-linux-gnu-install_only\.tar\.gz$/.test(fixedPython(LINUX_TARGET).browser_download_url))
   check('mac python: nothing found gives null', pickPythonAsset({ assets: [] }) === null && pickPythonAsset(null) === null && pickPythonAsset({ assets: [asset('cpython-3.11.9+1-x86_64-apple-darwin-install_only.tar.gz')] }) === null)
   check('ui scale: broken values give 100 %, others snap to a step', clampScale('x') === 1 && clampScale(0) === 1 && clampScale(null) === 1 && clampScale(1.3) === 1.25 && clampScale(5) === 2 && clampScale(0.1) === 0.8)
   check('ui scale: plus and minus step through the list and stop at the ends', stepScale(1, 1) === 1.1 && stepScale(1, -1) === 0.9 && stepScale(2, 1) === 2 && stepScale(0.8, -1) === 0.8)

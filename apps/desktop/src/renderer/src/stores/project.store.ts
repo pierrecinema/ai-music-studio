@@ -5,6 +5,7 @@ import type { Project, Track, Clip, Note, AutoParam, AutoPoint, LoopRange, Marke
 import { RETURN_DEFAULTS } from '../audio/fx'
 import { beatOfSrc, srcOfBeat } from '../audio/warp'
 import { nanoid } from 'nanoid'
+import { lockedChange, lockedClips } from './trackLock'
 
 interface ProjectState {
   project: Project
@@ -16,7 +17,10 @@ interface ProjectState {
   dirty: boolean               // changed since the last save
   cleanToken: number           // bumped when the project is replaced or saved, so that it is not counted as an edit
 
+  lockHint: { name: string; n: number } | null     // an edit of a locked track was refused (n counts up, for the message)
+
   setProject: (p: Project) => void
+  refuseLocked: (track: Track) => void
   loadProject: (p: Project, filePath: string | null) => void
   setFilePath: (path: string | null) => void
   markClean: () => void
@@ -86,8 +90,26 @@ const TRACK_COLORS: Record<Track['type'], string> = {
   group: '#64748b'
 }
 
+let lockOff = false
+/** runs an edit that a lock must not stop: a recording that is being saved */
+export function pastLock(fn: () => void): void {
+  lockOff = true
+  try { fn() } finally { lockOff = false }
+}
+
 export const useProjectStore = create<ProjectState>()(
-  subscribeWithSelector((set, get) => ({
+  subscribeWithSelector((raw, get) => {
+    // every edit goes through here: one that would change a locked track is refused as a whole (moving a clip onto a
+    // locked track must not lose the clip). Loading, undo and a new tempo use `raw`.
+    const refuse = (t: Track): void => raw((s) => ({ lockHint: { name: t.name, n: (s.lockHint?.n ?? 0) + 1 } }))
+    const set = (next: Partial<ProjectState> | ((s: ProjectState) => Partial<ProjectState>)): void => {
+      const s = get()
+      const patch = typeof next === 'function' ? next(s) : next
+      if (patch === s) return
+      const hit = !lockOff && patch.project && patch.project !== s.project ? lockedChange(s.project, patch.project) : null
+      if (hit) refuse(hit); else raw(patch)
+    }
+    return ({
     project: defaultProject(),
     selectedTrackId: null,
     selectedClipId: null,
@@ -96,13 +118,15 @@ export const useProjectStore = create<ProjectState>()(
     filePath: null,
     dirty: false,
     cleanToken: 0,
+    lockHint: null,
 
-    setProject: (p) => set({ project: p }),
+    refuseLocked: refuse,
+    setProject: (p) => raw({ project: p }),
     loadProject: (p, filePath) =>
-      set((s) => ({ project: p, filePath, dirty: false, cleanToken: s.cleanToken + 1, selectedTrackId: null, selectedClipId: null, selectedClipIds: [], selectedNoteIds: [] })),
+      raw((s) => ({ project: p, filePath, dirty: false, cleanToken: s.cleanToken + 1, selectedTrackId: null, selectedClipId: null, selectedClipIds: [], selectedNoteIds: [] })),
     setFilePath: (filePath) => set({ filePath }),
     markClean: () => set((s) => ({ dirty: false, cleanToken: s.cleanToken + 1 })),
-    markSaved: (project, filePath) => set((s) => ({ project, filePath, dirty: false, cleanToken: s.cleanToken + 1 })),
+    markSaved: (project, filePath) => raw((s) => ({ project, filePath, dirty: false, cleanToken: s.cleanToken + 1 })),
     selectClip: (selectedClipId) => set({ selectedClipId, selectedClipIds: selectedClipId ? [selectedClipId] : [] }),
     selectClips: (ids) => set({ selectedClipIds: ids, selectedClipId: ids[ids.length - 1] ?? null }),
     toggleClipSelection: (id) =>
@@ -120,7 +144,12 @@ export const useProjectStore = create<ProjectState>()(
       }),
     removeClips: (ids) =>
       set((s) => {
-        const sel = new Set(ids)
+        // clips on locked tracks stay, the others go
+        const kept = lockedClips(s.project)
+        const sel = new Set(ids.filter((id) => !kept.has(id)))
+        const stays = s.project.tracks.find((t) => t.locked && t.clips.some((c) => ids.includes(c.id)))
+        if (stays) refuse(stays)
+        if (!sel.size) return s
         return {
           selectedClipId: null, selectedClipIds: [],
           project: { ...s.project, tracks: s.project.tracks.map((t) => ({ ...t, clips: t.clips.filter((c) => !sel.has(c.id)) })) }
@@ -156,7 +185,7 @@ export const useProjectStore = create<ProjectState>()(
     updateReturn: (id, patch) =>
       set((s) => ({ project: { ...s.project, returns: (s.project.returns ?? []).map((r) => (r.id === id ? { ...r, ...patch } : r)) } })),
     removeReturn: (id) =>
-      set((s) => ({
+      raw((s) => ({
         project: {
           ...s.project,
           returns: (s.project.returns ?? []).filter((r) => r.id !== id),
@@ -227,7 +256,7 @@ export const useProjectStore = create<ProjectState>()(
 
     // Changing the tempo keeps audio where it is in TIME (audio is not stretched); MIDI follows the tempo.
     setBpm: (bpm) =>
-      set((s) => {
+      raw((s) => {
         const old = s.project.bpm || 120
         if (bpm === old) return s
         const k = bpm / old
@@ -261,6 +290,7 @@ export const useProjectStore = create<ProjectState>()(
       const track = s.project.tracks.find((t) => t.id === trackId)
       const clip = track?.clips.find((c) => c.id === clipId)
       if (!track || !clip) return false
+      if (track.locked) { refuse(track); return false }
       const cut = atBeat - clip.startTime
       if (cut <= 0.01 || cut >= clip.duration - 0.01) return false
       const bpm = s.project.bpm || 120
@@ -304,7 +334,7 @@ export const useProjectStore = create<ProjectState>()(
       }),
     updateProject: (patch) =>
       set((s) => ({ project: { ...s.project, ...patch, updatedAt: new Date().toISOString() } })),
-    newProject: () => set((s) => ({ project: defaultProject(), filePath: null, dirty: false, cleanToken: s.cleanToken + 1, selectedTrackId: null, selectedClipId: null, selectedClipIds: [], selectedNoteIds: [] })),
+    newProject: () => raw((s) => ({ project: defaultProject(), filePath: null, dirty: false, cleanToken: s.cleanToken + 1, selectedTrackId: null, selectedClipId: null, selectedClipIds: [], selectedNoteIds: [] })),
 
     addTrack: (type) =>
       set((s) => {
@@ -451,5 +481,5 @@ export const useProjectStore = create<ProjectState>()(
           )
         }
       }))
-  }))
+  })})
 )

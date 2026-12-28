@@ -1,6 +1,7 @@
 // The channel of the selected track right next to the arrangement (Cubase 15 "Channel" tab in the
 // Project window): fader, pan, mute/solo, sends, group, automation and a level meter.
 import React from 'react'
+import { FxAmount } from './FxAmount'
 import { useProjectStore } from '../../stores/project.store'
 import { AUTO_LABEL, hasAutomation } from '../../audio/automation'
 import { useMixNow } from '../../audio/autoWrite'
@@ -175,19 +176,26 @@ export function ChannelTab({ onClose }: { onClose: () => void }): React.ReactEle
                 const set = (patch: Partial<InsertFx>): void => updateTrack(t.id, { fx: list.map((x) => (x.id === f.id ? { ...x, ...patch } : x)) })
                 const move = (d: number): void => { const j = i + d; if (j < 0 || j >= list.length) return; const nx = [...list]; [nx[i], nx[j]] = [nx[j], nx[i]]; updateTrack(t.id, { fx: nx }) }
                 return (
-                  <div key={f.id} style={{ ...row, border: '1px solid var(--border-mid)', borderRadius: 6, padding: '3px 4px', opacity: f.on ? 1 : 0.55 }}>
-                    <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 4px', color: f.on ? 'var(--green)' : 'var(--text-muted)' }} title={f.on ? tr('On: click to bypass') : tr('Bypassed: click to switch on')} onClick={() => set({ on: !f.on })}>⏻</button>
-                    <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-primary)' }} title={f.vst ? `${f.vst.name} · ${f.vst.format}` : ''}>
-                      {f.type === 'vst' ? f.vst?.name ?? tr('VST plugin') : tr(INSERT_LABEL[f.type])}
-                    </span>
-                    {f.type === 'vst'
-                      ? <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 5px' }} title={tr('Open the plugin window')} onClick={() => void openPlugin(f, t.name)}>{tr('Open')}</button>
-                      : <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 5px' }} title={tr('Show the settings in the effects lane under the track')} onClick={() => updateTrack(t.id, { showFx: true })}>{tr('Edit')}</button>}
-                    {f.vst && <PluginStar id={f.vst.pluginId} />}
-                    <FxCopySelect track={t} fx={f} /><FxReplaceSelect track={t} fx={f} />
-                    <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 3px' }} disabled={i === 0} title={tr('Earlier in the chain')} onClick={() => move(-1)}>▲</button>
-                    <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 3px' }} disabled={i === list.length - 1} title={tr('Later in the chain')} onClick={() => move(1)}>▼</button>
-                    <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 3px', color: 'var(--red)' }} title={tr('Remove this effect')} onClick={() => updateTrack(t.id, { fx: list.filter((x) => x.id !== f.id) })}>×</button>
+                  // two lines: what it is and how much of it is heard, then the buttons (one line was too narrow for the name)
+                  <div key={f.id} style={{ border: '1px solid var(--border-mid)', borderRadius: 6, padding: '3px 4px', display: 'flex', flexDirection: 'column', gap: 2, opacity: f.on ? 1 : 0.55 }}>
+                    <div style={row}>
+                      <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 4px', color: f.on ? 'var(--green)' : 'var(--text-muted)' }} title={f.on ? tr('On: click to bypass') : tr('Bypassed: click to switch on')} onClick={() => set({ on: !f.on })}>⏻</button>
+                      <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-primary)' }} title={f.vst ? `${f.vst.name} · ${f.vst.format}` : ''}>
+                        {f.type === 'vst' ? f.vst?.name ?? tr('VST plugin') : tr(INSERT_LABEL[f.type])}
+                      </span>
+                      <FxAmount fx={f} set={set} />
+                      <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 3px', color: 'var(--red)' }} title={tr('Remove this effect')} onClick={() => updateTrack(t.id, { fx: list.filter((x) => x.id !== f.id) })}>×</button>
+                    </div>
+                    <div style={row}>
+                      {f.type === 'vst'
+                        ? <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 5px' }} title={tr('Open the plugin window')} onClick={() => void openPlugin(f, t.name)}>{tr('Open')}</button>
+                        : <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 5px' }} title={tr('Show the settings in the effects lane under the track')} onClick={() => updateTrack(t.id, { showFx: true })}>{tr('Edit')}</button>}
+                      {f.vst && <PluginStar id={f.vst.pluginId} />}
+                      <FxCopySelect track={t} fx={f} /><FxReplaceSelect track={t} fx={f} />
+                      <span style={{ flex: 1 }} />
+                      <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 3px' }} disabled={i === 0} title={tr('Earlier in the chain')} onClick={() => move(-1)}>▲</button>
+                      <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 3px' }} disabled={i === list.length - 1} title={tr('Later in the chain')} onClick={() => move(1)}>▼</button>
+                    </div>
                   </div>
                 )
               })}

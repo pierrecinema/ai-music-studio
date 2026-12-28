@@ -5,8 +5,9 @@ the vocals over it, no new creation and no arrangement". Now, like a producer do
 
   1. find the verse and the hook (chorus) of the song                                   → song_parts
   2. an arrangement of its own: intro, verse, build-up, drop, break, build-up, drop ...  → sections
-  3. a sketch of it from the song's own music (chords only where a club track has no drums, the drums of the style elsewhere) → sketch
-  4. the music model plays this sketch anew in the style (task "cover"): chords and form fit the vocals because they come from the song
+  3. the music model plays a new track freely: only the words of the style, the tempo, the key and the order of the parts are given (until
+     1.0.209 it played from a sketch made of the song, and every style came out alike)
+  4. its beats are laid on the grid, its first "one" on bar 0                            → own_beats; is there a beat at all → groove
   5. the vocals go into it section by section: chopped in the build-up, the hook in the drop, wide in the break  → vocals
   6. levels by ear, not by the bass                                                      → voice_gain
 
@@ -61,20 +62,6 @@ def song_parts(sung: np.ndarray, like: np.ndarray) -> dict:
     taken = {i + k for i in hooks for k in range(size)}
     verses = [i for i in range(n) if i not in taken and level[i] > 0.15 * max(level.max(), 1e-9)]
     return {"hooks": [(i * BLOCK, size * BLOCK) for i in hooks], "verses": [i * BLOCK for i in verses] or [hooks[0] * BLOCK]}
-
-
-def four_on_the_floor(music: np.ndarray, sr: int, bar: float) -> bool:
-    """Does the song have a kick on every beat, like the club styles? Then its own drums may stay in the drops."""
-    from scipy.signal import butter, sosfilt
-    low = np.abs(sosfilt(butter(4, [40, 130], "band", fs=sr, output="sos"), music.mean(1)))
-    w = int(bar / 16 * sr)
-    n = len(low) // w // 16 * 16
-    if n < 128:
-        return False
-    steps = low[: n * w].reshape(-1, w).mean(1).reshape(-1, 16)
-    steps = steps[steps.mean(1) > 0.5 * steps.mean()].mean(0)
-    on = steps[0::4]
-    return bool(on.min() > 0.7 * on.max() and on.mean() > 1.3 * steps[2::4].mean())
 
 
 # ── the arrangement ───────────────────────────────────────────────────────────
@@ -158,40 +145,6 @@ def piece(x: np.ndarray, sr: int, bar: float, frm: float, bars: float, fade: flo
     return y
 
 
-def sketch(music: np.ndarray, sr: int, bar: float, plan: list[dict], drums: np.ndarray, own_drums: bool = False) -> np.ndarray:
-    """`music`: the song without its vocals, on the grid. `drums`: the drums of the style, at least as long as the longest part.
-    own_drums: the drums of the song fit the style (both four-on-the-floor) and may stay in the drops."""
-    total = int(round(sum(s["bars"] for s in plan) * bar * sr))
-    out = np.zeros((total, 2), np.float32)
-    peak = float(np.percentile(np.abs(music), 99.9)) or 1.0
-    music = music * (0.8 / peak)
-    for s in plan:
-        x = np.concatenate([piece(music, sr, bar, b, 4) for b in s["song"]])
-        d = drums[: len(x)] * 0.6
-        d = np.pad(d, ((0, len(x) - len(d)), (0, 0)))
-        ramp = np.linspace(0, 1, len(x), dtype=np.float32)[:, None]
-        if s["part"] in ("intro", "break", "build", "outro"):
-            x = _high(_tones(x, 2.0), sr, 160) * 1.3
-        elif not own_drums:
-            x = _tones(x, 1.0)
-        if s["part"] in ("intro", "outro"):
-            y = 0.6 * x + 0.8 * d
-        elif s["part"] == "verse":
-            y = 0.7 * x + 0.9 * d
-        elif s["part"] == "drop":
-            y = 0.85 * x + d
-        elif s["part"] == "build":
-            y = x * (0.5 + 0.5 * ramp) + _high(d, sr, 300) * (0.2 + 0.8 * ramp)
-            y[-int(bar / 4 * sr):] *= 0.05                                  # one beat of silence before the drop
-        else:
-            y = x
-        a = int(round(s["at"] * bar * sr))
-        y = y[: total - a]
-        out[a:a + len(y)] += y
-    top = float(np.abs(out).max())
-    return out * (0.9 / top) if top > 0 else out
-
-
 def chords(music: np.ndarray, sr: int, bar: float, plan: list[dict]) -> np.ndarray:
     """The song's own chords laid out like the remix, without drums and bass: for a remix whose new music has none (see notes)"""
     out = []
@@ -251,6 +204,43 @@ def beat_positions(beats: np.ndarray, beat: float, seconds: float) -> np.ndarray
     k, off = k[near], off[near]
     smooth = np.array([np.median(off[max(0, i - 4):i + 5]) for i in range(len(off))])
     return np.arange(count) * beat + np.interp(np.arange(count), k, smooth)
+
+
+def groove(x: np.ndarray, sr: int, bar: float, plan: list[dict]) -> tuple[float, float]:
+    """How far the beat stands out in the drops, in dB: (kick, claps and hi-hats). `x` lies on the grid. The owner heard "only pads, no beats"
+    at 3 to 5 dB for the kick, and a real house and drum and bass groove at 11 (28.12.2026)."""
+    from scipy.signal import butter, sosfiltfilt
+    found = []
+    for lo, hi in ((35, 110), (1500, 14000)):
+        y = sosfiltfilt(butter(4, (lo, min(hi, 0.45 * sr)), "band", fs=sr, output="sos"), x.mean(1)) ** 2
+        bars = []
+        for s in plan:
+            for b in range(s["at"], s["at"] + s["bars"]) if s["part"] == "drop" else ():
+                cut = np.linspace(b * bar * sr, (b + 1) * bar * sr, 65).astype(int)
+                if cut[-1] <= len(y):
+                    bars.append([y[i:j].mean() for i, j in zip(cut[:-1], cut[1:])])
+        usual = np.sqrt(np.median(bars, 0)) if bars else np.zeros(64)                          # the bar as it is most of the time
+        found.append(float(20 * np.log10((usual.max() + 1e-7) / (np.percentile(usual, 25) + 1e-7))))
+    return found[0], found[1]
+
+
+def own_beats(beats: np.ndarray, one: int, beat: float, seconds: float) -> np.ndarray | None:
+    """The same for music that keeps its own tempo (a little faster or slower than asked for): its beats in their order, from its first "one"
+    on. None when it is too far from the tempo of the plan, or has no steady beat."""
+    t = np.asarray(beats, float)
+    if len(t) < 16:
+        return None
+    usual = float(np.median(np.diff(t)))
+    if not 0.92 < usual / beat < 1.08:
+        return None
+    k = np.concatenate([[0], np.cumsum(np.maximum(1, np.round(np.diff(t) / usual)))])      # a beat that was not heard leaves a gap
+    line = np.polyfit(k, t, 1)
+    off = t - np.polyval(line, k)
+    if np.median(np.abs(off)) > 0.1 * beat:
+        return None
+    smooth = np.array([np.median(off[max(0, i - 4):i + 5]) for i in range(len(off))])
+    want = np.arange(int(np.ceil(seconds / beat)) + 2) + k[min(int(one), 3)]
+    return np.polyval(line, want) + np.interp(want, k, smooth)
 
 
 def tuning(x: np.ndarray, sr: int) -> float | None:

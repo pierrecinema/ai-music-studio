@@ -51,4 +51,4 @@ def test_the_instruments_step_back_when_the_music_has_notes(tmp_path):
     noise = np.random.default_rng(1).normal(0, 0.05, (int(16 * BAR * 44100), 2)).astype(np.float32)
     notes = _tone((293.66, 349.23, 440.0, 587.33), 16 * BAR, 44100)
     share = [cr._presence(cr.instruments(m, 44100, plan), 44100) / cr._presence(m, 44100) for m in (noise, notes)]
-    assert share[0] == pytest.approx(2.2, rel=0.05) and share[1] == pytest.approx(1.0, rel=0.05)
+    assert share[0] == pytest.approx(1.2, rel=0.05) and share[1] == pytest.approx(0.5, rel=0.05)

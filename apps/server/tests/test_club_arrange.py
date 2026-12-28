@@ -44,6 +44,16 @@ def test_the_beats_of_the_new_music_are_matched_to_the_plan():
     assert ca.beat_positions(np.arange(0, 120, 60 / 101), beat, 120) is None                 # another tempo: hands off
 
 
+def test_music_with_its_own_tempo_is_followed_beat_by_beat():
+    beat, own = 60 / 124, 60 / 125.9
+    t = 0.2 + own * np.arange(130)
+    assert ca.beat_positions(t, beat, 60) is None
+    where = ca.own_beats(np.delete(t, [40, 41]), 2, beat, 60)              # two beats not heard, bar 1 begins at the third beat
+    assert np.abs(where[:120] - t[2:122]).max() < 0.005 and len(where) >= 60 / beat
+    assert ca.own_beats(0.2 + 60 / 150 * np.arange(130), 0, beat, 60) is None
+    assert ca.own_beats(np.cumsum(np.random.default_rng(1).uniform(0.2, 0.8, 130)), 0, beat, 60) is None
+
+
 def test_the_voice_is_set_by_ear_and_not_by_the_bass():
     t = np.arange(SR * 8) / SR
     bass = 0.5 * np.sin(2 * np.pi * 45 * t)
@@ -60,17 +70,13 @@ def test_the_tuning_of_a_song_is_heard():
     assert ca.tuning(np.repeat(x[:, None], 2, 1), SR) == pytest.approx(-25, abs=5)
 
 
-def test_sketch_and_vocals_follow_the_plan():
+def test_the_vocals_follow_the_plan():
     pytest.importorskip("librosa")
     bar = 0.5
     parts = {"hooks": [(8, 8)], "verses": [0]}
     plan = ca.sections(64, parts)
     n = int(16 * bar * SR)
     x = np.repeat((0.3 * np.sin(2 * np.pi * 440 * np.arange(n) / SR))[:, None], 2, 1).astype(np.float32)
-    y = ca.sketch(x, SR, bar, plan, np.zeros((int(16 * bar * SR), 2), np.float32))
-    assert len(y) == int(64 * bar * SR) and np.abs(y).max() <= 0.91
-    last_beat = y[int((20 * bar - bar / 8) * SR):int(20 * bar * SR)]
-    assert np.abs(last_beat).max() < 0.1                                                     # silence before the drop
     dry, fx = ca.vocals(x, SR, bar, plan)
     level = lambda k: float(np.abs(dry[int((k + .3) * bar * SR):int((k + .7) * bar * SR)]).max())  # noqa: E731
-    assert len(dry) == len(fx) == len(y) and level(0) == 0 and level(10) > 0.2 and level(22) > 0.2 and np.abs(fx).max() > 0
+    assert len(dry) == len(fx) == int(64 * bar * SR) and level(0) == 0 and level(10) > 0.2 and level(22) > 0.2 and np.abs(fx).max() > 0

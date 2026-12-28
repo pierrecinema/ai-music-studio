@@ -760,7 +760,7 @@ def _keep_remix_tracks(made: dict[str, str], title: str, bpm: float, req: "Gener
     """The tracks of a remix go into the library as stems, so that the Studio can open them one by one."""
     try:
         from services import library
-        order = ["Vocals", "Vocal effects", "Instruments"]
+        order = ["Vocals", "Vocal effects", "Drums", "Instruments"]
         saved = library.add_stems({k: made[k] for k in sorted(made, key=lambda k: order.index(k) if k in order else 9)}, title, tags=req.tags, bpm=bpm)
         return {"stems": [{"name": s["stem"], "path": s["path"]} for s in saved], "stems_bpm": bpm}
     except Exception as e:  # noqa: BLE001 - the remix itself is there
@@ -1322,9 +1322,10 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
                 job.update(status="error", error=_short(e), warnings=warnings, results=results)
                 return
             warnings[:] = [w for w in warnings if not w.startswith("Length 'Auto'")] + plan["warnings"]
-            source = {"source_audio": plan["heard"], "source_strength": req.source_strength, "source_seconds": plan["seconds"]}
-            if req.remix_vocals != "sing":       # the model plays the sketch of the new track
-                source.update(source_strength=club_remix.CLOSENESS, form=plan["lyrics"])
+            if req.remix_vocals == "sing":       # the model plays from the song at its new tempo and length
+                source = {"source_audio": plan["heard"], "source_strength": req.source_strength, "source_seconds": plan["seconds"]}
+            else:                                # it plays a new track from the words, tempo and key; the song joins it in club_remix.finish
+                source = {"source_seconds": plan["seconds"] + club_remix.EXTRA_BARS * 240 / plan["tempo"], "form": plan["lyrics"], "plan": False}
             req.bpm, req.key = plan["bpm"], req.key or plan["key"]
             req.instrumental = req.remix_vocals != "sing"
         stop_watch = threading.Event()

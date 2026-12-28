@@ -2472,3 +2472,11 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 1. Denselben Remix wie bei 1.0.208 machen, Regler auf „Normal“: Die Stimme ist leiser als vorher und liegt gut in der Musik.
 2. Regler auf -4 dB und auf +3 dB: Die Stimme ist deutlich leiser und lauter, die Musik bleibt gleich.
 3. „Ohne Gesang“ und „Neue Stimme“: Der Regler ist nicht da.
+
+## 275. Version 1.0.210: Remix, der nach seinem Stil klingt
+
+1. Erstellen → Remix, Modell XL Turbo, Länge 1:00, denselben Song nacheinander als House, Drum and Bass und Melodic Techno: Die drei klingen deutlich verschieden und haben alle einen Beat.
+2. Die Stimme sitzt von Anfang bis Ende auf dem Takt und passt zur Tonart der Musik.
+3. „→ Studio“: Hat die App das Schlagzeug ergänzt, liegt es auf einer eigenen Spur „Drums“.
+4. Rechenzeit notieren (1.0.209 mit XL Turbo: 3:10 für 1:00).
+5. „Ohne Gesang“: nur Musik, mit Beat.

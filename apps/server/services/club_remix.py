@@ -2,7 +2,8 @@
 
 Three ways with the singing:
 - keep: a new track with an arrangement of its own (services/club_arrange.py), the original vocals arranged into it. The Turbo model the
-  user has chosen plays a sketch made from the song's own chords anew in the style (task "cover", 8 calculations).
+  user has chosen plays the new music freely in the style, at the tempo and in the key of the vocals; instruments of the app add the song's
+  chords, and drums of the app where the model plays none.
 - none: the same without the vocals.
 - sing: the lyrics are sung again by a new voice. The model works from the whole song (cover), at the new tempo and length.
 
@@ -21,24 +22,23 @@ import numpy as np
 
 MODES = ("keep", "sing", "none")
 BLOCK = 4                                   # bars: songs are cut and lengthened in whole phrases
-CLOSENESS = 0.33                            # acecpp.cover_params → cover strength 0.4: chords and form of the sketch stay, the sound is new
-CLUB_WORDS = "risers and build-ups, powerful drops, breakdown without drums, professional studio production, rich full mix, instrumental, no vocals"
+EXTRA_BARS = 2                              # the model may begin on any beat of the bar and play a little faster than asked for
 # what makes a style that style: one word alone gives the model too much room
 STYLES = {
-    "tech house": "tech house, four-on-the-floor punchy kick, groovy rolling bassline, crisp off-beat open hi-hats, claps, percussive loops, short synth stabs",
-    "deep house": "deep house, soft four-on-the-floor kick, warm deep sub bass, mellow electric piano chords, shuffled hi-hats, smooth pads",
-    "afro house": "afro house, four-on-the-floor kick, organic african percussion, congas and shakers, deep warm bass, hypnotic marimba melody",
-    "progressive house": "progressive house, four-on-the-floor kick, long evolving synth layers, plucked melody, wide emotional chords, driving bass",
-    "house": "house, four-on-the-floor kick, off-beat open hi-hats, claps on two and four, funky bassline, bright piano chords",
-    "melodic techno": "melodic techno, deep four-on-the-floor kick, dark arpeggiated synth melody, rolling bass, wide cinematic pads, hypnotic tension",
-    "hard techno": "hard techno, very fast pounding distorted four-on-the-floor kick, screaming acid synth, rumbling bass, industrial rave energy",
-    "techno": "techno, hard driving four-on-the-floor kick, dark rumbling bass, metallic hi-hats, hypnotic synth sequence, industrial warehouse atmosphere",
-    "trance": "uplifting trance, four-on-the-floor kick, rolling off-beat bass, supersaw lead, arpeggios, big breakdown and build-up",
-    "edm": "festival edm, big room kick, sidechained supersaw chords, energetic build-ups and drops, bright synth lead",
-    "drum and bass": "drum and bass, fast breakbeat drums, snappy snare, deep reese bass, atmospheric pads",
+    "tech house": "tech house, groovy rolling bassline, punchy four-on-the-floor kick, crisp off-beat hi-hats, percussive loops, short funky synth stabs",
+    "deep house": "deep house, warm deep sub bass, mellow electric piano chords, shuffled hi-hats, smooth pads, soulful, late night",
+    "afro house": "afro house, organic african percussion, congas and shakers, deep warm bass, hypnotic marimba melody, tribal, spiritual",
+    "progressive house": "progressive house, long evolving synth layers, plucked melody, wide emotional chords, driving bass, uplifting",
+    "house": "classic 1990s chicago house, bright piano chords, organ bass, off-beat open hi-hats, claps on two and four, funky, soulful, joyful",
+    "melodic techno": "melodic techno, dark arpeggiated synth melody, rolling bass, wide cinematic pads, deep kick, hypnotic, melancholic",
+    "hard techno": "hard techno, very fast pounding distorted kick, screaming acid synth, rumbling bass, industrial rave, aggressive",
+    "techno": "techno, hard driving kick, dark rumbling bass, metallic hi-hats, hypnotic synth sequence, industrial warehouse atmosphere",
+    "trance": "uplifting trance, supersaw lead melody, arpeggiated synths, rolling off-beat bass, euphoric, emotional, epic",
+    "edm": "festival edm, huge sidechained supersaw chords, bright synth lead melody, big room kick, energetic, anthemic",
+    "drum and bass": "liquid drum and bass, fast breakbeat, chopped amen break, snappy snare, deep reese bass, atmospheric pads",
     "dubstep": "dubstep, half-time drums, huge snare on three, growling wobble bass, heavy sub, dark atmosphere",
-    "uk garage": "uk garage, shuffled two-step drums, skippy hi-hats, warm bouncing bassline, chopped organ chords",
-    "disco": "disco, four-on-the-floor live drums, open hi-hats, funky slap bass, rhythm guitar, strings and brass, glittering dance floor",
+    "uk garage": "uk garage, 2-step shuffled drums, skippy hi-hats, warm bouncing bassline, chopped organ chords",
+    "disco": "1970s disco, funk, live drum kit, open hi-hats, slap bass guitar, wah rhythm guitar, string section, brass stabs, groovy, joyful",
     "amapiano": "amapiano, deep log drum bassline, soft shakers, jazzy piano chords, laid-back south african groove, airy pads",
     "moombahton": "moombahton, dembow drums, fat bass, bright brass stabs, tropical synth lead",
     "reggaeton": "reggaeton, dembow rhythm, deep 808 bass, latin percussion, plucked synth melody",
@@ -46,25 +46,15 @@ STYLES = {
     "hip hop": "hip hop, boom bap drums, hard snare, deep 808 bass, sampled melody loop",
     "synthwave": "synthwave, 80s analog synths, gated reverb snare, pulsing bass arpeggio, nostalgic neon atmosphere",
 }
-DARK = ("melodic techno", "techno")
-# Without such words the model often plays drums and noise only (measured 28.12.2026, clarity of the notes: 0.02 and 0.03 without, 0.23 and 0.14 with them)
-NOTES = "catchy synth hook, lush wide synth chords, atmospheric pads"
-NOTES_PLAYED = "catchy melodic hook, rich warm chords, atmospheric pads"
-PLAYED_STYLES = ("house", "deep house", "afro house", "disco", "amapiano", "reggaeton", "lofi hip hop", "hip hop")
-QUIET = ("lofi hip hop", "hip hop", "synthwave")          # not made for the dance floor
 
 
 def style_text(prompt: str) -> str:
-    """The user's words with the first style named in them written out; dance styles are asked for as a mix for the dance floor."""
+    """The user's words with the first style named in them written out."""
     names = sorted(STYLES, key=len, reverse=True)
     m = re.search(r"\b(" + "|".join(names) + r")\b", prompt, re.I)
     if not m:
         return prompt
-    name = m[1].lower()
-    text = prompt[:m.start()] + STYLES[name] + prompt[m.end():]
-    if name in DARK:
-        return text + ", dark hypnotic club remix for the dance floor, modern polished club mix"
-    return text + (", energetic club remix for the dance floor, modern polished club mix" if name not in QUIET else ", modern polished remix")
+    return prompt[:m.start()] + STYLES[m[1].lower()] + prompt[m.end():]
 
 
 # ── tempo and layout (pure) ───────────────────────────────────────────────────
@@ -126,12 +116,11 @@ def layout(sung: list[float], want: int) -> list[int | None]:
 
 
 def club_caption(caption: str, power: int = 60) -> str:
-    """The style with the words that make a whole club track of it. power: 0 relaxed .. 100 peak time"""
-    if power <= 40:
-        caption = caption.replace("energetic club remix", "relaxed club remix").replace("dark hypnotic club remix", "relaxed club remix")
-    notes = NOTES_PLAYED if next((n for n in sorted(STYLES, key=len, reverse=True) if n in caption.lower()), "") in PLAYED_STYLES else NOTES
-    feel = ["warm laid-back groove, soft drums"] if power <= 40 else ["hard-hitting drums, relentless peak time energy"] if power >= 75 else []
-    return ", ".join([t for t in (x.strip() for x in caption.split(",")) if t and t.lower() != "instrumental"] + [notes] + feel + [CLUB_WORDS])
+    """The words for the music model: the style and nothing that is the same for every style. Until 1.0.209 every style was followed by the
+    same long list ("club remix for the dance floor, risers, powerful drops ..."), and the model played deep house whatever the style was
+    (28.12.2026: "it all sounds very alike"). power: 0 relaxed .. 100 peak time"""
+    feel = ["laid-back"] if power <= 40 else ["high energy"] if power >= 75 else []
+    return ", ".join([t for t in (x.strip() for x in caption.split(",")) if t and t.lower() != "instrumental"] + feel + ["instrumental"])
 
 
 def phrase_start(levels: np.ndarray) -> int:
@@ -349,8 +338,9 @@ def tuned(x: np.ndarray, cents: float) -> np.ndarray:
 
 def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_wav: str, report=lambda text: None, stems=None, grid=None, semitones: int = 0, tracker=None,
             style: str = "", power: int = 60) -> dict:
-    """Writes what the music model plays from (`out_wav`) and says how the remix is laid out: bpm, seconds, key, warnings. keep and none: the
-    sketch of a new club track (services/club_arrange.py). sing: the song itself, at the new tempo and length."""
+    """Says how the remix is laid out: bpm, seconds, key, warnings. keep and none: a new club track (services/club_arrange.py), which the music
+    model plays freely from the words, the tempo and the key; the song's voice and chords are written next to `out_wav` for `finish`. sing: the
+    song itself, at the new tempo and length, is written to `out_wav`: the model plays from it."""
     import soundfile as sf
     from services import beats, club_arrange as ca, club_drums, club_keys, revoice
     from services.samples import analyze
@@ -417,29 +407,24 @@ def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_
     parts = ca.song_parts(sung, ca.likeness(voice, sr, bar, max(1, len(sung) // ca.BLOCK)))
     plan = ca.sections(want, parts)
     kit = club_drums.kit_for(style)
-    longest = max(s["bars"] for s in plan)
-    drums = sum(club_drums.render(kit, target, [True] * longest, sr, g)[0] for g in ("Kick", "Claps", "Hi-Hats", "Percussion")) * (0.64 + 0.006 * power)
-    floor = len(club_drums.KITS[kit]["kick"]) == 4 and ca.four_on_the_floor(music, sr, bar)
-    y = ca.sketch(music, sr, bar, plan, drums, floor)
     key = key_name(music, sr, voice if has_vocals else None)
     played = None
     if ca.notes(music, sr)[0] >= NO_CHORDS:                               # a drum track has no chords the instruments could play
         report("playing the chords of the song in the new style")
         played = club_keys.play(kit, plan, club_keys.chords(music, sr, bar, max(1, int(len(music) / sr / bar)), key), bar, sr, power)
-        y = y + played * min(4.0, _presence(y, sr) / (_presence(played, sr) or 1))
-        y *= 0.9 / max(0.9, float(np.abs(y).max()))
-    sf.write(out_wav, y, sr, subtype="PCM_16")
-    files = [out_wav, os.path.splitext(out_wav)[0] + "_song.flac"]
+    base = os.path.splitext(out_wav)[0]
+    files = [base + "_song.flac"]
     peak = float(np.abs(music).max()) or 1.0
-    sf.write(files[1], music * min(1.0, 0.98 / peak), sr, subtype="PCM_16")   # its chords, if the new music comes without any
+    sf.write(files[0], music * min(1.0, 0.98 / peak), sr, subtype="PCM_16")   # its chords, if the new music comes without any
     if mode == "keep":
-        files.append(os.path.splitext(out_wav)[0] + "_voice.flac")
+        files.append(base + "_voice.flac")
         peak = float(np.abs(voice).max()) or 1.0
-        sf.write(files[2], voice * min(1.0, 0.98 / peak), sr, subtype="PCM_24")
+        sf.write(files[1], voice * min(1.0, 0.98 / peak), sr, subtype="PCM_24")
     if played is not None:
-        files.append(os.path.splitext(out_wav)[0] + "_keys.flac")
+        files.append(base + "_keys.flac")
         sf.write(files[-1], played * (0.9 / max(0.9, float(np.abs(played).max()))), sr, subtype="PCM_16")
-    return {**made, "heard": out_wav, "keys": files[-1] if played is not None else None, "voice": files[2] if mode == "keep" else None, "song": files[1], "pump": len(club_drums.KITS[kit]["kick"]) == 4, "files": files, "seconds": len(y) / sr, "key": key,
+    return {**made, "heard": None, "free": True, "keys": files[-1] if played is not None else None, "voice": files[1] if mode == "keep" else None,
+            "song": files[0], "kit": kit, "pump": len(club_drums.KITS[kit]["kick"]) == 4, "files": files, "seconds": want * bar, "key": key,
             "plan": plan, "parts": parts, "tuned": round(up, 1), "power": power, "lyrics": ca.words(plan)}
 
 
@@ -487,8 +472,39 @@ def instruments(music: np.ndarray, sr: int, plan: dict) -> np.ndarray:
     return x * min(8.0, level * _presence(music, sr) / now) if now > 1e-6 else x
 
 
-KEYS_LEVEL = ((0.25, 0.45), (2.2, 1.0))       # clarity of the notes in the new music → how loud against it, 300 to 5000 Hz (2.2: the demo the owner approved)
+KEYS_LEVEL = ((0.05, 0.15), (1.2, 0.5))       # clarity of the notes in the new music → how loud against it, 300 to 5000 Hz. Louder, they made all styles sound alike
 NO_CHORDS = 0.12        # finished songs measure 0.23 to 0.43, the owner's remix that "sounds strange" 0.03
+
+
+KICK_CLEAR, TOPS_CLEAR = 8.0, 14.0       # dB, club_arrange.groove: below that the drums of the style join in
+
+
+def drums_for(music: np.ndarray, sr: int, plan: dict) -> np.ndarray | None:
+    """The drums of the style where the new music has no beat of its own (the model sometimes plays only pads). None: it has one."""
+    from services import club_arrange as ca, club_drums
+    bar = 240 / plan["tempo"]
+    kick, tops = ca.groove(music, sr, bar, plan["plan"])
+    groups = (("Kick",) if kick < KICK_CLEAR else ()) + (("Claps", "Hi-Hats", "Percussion") if tops < TOPS_CLEAR or kick < KICK_CLEAR else ())
+    if not groups:
+        return None
+    played = {g: club_drums.render(plan["kit"], plan["tempo"], [True] * plan["bars"], sr, g)[0] for g in groups}
+    out = np.zeros_like(music)
+    for s in plan["plan"]:
+        a, b = (int(round(k * bar * sr)) for k in (s["at"], s["at"] + s["bars"]))
+        for g, x in played.items():
+            x = x[a:b]
+            if s["part"] == "break" or (s["part"] in ("intro", "outro") and g == "Claps") or (s["part"] == "build" and g == "Kick"):
+                continue
+            if s["part"] == "build":                                     # rises, and one beat of silence before the drop
+                x = x * np.linspace(0.2, 1, len(x), dtype=np.float32)[:, None]
+                x[-int(bar / 4 * sr):] = 0
+            out[a:a + len(x)] += x[: max(0, len(out) - a)]
+    drop = np.concatenate([np.arange(int(s["at"] * bar * sr), min(len(music), int((s["at"] + s["bars"]) * bar * sr))) for s in plan["plan"] if s["part"] == "drop"])
+    band = lambda x, lo, hi: float(np.sqrt(np.mean(club_drums._band(x[drop].mean(1), sr, lo, hi) ** 2)))  # noqa: E731
+    # as loud as in the demos with a real groove: the kick 2 dB over the middle of the music, the hats 11 dB below it
+    want = band(music, 150, 1000) * 10 ** ((2 if "Kick" in groups else -11) / 20)
+    now = band(out, 35, 110) if "Kick" in groups else band(out, 1500, 5000)
+    return out * (want / now) if now > 1e-6 else None
 
 
 def with_chords(music: np.ndarray, sr: int, plan: dict) -> np.ndarray:
@@ -517,7 +533,7 @@ def finish(music_wav: str, plan: dict, tracker=None) -> dict[str, str]:
     if plan["mode"] == "sing":
         return {}
     import soundfile as sf
-    from services import beats, club_arrange as ca
+    from services import beats, club_arrange as ca, club_drums
     from services.library import resample
     from services.revoice import limit
     music, sr = sf.read(music_wav, dtype="float32", always_2d=True)
@@ -526,7 +542,10 @@ def finish(music_wav: str, plan: dict, tracker=None) -> dict[str, str]:
     beat, bar = 60 / plan["tempo"], 240 / plan["tempo"]
     total = int(round(plan["bars"] * bar * sr))
     heard = (tracker or beats.track)(music.mean(1), sr)
-    where = ca.beat_positions(heard["beats"], beat, plan["seconds"]) if heard else None
+    # music played without a sketch ("free") begins on any beat of the bar: there the "one" that is heard counts, not the start of the file
+    where = ca.beat_positions(heard["beats"], beat, plan["seconds"]) if heard and not plan.get("free") else None
+    if where is None and heard:
+        where = ca.own_beats(heard["beats"], heard.get("one") or 0, beat, plan["seconds"])
     if where is not None:
         music = to_grid(music, sr, where, beat)
     music = np.pad(music, ((0, max(0, total - len(music))), (0, 0)))[:total]
@@ -535,6 +554,13 @@ def finish(music_wav: str, plan: dict, tracker=None) -> dict[str, str]:
     played = None
     if plan.get("plan"):
         music = ca.shape(music, sr, bar, plan["plan"])
+    drums = drums_for(music, sr, plan) if plan.get("kit") else None
+    if drums is not None:
+        if plan.get("pump"):
+            hits = _kicks(plan, ("intro", "verse", "drop", "outro"))
+            top = ca._high(music, sr, 120)                                # the bass makes more room for the kick than the rest does
+            music = club_drums.duck(top, sr, hits, 0.5) + club_drums.duck(music - top, sr, hits, 0.92, 0.3)
+        music = music + drums
     if plan.get("keys"):
         played = instruments(music, sr, plan)
         music = music + played
@@ -550,8 +576,8 @@ def finish(music_wav: str, plan: dict, tracker=None) -> dict[str, str]:
     gain = ca.loudness_gain(music + dry + fx, sr)
     root, tracks = os.path.splitext(music_wav)[0], {}
     pieces = [("Vocals", dry), ("Vocal effects", fx), ("Music", music)]
-    if played is not None:
-        pieces[2:] = [("Instruments", played), ("Music", music - played)]
+    more = [(name, x) for name, x in (("Drums", drums), ("Instruments", played)) if x is not None]
+    pieces[2:] = more + [("Music", music - sum(x for _, x in more))]
     for name, x in pieces:
         tracks[name] = f"{root}_{name.lower().replace(' ', '_')}.flac"
         sf.write(tracks[name], limit(x * gain, sr, 0.98), sr, subtype="PCM_16")

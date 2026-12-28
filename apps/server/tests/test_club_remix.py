@@ -49,8 +49,8 @@ def test_the_vocals_land_on_their_bars():
 
 def test_a_style_is_written_out_for_the_model():
     t = cr.style_text("dark Tech House, my own words")
-    assert t.startswith("dark tech house, four-on-the-floor") and "my own words" in t and "dance floor" in t
-    assert "dance floor" not in cr.style_text("lofi hip hop") and "dusty" in cr.style_text("lofi hip hop")
+    assert t.startswith("dark tech house, groovy") and "my own words" in t
+    assert "dusty" in cr.style_text("lofi hip hop")
     assert cr.style_text("smooth jazz") == "smooth jazz"
 
 
@@ -62,20 +62,21 @@ def test_the_phrases_of_the_song_are_found():
     assert cr.phrase_start(np.full((64, 2), -20.0)) == 0 and cr.phrase_start(levels[:10]) == 0
 
 
-def test_the_model_is_asked_for_a_whole_track():
+def test_the_words_for_the_model_are_those_of_the_style_only():
     t = cr.club_caption(cr.style_text("drum and bass, dark") + ", instrumental")
-    assert t.startswith("drum and bass") and "breakbeat" in t and "drops" in t and t.lower().count("instrumental") == 1
-    assert "synth hook" in t and "melodic hook" in cr.club_caption(cr.style_text("disco"))       # words that bring notes
-    assert "hypnotic club remix" in cr.style_text("melodic techno") and "energetic" not in cr.style_text("melodic techno")
+    assert "breakbeat" in t and ", dark, instrumental" in t and t.lower().count("instrumental") == 1
     soft, hard = (cr.club_caption(cr.style_text("house"), p) for p in (30, 90))
-    assert "relaxed club remix" in soft and "energetic" not in soft and "peak time" in hard and "peak time" not in t
+    assert "laid-back" in soft and "high energy" in hard and "energy" not in cr.club_caption(cr.style_text("house"))
+    # nothing in common: the same long list behind every style made the model play deep house every time
+    words = [set(x.strip() for x in cr.club_caption(cr.style_text(n)).split(",")) for n in cr.STYLES]
+    assert set.intersection(*words) == {"instrumental"} and max(sum(w in x for x in words) for w in set.union(*words) - {"instrumental"}) <= 4
 
 
 def test_a_style_is_described_once():
     pytest.importorskip("fastapi")
     from api.routes.music_gen import GenerateMusicRequest, _compose_prompt
     ask = lambda text, **k: _compose_prompt(GenerateMusicRequest(engine="ace-step-cpp", prompt=text, **k))  # noqa: E731
-    assert ask("techno", remix_vocals="keep").lower().count("four-on-the-floor") == 1
+    assert ask("techno", remix_vocals="keep").lower().count("warehouse") == 1
     assert "dance floor" not in ask("techno") and "warehouse" in ask("techno")          # outside the Remix page as before
     assert "warehouse" in ask("industrial techno, rave", remix_vocals="keep")
 
@@ -111,7 +112,7 @@ def _song(tmp_path, bpm=120, seconds=40):
 
 
 @pytest.mark.parametrize("mode", ["keep", "none", "sing"])
-def test_prepare_writes_the_sketch_at_the_new_tempo_and_length(tmp_path, monkeypatch, mode):
+def test_prepare_plans_the_remix_at_the_new_tempo_and_length(tmp_path, monkeypatch, mode):
     sf = pytest.importorskip("soundfile")
     pytest.importorskip("librosa")
     monkeypatch.setattr(cr, "key_name", lambda m, sr, v=None: "A minor")
@@ -119,18 +120,22 @@ def test_prepare_writes_the_sketch_at_the_new_tempo_and_length(tmp_path, monkeyp
     out = str(tmp_path / "out.wav")
     plan = cr.prepare(path, mode, 126, 60, out, stems=stems, grid={"bpm": 120.0, "downbeat": 0.0, "steady": True}, style="techno")
     assert plan["bpm"] == 126 and plan["bars"] == 32 and plan["seconds"] == pytest.approx(32 * 240 / 126, abs=0.01)
-    assert sf.info(plan["heard"]).duration == pytest.approx(plan["seconds"], abs=0.01) and plan["key"] == (None if mode == "sing" else "A minor")
+    if mode == "sing":                                                    # only then the model plays from the song itself
+        assert sf.info(plan["heard"]).duration == pytest.approx(plan["seconds"], abs=0.01)
+    else:
+        assert plan["heard"] is None and plan["free"] and plan["kit"] == "techno"
+    assert plan["key"] == (None if mode == "sing" else "A minor")
     n = int(plan["seconds"] * 44100)
     sf.write(tmp_path / "m.wav", np.random.default_rng(1).normal(0, 0.1, (n - 3000, 2)).astype(np.float32), 44100)
     made = cr.finish(str(tmp_path / "m.wav"), plan, tracker=lambda x, sr: None)
-    assert set(made) == ({"Vocals", "Vocal effects", "Music"} if mode == "keep" else set())
+    assert set(made) == ({"Vocals", "Vocal effects", "Drums", "Music"} if mode == "keep" else set())
     if mode == "sing":
         return
     if mode == "keep":                                                    # the volume dial: 6 dB down is half as loud against the music
         share = lambda m: sf.read(m["Vocals"])[0].std() / sf.read(m["Music"])[0].std()  # noqa: E731
         sf.write(tmp_path / "m2.wav", np.random.default_rng(1).normal(0, 0.1, (n - 3000, 2)).astype(np.float32), 44100)
         assert share(cr.finish(str(tmp_path / "m2.wav"), {**plan, "voice_db": -6}, tracker=lambda x, sr: None)) == pytest.approx(share(made) / 2, rel=0.08)
-    assert plan["lyrics"].startswith("[Intro]") and "[Drop]" in plan["lyrics"] and len(plan["files"]) == (3 if mode == "keep" else 2)
+    assert plan["lyrics"].startswith("[Intro]") and "[Drop]" in plan["lyrics"] and len(plan["files"]) == (2 if mode == "keep" else 1)
     whole = sf.info(tmp_path / "m.wav").frames
     assert whole == int(round(32 * 240 / 126 * 44100)) and all(sf.info(f).frames == whole for f in made.values())
     y, _ = sf.read(tmp_path / "m.wav")
@@ -174,3 +179,39 @@ def test_a_song_without_singing_cannot_keep_its_vocals(tmp_path):
     silent = lambda p, r: (np.zeros((44100 * 40, 2), np.float32), stems(p, r)[1], 44100)  # noqa: E731
     with pytest.raises(RuntimeError, match="no vocals to keep"):
         cr.prepare(path, "keep", 124, None, str(tmp_path / "o.wav"), stems=silent, grid={"bpm": 120.0, "downbeat": 0.0})
+
+
+def test_free_music_begins_on_the_one_that_is_heard(tmp_path):
+    import soundfile as sf
+    sr, beat = 22050, 0.5
+    x = np.zeros((sr * 40, 2), np.float32)
+    for i in range(80):                                                      # a kick on every beat, the loud "one" is the third beat of the file
+        a = int(i * beat * sr)
+        x[a:a + 2000] += ((0.8 if i % 4 == 2 else 0.2) * np.sin(2 * np.pi * 60 * np.arange(2000) / sr) * np.exp(-np.arange(2000) / 500))[:, None]
+    heard = {"beats": np.arange(80) * beat, "one": 2, "sure": 11.0, "bpm": 120.0, "steady": True}
+
+    def loud(plan):
+        sf.write(tmp_path / "m.wav", x, sr)
+        cr.finish(str(tmp_path / "m.wav"), {"mode": "none", "tempo": 120.0, "bars": 16, "seconds": 32.0, **plan}, tracker=lambda m, r: heard)
+        y, _ = sf.read(tmp_path / "m.wav", dtype="float32", always_2d=True)
+        return int(np.argmax([np.abs(y[int(i * beat * sr):][:2000]).max() for i in range(4)]))
+    assert loud({"free": True}) == 0 and loud({}) == 2                       # otherwise the start of the file is the start of the bar
+
+
+def test_the_drums_of_the_style_join_in_only_where_the_beat_is_missing():
+    from services import club_arrange as ca, club_drums
+    sr, tempo = 22050, 126.0
+    bar = 240 / tempo
+    parts, at = [], 0
+    for part, bars in (("intro", 4), ("build", 4), ("drop", 8), ("break", 4), ("drop", 4)):
+        parts.append({"part": part, "at": at, "bars": bars, "song": [0]})
+        at += bars
+    plan = {"tempo": tempo, "bars": at, "plan": parts, "kit": "progressive house"}
+    t = np.arange(int(round(at * bar * sr))) / sr
+    pads = (0.1 * sum(np.sin(2 * np.pi * f * t) for f in (73.4, 220, 277, 330)))[:, None].repeat(2, 1).astype(np.float32)
+    made = cr.drums_for(pads, sr, plan)
+    level = lambda b: float(np.abs(made[int(b * bar * sr):int((b + 1) * bar * sr)]).max())  # noqa: E731
+    assert ca.groove(pads, sr, bar, parts)[0] < cr.KICK_CLEAR < ca.groove(pads + made, sr, bar, parts)[0]
+    assert level(10) > 0.2 and level(17) == 0 and np.abs(made[int(7.76 * bar * sr):int(7.99 * bar * sr)]).max() == 0      # drop, break, silence before the drop
+    own = club_drums.render("house", tempo, [True] * at, sr)[0][: len(pads)]
+    assert cr.drums_for(pads + own, sr, plan) is None                        # music with a groove stays as it is

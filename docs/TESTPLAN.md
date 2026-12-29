@@ -2558,4 +2558,4 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 
 1. Links im Menü „Mixer“ öffnen: Die Wellenform des Songs ganz unten ist deutlich höher als vorher. Fader und Effekte sind weiter ganz zu sehen.
 2. Fenster kleiner ziehen: Die Wellenform wird niedriger, die Fader bleiben bedienbar.
-3. Beim nächsten langen Song (XL Turbo, 180 Sekunden) danach das Protokoll schicken: Bei jedem „[DiT] Step“ steht jetzt in Klammern die Zeit in Sekunden.
+3. Beim nächsten langen Song (XL Turbo, 180 Sekunden) danach das Protokoll schicken: Bei jedem „[DiT] Step“ steht jetzt in Klammern die Zeit in Sekunden, und nach Schritt 2 eine Zeile „graphics memory during the song: … GB on the card, … GB in the computer's memory“.

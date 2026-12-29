@@ -71,7 +71,7 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 ### New in 1.0.220: higher song waveform in the Mixer
 
 - **The song waveform** at the bottom of the **Mixer** is much higher (164 instead of 64 pixels; less in a low window, so that the faders keep their room).
-- **Log:** it shows how many seconds each step of a song took, to find out why long songs are slow on some graphics cards.
+- **Log:** it shows how many seconds each step of a song took and how full the graphics memory was, to find out why long songs are slow on some graphics cards.
 - Since 1.0.219: **Punch out** puts the end of the recording range at the playhead, as Punch in does with its start.
 - Since 1.0.219: **Loop, Punch in and Punch out** are also next to the song waveform in the Mixer, and the range is shown in the waveform.
 - Since 1.0.218: **songs of 3 minutes and more with the XL model on older graphics cards:** the card gets its work in smaller pieces, so Windows no longer resets it in the middle of a song.

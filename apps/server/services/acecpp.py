@@ -431,6 +431,8 @@ class Server:
                         line += " (%.1f s after %s)" % (time.time() - self.mark, "step %d of %d" % self.dit if self.dit else "the start of the music model")
                     if d:
                         self.dit = (int(d.group(1)), int(d.group(2)))
+                        if self.dit[0] == 2:
+                            threading.Thread(target=self._note_memory, daemon=True).start()
                     elif "[Adapter] merging on the CPU" in line or "[Adapter] Merge time" in line:
                         self.merging = "Merge time" not in line
                     elif "[VAE]" in line:
@@ -439,6 +441,17 @@ class Server:
                     del self.lines[:-60]
                     self.log("[acestep.cpp] " + line)
         except Exception:  # noqa: BLE001
+            pass
+
+    def _note_memory(self) -> None:
+        """One line per song in the log (Windows): is the graphics memory full, so that a part of the song is worked on in the
+        computer's memory? That is many times slower."""
+        try:
+            from services.gpu_usage import adapter_memory
+            used = adapter_memory()
+            if used:
+                self.log("[acestep.cpp] graphics memory during the song: %.2f GB on the card, %.2f GB in the computer's memory" % used)
+        except Exception:  # noqa: BLE001 - only a note
             pass
 
     def alive(self) -> bool:

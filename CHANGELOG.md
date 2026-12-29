@@ -6,7 +6,7 @@ on its GitHub release page, so every version needs a `## <version>` section here
 ## 1.0.220
 
 - **Higher song waveform in the Mixer.** The waveform of the whole song at the bottom of the Mixer is now 164 pixels high instead of 64, so you see much better where you are. In a low window it takes less, so that the faders keep their room.
-- **Time per step in the log.** With the fast ACE-Step models the log now shows how many seconds each step of a song took. This helps us to find out why long songs are slow on some graphics cards.
+- **Time per step and graphics memory in the log.** With the fast ACE-Step models the log now shows how many seconds each step of a song took and, on Windows, how much graphics memory was in use and what part of it was in the slower memory of the computer. This helps us to find out why long songs are slow on some graphics cards.
 
 ## 1.0.219
 

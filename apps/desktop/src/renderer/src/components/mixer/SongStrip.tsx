@@ -73,10 +73,11 @@ export function SongStrip(): React.ReactElement {
   }, [heard, bpm, tempoMap, project.timeSignature, version])      // eslint-disable-line react-hooks/exhaustive-deps
   const button = (label: string, title: string, on: boolean, click: () => void): React.ReactElement => (
     <button className={`btn ${on ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={on} title={title} onClick={click}
-      style={{ flex: 1, minHeight: 0, padding: '0 8px', fontSize: 10, lineHeight: 1, whiteSpace: 'nowrap', justifyContent: 'center' }}>{label}</button>
+      style={{ flex: 1, minHeight: 0, maxHeight: 28, padding: '0 8px', fontSize: 10, lineHeight: 1, whiteSpace: 'nowrap', justifyContent: 'center' }}>{label}</button>
   )
   return (
-    <div className="song-strip" style={{ height: 64, flexShrink: 0, display: 'flex', borderTop: '1px solid #11161b' }}>
+    // 164 px, less only in a low window, so that the faders keep their room
+    <div className="song-strip" style={{ height: 'clamp(64px, calc(100vh - 620px), 164px)', flexShrink: 0, display: 'flex', borderTop: '1px solid #11161b' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: 3, flexShrink: 0 }}>
         {button(tr('⟳ Loop'), tr('Loop on / off'), !!loop?.enabled, toggleLoop)}
         {button(tr('Punch in'), tr('Punch in (Cubase I): recording starts at the start of the range. Switching it on puts the start at the playhead (unless the loop is on)'), !!punchIn, () => togglePunch('punchIn'))}

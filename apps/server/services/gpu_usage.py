@@ -93,6 +93,29 @@ def _measure() -> dict | None:
     return None
 
 
+# The same numbers through WMI, whose names are English on every Windows (Get-Counter wants the names in the language of Windows)
+_PS_MEMORY = ("Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUAdapterMemory -ErrorAction SilentlyContinue | "
+              "Select-Object DedicatedUsage,SharedUsage | ConvertTo-Json -Compress")
+
+
+def parse_adapter_memory(text: str) -> tuple[float, float] | None:
+    """The PowerShell output of _PS_MEMORY: (GB on the card, GB that the card uses in the computer's memory) of the busiest card."""
+    try:
+        data = json.loads(text)
+        rows = [(float(r.get("DedicatedUsage") or 0), float(r.get("SharedUsage") or 0)) for r in ([data] if isinstance(data, dict) else data)]
+    except (ValueError, TypeError, AttributeError):
+        return None
+    best = max(rows, default=(0.0, 0.0))
+    return (round(best[0] / 1024**3, 2), round(best[1] / 1024**3, 2)) if best[0] > 0 else None
+
+
+def adapter_memory() -> tuple[float, float] | None:
+    """Graphics memory in use and what of it Windows keeps in the computer's memory (much slower). Takes about a second; None = unknown."""
+    if sys.platform != "win32":
+        return None
+    return parse_adapter_memory(_run(["powershell", "-NoProfile", "-NonInteractive", "-Command", _PS_MEMORY], 15))
+
+
 def _refresh() -> None:
     try:
         value = _measure()

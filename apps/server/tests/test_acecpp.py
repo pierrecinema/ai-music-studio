@@ -660,6 +660,38 @@ def test_the_merge_of_a_lora_is_shown_while_it_runs():
     assert seen == [True, True, False]
 
 
+def test_the_log_says_how_long_a_step_took(monkeypatch):
+    import io
+    asked = []
+    monkeypatch.setattr(acecpp.Server, "_note_memory", lambda self: asked.append(self.dit))
+    clock = iter([100.0, 169.1, 238.0])
+    monkeypatch.setattr(acecpp.time, "time", lambda: next(clock))
+    srv = acecpp.Server.__new__(acecpp.Server)
+    srv.lines, srv.dit, srv.fp16, srv.merging, srv.mark, seen = [], None, None, False, None, []
+    srv.log = seen.append
+    srv.proc = type("P", (), {"stdout": io.BytesIO(b"[DiT] Solver: ODE\n[DiT] Step 1/8 t=1.000\n[DiT] Step 2/8 t=0.9\n")})()
+    srv._read()
+    assert seen[1:] == ["[acestep.cpp] [DiT] Step 1/8 t=1.000 (69.1 s)", "[acestep.cpp] [DiT] Step 2/8 t=0.9 (68.9 s)"] and srv.dit == (2, 8)
+    real = acecpp.time.monotonic() + 2
+    while not asked and acecpp.time.monotonic() < real:
+        acecpp.time.sleep(0.01)
+    assert asked == [(2, 8)]                    # the graphics memory is looked at once per song
+
+
+def test_the_log_says_how_much_graphics_memory_is_in_use(monkeypatch):
+    from services import gpu_usage
+    gb = 1024**3
+    assert gpu_usage.parse_adapter_memory('[{"DedicatedUsage":0,"SharedUsage":0},{"DedicatedUsage":%d,"SharedUsage":%d}]' % (3.5 * gb, 0.75 * gb)) == (3.5, 0.75)
+    assert gpu_usage.parse_adapter_memory('{"DedicatedUsage":%d,"SharedUsage":0}' % (2 * gb)) == (2.0, 0.0)
+    assert [gpu_usage.parse_adapter_memory(x) for x in ("", "null", "[]", "[3]", '{"DedicatedUsage":0}')] == [None] * 5
+    seen, srv = [], acecpp.Server.__new__(acecpp.Server)
+    srv.log = seen.append
+    for used in ((3.5, 0.75), None):
+        monkeypatch.setattr(gpu_usage, "adapter_memory", lambda used=used: used)
+        srv._note_memory()
+    assert seen == ["[acestep.cpp] graphics memory during the song: 3.50 GB on the card, 0.75 GB in the computer's memory"]
+
+
 @pytest.mark.parametrize("old, losses, sizes, models", [
     (True, 0, ["4"], ["XL"]), (True, 1, ["4", "1"], ["XL"] * 2), (True, 3, ["4", "1", "1", "1"], ["XL", "XL", "XL", "Turbo"]),
     (False, 0, [""], ["XL"]), (False, 1, ["", "1"], ["XL"] * 2)])

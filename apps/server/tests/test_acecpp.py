@@ -660,6 +660,18 @@ def test_the_merge_of_a_lora_is_shown_while_it_runs():
     assert seen == [True, True, False]
 
 
+def test_the_log_says_how_long_a_step_took(monkeypatch):
+    import io
+    clock = iter([100.0, 169.1, 238.0])
+    monkeypatch.setattr(acecpp.time, "time", lambda: next(clock))
+    srv = acecpp.Server.__new__(acecpp.Server)
+    srv.lines, srv.dit, srv.fp16, srv.merging, srv.mark, seen = [], None, None, False, None, []
+    srv.log = seen.append
+    srv.proc = type("P", (), {"stdout": io.BytesIO(b"[DiT] Solver: ODE\n[DiT] Step 1/8 t=1.000\n[DiT] Step 2/8 t=0.9\n")})()
+    srv._read()
+    assert seen[1:] == ["[acestep.cpp] [DiT] Step 1/8 t=1.000 (69.1 s)", "[acestep.cpp] [DiT] Step 2/8 t=0.9 (68.9 s)"] and srv.dit == (2, 8)
+
+
 @pytest.mark.parametrize("old, losses, sizes, models", [
     (True, 0, ["4"], ["XL"]), (True, 1, ["4", "1"], ["XL"] * 2), (True, 3, ["4", "1", "1", "1"], ["XL", "XL", "XL", "Turbo"]),
     (False, 0, [""], ["XL"]), (False, 1, ["", "1"], ["XL"] * 2)])

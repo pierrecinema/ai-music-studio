@@ -423,7 +423,10 @@ class Server:
                         self.fp16 = m.group(1) == "1"
                     d = re.search(r"\[DiT\]\s+Step\s+(\d+)\s*/\s*(\d+)", line)
                     if d or "[DiT] Solver" in line:
-                        self.mark = time.time()
+                        now = time.time()
+                        if d and self.mark:
+                            line += " (%.1f s)" % (now - self.mark)     # how long the card needed for this step
+                        self.mark = now
                     elif "device lost" in line and self.mark:
                         line += " (%.1f s after %s)" % (time.time() - self.mark, "step %d of %d" % self.dit if self.dit else "the start of the music model")
                     if d:

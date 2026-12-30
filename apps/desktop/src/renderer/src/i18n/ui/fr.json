@@ -2712,5 +2712,11 @@
  "Zoom in at the playhead (Ctrl + wheel)": "Zoom avant sur la tête de lecture (Ctrl + molette)",
  "Punch in (Cubase I): recording starts at the start of the range. Switching it on puts the start at the playhead (unless the loop is on)": "Punch in (Cubase I) : l’enregistrement commence au début de la plage. À l’activation, le début se place sur la tête de lecture (sauf si la boucle est active)",
  "Punch out (Cubase O): recording stops at the end of the range. Switching it on puts the end at the playhead (unless the loop is on)": "Punch out (Cubase O) : l’enregistrement s’arrête à la fin de la plage. À l’activation, la fin se place sur la tête de lecture (sauf si la boucle est active)",
- "Right-click: choose where the playhead goes (the space bar then does the same)": "Clic droit : choisir où va la tête de lecture (la barre d’espace fera alors de même)"
+ "Right-click: choose where the playhead goes (the space bar then does the same)": "Clic droit : choisir où va la tête de lecture (la barre d’espace fera alors de même)",
+ "Real drummer": "Vrai batteur",
+ "Played by real drummers. When you publish the song, name the source: \"{credit}\".": "Joué par de vrais batteurs. Quand vous publiez le morceau, citez la source : « {credit} ».",
+ "The drums are recordings of real drummers, with their timing, ghost notes and fills. Off: programmed patterns. Every take has another drummer or another part of the groove.": "La batterie vient d’enregistrements de vrais batteurs, avec leur placement, leurs ghost notes et leurs breaks. Désactivé : motifs programmés. Chaque prise a un autre batteur ou une autre partie du groove.",
+ "There are no recordings of real drummers for this genre: the drums are programmed patterns.": "Il n’y a pas d’enregistrements de vrais batteurs pour ce genre : la batterie joue des motifs programmés.",
+ "Recordings of real drummers, with their timing, ghost notes and fills ({n} for this style; Take changes the drummer). Off: programmed patterns.": "Enregistrements de vrais batteurs, avec leur placement, leurs ghost notes et leurs breaks ({n} pour ce style ; Prise change de batteur). Désactivé : motifs programmés.",
+ "There are no recordings of real drummers for this style: the drums are programmed patterns.": "Il n’y a pas d’enregistrements de vrais batteurs pour ce style : la batterie joue des motifs programmés."
 }

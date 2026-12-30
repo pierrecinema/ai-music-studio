@@ -3,6 +3,7 @@
 // play is MIDI, so it can be edited in the Piano Roll and played by the built-in sounds or any VST instrument.
 // Everything here is deterministic for a given seed, so a part can be made again the same way.
 import type { Note } from '../types'
+import grooves from './drum-grooves.json'
 
 export type Quality = 'maj' | 'min' | '7' | 'maj7' | 'min7' | 'dim' | 'sus4' | '5'
 export interface Chord { root: number; quality: Quality; beat: number; length: number }   // root 0..11 (C = 0), beats
@@ -152,13 +153,14 @@ function humanizeNotes(notes: BandNote[], o: PlayOptions, rand: () => number, bp
 export const DRUM = { kick: 36, rim: 37, snare: 38, clap: 39, hat: 42, pedal: 44, open: 46, tomLow: 45, tomMid: 47, tomHigh: 50, floor: 41,
   crash: 49, ride: 51, bell: 53, tamb: 54, cowbell: 56, shaker: 70, conga: 63, congaLow: 64, bongo: 60 } as const
 
-export type DrumStyle = 'rock' | 'pop' | 'hiphop' | 'trap' | 'house' | 'techhouse' | 'afrohouse' | 'funk' | 'reggaeton' | 'dnb' | 'ballad' | 'jazz' | 'bossa' | 'metal' | 'disco'
+export type DrumStyle = 'rock' | 'pop' | 'hiphop' | 'trap' | 'house' | 'techhouse' | 'afrohouse' | 'funk' | 'reggaeton' | 'dnb' | 'ballad' | 'jazz' | 'bossa' | 'metal' | 'disco' | 'reggae'
 export const DRUM_STYLES: Array<{ id: DrumStyle; label: string; bpm: number }> = [
   { id: 'rock', label: 'Rock', bpm: 120 }, { id: 'pop', label: 'Pop', bpm: 110 }, { id: 'hiphop', label: 'Hip-hop / boom bap', bpm: 90 },
   { id: 'trap', label: 'Trap', bpm: 140 }, { id: 'house', label: 'House', bpm: 124 }, { id: 'techhouse', label: 'Tech house', bpm: 126 },
   { id: 'afrohouse', label: 'Afro house', bpm: 122 }, { id: 'funk', label: 'Funk', bpm: 100 }, { id: 'reggaeton', label: 'Reggaeton', bpm: 95 },
   { id: 'dnb', label: 'Drum & bass', bpm: 174 }, { id: 'ballad', label: 'Ballad', bpm: 70 }, { id: 'jazz', label: 'Jazz (swing)', bpm: 140 },
   { id: 'bossa', label: 'Bossa nova', bpm: 130 }, { id: 'metal', label: 'Metal', bpm: 160 }, { id: 'disco', label: 'Disco', bpm: 118 },
+  { id: 'reggae', label: 'Reggae', bpm: 76 },
 ]
 
 // one bar in 16th steps: [instrument, steps, velocity]
@@ -179,11 +181,69 @@ const GROOVES: Record<DrumStyle, { base: Lane[]; busy: Lane[]; hat: 'eighths' | 
   bossa: { base: [[DRUM.kick, [0, 3, 8, 11], 90], [DRUM.rim, [0, 3, 6, 10, 12], 85]], busy: [[DRUM.shaker, [1, 3, 5, 7, 9, 11, 13, 15], 50]], hat: 'eighths' },
   metal: { base: [[DRUM.kick, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 105], [DRUM.snare, [4, 12], 120]], busy: [[DRUM.crash, [0, 8], 90]], hat: 'none' },
   disco: { base: [[DRUM.kick, [0, 4, 8, 12], 112], [DRUM.snare, [4, 12], 105], [DRUM.open, [2, 6, 10, 14], 85]], busy: [[DRUM.tamb, [1, 3, 5, 7, 9, 11, 13, 15], 55]], hat: 'none' },
+  // one drop: nothing on 1, kick and rim together on 3
+  reggae: { base: [[DRUM.kick, [8], 108], [DRUM.rim, [8], 95]], busy: [[DRUM.open, [14], 65]], hat: 'eighths' },
 }
 
-export interface DrumOptions extends PlayOptions { style: DrumStyle; fills?: 0 | 4 | 8; crashOnFirst?: boolean }
+export interface DrumOptions extends PlayOptions {
+  style: DrumStyle; fills?: 0 | 4 | 8; crashOnFirst?: boolean
+  real?: boolean                  // play recordings of real drummers where the style has them (see realDrummers)
+  take?: number                   // which drummer plays (default: the seed), so that all parts of a song have the same one
+}
+
+// ── real drummers ──
+// Passages from the Groove MIDI Dataset (Google LLC, CC BY 4.0), chosen and adapted by tools/drum-grooves/build.py.
+// A take is one recording: phrases of 8 bars from quiet to loud, the last bar mostly a fill. Notes: [tick, key, velocity, …] per bar.
+
+interface GrooveTake { id: string; bpm: number; swung: boolean; phrases: Array<{ fill: boolean; bars: number[][] }> }
+const REAL_TAKES = grooves.styles as unknown as Record<string, GrooveTake[]>
+// house is played by the disco drummer (a straight kick on all four beats)
+const REAL_STYLE: Partial<Record<DrumStyle, string>> = { rock: 'rock', pop: 'pop', hiphop: 'hiphop', funk: 'funk', disco: 'disco', house: 'disco', ballad: 'ballad', jazz: 'jazz', bossa: 'bossa', reggae: 'reggae' }
+/** how many recorded drummers a style has (0: it is played from patterns) */
+export const realDrummers = (style: DrumStyle): number => REAL_TAKES[REAL_STYLE[style] ?? '']?.length ?? 0
+/** CC BY 4.0 asks everybody who publishes a song with these drums to name the source */
+export const DRUM_CREDIT = 'Drum grooves: Groove MIDI Dataset, Google LLC, CC BY 4.0 (adapted)'
+
+function realDrummer(o: DrumOptions): BandNote[] {
+  const takes = REAL_TAKES[REAL_STYLE[o.style]!]
+  const seed = Math.max(0, Math.round(o.seed ?? 1)), who = Math.max(0, Math.round(o.take ?? seed))
+  const take = takes[who % takes.length]
+  const vary = Math.floor(seed / takes.length)                      // the same drummer again: other bars of the groove and other fills
+  const intensity = Math.max(0, Math.min(1, o.intensity ?? 0.5))
+  const phrase = take.phrases[take.phrases.length > 2 ? (intensity < 0.5 ? 0 : intensity < 0.75 ? 1 : 2) : intensity < 0.6 ? 0 : take.phrases.length - 1]
+  const fills = [phrase, ...take.phrases.filter((p) => p !== phrase)].filter((p) => p.fill).map((p) => p.bars[7])
+  const crash = !['jazz', 'bossa', 'reggae'].includes(o.style)      // those keep the cymbals of the recording
+  const loose = Math.min(1.6, Math.max(0, o.humanize ?? 0.3) / 0.3) // Feel: 0 on the grid, 30 % as it was played, more is looser
+  const swing = take.swung ? 0 : Math.max(0, Math.min(1, o.swing ?? 0))
+  const grid = take.swung ? 12 : 8                                  // steps per beat: a swung groove lies between the 16ths
+  const out: BandNote[] = []
+  let filled = 0
+  for (let bar = 0; bar < o.bars; bar++) {
+    const fillHere = !!o.fills && (bar + 1) % o.fills === 0
+    const accent = (bar === 0 && o.crashOnFirst !== false) || (bar > 0 && !!o.fills && bar % o.fills === 0)
+    let i = bar % 8
+    if (i > 0 && i < 7) i = 1 + ((i - 1 + vary) % 6)
+    if (i === 0 && (bar > 0 || !accent) && crash) i = accent ? 0 : 2  // bar 1 of a phrase waits for the crash on its first beat
+    if (i === 7 && phrase.fill) i = 3
+    const notes = fillHere ? fills[(filled++ + vary) % fills.length] : phrase.bars[i]
+    const b0 = bar * 4
+    if (accent && crash) out.push({ pitch: DRUM.crash, startTime: b0, duration: 0.25, velocity: Math.round(82 + 28 * intensity) })
+    for (let k = 0; k < notes.length; k += 3) {
+      const at = notes[k] / grooves.ticks
+      const exact = Math.round(at * grid) / grid
+      const late = swing > 0 && Math.round(exact * 4) % 2 === 1 && Math.abs(exact * 4 - Math.round(exact * 4)) < 1e-6 ? swing * 0.0833 : 0
+      const startTime = Math.max(0, b0 + exact + late + (at - exact) * loose)
+      const velocity = Math.max(1, Math.min(127, Math.round(notes[k + 2] * (0.88 + 0.2 * intensity))))
+      const twin = out.slice(-40).find((n) => n.pitch === notes[k + 1] && Math.abs(n.startTime - startTime) < 0.04)
+      if (twin) twin.velocity = Math.max(twin.velocity, velocity)
+      else out.push({ pitch: notes[k + 1], startTime, duration: 0.25, velocity })
+    }
+  }
+  return out.sort((a, b) => a.startTime - b.startTime || a.pitch - b.pitch)
+}
 
 export function drummer(o: DrumOptions): BandNote[] {
+  if (o.real && (o.beatsPerBar ?? 4) === 4 && realDrummers(o.style)) return realDrummer(o)
   const rand = rng(o.seed ?? 1)
   const bpb = o.beatsPerBar ?? 4
   const steps = Math.round(bpb * 4)

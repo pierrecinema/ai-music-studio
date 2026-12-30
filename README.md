@@ -68,10 +68,12 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.220: higher song waveform in the Mixer
+### New in 1.0.221: real drummers
 
-- **The song waveform** at the bottom of the **Mixer** is much higher (164 instead of 64 pixels; less in a low window, so that the faders keep their room).
-- **Log:** it shows how many seconds each step of a song took and how full the graphics memory was, to find out why long songs are slow on some graphics cards.
+- **Real drummers** play in the **Song generator** and the **virtual band** (🎻 AI Instruments): recordings with their own timing, ghost notes and fills for Rock, Pop, Hip-hop, House, Funk, Ballad, Jazz, Bossa nova, Disco and Reggae. It stays MIDI, and *Real drummer* off brings the programmed patterns back.
+- Drum recordings: [Groove MIDI Dataset](https://magenta.tensorflow.org/datasets/groove), Google LLC, CC BY 4.0. When you publish a song with them, name this source.
+- **Jazz songs** of the Song generator: the drums can be heard properly now.
+- Since 1.0.220: **the song waveform** at the bottom of the **Mixer** is much higher, and the log shows the time of each step and the graphics memory in use.
 - Since 1.0.219: **Punch out** puts the end of the recording range at the playhead, as Punch in does with its start.
 - Since 1.0.219: **Loop, Punch in and Punch out** are also next to the song waveform in the Mixer, and the range is shown in the waveform.
 - Since 1.0.218: **songs of 3 minutes and more with the XL model on older graphics cards:** the card gets its work in smaller pieces, so Windows no longer resets it in the middle of a song.

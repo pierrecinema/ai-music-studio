@@ -14,8 +14,8 @@ import { FREE_PLUGINS } from './freeCatalog'
 import { PACK_INSTRUMENTS } from '../audio/soundbank'
 import { isDrumSound, TIMBRES } from '../audio/synth'
 import { INSERT_PARAMS, INSERT_LABEL, insertDefaults, RETURN_DEFAULTS } from '../audio/fx'
-import { GENRES, generateSong, SECTION_LABEL, type Mode } from './songgen'
-import { DRUM_STYLES, BASS_STYLES, GUITAR_STYLES, drummer, bassist, guitarist, parseProgression, fillChords, detectChords, chordName,
+import { GENRES, generateSong, hasRealDrummer, SECTION_LABEL, type Mode } from './songgen'
+import { DRUM_CREDIT, DRUM_STYLES, realDrummers, BASS_STYLES, GUITAR_STYLES, drummer, bassist, guitarist, parseProgression, fillChords, detectChords, chordName,
   type DrumStyle, type BassStyle, type GuitarStyle, type BandNote } from './band'
 import { writeMidi } from './midiFile'
 import type { AutoParam, Clip, InsertFx, InsertType, Note, Track, TrackType, View } from '../types'
@@ -372,7 +372,7 @@ const HANDLERS: Record<string, (a: Args) => unknown | Promise<unknown>> = {
   }])),
   list_styles: () => ({
     genres: GENRES.map((g) => ({ id: g.id, name: g.label, bpm: g.bpm, mode: g.mode })),
-    drums: DRUM_STYLES.map((d) => ({ id: d.id, name: d.label, bpm: d.bpm })), bass: BASS_STYLES.map((d) => ({ id: d.id, name: d.label })),
+    drums: DRUM_STYLES.map((d) => ({ id: d.id, name: d.label, bpm: d.bpm, realDrummers: realDrummers(d.id) })), bass: BASS_STYLES.map((d) => ({ id: d.id, name: d.label })),
     guitar: GUITAR_STYLES.map((d) => ({ id: d.id, name: d.label })), keys: KEYS,
   }),
   sound_packs: async (a) => {
@@ -725,7 +725,8 @@ const HANDLERS: Record<string, (a: Args) => unknown | Promise<unknown>> = {
     const mode: Mode = a.mode === 'major' || a.mode === 'minor' ? a.mode : k.mode ?? g.mode
     const bpm = clamp(Number(a.bpm ?? g.bpm), 40, 220)
     const parts = { melody: true, chords: true, bass: true, drums: true, guitar: true, ...(a.parts ?? {}) }
-    const song = generateSong({ genre: g.id, key: k.key, mode, bpm, seed: Math.max(1, Math.round(Number(a.seed ?? 1))), parts })
+    const song = generateSong({ genre: g.id, key: k.key, mode, bpm, seed: Math.max(1, Math.round(Number(a.seed ?? 1))), parts, realDrums: a.realDrummer !== false })
+    const credit = a.realDrummer !== false && parts.drums && hasRealDrummer(g.id) ? { creditWhenPublishing: DRUM_CREDIT } : {}
     if (a.setTempo !== false) { useProjectStore.getState().setBpm(bpm); useAudioStore.setState({ bpm }) }
     const start = barToBeat(a.startBar)
     const keyName = `${KEYS[k.key]}${mode === 'minor' ? 'm' : ''}`
@@ -736,7 +737,7 @@ const HANDLERS: Record<string, (a: Args) => unknown | Promise<unknown>> = {
       const id = useProjectStore.getState().addMarker(start + s.bar * 4)
       useProjectStore.getState().updateMarker(id, { name: SECTION_LABEL[s.kind] })
     }
-    return { genre: g.label, key: keyName, bpm, bars: song.bars, tracks: made, sections: song.sections.map((s) => `${SECTION_LABEL[s.kind]} bar ${s.bar + 1}`), chords: song.chords.slice(0, 16).map(chordName) }
+    return { genre: g.label, key: keyName, bpm, bars: song.bars, tracks: made, sections: song.sections.map((s) => `${SECTION_LABEL[s.kind]} bar ${s.bar + 1}`), chords: song.chords.slice(0, 16).map(chordName), ...credit }
   },
   band_part: (a) => {
     const part = String(a.part ?? 'drums')
@@ -755,7 +756,7 @@ const HANDLERS: Record<string, (a: Args) => unknown | Promise<unknown>> = {
     if (part === 'drums') {
       const style = (a.style ?? 'pop') as DrumStyle
       if (!DRUM_STYLES.some((d) => d.id === style)) throw new Error(`Drum style: ${DRUM_STYLES.map((d) => d.id).join(', ')}`)
-      notes = drummer({ ...opts, style, fills: [0, 4, 8].includes(Number(a.fills)) ? Number(a.fills) as 0 | 4 | 8 : 4 })
+      notes = drummer({ ...opts, style, real: a.realDrummer !== false, fills: [0, 4, 8].includes(Number(a.fills)) ? Number(a.fills) as 0 | 4 | 8 : 4 })
       name = `Drummer (${DRUM_STYLES.find((d) => d.id === style)!.label})`; patch = { sound: 'drums', color: '#f43f5e' }
     } else if (part === 'bass') {
       const style = (a.style ?? 'rootfifth') as BassStyle
@@ -770,7 +771,8 @@ const HANDLERS: Record<string, (a: Args) => unknown | Promise<unknown>> = {
     } else throw new Error('part: drums, bass or guitar')
     if (typeof a.program === 'number') patch.program = a.program
     const t = addPartTrack(a.name ? String(a.name) : name, notes, startBeat, beats, patch)
-    return { track: t.name, startBar: beatToBar(startBeat), bars, notes: notes.length, chords: chords.length ? [...new Set(chords.map(chordName))] : undefined }
+    return { track: t.name, startBar: beatToBar(startBeat), bars, notes: notes.length, chords: chords.length ? [...new Set(chords.map(chordName))] : undefined,
+      creditWhenPublishing: part === 'drums' && a.realDrummer !== false && per === 4 && realDrummers((a.style ?? 'pop') as DrumStyle) ? DRUM_CREDIT : undefined }
   },
 
   // ── transport ──

@@ -50,9 +50,9 @@ import { parseMidi, writeMidi } from '../src/renderer/src/lib/midiFile'
 import { keyOf, profileFor, specialKey, keyLabel } from '../src/renderer/src/midi/devices'
 import { isInstrumentLike } from '../src/renderer/src/audio/vst/host'
 import { parseProject } from '../src/renderer/src/project/format'
-import { GENRES, generateSong, romanChord, toMode } from '../src/renderer/src/lib/songgen'
+import { GENRES, generateSong, hasRealDrummer, romanChord, toMode } from '../src/renderer/src/lib/songgen'
 import { buildMultiBank, noteNumber } from '../src/renderer/src/audio/soundbank'
-import { bassist, bassRoot, chordName, detectChords, drummer, DRUM, DRUM_STYLES, fillChords, guitarist, guitarVoicing, parseChord, parseProgression, BASS_STYLES, GUITAR_STYLES } from '../src/renderer/src/lib/band'
+import { bassist, bassRoot, chordName, detectChords, drummer, DRUM, DRUM_STYLES, realDrummers, fillChords, guitarist, guitarVoicing, parseChord, parseProgression, BASS_STYLES, GUITAR_STYLES } from '../src/renderer/src/lib/band'
 import { analyze, BiquadBank, CompressorCore, crossover, LimiterCore, MultibandCore, StereoCore, truePeakTaps } from '../src/renderer/src/audio/master/dsp'
 import { HELP_TEXTS } from '../src/renderer/src/components/create/createHelpTexts'
 import { readdirSync, readFileSync } from 'fs'
@@ -579,6 +579,33 @@ check('search by stem name and several words', matchesQuery(stemT, 'vocals midni
   check('rock: kick on 1, snare on 2 and 4, crash on 1, a fill in bar 4', rock.some((n) => n.pitch === DRUM.kick && n.startTime === 0) && rock.some((n) => n.pitch === DRUM.snare && n.startTime === 1)
     && rock.some((n) => n.pitch === DRUM.crash && n.startTime === 0) && rock.some((n) => n.pitch === DRUM.tomLow && n.startTime >= 14))
   check('the same seed plays the same part', JSON.stringify(drummer({ style: 'funk', bars: 2, seed: 9 })) === JSON.stringify(drummer({ style: 'funk', bars: 2, seed: 9 })))
+  // recorded drummers: every take, quiet to loud, as a part of 16 bars with fills
+  const recorded = DRUM_STYLES.filter((d) => realDrummers(d.id))
+  check('recorded drummers for 10 styles, patterns for the others', recorded.map((d) => d.id).sort().join(',') === 'ballad,bossa,disco,funk,hiphop,house,jazz,pop,reggae,rock', recorded.map((d) => d.id).join(','))
+  for (const st of recorded) {
+    const bad: string[] = []
+    const seen = new Set<string>()
+    for (let seed = 0; seed < realDrummers(st.id) * 7; seed++) for (const intensity of [0.2, 0.6, 0.9]) {
+      const d = drummer({ style: st.id, bars: 16, intensity, fills: 8, seed, real: true })
+      const id = `seed ${seed} at ${intensity}`
+      seen.add(JSON.stringify(d))
+      if (!d.every((n) => n.startTime >= 0 && n.startTime < 64 && n.velocity >= 1 && n.velocity <= 127 && Object.values(DRUM).includes(n.pitch as never))) bad.push(`${id}: a note out of range`)
+      if (d.some((n, i) => i > 0 && n.startTime < d[i - 1].startTime)) bad.push(`${id}: not in order`)
+      for (let bar = 0; bar < 16; bar++) if (d.filter((n) => n.startTime >= bar * 4 - 0.12 && n.startTime < bar * 4 + 3.88).length < 5) bad.push(`${id}: bar ${bar + 1} is nearly empty`)
+      if (['rock', 'pop', 'funk', 'disco', 'house'].includes(st.id)) {
+        const at = (beat: number, keys: number[]): boolean => d.some((n) => keys.includes(n.pitch) && Math.abs(n.startTime - beat) < 0.13)
+        if (!at(0, [DRUM.kick]) || !at(0, [DRUM.crash]) || !at(32, [DRUM.crash])) bad.push(`${id}: no kick and crash on the first beat`)
+        let back = 0; for (let bar = 0; bar < 7; bar++) back += Number(at(bar * 4 + 1, [DRUM.snare, DRUM.rim])) + Number(at(bar * 4 + 3, [DRUM.snare, DRUM.rim]))
+        if (back < 11) bad.push(`${id}: the snare misses 2 and 4 (${back} of 14)`)
+      }
+    }
+    check(`real drummer ${st.id}: ${realDrummers(st.id)} takes play a clean part`, bad.length === 0 && seen.size >= realDrummers(st.id) * 3, bad.slice(0, 4).join('; ') + ` ${seen.size} different`)
+  }
+  const played = drummer({ style: 'rock', bars: 8, seed: 3, real: true })
+  check('real drummer: the same seed plays the same part, another seed another one', JSON.stringify(played) === JSON.stringify(drummer({ style: 'rock', bars: 8, seed: 3, real: true })) && JSON.stringify(played) !== JSON.stringify(drummer({ style: 'rock', bars: 8, seed: 4, real: true })))
+  check('real drummer: Feel 0 puts every hit on the grid, 30 % keeps the timing of the recording', drummer({ style: 'rock', bars: 8, seed: 3, real: true, humanize: 0 }).every((n) => Math.abs(n.startTime * 24 - Math.round(n.startTime * 24)) < 1e-6) && played.some((n) => Math.abs(n.startTime * 24 - Math.round(n.startTime * 24)) > 0.05))
+  check('real drummer: styles without recordings and other meters keep the patterns', JSON.stringify(drummer({ style: 'trap', bars: 4, seed: 2, real: true })) === JSON.stringify(drummer({ style: 'trap', bars: 4, seed: 2 }))
+    && JSON.stringify(drummer({ style: 'rock', bars: 4, seed: 2, beatsPerBar: 3, real: true })) === JSON.stringify(drummer({ style: 'rock', bars: 4, seed: 2, beatsPerBar: 3 })))
   check('bass root in the bass range', bassRoot(4) === 28 && bassRoot(3) === 39 && bassRoot(9) === 33 && bassRoot(0, 2) === 48)
   for (const st of BASS_STYLES) {
     const b = bassist({ style: st.id, bars: 4, chords: prog.chords, seed: 2 })
@@ -613,6 +640,12 @@ check('search by stem name and several words', matchesQuery(stemT, 'vocals midni
   check('the melody stays in C major', mel.notes.every((n) => scale.includes(n.pitch % 12)), mel.notes.filter((n) => !scale.includes(n.pitch % 12)).map((n) => n.pitch).join(','))
   const avg = (k: string): number => { const s = pop.sections.find((x) => x.kind === k)!; const ns = mel.notes.filter((n) => n.startTime >= s.bar * 4 && n.startTime < (s.bar + s.bars) * 4); return ns.reduce((a, n) => a + n.pitch, 0) / ns.length }
   check('the chorus melody sits higher than the verse', avg('chorus') > avg('verse'), `${avg('chorus')} vs ${avg('verse')}`)
+  for (const g of GENRES) {
+    const a = generateSong({ genre: g.id, key: 2, seed: 4 }), b = generateSong({ genre: g.id, key: 2, seed: 4, realDrums: true })
+    const same = (id: string): boolean => JSON.stringify(a.parts.find((p) => p.id === id)) === JSON.stringify(b.parts.find((p) => p.id === id))
+    const drums = b.parts.find((p) => p.id === 'drums')!.notes
+    check(`song ${g.id}: a real drummer changes only the drums${hasRealDrummer(g.id) ? '' : ' (none for this genre)'}`, ['melody', 'chords', 'bass', 'guitar'].every(same) && same('drums') !== hasRealDrummer(g.id) && drums.every((n) => n.startTime >= 0 && n.startTime < b.bars * 4))
+  }
   check('parts can be left out', generateSong({ genre: 'rock', key: 4, parts: { guitar: false, melody: false } }).parts.map((p) => p.id).join(',') === 'bass,drums')
   check('every genre has sound-pack instruments and a mix', GENRES.every((g) => generateSong({ genre: g.id, key: 0, seed: 1 }).parts.every((p) => p.volume > 0 && p.volume <= 1
     && (p.program === undefined ? ['808', 'acid', 'rave', 'kit808', 'kit909'].includes(p.sound) : p.program >= 0 && p.program < 256 && (p.id === 'drums') === (p.program >= 128)))))

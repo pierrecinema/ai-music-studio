@@ -3,7 +3,7 @@
 // a melody that follows the chords (a motif per part, repeated with variations, higher in the chorus), and lets
 // the virtual band (lib/band.ts) play drums, bass, guitar and keys on it, louder in the chorus.
 // Deterministic for a given seed: "Take" makes another version.
-import { bassist, drummer, guitarist, rng, type BandNote, type BassStyle, type Chord, type DrumStyle, type GuitarStyle, type Quality } from './band'
+import { bassist, drummer, guitarist, realDrummers, rng, type BandNote, type BassStyle, type Chord, type DrumStyle, type GuitarStyle, type Quality } from './band'
 
 export type Mode = 'major' | 'minor'
 export type SectionKind = 'intro' | 'verse' | 'pre' | 'chorus' | 'bridge' | 'drop' | 'outro'
@@ -13,6 +13,8 @@ export interface Genre {
   id: string; label: string; bpm: number; mode: Mode
   drums: DrumStyle; bass: BassStyle; guitar: GuitarStyle | null; keys: 'pad' | 'stabs' | 'arp' | 'rave' | 'none'
   swing?: number
+  real?: DrumStyle                                          // the recorded drummers that suit the genre, when it is not the style in `drums`
+  drumVel?: number                                          // hits the drums harder (the cymbals of the jazz kit are very quiet)
   melodyIn?: SectionKind[]                                  // the melody plays only in these parts (default: everywhere but intro and outro)
   levels?: Partial<Record<'melody' | 'chords' | 'bass' | 'drums' | 'guitar', number>>   // track levels that differ from the usual ones
   sounds?: { drums?: 'kit808' | 'kit909'; bass?: 'acid' | '808'; keys?: 'rave'; melody?: 'rave' }   // built-in sounds that suit the genre
@@ -49,9 +51,9 @@ export const GENRES: Genre[] = [
     progressions: { intro: [['i7', 'i7', 'IV7', 'IV7']], verse: [['i7', 'i7', 'IV7', 'IV7']], pre: [['VI', 'VII', 'VI', 'VII']], chorus: [['i7', 'IV7', 'i7', 'IV7']], bridge: [['VI', 'v7', 'iv7', 'VII']], outro: [['i7', 'i7', 'IV7', 'IV7']] } },
   { id: 'reggaeton', label: 'Reggaeton', bpm: 95, mode: 'minor', drums: 'reggaeton', bass: 'root', guitar: null, keys: 'stabs', melody: { density: 1.3, low: 62, high: 77 }, form: POP_FORM,
     progressions: { intro: [['i', 'VI', 'III', 'VII']], verse: [['i', 'VI', 'III', 'VII']], pre: [['iv', 'VI', 'VII', 'VII']], chorus: [['i', 'VI', 'III', 'VII']], bridge: [['VI', 'VII', 'i', 'i']], outro: [['i', 'VI', 'III', 'VII']] } },
-  { id: 'jazz', label: 'Jazz', bpm: 132, mode: 'major', drums: 'jazz', bass: 'walking', guitar: 'jazz', keys: 'none', swing: 0.6, melody: { density: 1.3, low: 60, high: 79 }, form: POP_FORM,
+  { id: 'jazz', label: 'Jazz', bpm: 132, mode: 'major', drums: 'jazz', bass: 'walking', guitar: 'jazz', keys: 'none', swing: 0.6, drumVel: 1.35, levels: { melody: 0.55, bass: 0.58, guitar: 0.42, drums: 1 }, melody: { density: 1.3, low: 60, high: 79 }, form: POP_FORM,
     progressions: { intro: [['ii7', 'V7', 'Imaj7', 'Imaj7']], verse: [['Imaj7', 'vi7', 'ii7', 'V7'], ['iii7', 'vi7', 'ii7', 'V7']], pre: [['IVmaj7', 'iv7', 'iii7', 'VI7']], chorus: [['ii7', 'V7', 'Imaj7', 'VI7']], bridge: [['IVmaj7', 'IVmaj7', 'iii7', 'VI7']], outro: [['ii7', 'V7', 'Imaj7', 'Imaj7']] } },
-  { id: 'reggae', label: 'Reggae', bpm: 76, mode: 'major', drums: 'ballad', bass: 'reggae', guitar: 'reggae', keys: 'stabs', melody: { density: 1, low: 62, high: 77 }, form: POP_FORM,
+  { id: 'reggae', label: 'Reggae', bpm: 76, mode: 'major', drums: 'ballad', bass: 'reggae', guitar: 'reggae', keys: 'stabs', real: 'reggae', melody: { density: 1, low: 62, high: 77 }, form: POP_FORM,
     progressions: { intro: [['I', 'IV', 'I', 'V']], verse: [['I', 'IV', 'I', 'V'], ['vi', 'IV', 'I', 'V']], pre: [['IV', 'IV', 'V', 'V']], chorus: [['I', 'V', 'vi', 'IV']], bridge: [['ii', 'V', 'I', 'vi']], outro: [['I', 'IV', 'I', 'V']] } },
   { id: 'metal', label: 'Metal', bpm: 150, mode: 'minor', drums: 'metal', bass: 'eighths', guitar: 'power', keys: 'none', melody: { density: 1, low: 57, high: 74 }, form: POP_FORM,
     progressions: { intro: [['i', 'VI', 'VII', 'i']], verse: [['i', 'i', 'VI', 'VII'], ['i', 'bII', 'i', 'VII']], pre: [['iv', 'iv', 'V', 'V']], chorus: [['VI', 'VII', 'i', 'i'], ['i', 'VI', 'III', 'VII']], bridge: [['iv', 'VI', 'VII', 'V']], outro: [['i', 'VI', 'VII', 'i']] } },
@@ -103,7 +105,10 @@ export interface SongOptions {
   seed?: number
   form?: Section[]
   parts?: { melody?: boolean; chords?: boolean; bass?: boolean; drums?: boolean; guitar?: boolean }
+  realDrums?: boolean       // recorded drummers instead of patterns, in the genres that have them (hasRealDrummer)
 }
+
+export const hasRealDrummer = (genre: string): boolean => { const g = GENRES.find((x) => x.id === genre); return !!g && realDrummers(g.real ?? g.drums) > 0 }
 
 export interface SongPart {
   id: 'melody' | 'chords' | 'bass' | 'drums' | 'guitar'; name: string; sound: 'lead' | 'keys' | 'bass' | '808' | 'drums' | 'guitar' | 'eguitar' | 'acid' | 'rave' | 'kit808' | 'kit909'; notes: BandNote[]
@@ -270,10 +275,17 @@ export function generateSong(o: SongOptions): Song {
       return make(s, INTENSITY[s.kind], local).map((n) => ({ ...n, startTime: n.startTime + s.bar * 4 }))
     })
   const seed = o.seed ?? 1
+  const real = !!o.realDrums && hasRealDrummer(g.id)
+  const drums = (s: Section & { bar: number }, intensity: number): BandNote[] => {
+    const fills = s.bars >= 8 ? 8 : 4
+    const played = real ? drummer({ style: g.real ?? g.drums, real: true, take: seed, bars: s.bars, intensity, fills, seed: seed + s.bar, humanize: 0.3, swing: g.swing })
+      : drummer({ style: g.drums, bars: s.bars, intensity, fills, seed: seed + s.bar, humanize: 0.25, swing: g.swing })
+    return g.drumVel ? played.map((n) => ({ ...n, velocity: Math.min(127, Math.round(n.velocity * g.drumVel!)) })) : played
+  }
   if (want.melody) parts.push(dress(g.id, { id: 'melody', name: 'Melody', sound: g.sounds?.melody ?? 'lead', notes: melodyFor(chords, sections, o.key, mode, g, rand) }))
   if (want.chords && g.keys !== 'none') parts.push(dress(g.id, { id: 'chords', name: 'Keys', sound: g.sounds?.keys ?? 'keys', notes: keysFor(chords, g.keys, sections) }))
   if (want.bass) parts.push(dress(g.id, { id: 'bass', name: 'Bass', sound: g.sounds?.bass ?? (g.bass === '808' ? '808' : 'bass'), notes: bySection((s, i, c) => bassist({ style: g.bass, bars: s.bars, chords: c, intensity: i, seed: seed + s.bar, humanize: 0.15, swing: g.swing })) }))
-  if (want.drums) parts.push(dress(g.id, { id: 'drums', name: 'Drums', sound: g.sounds?.drums ?? 'drums', notes: bySection((s, i) => s.kind === 'intro' && g.id !== 'house' && g.id !== 'techhouse' && g.id !== 'afrohouse' && g.id !== 'acid' ? [] : drummer({ style: g.drums, bars: s.bars, intensity: i, fills: s.bars >= 8 ? 8 : 4, seed: seed + s.bar, humanize: 0.25, swing: g.swing })) }))
+  if (want.drums) parts.push(dress(g.id, { id: 'drums', name: 'Drums', sound: g.sounds?.drums ?? 'drums', notes: bySection((s, i) => s.kind === 'intro' && g.id !== 'house' && g.id !== 'techhouse' && g.id !== 'afrohouse' && g.id !== 'acid' ? [] : drums(s, i)) }))
   if (want.guitar && g.guitar) parts.push(dress(g.id, { id: 'guitar', name: 'Guitar', sound: g.guitar === 'power' ? 'eguitar' : 'guitar', notes: bySection((s, i, c) => s.kind === 'intro' ? [] : guitarist({ style: g.guitar!, bars: s.bars, chords: c, intensity: i, seed: seed + s.bar, swing: g.swing })) }))
   return { bpm, bars: total, sections, chords, parts }
 }

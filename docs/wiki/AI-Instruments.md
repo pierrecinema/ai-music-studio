@@ -45,6 +45,12 @@ reggaeton, jazz, reggae, metal), the **key**, **major or minor** and the **tempo
 The coloured strip shows the form (intro, verse, pre-chorus, chorus, bridge or drop, outro) and the line under it the
 length and the first chords. **Parts** switch melody, keys, bass, drums and guitar on or off.
 
+**Real drummer** (1.0.221, on by default): the drums are recordings of real drummers with their timing, ghost notes and fills, instead of
+programmed patterns. There are recordings for pop, rock, ballad, house (a disco drummer with a straight kick), funk, jazz and reggae; tech house,
+acid, afro house, trap, reggaeton and metal keep the patterns. One drummer plays the whole song, calmer in the verse and louder in
+the chorus; another *Take* has another drummer or another part of the groove. Switch it off for the drums of older versions.
+When you publish a song with these drums, name the source, see [[Rights on Your Tracks]].
+
 **Make the song in the Studio** adds one MIDI track per part after what is already in the project, sets the project
 tempo (switch) and puts a marker at each part (switch). The chords of a part stay the same each time it comes back;
 the melody follows them and sits higher in the chorus; the band plays louder in the chorus and the drop.
@@ -67,9 +73,14 @@ A **drummer**, a **bass player** and a **guitarist** play along with your song.
 
 | Player | Styles | Settings |
 |---|---|---|
-| 🥁 Drummer | Rock, Pop, Hip-hop / boom bap, Trap, House, Tech house, Afro house, Funk, Reggaeton, Drum & bass, Ballad, Jazz (swing), Bossa nova, Metal, Disco | Intensity (sparse … busy), Feel (exact … loose), Swing, Fills every 4 / 8 bars or none; a crash on the first bar and after each fill |
+| 🥁 Drummer | Rock, Pop, Hip-hop / boom bap, Trap, House, Tech house, Afro house, Funk, Reggaeton, Drum & bass, Ballad, Jazz (swing), Bossa nova, Metal, Disco, Reggae | **Real drummer** (recordings, see below), Intensity (sparse … busy), Feel (exact … loose), Swing, Fills every 4 / 8 bars or none; a crash on the first bar and after each fill |
 | 🎸 Bass player | Long notes, Rock eighths, Root and fifth, Octaves (disco), Walking bass (jazz), Funk, House (offbeat), 808 (trap), Reggae (one drop), Afro house, **Acid (303 sequence: sixteenth steps, accents, slides)** | Intensity |
 | 🎸 Guitarist | Strumming, Ballad, Fingerpicking, Power chords (rock), Funk scratch, Reggae / ska, Afro / highlife picking, Jazz comping | Intensity, Distorted guitar |
+
+**Real drummer** (1.0.221, the button next to the style, on by default) plays recordings of real drummers for Rock, Pop, Hip-hop, House, Funk, Ballad, Jazz,
+Bossa nova, Disco and Reggae; the other styles have none and play the programmed patterns. *Intensity* chooses a calmer or a busier part of the
+recording, *Take* another drummer, *Feel* at 30 % is exactly the timing that was played (0 % puts it on the grid, more makes it looser), and *Fills* are the
+drummer's own. *Swing* only changes recordings that are played straight. Only in 4/4. When you publish a song with it, name the source, see [[Rights on Your Tracks]].
 
 Each player becomes a new **MIDI track** with one clip: edit it in the [[Piano Roll]], move it, copy it. It plays with
 a built-in sound (drum kit, bass, clean or distorted guitar, 808): change it in **Channel → Instrument** to another

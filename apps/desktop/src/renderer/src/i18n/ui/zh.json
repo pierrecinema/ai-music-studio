@@ -2712,5 +2712,11 @@
  "Zoom in at the playhead (Ctrl + wheel)": "以播放头为中心放大（Ctrl + 滚轮）",
  "Punch in (Cubase I): recording starts at the start of the range. Switching it on puts the start at the playhead (unless the loop is on)": "穿入（Cubase I）：录音从范围起点开始。开启时起点移到播放头（循环开启时除外）",
  "Punch out (Cubase O): recording stops at the end of the range. Switching it on puts the end at the playhead (unless the loop is on)": "穿出（Cubase O）：录音在范围终点结束。开启时终点移到播放头（循环开启时除外）",
- "Right-click: choose where the playhead goes (the space bar then does the same)": "右键：选择播放头的去向（空格键随后也一样）"
+ "Right-click: choose where the playhead goes (the space bar then does the same)": "右键：选择播放头的去向（空格键随后也一样）",
+ "Real drummer": "真人鼓手",
+ "Played by real drummers. When you publish the song, name the source: \"{credit}\".": "由真人鼓手演奏。发布歌曲时请注明来源：“{credit}”。",
+ "The drums are recordings of real drummers, with their timing, ghost notes and fills. Off: programmed patterns. Every take has another drummer or another part of the groove.": "鼓声来自真人鼓手的录音，保留了他们的节奏感、幽灵音和过门。关闭：使用编写的节奏型。每一遍换一位鼓手或换一段律动。",
+ "There are no recordings of real drummers for this genre: the drums are programmed patterns.": "这个流派没有真人鼓手的录音：鼓使用编写的节奏型。",
+ "Recordings of real drummers, with their timing, ghost notes and fills ({n} for this style; Take changes the drummer). Off: programmed patterns.": "真人鼓手的录音，保留了他们的节奏感、幽灵音和过门（此风格有 {n} 位；换“第 n 遍”可更换鼓手）。关闭：使用编写的节奏型。",
+ "There are no recordings of real drummers for this style: the drums are programmed patterns.": "这个风格没有真人鼓手的录音：鼓使用编写的节奏型。"
 }

@@ -2997,5 +2997,11 @@
  "Zoom in at the playhead (Ctrl + wheel)": "Am Abspielkopf hineinzoomen (Strg + Mausrad)",
  "Punch in (Cubase I): recording starts at the start of the range. Switching it on puts the start at the playhead (unless the loop is on)": "Punch-in (Cubase I): die Aufnahme beginnt am Anfang des Bereichs. Beim Einschalten kommt der Anfang an den Abspielkopf (ausser der Loop ist an)",
  "Punch out (Cubase O): recording stops at the end of the range. Switching it on puts the end at the playhead (unless the loop is on)": "Punch-out (Cubase O): die Aufnahme endet am Ende des Bereichs. Beim Einschalten kommt das Ende an den Abspielkopf (ausser der Loop ist an)",
- "Right-click: choose where the playhead goes (the space bar then does the same)": "Rechtsklick: wählen, wohin der Abspielkopf geht (die Leertaste macht dann dasselbe)"
+ "Right-click: choose where the playhead goes (the space bar then does the same)": "Rechtsklick: wählen, wohin der Abspielkopf geht (die Leertaste macht dann dasselbe)",
+ "Real drummer": "Echter Schlagzeuger",
+ "Played by real drummers. When you publish the song, name the source: \"{credit}\".": "Gespielt von echten Schlagzeugern. Wenn du den Song veröffentlichst, nenne die Quelle: „{credit}“.",
+ "The drums are recordings of real drummers, with their timing, ghost notes and fills. Off: programmed patterns. Every take has another drummer or another part of the groove.": "Das Schlagzeug sind Aufnahmen echter Schlagzeuger, mit ihrem Timing, leisen Zwischenschlägen und Fills. Aus: programmierte Muster. Jeder Take hat einen anderen Schlagzeuger oder einen anderen Teil des Grooves.",
+ "There are no recordings of real drummers for this genre: the drums are programmed patterns.": "Für dieses Genre gibt es keine Aufnahmen echter Schlagzeuger: Das Schlagzeug spielt programmierte Muster.",
+ "Recordings of real drummers, with their timing, ghost notes and fills ({n} for this style; Take changes the drummer). Off: programmed patterns.": "Aufnahmen echter Schlagzeuger, mit ihrem Timing, leisen Zwischenschlägen und Fills ({n} für diesen Stil; Take wechselt den Schlagzeuger). Aus: programmierte Muster.",
+ "There are no recordings of real drummers for this style: the drums are programmed patterns.": "Für diesen Stil gibt es keine Aufnahmen echter Schlagzeuger: Das Schlagzeug spielt programmierte Muster."
 }

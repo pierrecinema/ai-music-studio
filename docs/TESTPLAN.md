@@ -2559,3 +2559,13 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 1. Links im Menü „Mixer“ öffnen: Die Wellenform des Songs ganz unten ist deutlich höher als vorher. Fader und Effekte sind weiter ganz zu sehen.
 2. Fenster kleiner ziehen: Die Wellenform wird niedriger, die Fader bleiben bedienbar.
 3. Beim nächsten langen Song (XL Turbo, 180 Sekunden) danach das Protokoll schicken: Bei jedem „[DiT] Step“ steht jetzt in Klammern die Zeit in Sekunden, und nach Schritt 2 eine Zeile „graphics memory during the song: … GB on the card, … GB in the computer's memory“.
+
+## 286. Version 1.0.221: echte Schlagzeuger
+
+1. Links im Menü „AI-Instrumente“ öffnen, Musiker „Komponist“ anklicken, Genre „Rock“: Unten steht „Echter Schlagzeuger“ mit Licht an. „▶ Vorhören“ spielt den Refrain mit echtem Schlagzeug.
+2. „Echter Schlagzeuger“ ausschalten und nochmals vorhören: Jetzt spielt das programmierte Schlagzeug von früher.
+3. „Take 1“ anklicken: Beim nächsten Take spielt ein anderer Schlagzeuger oder ein anderer Teil des Grooves.
+4. Genre „Trap“ wählen: Das Licht ist aus, für dieses Genre gibt es keine Aufnahmen.
+5. Genre „Jazz“: Ride-Becken und Hi-Hat sind im Vergleich zu früher deutlich zu hören.
+6. „+ Song im Studio anlegen“: Unter dem Knopf steht die Quelle, die man beim Veröffentlichen nennen muss.
+7. Musiker „Schlagzeuger“ anklicken: Neben dem Stil steht der Knopf „Echter Schlagzeuger“. „Intensität“ wählt einen ruhigeren oder volleren Teil, „Fills“ 4 / 8 / keine wirkt, neuer Stil „Reggae“.

@@ -3,6 +3,13 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.221
+
+- **Real drummers in the Song generator and the virtual band.** The drums are now recordings of real drummers, with their own timing, quiet ghost notes and fills, instead of the same programmed bar again and again. There are 27 recordings for Rock, Pop, Hip-hop, House, Funk, Ballad, Jazz, Bossa nova, Disco and Reggae. One drummer plays the whole song, calmer in the verse and louder in the chorus, and every *Take* sounds different. It stays MIDI, so you can edit every hit. Switch *Real drummer* off to get the programmed patterns.
+- **Please note:** the recordings come from the Groove MIDI Dataset (Google LLC, CC BY 4.0). You may use them commercially, but when you publish a song with them, name the source: "Drum grooves: Groove MIDI Dataset, Google LLC, CC BY 4.0 (adapted)". The app shows this line when you add the drums.
+- **New drum style: Reggae** for the drummer of the virtual band.
+- **Fixed: the drums in Jazz songs of the Song generator could hardly be heard.** They are now about 9 dB louder compared with the other instruments.
+
 ## 1.0.220
 
 - **Higher song waveform in the Mixer.** The waveform of the whole song at the bottom of the Mixer is now 164 pixels high instead of 64, so you see much better where you are. In a low window it takes less, so that the faders keep their room.

@@ -12,13 +12,14 @@ import { installsOnlyAceCpp } from './acecpp-files'
 import { lowSpaceMessage, torchSpaceNeededGb } from './diskSpace'
 import { fixedPython, LINUX_TARGET, MAC_TARGET, pickPythonAsset, PBS_RELEASE_API, type ReleaseAsset, type ReleaseInfo } from './macPythonLogic'
 export { fixedPython, LINUX_TARGET, MAC_TARGET }
-import { isAiInstrumentsPython, isWindows, pythonCandidates, pythonGuidance, pythonMinorFromVenv, pythonVersionFromOutput, sitePackagesPath, venvPythonPath } from './platform'
+import { isAiInstrumentsPython, isWindows, ownPythonPossible, pythonCandidates, pythonGuidance, pythonMinorFromVenv, pythonVersionFromOutput, sitePackagesPath, venvPythonPath } from './platform'
 
 export interface EngineStatus {
   pythonFound: boolean
   pythonVersion: string | null
   pythonOk: boolean                 // a Python 3.10 to 3.12 is there (the engines need one); else the app installs 3.11
   pythonBundled: boolean            // the app's own Python 3.11 (installed by the app) is there
+  ownPython: boolean                // the app can set up its own Python 3.11 on this system
   enginesDir: string                // where the engine environments are installed
   enginesDirIsDefault: boolean      // false: the owner chose it in Settings
   diskFreeGb: number | null         // free space on the drive of the app's data (engines and models go there)
@@ -261,7 +262,7 @@ function download(url: string, dest: string, log: (l: string) => void, redirects
 }
 
 /** installs the app's own Python 3.11 (Windows): the official installer, silently, for this user, into the app's data */
-export async function installPython(log: (l: string) => void): Promise<{ ok: boolean; error?: string }> {
+export async function installPython(log: (l: string) => void): Promise<{ ok: boolean; error?: string; unsupported?: boolean }> {
   if (existsSync(bundledPython())) return { ok: true }
   if (!isWindows()) return installStandalonePython(log)
   log(`Step: setting up Python ${PY_VERSION} for the app (about 25 MB, only once; nothing else on the PC is changed)`)
@@ -283,16 +284,19 @@ export async function installPython(log: (l: string) => void): Promise<{ ok: boo
 }
 
 /** Mac and Linux: a standalone Python 3.11 (python-build-standalone) is downloaded and unpacked into the app's data; no administrator password, nothing else on the computer is changed */
-async function installStandalonePython(log: (l: string) => void): Promise<{ ok: boolean; error?: string }> {
+async function installStandalonePython(log: (l: string) => void): Promise<{ ok: boolean; error?: string; unsupported?: boolean }> {
   const mac = process.platform === 'darwin'
   const hand = mac ? 'Install Python 3.11 from python.org by hand (any Python 3.10 to 3.12 is found by the app) and press Install again.'
     : pythonGuidance(process.platform, osReleaseText())
-  if (mac && process.arch !== 'arm64') return { ok: false, error: `The app sets up its own Python only for Apple Silicon Macs (M1 or newer). ${hand}` }
-  if (!mac && process.arch !== 'x64') return { ok: false, error: `The app sets up its own Python only for 64-bit Intel and AMD processors. ${hand}` }
+  if (mac && process.arch !== 'arm64') return { ok: false, unsupported: true, error: `The app sets up its own Python only for Apple Silicon Macs (M1 or newer). ${hand}` }
+  if (!mac && process.arch !== 'x64') return { ok: false, unsupported: true, error: `The app sets up its own Python only for 64-bit Intel and AMD processors. ${hand}` }
   log('Step: setting up Python 3.11 for the app (a download of about 50 MB, only once; nothing else on the computer is changed)')
-  const tmp = join(tmpdir(), `ams-python-${Date.now()}`)
+  // Next to its final place, not in the temporary folder: that one is often on another drive or in memory (Ubuntu 26.04,
+  // Fedora, Arch), and a folder cannot be renamed from one drive to another (EXDEV, issue #522).
   const dir = bundledPythonDir()
+  const tmp = `${dir}-new`
   try {
+    rmSync(tmp, { recursive: true, force: true })           // left over from an installation that was interrupted
     mkdirSync(tmp, { recursive: true })
     const jsonFile = join(tmp, 'release.json')
     const target = mac ? MAC_TARGET : LINUX_TARGET
@@ -319,7 +323,7 @@ async function installStandalonePython(log: (l: string) => void): Promise<{ ok: 
   const r = await capture(bundledPython(), ['--version'], 8000)
   if (r.code !== 0) {
     rmSync(dir, { recursive: true, force: true })            // for example on NixOS: do not find it again next time
-    return { ok: false, error: `The unpacked Python does not start (${r.out.trim()}). ${hand}` }
+    return { ok: false, unsupported: true, error: `The unpacked Python does not start (${r.out.trim()}). ${hand}` }
   }
   log(`Python ${r.out.trim().replace(/^Python /, '')} is ready.`)
   return { ok: true }
@@ -345,6 +349,20 @@ export async function findPython(): Promise<PythonCmd | null> {
     }
   }
   return null
+}
+
+/** can this Python make environments? On Ubuntu, Debian and Mint that part (python3-venv) is a package of its own: without
+ *  it "python3 -m venv" fails and leaves half an environment behind */
+async function makesEnvironments(py: PythonCmd): Promise<boolean> {
+  return (await capture(py.cmd, [...py.args, '-c', 'import venv, ensurepip'], 15000)).code === 0
+}
+
+/** a new environment; a half one of a failed try is removed, so that it is not taken for a finished one later */
+async function makeEnvironment(py: PythonCmd, dir: string, log: (l: string) => void): Promise<boolean> {
+  const before = existsSync(dir)
+  if (await run(py.cmd, [...py.args, '-m', 'venv', dir], log) === 0) return true
+  if (!before) try { rmSync(dir, { recursive: true, force: true }) } catch { /* in use: the next installation sees that pip is missing */ }
+  return false
 }
 
 async function detectGpuNow(): Promise<GpuVendor> {
@@ -425,6 +443,7 @@ export async function getStatus(serverReady: boolean): Promise<EngineStatus> {
     pythonVersion: py?.version ?? null,
     pythonOk: !!py && minor >= 10 && minor <= 12,
     pythonBundled: existsSync(bundledPython()),
+    ownPython: ownPythonPossible(process.platform, process.arch, osReleaseText()),
     enginesDir: enginesRoot(),
     enginesDirIsDefault: enginesDirSetting() === undefined,
     diskFreeGb: diskFreeGb(),
@@ -536,12 +555,24 @@ function osReleaseText(): string {
   try { return readFileSync('/etc/os-release', 'utf-8') } catch { return '' }
 }
 
+// Linux: /tmp is often in memory (at most half of it), and pip unpacks downloads of several GB there. So our installs
+// get a temporary folder next to the engines; it is emptied before and after an installation.
+const installTemp = (): string => join(enginesRoot(), 'tmp')
+function tempEnv(): Record<string, string> {
+  if (process.platform !== 'linux') return {}
+  try { mkdirSync(installTemp(), { recursive: true }); return { TMPDIR: installTemp() } } catch { return {} }
+}
+function clearInstallTemp(): void {
+  if (process.platform !== 'linux') return
+  try { rmSync(installTemp(), { recursive: true, force: true }) } catch { /* harmless */ }
+}
+
 let running: ChildProcess | null = null
 
 function run(cmd: string, args: string[], log: (l: string) => void, env: Record<string, string> = {}): Promise<number> {
   return new Promise(resolve => {
     log(`> ${cmd} ${args.join(' ')}`)
-    const p = spawn(cmd, args, { windowsHide: true, env: { ...process.env, PIP_CACHE_DIR: pipCacheDir(), ...env } })
+    const p = spawn(cmd, args, { windowsHide: true, env: { ...process.env, PIP_CACHE_DIR: pipCacheDir(), ...tempEnv(), ...env } })
     running = p
     const pipe = (d: Buffer) => d.toString().split(/[\r\n]+/).map((l) => l.trim()).filter(Boolean).forEach(log)   // \r: progress bars
     p.stdout?.on('data', pipe)
@@ -596,7 +627,7 @@ async function installDiffRhythm(py: PythonCmd | null, log: (l: string) => void)
   }
   if (!existsSync(drPython())) {
     mkdirSync(join(drDir(), '..'), { recursive: true })
-    if (await run(py.cmd, [...py.args, '-m', 'venv', drDir()], log) !== 0) return { ok: false, error: 'Could not create the DiffRhythm environment.' }
+    if (!await makeEnvironment(py, drDir(), log)) return { ok: false, error: 'Could not create the DiffRhythm environment.' }
     await run(drPython(), ['-m', 'pip', 'install', '--upgrade', 'pip'], log)
   }
   // RTX 50xx cards have no kernels in the CUDA 12.4 build of PyTorch 2.6 (issue #428): PyTorch 2.7.1 with CUDA 12.8, like the singer
@@ -626,7 +657,7 @@ async function installSinger(py: PythonCmd | null, torchVariant: string, log: (l
   log('Step 1/4: the singer\'s own Python environment')
   if (!existsSync(singerPython())) {
     mkdirSync(join(singerDir(), '..'), { recursive: true })
-    if (await run(py.cmd, [...py.args, '-m', 'venv', singerDir()], log) !== 0) return { ok: false, error: 'Could not create the singer environment.' }
+    if (!await makeEnvironment(py, singerDir(), log)) return { ok: false, error: 'Could not create the singer environment.' }
     await run(singerPython(), ['-m', 'pip', 'install', '--upgrade', 'pip'], log)
   }
   // RTX 50xx cards (compute capability 12) have no kernels in the CUDA 12.1 builds of PyTorch 2.2 ("no kernel image is
@@ -767,7 +798,7 @@ async function installAce15(py: PythonCmd | null, torchVariant: string, log: (l:
   }
   if (!existsSync(ace15Python())) {
     mkdirSync(join(ace15Dir(), '..'), { recursive: true })
-    if (await run(py.cmd, [...py.args, '-m', 'venv', ace15Dir()], log) !== 0) return { ok: false, error: 'Could not create the ACE-Step 1.5 environment.' }
+    if (!await makeEnvironment(py, ace15Dir(), log)) return { ok: false, error: 'Could not create the ACE-Step 1.5 environment.' }
     await run(ace15Python(), ['-m', 'pip', 'install', '--upgrade', 'pip'], log)
   }
   if (torchVariant === 'cuda') {
@@ -852,7 +883,7 @@ async function installSep(py: PythonCmd | null, torchVariant: string, log: (l: s
   }
   if (!existsSync(sepPython())) {
     mkdirSync(join(sepDir(), '..'), { recursive: true })
-    if (await run(py.cmd, [...py.args, '-m', 'venv', sepDir()], log) !== 0) return { ok: false, error: 'Could not create the environment for fast vocal separation.' }
+    if (!await makeEnvironment(py, sepDir(), log)) return { ok: false, error: 'Could not create the environment for fast vocal separation.' }
     await run(sepPython(), ['-m', 'pip', 'install', '--upgrade', 'pip'], log)
   }
   let extra = 'cpu'
@@ -940,7 +971,7 @@ async function installDdsp(py: PythonCmd | null, log: (l: string) => void): Prom
   }
   if (!existsSync(ddspPython())) {
     mkdirSync(join(ddspDir(), '..'), { recursive: true })
-    if (await run(cmd.cmd, [...cmd.args, '-m', 'venv', ddspDir()], log) !== 0) return { ok: false, error: 'Could not create the AI Instruments environment.' }
+    if (!await makeEnvironment(cmd, ddspDir(), log)) return { ok: false, error: 'Could not create the AI Instruments environment.' }
     await run(ddspPython(), ['-m', 'pip', 'install', '--upgrade', 'pip'], log)
   }
   const pins = ['protobuf>=3.20.3,<4.22', 'numpy<2']
@@ -981,14 +1012,19 @@ async function installDml(py: PythonCmd | null, log: (l: string) => void): Promi
   }
   if (!existsSync(dmlPython())) {
     mkdirSync(join(dmlDir(), '..'), { recursive: true })
-    if (await run(py.cmd, [...py.args, '-m', 'venv', dmlDir()], log) !== 0) return { ok: false, error: 'Could not create the graphics card environment.' }
+    if (!await makeEnvironment(py, dmlDir(), log)) return { ok: false, error: 'Could not create the graphics card environment.' }
     await run(dmlPython(), ['-m', 'pip', 'install', '--upgrade', 'pip'], log)
   }
   const code = await run(dmlPython(), ['-m', 'pip', 'install', 'torch-directml', 'numpy<2', 'transformers>=4.40,<5', 'scipy', 'sentencepiece', 'accelerate'], log)
   return code === 0 ? { ok: true } : { ok: false, error: 'Installing the graphics card add-on failed (see log).' }
 }
 
-export async function installGroups(
+export async function installGroups(groups: string[], torchVariant: string, log: (l: string) => void): Promise<{ ok: boolean; error?: string }> {
+  clearInstallTemp()
+  try { return await installGroupsNow(groups, torchVariant, log) } finally { clearInstallTemp() }
+}
+
+async function installGroupsNow(
   groups: string[],
   torchVariant: string,
   log: (l: string) => void
@@ -1006,11 +1042,20 @@ export async function installGroups(
     if (!r.ok) log(r.error ?? 'failed')
     return r
   }
+  // (Linux: also when the system's Python cannot make environments, see makesEnvironments)
   const pyMinor = py ? Number(py.version.split('.')[1]) : 0
-  if (!py || pyMinor > 12 || pyMinor < 10 || (groups.includes('ace15') && pyMinor < 11)) {
+  const complete = !py || isWindows() || await makesEnvironments(py)
+  if (!py || !complete || pyMinor > 12 || pyMinor < 10 || (groups.includes('ace15') && pyMinor < 11)) {
+    if (py && !complete) log(`Python ${py.version} of this system has no "venv" module: the app takes its own Python 3.11.`)
     const r = await installPython(log)
     if (r.ok) py = await findPython()
-    else if (!py) return { ok: false, error: r.error }
+    else {
+      // Going on with a Python that is too new ended in half an installation without a word (issue #522): stop and say
+      // why. Only where the app's own Python cannot run at all (NixOS ...) the system's Python is still tried.
+      if (!py || (!complete && !hasVenv()) || (pyMinor > 12 && !isWindows() && !r.unsupported)) return { ok: false, error: r.error }
+      log(r.error ?? 'The own Python of the app could not be set up.')
+      log(`Going on with Python ${py.version}.`)
+    }
   }
 
   // the singer and the voice exchange alone: only their own environment, the AI backend's environment stays as it
@@ -1041,10 +1086,16 @@ export async function installGroups(
     }
   }
 
+  // half an environment (its creation failed or was interrupted): without pip nothing can be installed into it
+  if (hasVenv() && venvDir().endsWith('venv') && /No module named '?(pip|encodings)/.test((await capture(venvPython(), ['-m', 'pip', '--version'], 60000)).out)) {
+    log('The AI environment is not complete (an earlier installation stopped halfway): making it again.')
+    rmSync(venvDir(), { recursive: true, force: true })
+  }
+
   if (!hasVenv()) {
     if (!py) return { ok: false, error: `Python ${MIN_PYTHON.join('.')}+ was not found. ${pythonGuidance(process.platform, osReleaseText())}` }
     mkdirSync(join(venvDir(), '..'), { recursive: true })
-    if (await run(py.cmd, [...py.args, '-m', 'venv', venvDir()], log) !== 0) {
+    if (!await makeEnvironment(py, venvDir(), log)) {
       return { ok: false, error: 'Could not create the Python environment.' }
     }
     await run(venvPython(), ['-m', 'pip', 'install', '--upgrade', 'pip'], log)

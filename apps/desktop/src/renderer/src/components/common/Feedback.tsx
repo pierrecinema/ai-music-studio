@@ -39,7 +39,7 @@ export async function buildReport(note: string, compact = false): Promise<string
   } else engines = JSON.stringify(eng, null, 1)
   const lines = [
     `AI Music Studio v${__APP_VERSION__}`,
-    `Windows: ${navigator.userAgent}`,
+    `System: ${navigator.userAgent}`,
     '',
     '== What happened ==',
     note.trim() || '(not described)',

@@ -68,7 +68,7 @@ import { mmss, punchRange, stopTarget, stripFit, stripFollow, stripZoom, zoomScr
 import { lockedChange, lockedClips } from '../src/renderer/src/stores/trackLock'
 import { renderDirect, chainIsDirect, biquadCoef } from '../src/renderer/src/audio/master/direct'
 import { defaultChain } from '../src/renderer/src/audio/master/chain'
-import { projectFromArgv, pathWithToolDirs, execSuffix, isAiInstrumentsPython, pythonCandidates, pythonGuidance, pythonMinorFromVenv, pythonVersionFromOutput, sitePackagesPath, venvPythonPath } from '../src/main/platform'
+import { environmentUnfinished, ownPythonPossible, projectFromArgv, pathWithToolDirs, execSuffix, isAiInstrumentsPython, pythonCandidates, pythonGuidance, pythonMinorFromVenv, pythonVersionFromOutput, sitePackagesPath, venvPythonPath } from '../src/main/platform'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'fs'
 import { pluginFolders } from '../src/main/plugin-folders'
 import { parseWindowState, pickWindowState } from '../src/main/window-state'
@@ -1255,6 +1255,12 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   check('mac python: takes the newest 3.11 install_only archive for Apple Silicon', pickPythonAsset(rel)?.name === 'cpython-3.11.14+20260101-aarch64-apple-darwin-install_only.tar.gz')
   const linux = { assets: ['3.11.14', '3.12.12'].flatMap((v) => ['x86_64-unknown-linux-gnu', 'x86_64_v3-unknown-linux-gnu', 'x86_64-unknown-linux-musl', 'aarch64-unknown-linux-gnu'].map((t) => asset(`cpython-${v}+20260101-${t}-install_only.tar.gz`))) }
   check('linux python: takes 3.11 for every 64-bit processor (#512)', pickPythonAsset(linux, '3.11', LINUX_TARGET)?.name === 'cpython-3.11.14+20260101-x86_64-unknown-linux-gnu-install_only.tar.gz' && pickPythonAsset(rel, '3.11', LINUX_TARGET) === null)
+  check('own python: possible on Windows, Apple Silicon and 64-bit Linux, not on NixOS, Alpine or an Intel Mac (#522)',
+    ownPythonPossible('win32', 'x64') && ownPythonPossible('darwin', 'arm64') && !ownPythonPossible('darwin', 'x64')
+    && ownPythonPossible('linux', 'x64', 'NAME="Ubuntu"\nVERSION_ID="26.04"\nID=ubuntu\nID_LIKE=debian\n') && ownPythonPossible('linux', 'x64', '') && !ownPythonPossible('linux', 'arm64', 'ID=ubuntu\n')
+    && !ownPythonPossible('linux', 'x64', 'ID=nixos\n') && !ownPythonPossible('linux', 'x64', 'NAME=x\nID=alpine\n') && ownPythonPossible('linux', 'x64', 'ID=ubuntu\nHOME_URL="https://nixos.example"\n'))
+  check('backend: an unfinished environment is told from a crash (#522)',
+    environmentUnfinished("    from fastapi import FastAPI\nModuleNotFoundError: No module named 'fastapi'") && !environmentUnfinished("ModuleNotFoundError: No module named 'torch'") && !environmentUnfinished('MemoryError'))
   check('mac python: another minor version can be asked for', pickPythonAsset(rel, '3.12')?.name.startsWith('cpython-3.12.8') === true)
   check('python: a known build when the list cannot be read (403)', pickPythonAsset({ assets: [fixedPython(LINUX_TARGET)] }, '3.11', LINUX_TARGET) !== null && pickPythonAsset({ assets: [fixedPython()] }) !== null && /\/download\/\d{8}\/cpython-3\.11\.\d+%2B\d{8}-x86_64-unknown-linux-gnu-install_only\.tar\.gz$/.test(fixedPython(LINUX_TARGET).browser_download_url))
   check('mac python: nothing found gives null', pickPythonAsset({ assets: [] }) === null && pickPythonAsset(null) === null && pickPythonAsset({ assets: [asset('cpython-3.11.9+1-x86_64-apple-darwin-install_only.tar.gz')] }) === null)

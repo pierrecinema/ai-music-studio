@@ -61,6 +61,17 @@ export function pythonCandidates(platform: string = process.platform): Array<[st
   return [['python3.11', []], ['python3.12', []], ['python3.10', []], ['python3', []]]
 }
 
+/** can the app set up its own Python 3.11 here? NixOS and Alpine cannot start the standalone build */
+export function ownPythonPossible(platform: string, arch: string, osRelease = ''): boolean {
+  if (isWindows(platform)) return true
+  if (platform === 'darwin') return arch === 'arm64'
+  return arch === 'x64' && !/^\s*ID(_LIKE)?\s*=\s*"?[^\n]*\b(nixos|alpine)\b/im.test(osRelease)
+}
+
+/** the backend cannot start because its environment is not finished (an installation that stopped halfway): starting it
+ *  again and again does not help, only installing does (issue #522) */
+export const environmentUnfinished = (log: string): boolean => /No module named '(fastapi|uvicorn|pydantic|starlette)'/.test(log)
+
 /** What to tell a user whose machine has no Python 3.10 to 3.12. The app installs its own Python on
  *  Windows only, so elsewhere the sentence must name the package manager of his distribution —
  *  /etc/os-release is read by the caller and its text passed in. */

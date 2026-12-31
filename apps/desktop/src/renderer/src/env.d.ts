@@ -47,6 +47,7 @@ declare global {
     pythonVersion: string | null
     pythonOk?: boolean
     pythonBundled?: boolean
+    ownPython?: boolean                           // the app can set up its own Python 3.11 here
     enginesDir?: string
     enginesDirIsDefault?: boolean
     diskFreeGb?: number | null
@@ -62,6 +63,11 @@ declare global {
 
   interface Window {
     api: {
+      platform?: string                             // "win32" | "linux" | "darwin"
+      windowButtons: {                              // Linux: the page draws the window buttons itself
+        press: (what: 'minimize' | 'maximize' | 'close' | 'state') => Promise<boolean>
+        onMaximized: (cb: (on: boolean) => void) => () => void
+      }
       server: { getUrl: () => Promise<string>; isReady: () => Promise<boolean>; showLog: () => Promise<void>; logTail: () => Promise<string> }
       loras: {
         list: () => Promise<{ dir: string; loras: LoraInfo[] }>

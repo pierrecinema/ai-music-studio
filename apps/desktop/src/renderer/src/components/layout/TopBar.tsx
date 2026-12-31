@@ -13,6 +13,26 @@ import { FileMenu } from './FileMenu'
 import { runSyncAll, runSyncSelected, selectedAudioIds, useBeatMatch } from '../../beatmatch/store'
 import logo from '../../assets/logo.png'
 
+// Linux: Electron draws no window buttons into a hidden title bar there, so the page has its own
+function WindowButtons(): React.ReactElement {
+  const [max, setMax] = useState(false)
+  useEffect(() => {
+    void window.api.windowButtons.press('state').then(setMax)
+    return window.api.windowButtons.onMaximized(setMax)
+  }, [])
+  const press = (what: 'minimize' | 'maximize' | 'close') => () => { void window.api.windowButtons.press(what) }
+  const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 1 }
+  return (
+    <div className="tb-window">
+      <button onClick={press('minimize')} aria-label={tr('Minimize window')} title={tr('Minimize window')}><svg width="10" height="10"><path d="M0 5.5h10" {...line} /></svg></button>
+      <button onClick={press('maximize')} aria-label={tr('Maximize window')} title={tr('Maximize window')}>
+        <svg width="10" height="10">{max ? <path d="M.5 2.5h7v7h-7zM2.5 2.5v-2h7v7h-2" {...line} /> : <path d="M.5.5h9v9h-9z" {...line} />}</svg>
+      </button>
+      <button className="close" onClick={press('close')} aria-label={tr('Close window')} title={tr('Close window')}><svg width="10" height="10"><path d="M0 0l10 10M10 0L0 10" {...line} /></svg></button>
+    </div>
+  )
+}
+
 // Level meter of the master output: real peaks from the audio engine, with a short fall-back
 function LevelMeter(): React.ReactElement {
   const [level, setLevel] = useState(0)
@@ -341,8 +361,8 @@ export function TopBar(): React.ReactElement {
         </div>
       )}
 
-      {/* Right window drag padding */}
-      <div style={{ width: 80, WebkitAppRegion: 'drag' } as React.CSSProperties} />
+      {/* Right window drag padding (Windows draws its buttons there) */}
+      {window.api?.platform === 'linux' ? <WindowButtons /> : <div style={{ width: 80, WebkitAppRegion: 'drag' } as React.CSSProperties} />}
     </header>
   )
 }

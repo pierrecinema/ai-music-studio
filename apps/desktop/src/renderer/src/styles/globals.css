@@ -183,6 +183,14 @@ html, body, #root {
   border-radius: 5px;
 }
 
+.tb-window { display: flex; align-self: flex-start; margin-left: 14px; -webkit-app-region: no-drag; }
+.tb-window button {
+  width: 40px; height: 32px; border: none; background: transparent; color: #fff; cursor: default;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.tb-window button:hover { background: rgba(255, 255, 255, 0.1); }
+.tb-window button.close:hover { background: #e81123; }
+
 .tb-volume { display: flex; align-items: center; gap: 6px; -webkit-app-region: no-drag; }
 .tb-volume input[type=range] {
   -webkit-appearance: none;

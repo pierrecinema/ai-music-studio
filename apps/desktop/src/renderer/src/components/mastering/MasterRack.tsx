@@ -13,11 +13,13 @@ import { EqCurve } from './EqCurve'
 import { CompPlate } from './hw/CompPlate'
 import { GeqPanel } from './hw/GeqPanel'
 import { MasterPlate } from './hw/MasterPlate'
-import { DynEqPlate, SaturationPlate, StereoPlate, WidenPlate } from './hw/SmallPlates'
+import { DynEqPlate, SaturationPlate, StereoPlate, UnitPlate, WidenPlate } from './hw/SmallPlates'
 import { Plate } from './hw/Plate'
 import { MultibandPlate } from './hw/MultibandPlate'
 import { RackView } from './hw/rackView'
 import { tr, trf } from '../../i18n/tr'
+import { UNITS, isUnit } from '../../audio/master/units'
+import { aboutPlugin, aboutType } from '../../lib/about'
 
 // The processing chain: slots that can be switched off, moved and removed, each with its controls; the limiter with
 // the "Louder" control and the loudness target at the end; presets.
@@ -213,7 +215,7 @@ function SlotBody({ slot, set }: { slot: Slot; set: (s: Slot) => void }): React.
     )
   }
   if (slot.type === 'vst') return <VstSlotBody slot={slot} />
-  if (slot.type === 'geq' || slot.type === 'widen') return <></>             // have their own panels (GeqPanel, WidenPlate)
+  if (slot.type !== 'stereo') return <></>             // the others have their own panels (hw/)
   const p = slot.p
   const u = (k: keyof typeof p, v: number): void => set({ ...slot, p: { ...p, [k]: v } })
   return (
@@ -296,7 +298,8 @@ export function MasterRack({ chain, onChange, target, onTarget, onReachTarget, r
       case 'widen': return tr(WIDEN_METHODS[s.p.mode] ?? '')
       case 'saturation': return `${tr('drive')} ${s.p.driveDb} dB`
       case 'vst': return s.p.vst?.vendor ?? ''
-      default: return ''
+      case 'geq': case 'eq': return ''
+      default: return UNITS[s.type].knobs.slice(0, 2).map((k) => `${tr(k.label)} ${s.p[k.key] ?? k.def}${k.unit ? ` ${k.unit}` : ''}`).join(' · ')
     }
   }
   // power, earlier / later in the chain, reset and remove of one module
@@ -356,7 +359,7 @@ export function MasterRack({ chain, onChange, target, onTarget, onReachTarget, r
         if (s.type === 'geq') return <GeqPanel slot={s} set={(n) => setSlot(hero, n)} chips={menuOf(hero)} summary={tr(s.p.g.length === 34 ? '34 bands' : '12 bands')} {...fold(s.id)} />
         return (
           <div style={card}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: folded[s.id] ? 0 : 8 }}><b style={{ fontSize: 12, flex: 1, cursor: 'pointer' }} title={folded[s.id] ? tr('Open') : tr('Minimize')} onClick={fold(s.id).onToggle}>{folded[s.id] ? '▸' : '▾'} {tr(SLOT_LABEL[s.type])}</b>{menuOf(hero)}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: folded[s.id] ? 0 : 8 }}><b style={{ fontSize: 12, flex: 1, cursor: 'pointer' }} title={`${aboutType(s.type)}\n\n${tr('Click')}: ${folded[s.id] ? tr('Open') : tr('Minimize')}`} onClick={fold(s.id).onToggle}>{folded[s.id] ? '▸' : '▾'} {tr(SLOT_LABEL[s.type])}</b>{menuOf(hero)}</div>
             {!folded[s.id] && <SlotBody slot={s} set={(n) => setSlot(hero, n)} />}
           </div>
         )
@@ -377,9 +380,10 @@ export function MasterRack({ chain, onChange, target, onTarget, onReachTarget, r
           else if (s.type === 'widen') node = <WidenPlate slot={s} set={set} {...common} />
           else if (s.type === 'saturation') node = <SaturationPlate slot={s} set={set} {...common} />
           else if (s.type === 'dyneq') node = <DynEqPlate slot={s} set={set} {...common} />
+          else if (isUnit(s.type)) node = <UnitPlate slot={s as Parameters<typeof UnitPlate>[0]['slot']} set={set} {...common} />
           else {
             const title = s.type === 'vst' ? (s.p.vst?.name ?? tr('VST plugin')) : tr(SLOT_LABEL[s.type])
-            node = <Plate title={title.toUpperCase()} columns="1fr" collapsed={common.collapsed} onToggle={common.onToggle} summary={common.summary} chips={<><span style={{ flex: 1 }} />{common.menu}</>}><SlotBody slot={s} set={set} /></Plate>
+            node = <Plate title={title.toUpperCase()} about={s.type === 'vst' ? aboutPlugin(s.p.vst) : aboutType(s.type)} columns="1fr" collapsed={common.collapsed} onToggle={common.onToggle} summary={common.summary} chips={<><span style={{ flex: 1 }} />{common.menu}</>}><SlotBody slot={s} set={set} /></Plate>
           }
           items.push({ key: s.id, wide, node })
         })

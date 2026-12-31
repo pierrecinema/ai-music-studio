@@ -89,8 +89,8 @@ The meter of the project (also used by the grid and the metronome). Later change
 <details>
 <summary><b>Volume and level meter</b> &nbsp;<sub>for everything the app plays</sub></summary>
 
-- **Volume:** how loud you hear the app, in every menu: Studio, Library, Create music, Mastering, Stem Splitter, My Voice (since 1.0.226; before, it only worked for the Studio). It is remembered on this PC. Double-click: back to 100 %. It does **not** change your song: an export uses the **master fader** of the [[Mixer]].
-- **Level meter** above it: the left channel on top, the right one below, from green over yellow to red. In the red the sound is close to the maximum.
+- **Volume:** the knob at the far right (since 1.0.230; drag up or down, **Shift** for fine steps, mouse wheel or arrow keys): how loud you hear the app, in every menu: Studio, Library, Create music, Mastering, Stem Splitter, My Voice (since 1.0.226; before, it only worked for the Studio). It is remembered on this PC. Double-click: back to 100 %. It does **not** change your song: an export uses the **master fader** of the [[Mixer]].
+- **Level meter** beside it, on one line: the left channel runs from the middle to the left, the right one to the right, from green over yellow to red. In the red the sound is close to the maximum.
 
 </details>
 

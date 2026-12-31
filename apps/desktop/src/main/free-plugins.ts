@@ -20,13 +20,15 @@ const FREE: FreePlugin[] = [
   { id: 'stochas', repo: 'surge-synthesizer/stochas', assets: [/win.*64.*\.zip$/i, /win.*\.zip$/i], linux: [/linux.*\.(tgz|tar\.gz)$/i], page: 'https://github.com/surge-synthesizer/stochas/releases/latest' },
   // TB-303 bass synthesizer (acid): JC-303 by Midilab, built on the open Open303 engine, GPL-3 (Windows x64 zip with VST3, CLAP, LV2)
   { id: 'jc303', repo: 'midilab/jc303', assets: [/windows.*x64.*plugins\.zip$/i, /win.*64.*\.zip$/i], linux: [/linux.*x64.*plugins\.zip$/i], page: 'https://github.com/midilab/jc303/releases/latest', drop: [/^[^/\\]+[/\\](LV2|CLAP|Standalone)$/i] },
+  // automatic mastering, GPL-3 (Windows zip and Linux tar.xz with every plugin format: only VST3 is kept)
+  { id: 'master-me', repo: 'trummerschlunk/master_me', assets: [/win64\.zip$/i], linux: [/linux-x86_64\.tar\.xz$/i], page: 'https://github.com/trummerschlunk/master_me/releases/latest', drop: [/\.(lv2|clap)$/i] },
   // kick drum synthesizer, BSD-3. Linux ships only a .deb, which belongs to the package manager (nothing to unpack into the app's plugin folder), so it is offered on Windows only
   { id: 'chowkick', repo: 'Chowdhury-DSP/ChowKick', assets: [/win.*64.*\.zip$/i, /win.*\.zip$/i], page: 'https://github.com/Chowdhury-DSP/ChowKick/releases/latest' },
 ]
 
 export function freePluginsDir(): string { return join(app.getPath('userData'), 'plugins') }
 
-/** a .tar.gz / .tgz release (Surge XT and Stochas publish those for Linux): tar is there on Linux */
+/** a .tar.gz / .tgz / .tar.xz release (Surge XT, Stochas and master_me publish those for Linux): tar is there on Linux */
 async function untar(tarball: string, dest: string): Promise<void> {
   await new Promise<void>((res, rej) => {
     const p = spawn('tar', ['-xf', tarball, '-C', dest])
@@ -68,7 +70,7 @@ export function registerFreePluginHandlers(): void {
       return { ok: false, reason: patterns.length ? 'no-zip' : 'no-linux-build', page: f.page, tag: j.tag_name }
     }
     const dir = join(freePluginsDir(), f.id)
-    const isTarball = /\.(tar\.gz|tgz)$/i.test(asset.name)
+    const isTarball = /\.(tar\.gz|tgz|tar\.xz)$/i.test(asset.name)
     const tmp = join(app.getPath('temp'), `ams-${f.id}-${Date.now()}${isTarball ? '.tar.gz' : '.zip'}`)
     const res = await fetch(asset.browser_download_url, { headers: { 'User-Agent': 'AI-Music-Studio' } })
     if (!res.ok || !res.body) throw new Error(`download failed (${res.status})`)

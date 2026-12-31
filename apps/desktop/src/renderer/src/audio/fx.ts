@@ -1,6 +1,7 @@
 // The effects of return tracks (Ableton "Return tracks", Cubase "FX channels"): a reverb and a tempo delay.
 import type { InsertFx, InsertType, ReturnTrack } from '../types'
-import { WIDEN_KNOBS, WIDEN_METHODS, WIDEN_START } from './master/chain'
+import { UNIT_TYPES, UNITS, isUnit, type UnitType } from './master/units'
+import { unitLatency, WIDEN_KNOBS, WIDEN_METHODS, WIDEN_START } from './master/chain'
 import { crossover, truePeakTaps } from './master/dsp'
 import { makeVstInsert } from './vst/host'
 
@@ -118,12 +119,14 @@ export const INSERT_PARAMS: Record<InsertType, ParamDef[]> = {
     { key: 'freq', label: 'Frequency', min: 20, max: 20000, step: 10, def: 8000, unit: 'Hz' },
     { key: 'q', label: 'Resonance', min: 0.1, max: 12, step: 0.1, def: 0.7 },
   ],
+  ...(Object.fromEntries(UNIT_TYPES.map((t) => [t, UNITS[t].knobs])) as Record<UnitType, ParamDef[]>),
   vst: [],                                          // a plugin has its own window instead
 }
 
 export const INSERT_LABEL: Record<InsertType, string> = {
   eq: 'EQ', compressor: 'Compressor', delay: 'Delay', reverb: 'Reverb', filter: 'Filter',
   limiter: 'Limiter (true peak)', saturation: 'Saturation / exciter', stereo: 'Stereo / mono bass', widen: 'Stereo widener', dyneq: 'Dynamic EQ',
+  ...(Object.fromEntries(UNIT_TYPES.map((t) => [t, UNITS[t].label])) as Record<UnitType, string>),
   vst: 'VST plugin',
 }
 
@@ -185,6 +188,7 @@ export const withAmount = (fx: InsertFx, v: number): Partial<InsertFx> => {
 export function insertDelaySamples(type: InsertType, sampleRate: number): number {
   if (type === 'compressor') return Math.floor(0.006 * sampleRate)      // the browser's compressor looks 6 ms ahead
   if (type === 'limiter') return 6 + Math.max(1, Math.round(sampleRate * 5 / 1000))      // LimiterCore.latency()
+  if (isUnit(type)) return unitLatency(type, sampleRate)
   return 0
 }
 
@@ -231,7 +235,7 @@ function buildInsert(ctx: BaseAudioContext, fx: InsertFx, secPerBeat: number): I
     input.connect(c).connect(makeup).connect(output)
     const at = (prm: AudioParam, f = (v: number): number => v): Setter => (v, t) => prm.setValueAtTime(f(v), Math.max(0, t))
     return { input, output, automate: automator('compressor', { threshold: at(c.threshold), ratio: at(c.ratio), attack: at(c.attack, (v) => v / 1000), release: at(c.release, (v) => v / 1000), makeup: at(makeup.gain, dbToGain) }) }
-  } else if (fx.type === 'limiter' || fx.type === 'saturation' || fx.type === 'stereo' || fx.type === 'widen' || fx.type === 'dyneq') {
+  } else if (fx.type === 'limiter' || fx.type === 'saturation' || fx.type === 'stereo' || fx.type === 'widen' || fx.type === 'dyneq' || isUnit(fx.type)) {
     // AudioWorklet processors of the Mastering page; loadWorklets(ctx) runs before the project is scheduled
     try {
       const params = fx.type === 'stereo' ? { width: p.width, balance: p.balance } : p

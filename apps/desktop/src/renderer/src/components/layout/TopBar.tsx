@@ -34,7 +34,34 @@ function WindowButtons(): React.ReactElement {
   )
 }
 
-// The volume you listen at and, above it, how loud it is, left and right, from green to red: for everything that plays in the app
+// A small knob: drag up / down (Shift: fine), mouse wheel, arrow keys, double-click: 100 %
+function VolumeKnob({ value, set }: { value: number; set: (v: number) => void }): React.ReactElement {
+  const drag = useRef<{ y: number; v: number } | null>(null)
+  const put = (v: number): void => set(Math.max(0, Math.min(1, Math.round(v * 100) / 100)))
+  const at = (v: number, r: number): string => { const a = ((-135 + 270 * v) * Math.PI) / 180; return `${(18 + r * Math.sin(a)).toFixed(2)} ${(18 - r * Math.cos(a)).toFixed(2)}` }
+  return (
+    <div className="tb-knob" role="slider" tabIndex={0} aria-label={tr('Volume')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 100)}
+      title={`${tr('Volume')}: ${Math.round(value * 100)} %\n${tr('Volume of everything the app plays. It does not change your song: an export uses the master fader of the mixer.')}\n${tr('Drag up or down, double-click: 100 %')}`}
+      onPointerDown={(e) => { if (e.button !== 0) return; e.currentTarget.setPointerCapture(e.pointerId); drag.current = { y: e.clientY, v: value } }}
+      onPointerMove={(e) => { const d = drag.current; if (d) put(d.v + (d.y - e.clientY) / (e.shiftKey ? 600 : 130)) }}
+      onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }}
+      onDoubleClick={() => set(1)} onWheel={(e) => put(value + (e.deltaY < 0 ? 1 : -1) * (e.shiftKey ? 0.01 : 0.04))}
+      onKeyDown={(e) => {
+        const d = e.key === 'ArrowUp' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowDown' || e.key === 'ArrowLeft' ? -1 : 0
+        if (d) { e.preventDefault(); e.stopPropagation(); put(value + d * (e.shiftKey ? 0.01 : 0.05)) }
+      }}>
+      <svg width="36" height="36" viewBox="0 0 36 36">
+        <path className="track" d={`M${at(0, 15.5)} A15.5 15.5 0 1 1 ${at(1, 15.5)}`} />
+        {value > 0.004 && <path className="ring" d={`M${at(0, 15.5)} A15.5 15.5 0 ${value > 2 / 3 ? 1 : 0} 1 ${at(value, 15.5)}`} />}
+        <circle className="cap" cx="18" cy="18" r="11.5" />
+        <path className="mark" d={`M${at(value, 4.5)} L${at(value, 10)}`} />
+      </svg>
+    </div>
+  )
+}
+
+// How loud it is, left and right on one line from the middle outwards, green to red, and at the far right the volume you
+// listen at: for everything that plays in the app
 function Volume(): React.ReactElement {
   const { volume, setVolume } = useListenVolume()
   const box = useRef<HTMLDivElement>(null)
@@ -62,13 +89,9 @@ function Volume(): React.ReactElement {
         <path d="M9.5 4.5c1 1 1.5 1.5 1.5 2.5s-.5 1.5-1.5 2.5" stroke="var(--text-muted)" strokeWidth="1.2" fill="none" strokeLinecap="round"/>
         <path d="M11.5 2.5c1.5 1.5 2 3 2 4.5s-.5 3-2 4.5" stroke="var(--text-secondary)" strokeWidth="1.2" fill="none" strokeLinecap="round" opacity="0.5"/>
       </svg>
-      <div className="tb-loud">
-        <div className="tb-meter" ref={box} title={tr('Level, left and right')}><i /><i /></div>
-        <input type="range" min={0} max={1} step={0.01} value={volume} aria-label={tr('Volume')}
-          title={tr('Volume of everything the app plays. It does not change your song: an export uses the master fader of the mixer.')}
-          onChange={(e) => setVolume(parseFloat(e.target.value))} onDoubleClick={() => setVolume(1)} />
-      </div>
+      <div className="tb-meter" ref={box} title={tr('Level, left and right')}><i /><i /></div>
       <span className="tb-percent">{Math.round(volume * 100)}%</span>
+      <VolumeKnob value={volume} set={setVolume} />
     </div>
   )
 }

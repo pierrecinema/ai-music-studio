@@ -4,6 +4,7 @@ import { masterPlayer } from '../../../audio/master/player'
 import { tr } from '../../../i18n/tr'
 import { GrNeedle } from './GrNeedle'
 import { HwKnob } from './HwKnob'
+import { aboutType } from '../../../lib/about'
 import { Plate } from './Plate'
 import { RackView } from './rackView'
 
@@ -79,7 +80,7 @@ export function MultibandPlate({ slot, set, menu, collapsed, onToggle, summary }
     )
   }
   return (
-    <Plate collapsed={collapsed} onToggle={onToggle} summary={summary} title={tr('MULTIBAND COMPRESSOR')} columns="1fr" chips={<><span style={{ flex: 1 }} />{menu}</>}>
+    <Plate collapsed={collapsed} onToggle={onToggle} summary={summary} title={tr('MULTIBAND COMPRESSOR')} about={aboutType('multiband')} columns="1fr" chips={<><span style={{ flex: 1 }} />{menu}</>}>
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, flexWrap: 'wrap' }}>
         <GrNeedle read={readTotal} max={12} title={tr('Multiband · biggest reduction')} width={330} height={215} />
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>

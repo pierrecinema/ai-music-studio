@@ -2,10 +2,11 @@
 // offline render used for the analysis "after" and for the export.
 import { crossover, truePeakTaps } from './dsp'
 import { loadWorklets } from './worklets'
+import { UNIT_CORES, UNIT_TYPES, UNITS, isUnit, unitDefaults, type UnitType } from './units'
 import { makeVstInsert, prepareMasterVst, prepareVstOfflineList, pumpOffline, releaseVstOffline, vstDelaySeconds } from '../vst/host'
 import type { InsertFx, VstRef } from '../../types'
 
-export type SlotType = 'geq' | 'eq' | 'comp' | 'multiband' | 'stereo' | 'dyneq' | 'saturation' | 'widen' | 'vst'
+export type SlotType = 'geq' | 'eq' | 'comp' | 'multiband' | 'stereo' | 'dyneq' | 'saturation' | 'widen' | UnitType | 'vst'
 
 export interface EqParams {
   lowCut: number                                   // Hz, 0 = off
@@ -43,6 +44,7 @@ export type Slot =
   | { id: string; type: 'dyneq'; on: boolean; p: DynEqParams }
   | { id: string; type: 'saturation'; on: boolean; p: SaturationParams }
   | { id: string; type: 'widen'; on: boolean; p: WidenParams }
+  | { id: string; type: UnitType; on: boolean; p: Record<string, number> }     // the units of units.ts
   | { id: string; type: 'vst'; on: boolean; p: { vst?: VstRef } }      // one of the user's VST plugins (docs/VST-PLAN.md)
 
 export interface Chain {
@@ -53,7 +55,8 @@ export interface Chain {
 
 export const SLOT_LABEL: Record<SlotType, string> = {
   geq: 'Equalizer (12 or 34 bands)', eq: 'Equalizer (7 filters)', comp: 'Compressor (glue)', multiband: 'Multiband compressor', stereo: 'Stereo / mono bass',
-  dyneq: 'Dynamic EQ', saturation: 'Saturation / exciter', widen: 'Stereo widener', vst: 'VST plugin',
+  dyneq: 'Dynamic EQ', saturation: 'Saturation / exciter', widen: 'Stereo widener',
+  ...(Object.fromEntries(UNIT_TYPES.map((t) => [t, UNITS[t].label])) as Record<UnitType, string>), vst: 'VST plugin',
 }
 
 // The methods of the stereo widener and the settings each one starts with
@@ -111,13 +114,14 @@ export function slotDefaults(type: SlotType, id: string): Slot {
     case 'saturation': return { id, type, on: true, p: { driveDb: 6, mix: 0.3, exciteFreq: 6000, excite: 0, outDb: 0 } }
     case 'widen': return { id, type, on: true, p: { ...WIDEN_START[0] } }
     case 'vst': return { id, type, on: true, p: {} }
+    default: return { id, type, on: true, p: unitDefaults(type) }
   }
 }
 
 export function defaultChain(): Chain {
   return {
-    slots: [slotDefaults('geq', 'eq1'), slotDefaults('comp', 'comp1'), slotDefaults('multiband', 'mb1'), slotDefaults('stereo', 'st1'), slotDefaults('widen', 'wd1')]
-      .map((s) => (s.type === 'multiband' || s.type === 'widen' ? { ...s, on: false } : s)) as Slot[],
+    slots: ([['gate', 'gt1'], ['leveler', 'lv1'], ['geq', 'eq1'], ['tilt', 'tl1'], ['comp', 'comp1'], ['multiband', 'mb1'], ['bands8', 'b81'], ['transient', 'tr1'], ['stereo', 'st1'], ['widen', 'wd1'], ['clip', 'cl1']] as Array<[SlotType, string]>)
+      .map(([t, id]) => ({ ...slotDefaults(t, id), on: t === 'geq' || t === 'comp' || t === 'stereo' })) as Slot[],
     limiter: { on: true, ceilingDb: -1, releaseMs: 120 },
     louderDb: 0,
   }
@@ -139,14 +143,19 @@ const xoCoeffs = (sr: number, f1: number, f2: number): number[][][] =>
 
 const sideHp = (sr: number, f: number): number[] | null => (f > 0 ? crossover(sr, f).high : null)
 
+export interface Reductions { limiter: number; comp: number; bands: number[]; dyneq: number; units: Record<string, number[]> }      // units: by slot id, dB
+
 export interface ChainNodes {
   input: AudioNode
   output: AudioNode
   latency: number                                   // seconds of delay through the chain (the limiter's look-ahead)
   update: (chain: Chain) => void                    // new settings without rebuilding (same slots in the same order)
-  onReduction?: (r: { limiter: number; comp: number; bands: number[]; dyneq: number }) => void
+  onReduction?: (r: Reductions) => void
   dispose: () => void
 }
+
+/** samples a unit delays the sound by */
+export const unitLatency = (t: UnitType, sr: number): number => { const c = new UNIT_CORES[t]({ sr }); return c.latency ? c.latency() : 0 }
 
 /** Builds the chain in a context; `update` changes settings live. Rebuild when slots are added, removed or moved. */
 export async function buildChain(ctx: BaseAudioContext, chain: Chain, at = 0): Promise<ChainNodes> {
@@ -154,7 +163,7 @@ export async function buildChain(ctx: BaseAudioContext, chain: Chain, at = 0): P
   // VST plugins: loaded in the plugin host first (live playback; the offline render prepares its own copies)
   const vstSlots = chain.slots.filter((x): x is Extract<Slot, { type: 'vst' }> => x.type === 'vst' && !!x.p.vst)
   if (ctx instanceof AudioContext) await prepareMasterVst(vstSlots.map((x) => ({ id: x.id, vst: x.p.vst })), ctx.sampleRate).catch(() => {})
-  let vstLatency = 0
+  let extraLatency = 0                              // VST plugins and units that look ahead, seconds
   const sr = ctx.sampleRate
   const input = ctx.createGain()
   const nodes: AudioNode[] = [input]
@@ -162,7 +171,7 @@ export async function buildChain(ctx: BaseAudioContext, chain: Chain, at = 0): P
   const disposers: Array<() => void> = []
   const fx = (kind: string, extra: Record<string, unknown>): AudioWorkletNode =>
     new AudioWorkletNode(ctx, 'ams-fx', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit', processorOptions: { kind, ...extra } })
-  const red = { limiter: 1, comp: 0, bands: [0, 0, 0], dyneq: 0 }
+  const red: Reductions = { limiter: 1, comp: 0, bands: [0, 0, 0], dyneq: 0, units: {} }
   const result: ChainNodes = { input, output: input, latency: 0, update: () => {}, dispose: () => {} }
 
   let last: AudioNode = input
@@ -237,7 +246,7 @@ export async function buildChain(ctx: BaseAudioContext, chain: Chain, at = 0): P
         nodes.push(ins.input)
         disposers.push(ins.dispose)
         head = ins.input; tail = ins.output
-        vstLatency += vstDelaySeconds(ctx, fx)
+        extraLatency += vstDelaySeconds(ctx, fx)
         const node = ins.input as AudioWorkletNode
         wet.gain.value = 1; dry.gain.value = 0
         updaters.push((c) => { const s = find(c); if (s?.type === 'vst') { node.port.postMessage({ on: s.on }); wet.gain.value = 1; dry.gain.value = 0 } })
@@ -248,6 +257,13 @@ export async function buildChain(ctx: BaseAudioContext, chain: Chain, at = 0): P
       nodes.push(n); head = tail = n
       const kind = slot.type
       updaters.push((c) => { const s = find(c); if (s?.type === kind) { n.port.postMessage(s.p); setOn(s.on, true) } })
+    } else if (isUnit(slot.type)) {
+      const n = fx(slot.type, { params: slot.p, on: slot.on })
+      if (UNITS[slot.type].meter) n.port.onmessage = (e) => { if (e.data.reduction !== undefined) { red.units[slot.id] = e.data.reductions ?? [e.data.reduction]; result.onReduction?.(red) } }
+      nodes.push(n); head = tail = n
+      const kind = slot.type
+      if (slot.on) extraLatency += unitLatency(kind, sr) / sr
+      updaters.push((c) => { const s = find(c); if (s?.type === kind) { n.port.postMessage({ ...s.p, on: s.on }); setOn(s.on, true) } })
     }
     if (head !== inG) inG.connect(head)
     tail.connect(wet); wet.connect(sum)
@@ -274,7 +290,7 @@ export async function buildChain(ctx: BaseAudioContext, chain: Chain, at = 0): P
   updaters.push((c) => setLim(c, true))
 
   result.output = out
-  result.latency = latSamples / sr + vstLatency
+  result.latency = latSamples / sr + extraLatency
   result.update = (c) => { for (const u of updaters) u(c) }
   result.dispose = () => { for (const d of disposers) d(); for (const n of nodes) { try { n.disconnect() } catch { /* already */ } } }
   return result

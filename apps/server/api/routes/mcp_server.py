@@ -256,7 +256,7 @@ APP_TOOLS = [
     # plugins, instruments, styles
     _tool("app_list_plugins", "Plugins found on this PC (Settings -> Plugins), built-in sounds, sound-pack instruments (General MIDI programs) and built-in effects. kind: instrument, midi, effect or all",
           {"kind": {"type": "string", "enum": ["instrument", "midi", "effect", "all"]}}),
-    _tool("app_list_effect_types", "The built-in effects (eq, compressor, delay, reverb, filter, limiter, saturation, stereo, dyneq) and their settings with ranges"),
+    _tool("app_list_effect_types", "The built-in effects (eq, compressor, delay, reverb, filter, limiter, saturation, stereo, widen, dyneq, gate, leveler, tilt, bands8, transient, clip) with their settings, ranges and what each is for"),
     _tool("app_list_styles", "Genres of the song generator, drum / bass / guitar styles of the band, key names"),
     _tool("app_sound_packs", "The sound packs (recorded instruments) and whether they are installed; install: a pack id to download it (salamander, vsco, musescore, generaluser)", {"install": _S}),
     # tracks

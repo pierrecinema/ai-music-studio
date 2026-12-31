@@ -19,6 +19,8 @@ In the [[Studio]] the assistant is a **window at the bottom centre, over the tra
 | **the window with the bar at the right** | shows the assistant at the side, as in the other menus; the button in its header brings it back to the bottom |
 | **↑ / ■** | sends your question / stops the AI |
 
+**Go on writing while it works** (since 1.0.230): what you send in the meantime waits under *Next, as soon as this is done* and goes out by itself, to the AI that is chosen then. **×** takes it away again. The line above it shows which AI is working and for how many seconds.
+
 **It builds in your project.** It knows the tracks, the selected track and clip, the playhead and the loop, so “this track” and “here” work. While it works, its steps are shown. When something is open, it asks a short question: click one of the answers or type your own. Below the answer, *… changes in the project* lists what it did, and **Take back** puts the project back to where it was before the answer (**Bring back** returns to it).
 
 What to ask, for example: “Build a house song with me”, “Put a filter on the pad that opens until bar 9”, “Copy the chorus to bar 33”, “Make the synth pump with the kick”, “Which key is this in? Add a bass that fits”, “Measure the mix and make it better”.
@@ -30,7 +32,7 @@ A music assistant for chords, lyrics, song structure, mixing tips and ideas, **t
 
 ### Several AIs side by side (since 1.0.228)
 
-[[Settings]] → **AI** shows every service one below the other. A **green tick** marks the ones that are set up. Beside every key field is the link **Create a key ↗** to the right page of the service, and **Check** tests the key at once (it only asks for the list of models and costs nothing; the models then stand in the list beside it).
+[[Settings]] → **AI** shows every service one below the other. A **green tick** marks the ones that are set up. Beside every key field is the link **Create a key ↗** to the right page of the service, and **Check** tests the key at once: it fetches the list of models (they then stand in the list beside it) and asks the chosen model for one word, so you also see how fast it answers. With some services, above all NVIDIA's free one, a key can be right while a model hangs: then choose another model.
 
 Save as many keys as you like. At the top of the assistant you **switch between all AIs that are set up**; *+ Set up another AI…* leads back to the settings.
 

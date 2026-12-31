@@ -3,6 +3,7 @@
 // user can do: files (new, open, save, import, export), tracks, clips and notes, instruments and MIDI effects,
 // effects and plugin settings, sends and return tracks, automation, markers and loop, the song generator and the
 // band, the transport and the pages of the app.
+import { ABOUT } from './about'
 import { nanoid } from 'nanoid'
 import { baseUrl } from './api'
 import { useProjectStore } from '../stores/project.store'
@@ -423,7 +424,7 @@ const HANDLERS: Record<string, (a: Args) => unknown | Promise<unknown>> = {
     }
   },
   list_effect_types: () => Object.fromEntries((Object.keys(INSERT_PARAMS) as InsertType[]).filter((k) => k !== 'vst').map((k) => [k, {
-    name: INSERT_LABEL[k], settings: INSERT_PARAMS[k].map((d) => ({ key: d.key, label: d.label, min: d.min, max: d.max, default: d.def, unit: d.unit })),
+    name: INSERT_LABEL[k], use: ABOUT[k], settings: INSERT_PARAMS[k].map((d) => ({ key: d.key, label: d.label, min: d.min, max: d.max, default: d.def, unit: d.unit })),
   }])),
   list_styles: () => ({
     genres: GENRES.map((g) => ({ id: g.id, name: g.label, bpm: g.bpm, mode: g.mode })),

@@ -3,6 +3,17 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.230
+
+- **New: six more units built into Mastering,** in the app's own design, there in every new song and switched off at first: **Leveler** (evens out quiet and loud parts), **Noise gate**, **Tilt EQ and sides**, a **compressor with 8 bands** for middle and sides, **Transient shaper** (more or less punch) and **Soft clipper** (louder without pumping). They are also effects for every track in the **Studio**.
+- **What is this for?** Point the mouse at the name of a unit in Mastering or of an effect or plugin in the Studio: a short text says what it does and when it helps. Plugins from the app's list of free plugins are described too, all others are marked as external VST plugins.
+- **Free plugins:** [master_me](https://github.com/trummerschlunk/master_me) installs with one click; ZL Compressor, ZL Splitter and LSP Plugins (Linux) are in the list with their download pages.
+- **AI assistant: go on writing while it works.** What you send in the meantime waits and goes out as soon as the AI is done, to the AI that is chosen then. You see who is working and for how long.
+- **Faster answers:** Gemini, Groq and Cerebras think for a shorter time before each step, and every AI is told to do several things in one step.
+- **An AI that does not answer no longer blocks the assistant:** the app gives up after a few minutes and says so. **Check** in Settings → AI now also asks the chosen model for a word, because with some services a key can be right while the model hangs.
+- **Volume in the top bar:** a knob at the far right, and the level meter is thicker, longer and on one line, left and right from the middle outwards.
+- Thanks to the makers of the open-source tools the new units follow: master_me by Klaus Scheuermann (GPL-3), LSP Plugins (LGPL-3) and ZL Audio (AGPL-3).
+
 ## 1.0.229
 
 - **New: the AI window in the Studio.** The assistant now floats at the bottom centre, over your tracks, and leaves the whole width to the song. Open it with **✦ AI assistant** in the top bar. **+** adds the selected track, the loop or a file to your question, **⚡ Actions** offers ready-made tasks, and one button moves the window to the side when you like it better there. In all other menus the assistant stays on the right as before.

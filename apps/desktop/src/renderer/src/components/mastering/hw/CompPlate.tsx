@@ -4,6 +4,7 @@ import { masterPlayer } from '../../../audio/master/player'
 import { tr } from '../../../i18n/tr'
 import { GrNeedle } from './GrNeedle'
 import { HwKnob } from './HwKnob'
+import { aboutType } from '../../../lib/about'
 import { Plate } from './Plate'
 import { RackView } from './rackView'
 
@@ -24,7 +25,7 @@ export function CompPlate({ slot, set, menu, collapsed, onToggle, summary }: { s
   const d = slotDefaults('comp', slot.id).p as CompParams
   const u = (k: keyof CompParams, v: number): void => set({ ...slot, p: { ...p, [k]: v } })
   return (
-    <Plate collapsed={collapsed} onToggle={onToggle} summary={summary} title={tr('COMPRESSOR · GLUE')}
+    <Plate collapsed={collapsed} onToggle={onToggle} summary={summary} title={tr('COMPRESSOR · GLUE')} about={aboutType('comp')}
       chips={<>{PRESETS.map(([n, v]) => <span key={n} className={`hw-chip${same(p, v) ? ' on' : ''}`} onClick={() => { if (!before) set({ ...slot, p: { ...v } }) }}>{tr(n)}</span>)}<span style={{ flex: 1 }} />{menu}</>}>
       <div className="hw-grid">
         <HwKnob name={tr('Threshold')} value={p.thresholdDb} refv={d.thresholdDb} min={-40} max={0} step={0.5} unit=" dB" lo="-40" hi="0" onChange={(v) => u('thresholdDb', v)} hint="the level where it starts to squeeze" />

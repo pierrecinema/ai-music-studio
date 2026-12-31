@@ -39,7 +39,7 @@ import { lowSpaceMessage, torchSpaceNeededGb } from '../src/main/diskSpace'
 import { actionName, actionsText } from '../src/renderer/src/lib/lastActions'
 import { fitIssueUrl, issueTitle, recentCrashEntries, redactPaths, tailLines } from '../src/renderer/src/lib/issueReport'
 import { adjustChain, albumFileName, albumFolderName, planLoudness, planTone, toneOf } from '../src/renderer/src/audio/master/album'
-import { chainShape, defaultChain, slotDefaults, GEQ_FREQS, GEQ_FREQS_34, WIDEN_KNOBS, WIDEN_METHODS, WIDEN_NOTES, WIDEN_START, type GeqParams, type WidenParams } from '../src/renderer/src/audio/master/chain'
+import { chainShape, defaultChain, slotDefaults, unitLatency, GEQ_FREQS, GEQ_FREQS_34, WIDEN_KNOBS, WIDEN_METHODS, WIDEN_NOTES, WIDEN_START, type GeqParams, type WidenParams } from '../src/renderer/src/audio/master/chain'
 import { DIRECT_GEQ_FREQS_34 } from '../src/renderer/src/audio/master/direct'
 import { chatFloats, chatShown } from '../src/renderer/src/stores/ui.store'
 import { clearRange, copyRange, deleteRange, insertRange } from '../src/renderer/src/lib/arrange'
@@ -49,6 +49,8 @@ import { projectContext } from '../src/renderer/src/lib/aiContext'
 import { goTo, undo } from '../src/renderer/src/shortcuts/history'
 import { biquadDb } from '../src/renderer/src/audio/master/biquadMag'
 import { eqCurveDb, fitGeq, GEQ_PRESETS, geqCurveDb, geqPreset, withBands } from '../src/renderer/src/audio/master/eqMath'
+import { UNITS, UNIT_CORES, UNIT_TYPES, type UnitType } from '../src/renderer/src/audio/master/units'
+import { FREE_PLUGINS } from '../src/renderer/src/lib/freeCatalog'
 import { measureBalance, PROFILES, suggest, bassWidth } from '../src/renderer/src/audio/master/assistant'
 import { defaultChain } from '../src/renderer/src/audio/master/chain'
 import { applyEdits, applyOp, copyPart, fadeShape } from '../src/renderer/src/audio/master/edit'
@@ -74,7 +76,7 @@ import { drawTempo, timeTicks } from '../src/renderer/src/audio/timemap'
 import { dbText, numberOf, panOf, percentOf, rangeValueOf, volumeOf } from '../src/renderer/src/lib/typedValue'
 import { newTrackVolume } from '../src/renderer/src/lib/trackDefaults'
 import { pluginGroups, usedNow } from '../src/renderer/src/lib/pluginList'
-import { amountOf, insertDefaults, shownParams, withAmount } from '../src/renderer/src/audio/fx'
+import { INSERT_PARAMS, amountOf, insertDefaults, shownParams, withAmount } from '../src/renderer/src/audio/fx'
 import { mmss, punchRange, stopTarget, stripFit, stripFollow, stripZoom, zoomScroll } from '../src/renderer/src/audio/transport'
 import { lockedChange, lockedClips } from '../src/renderer/src/stores/trackLock'
 import { renderDirect, chainIsDirect, biquadCoef } from '../src/renderer/src/audio/master/direct'
@@ -1591,6 +1593,67 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   const chain = { ...defaultChain(), slots: [{ ...slotDefaults('widen', 'w'), on: true }] } as ReturnType<typeof defaultChain>
   const d = renderDirect([L.slice(), R.slice()], sr, { ...chain, limiter: { ...chain.limiter, on: false } })!
   check('widener: the export uses the same code', off(d[0], widen(L, R, { mode: 0 })[0]) < 1e-5)
+}
+{ // the six mastering units (1.0.230): what each of them does, and that every name has a description
+  const sr = 48000
+  const run = (t: UnitType, p: Record<string, number>, x: Float32Array[], block = 128): { o: Float32Array[]; c: { reduction: number; reductions?: number[] } } => {
+    const c = new UNIT_CORES[t]({ sr }), o = [new Float32Array(x[0].length), new Float32Array(x[0].length)]
+    c.set(p)
+    for (let i = 0; i < x[0].length; i += block) c.process(x.map((v) => v.subarray(i, i + block)), o.map((v) => v.subarray(i, i + block)), Math.min(block, x[0].length - i))
+    return { o, c }
+  }
+  const sine = (f: number, a: number, s: number, side = false): Float32Array[] => { const L = Float32Array.from({ length: Math.round(sr * s) }, (_, i) => a * Math.sin(2 * Math.PI * f * i / sr)); return [L, side ? L.map((v) => -v) : L.slice()] }
+  const db = (x: Float32Array, a = 0.5, b = 1): number => { let e = 0, n = 0; for (let i = Math.floor(x.length * a); i < Math.floor(x.length * b); i++) { e += x[i] * x[i]; n++ } return 10 * Math.log10(e / n + 1e-20) }
+  const gain = (t: UnitType, p: Record<string, number>, f: number, a = 0.1, side = false): number => { const x = sine(f, a, 2, side); return db(run(t, p, x).o[0]) - db(x[0]) }
+  const near = (x: number, y: number, by: number): boolean => Math.abs(x - y) < by
+  check('gate: quiet noise goes down by the set amount, music passes', near(gain('gate', { rangeDb: 24 }, 500, 0.001), -24, 1) && near(gain('gate', {}, 500), 0, 0.05))
+  check('tilt: darker lows, brighter highs, the turning point stays', near(gain('tilt', { tiltDb: 3 }, 30), -3, 0.3) && near(gain('tilt', { tiltDb: 3 }, 12000), 3, 0.4) && near(gain('tilt', { tiltDb: 3 }, 630), 0, 0.3), [30, 630, 12000].map((f) => gain('tilt', { tiltDb: 3 }, f).toFixed(2)).join(' '))
+  check('tilt: the sides get louder, the middle does not change', gain('tilt', { sideDb: 6 }, 1200, 0.1, true) > 5 && near(gain('tilt', { sideDb: 6 }, 1200), 0, 0.01))
+  check('8 bands: nothing happens while it is quiet, a loud tone is held', near(gain('bands8', {}, 500, 0.005), 0, 0.01) && gain('bands8', { strengthLow: 50, strengthHigh: 50 }, 500, 0.5) < -4)
+  {
+    const bass = sine(50, 0.5, 2), high = sine(3000, 0.005, 2), x = bass.map((v, c) => v.map((q, i) => q + high[c][i])), { o, c } = run('bands8', { strengthLow: 60 }, x)
+    check('8 bands: a loud bass does not push the highs down', c.reductions!.length === 8 && c.reductions![0] > 3 && c.reductions!.slice(3).every((v) => v < 0.1) && db(o[0]) < db(x[0]) - 3)
+  }
+  {
+    const x = sine(1000, 0.05, 40).map((v) => v.map((q, i) => (i > 20 * sr ? q * 4 : q))), { o } = run('leveler', { upDb: 10, downDb: 10, timeS: 2 }, x), at = (y: Float32Array[], s: number): number => db(y[0], s / 40, (s + 1) / 40)
+    check('leveler: a quiet and a loud part end up equally loud', near(at(o, 18), at(o, 38), 1) && at(x, 38) - at(x, 18) > 11, `${at(o, 18).toFixed(1)} ${at(o, 38).toFixed(1)}`)
+    check('leveler: a break stays quiet', near(gain('leveler', { timeS: 1 }, 1000, 0.002), 0, 0.1))
+  }
+  {
+    const n = sr * 2, hit = Float32Array.from({ length: n }, (_, i) => 0.3 * Math.exp(-((i % 24000) / sr) / 0.12) * Math.sin(2 * Math.PI * 180 * i / sr)), x = [hit, hit]
+    const peak = (y: Float32Array, a: number, b: number): number => { let m = 0; for (let i = 24000 + a * 48; i < 24000 + b * 48; i++) m = Math.max(m, Math.abs(y[i])); return 20 * Math.log10(m) }
+    const up = run('transient', { attackDb: 6, sustainDb: 0 }, x).o[0], dry = run('transient', { attackDb: 0, sustainDb: -9 }, x).o[0]
+    check('transient shaper: more attack, shorter tail', peak(up, 0, 15) - peak(hit, 0, 15) > 4 && near(peak(up, 250, 350), peak(hit, 250, 350), 0.5) && peak(dry, 250, 350) - peak(hit, 250, 350) < -6)
+    check('transient shaper: a steady tone does not change', near(gain('transient', { attackDb: 6, sustainDb: 6 }, 1000), 0, 0.1))
+  }
+  {
+    const late = unitLatency('clip', sr), quiet = sine(997, 0.4, 0.5), y = run('clip', { driveDb: 0, ceilingDb: 0 }, quiet).o[0]; let e = 0
+    for (let i = late; i < y.length; i++) e = Math.max(e, Math.abs(y[i] - quiet[0][i - late]))
+    check('clipper: below the bend the sound is exactly the same', late > 0 && e === 0, `${late} ${e}`)
+    // only whole multiples of the tone may come out: everything else would be a false tone (aliasing)
+    const f = 7007, loud = run('clip', { driveDb: 6, ceilingDb: 0, soft: 20 }, sine(f, 1, 1)).o[0], z = Float64Array.from(loud)
+    for (let h = 1; h * f < sr / 2; h++) { let a = 0, b = 0; for (let i = 0; i < sr; i++) { a += z[i] * Math.sin(2 * Math.PI * h * f * i / sr); b += z[i] * Math.cos(2 * Math.PI * h * f * i / sr) } for (let i = 0; i < sr; i++) z[i] -= 2 / sr * (a * Math.sin(2 * Math.PI * h * f * i / sr) + b * Math.cos(2 * Math.PI * h * f * i / sr)) }
+    let q = 0; for (let i = 480; i < sr; i++) q += z[i] * z[i]
+    check('clipper: no false tones', 10 * Math.log10(q / sr) < -50 && Math.max(...loud) < 1.2, (10 * Math.log10(q / sr)).toFixed(1))
+  }
+  let x = 7; const noise = [0, 1].map(() => Float32Array.from({ length: sr }, () => { x = (x * 1103515245 + 12345) & 0x7fffffff; return (x / 0x7fffffff - 0.5) * 0.9 }))
+  for (const t of UNIT_TYPES) {
+    const p = Object.fromEntries(UNITS[t].knobs.map((k) => [k.key, k.def + (k.max - k.def) * 0.3])), a = run(t, p, noise).o, b = run(t, p, noise, 2048).o
+    check(`${UNITS[t].label}: no errors, the size of the blocks does not matter`, a.every((c, i) => c.every((v, k) => Number.isFinite(v) && Math.abs(v - b[i][k]) < 1e-4)))
+    check(`${UNITS[t].label}: there in Mastering, switched off, and a Studio effect with the same settings`, defaultChain().slots.some((s) => s.type === t && !s.on) && INSERT_PARAMS[t] === UNITS[t].knobs && UNITS[t].knobs.every((k) => k.def >= k.min && k.def <= k.max))
+    const chain = { ...defaultChain(), louderDb: 0, slots: [{ id: 'u', type: t, on: true, p }] } as ReturnType<typeof defaultChain>
+    const d = renderDirect(noise.map((c) => c.slice()), sr, { ...chain, limiter: { ...chain.limiter, on: false } })!, late = unitLatency(t, sr)
+    let e = 0; for (let i = 0; i < sr - late - 1; i++) e = Math.max(e, Math.abs(d[0][i] - b[0][i + late]))
+    check(`${UNITS[t].label}: the export uses the same code, without the delay`, e < 1e-4, String(e))
+  }
+  // the descriptions need the translations, and those ask the browser's storage for the language
+  const g = globalThis as { localStorage?: unknown }, had = g.localStorage
+  g.localStorage = { getItem: () => null, setItem: () => undefined }
+  const { ABOUT, ABOUT_KIND, aboutPlugin } = await import('../src/renderer/src/lib/about')
+  if (had === undefined) delete g.localStorage; else g.localStorage = had
+  check('descriptions: every unit and every Studio effect has one', Object.keys(INSERT_PARAMS).filter((k) => k !== 'vst').every((k) => (ABOUT[k] ?? '').length > 40) && defaultChain().slots.every((s) => ABOUT[s.type]))
+  check('descriptions: every kind of free plugin has one', FREE_PLUGINS.every((f) => ABOUT_KIND[f.what]), FREE_PLUGINS.filter((f) => !ABOUT_KIND[f.what]).map((f) => f.what).join())
+  check('descriptions: known plugins are described, others are just external', aboutPlugin({ name: 'Vital', vendor: 'Matt Tytel' }).includes('Synthesizer') && aboutPlugin({ name: 'Some Plugin', vendor: 'X' }) === 'External VST plugin: Some Plugin (X)' && aboutPlugin({ name: 'ZL Compressor', vendor: 'ZL Audio' }).includes('Compressor:') && aboutPlugin({ name: 'master_me', vendor: '' }).includes('Mastering suite'))
 }
 { // the AI services of the assistant: every key stays saved, the chat switches between them
   const old = { provider: 'gemini', claudeApiKey: 'c1', geminiApiKey: 'g1', openaiApiKey: '', model: 'gemini-3.5-pro', claudeModel: 'claude-opus-5-5', geminiModel: 'gemini-3.5-pro', localUrl: 'http://127.0.0.1:5001/v1' }

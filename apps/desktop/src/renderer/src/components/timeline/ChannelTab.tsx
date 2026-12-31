@@ -12,6 +12,7 @@ import { PluginStar } from '../common/PluginOptions'
 import { ValueText } from '../common/ValueText'
 import { AutomateButton, FxAddSelect, FxCopySelect, FxReplaceSelect, hasRoom, InstrumentSelect, MiniMeter, openPlugin, PresetSelect, RoomSlider } from './StudioLanes'
 import { INSERT_LABEL } from '../../audio/fx'
+import { aboutFx } from '../../lib/about'
 import { useSounds } from '../../lib/useSoundPack'
 import { openLanes } from './studioLayout'
 import { tr, trf } from '../../i18n/tr'
@@ -183,7 +184,7 @@ export function ChannelTab({ onClose }: { onClose: () => void }): React.ReactEle
                   <div key={f.id} style={{ border: '1px solid var(--border-mid)', borderRadius: 6, padding: '3px 4px', display: 'flex', flexDirection: 'column', gap: 2, opacity: f.on ? 1 : 0.55 }}>
                     <div style={row}>
                       <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 4px', color: f.on ? 'var(--green)' : 'var(--text-muted)' }} title={f.on ? tr('On: click to bypass') : tr('Bypassed: click to switch on')} onClick={() => set({ on: !f.on })}>⏻</button>
-                      <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-primary)' }} title={f.vst ? `${f.vst.name} · ${f.vst.format}` : ''}>
+                      <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-primary)' }} title={aboutFx(f)}>
                         {f.type === 'vst' ? f.vst?.name ?? tr('VST plugin') : tr(INSERT_LABEL[f.type])}
                       </span>
                       <FxAmount fx={f} set={set} />

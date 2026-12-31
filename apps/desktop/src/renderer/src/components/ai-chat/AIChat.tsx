@@ -87,9 +87,9 @@ export function AIChat({ compact = false }: AIChatProps): React.ReactElement {
           }}
         />
         <button
-          onClick={isThinking ? stop : send}
+          onClick={isThinking && !input.trim() ? stop : send}
           disabled={!isThinking && !input.trim()}
-          title={isThinking ? tr('Stop') : undefined}
+          title={!isThinking ? undefined : input.trim() ? tr('Send as soon as the AI is done') : tr('Stop')}
           style={{
             width: 32,
             height: 32,
@@ -102,10 +102,10 @@ export function AIChat({ compact = false }: AIChatProps): React.ReactElement {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: isThinking ? 12 : 16
+            fontSize: isThinking && !input.trim() ? 12 : 16
           }}
         >
-          {isThinking ? '■' : '↑'}
+          {isThinking && !input.trim() ? '■' : '↑'}
         </button>
       </div>
     </div>

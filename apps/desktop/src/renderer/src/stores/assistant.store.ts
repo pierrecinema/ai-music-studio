@@ -6,6 +6,7 @@ import { api } from '../lib/api'
 import { projectContext } from '../lib/aiContext'
 import { onStep, type AIStep } from '../lib/aiSteps'
 import { tr } from '../i18n/tr'
+import { providerInfo } from '../lib/aiProviders'
 import { goTo } from '../shortcuts/history'
 import { apiKeyFor, baseUrlFor, modelFor, useAIStore } from './ai.store'
 import { useAudioStore } from './audio.store'
@@ -16,7 +17,8 @@ import type { AIMessage, Project } from '../types'
 
 // sentences of the server that are translated here; the service's own words behind them stay as they are
 const KNOWN = ['The limit of this AI service is reached for now. Wait a minute or switch to another AI.',
-  'Stopped. What was done so far stays in the project.', 'That was a long piece of work. If something is still missing, write that it should go on.']
+  'Stopped. What was done so far stays in the project.', 'That was a long piece of work. If something is still missing, write that it should go on.',
+  'This AI did not answer in time. Its server may be overloaded: try again later, or choose another model or another AI.']
 const known = (text: string): string => { const k = KNOWN.find((x) => text.includes(x)); return k ? text.slice(text.indexOf(k)).replace(k, tr(k)) : text }
 export function chatError(err: unknown): string {
   const text = (err instanceof Error ? err.message : String(err ?? '')).trim()
@@ -34,9 +36,12 @@ interface Assistant {
   steps: AIStep[]                        // what it did for the question it is working on
   before: Project | null                 // the project before the last answer, and after it
   after: Project | null
+  working: { ai: string; since: number } | null      // who is at work, and since when
+  next: string | null                    // written while the AI was working: goes out as soon as it is done
   setNoKey: (on: boolean) => void
-  /** false: nothing was sent (no text, no key, or it is still working) */
+  /** false: nothing was sent (no text or no key). While the AI is working the text waits as `next`. */
   send: (text: string) => boolean
+  setNext: (text: string | null) => void
   stop: () => void
   /** the project as it was before the last answer, or with it again */
   takeBack: () => void
@@ -46,19 +51,21 @@ interface Assistant {
 let running: { id: string; stop: AbortController } | null = null
 
 export const useAssistant = create<Assistant>()((set, get) => ({
-  noKey: false, jobId: null, steps: [], before: null, after: null,
+  noKey: false, jobId: null, steps: [], before: null, after: null, working: null, next: null,
   setNoKey: (noKey) => set({ noKey }),
+  setNext: (next) => set({ next }),
   send: (raw) => {
     const text = raw.trim()
     const ai = useAIStore.getState()
-    if (!text || ai.isThinking) return false
+    if (!text) return false
+    if (ai.isThinking) { const had = get().next; set({ next: had ? `${had}\n${text}` : text }); return true }
     if (!apiKeyFor(ai)) { set({ noKey: true }); return false }
     const messages = [...ai.messages.map(forService), { role: 'user' as const, content: text }]
     const me = { id: nanoid(), stop: new AbortController() }
     const st = useProjectStore.getState()
     const before = st.project
     running = me
-    set({ noKey: false, steps: [], before: null, after: null })
+    set({ noKey: false, steps: [], before: null, after: null, working: { ai: providerInfo(ai.provider).short, since: Date.now() } })
     ai.addMessage({ role: 'user', content: text })
     ai.setThinking(true)
     const off = onStep((s) => set({ steps: [...get().steps, s] }))
@@ -85,7 +92,9 @@ export const useAssistant = create<Assistant>()((set, get) => ({
       useAIStore.getState().addMessage({ ...answer, steps: steps.length ? steps : undefined })
       useAIStore.getState().setThinking(false)
       const changed = after !== before && after.id === before.id        // another project was opened: nothing to take back
-      set({ steps: [], before: changed ? before : null, after: changed ? after : null })
+      const next = get().next
+      set({ steps: [], before: changed ? before : null, after: changed ? after : null, working: null, next: null })
+      if (next && !get().send(next)) set({ next: null })
     })()
     return true
   },
@@ -99,5 +108,5 @@ export const useAssistant = create<Assistant>()((set, get) => ({
     const now = useProjectStore.getState().project
     if (before && after) goTo(now === before ? after : before)
   },
-  clear: () => { useAIStore.getState().clearMessages(); set({ before: null, after: null, jobId: null, noKey: false }) },
+  clear: () => { useAIStore.getState().clearMessages(); set({ before: null, after: null, jobId: null, noKey: false, next: null }) },
 }))

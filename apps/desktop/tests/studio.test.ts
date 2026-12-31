@@ -41,7 +41,12 @@ import { fitIssueUrl, issueTitle, recentCrashEntries, redactPaths, tailLines } f
 import { adjustChain, albumFileName, albumFolderName, planLoudness, planTone, toneOf } from '../src/renderer/src/audio/master/album'
 import { chainShape, defaultChain, slotDefaults, GEQ_FREQS, GEQ_FREQS_34, WIDEN_KNOBS, WIDEN_METHODS, WIDEN_NOTES, WIDEN_START, type GeqParams, type WidenParams } from '../src/renderer/src/audio/master/chain'
 import { DIRECT_GEQ_FREQS_34 } from '../src/renderer/src/audio/master/direct'
-import { chatShown } from '../src/renderer/src/stores/ui.store'
+import { chatFloats, chatShown } from '../src/renderer/src/stores/ui.store'
+import { clearRange, copyRange, deleteRange, insertRange } from '../src/renderer/src/lib/arrange'
+import { keyOfNotes, notesFromText, patternNotes, playChords, shapePoints, voicings } from '../src/renderer/src/lib/compose'
+import { describeStep } from '../src/renderer/src/lib/aiSteps'
+import { projectContext } from '../src/renderer/src/lib/aiContext'
+import { goTo, undo } from '../src/renderer/src/shortcuts/history'
 import { biquadDb } from '../src/renderer/src/audio/master/biquadMag'
 import { eqCurveDb, fitGeq, GEQ_PRESETS, geqCurveDb, geqPreset, withBands } from '../src/renderer/src/audio/master/eqMath'
 import { measureBalance, PROFILES, suggest, bassWidth } from '../src/renderer/src/audio/master/assistant'
@@ -1540,8 +1545,9 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   check('EQ: the graph is built anew for another number of bands', chainShape(c12) !== chainShape(c34 as typeof c12))
   const low = adjustChain(c34 as typeof c12, 0, 2, 0).slots.find((s) => s.type === 'geq')!.p as GeqParams
   check('album: works with 34 bands too', low.g.length === 34 && geqCurveDb(low, [70])[0] > 0.8 && Math.abs(geqCurveDb(low, [3000])[0]) < 0.2)
-  const ui = { activeView: 'mastering', chatOpen: true, masterChatOpen: false } as const
-  check('Mastering: the assistant panel stays closed there', !chatShown(ui) && chatShown({ ...ui, activeView: 'timeline' }))
+  const ui = { activeView: 'mastering', chatOpen: true, masterChatOpen: false, studioChatOpen: false, studioChatDock: 'float' } as const
+  check('the assistant is opened separately in Mastering, in the Studio and in the other menus', !chatShown(ui) && !chatShown({ ...ui, activeView: 'timeline' }) && chatShown({ ...ui, activeView: 'mixer' }) && chatShown({ ...ui, activeView: 'piano-roll', studioChatOpen: true }))
+  check('only in the Studio it is a window, unless it was moved to the side', chatFloats({ ...ui, activeView: 'timeline' }) && !chatFloats(ui) && !chatFloats({ ...ui, activeView: 'create' }) && !chatFloats({ ...ui, activeView: 'timeline', studioChatDock: 'side' }))
 }
 {
   // the stereo widener (1.0.227): six methods, the first three leave the mono sum exactly as it was
@@ -1606,6 +1612,53 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   S.getState().setKey('custom', 'k')
   check('AI: another service needs its address too', !readyProviders(S.getState()).includes('custom') && (S.getState().setCustomUrl('https://api.example.com/v1'), readyProviders(S.getState()).includes('custom')) && (S.getState().setProvider('custom'), baseUrlFor(S.getState()) === 'https://api.example.com/v1'))
   check('AI: every service with a key has the page to create it, over https', AI_PROVIDERS.every((p) => p.offer === 'pc' || p.id === 'custom' || /^https:\/\//.test(p.keyUrl ?? '')) && new Set(AI_PROVIDERS.map((p) => p.id)).size === AI_PROVIDERS.length)
+}
+{ // the AI writes music the short way: chords, steps, notes as text
+  const t = notesFromText('A4:1 C5:0.5 -:0.5 | E4+G4:2! H3 x9:1')
+  check('AI notes as text', t.notes.map((n) => `${n.pitch}@${n.startTime}`).join() === '69@0,72@1,64@2,67@2,59@4' && t.length === 7 && t.bad.join() === 'x9' && t.notes[2].velocity > t.notes[0].velocity, JSON.stringify(t))
+  const p = patternNotes({ kick: 'x---x---x---x---', 'Open Hat': '--o-', C2: 'X__-' }, 0.25, 8)
+  check('AI beat as steps, repeated over the bars', p.notes.filter((n) => n.pitch === 36).length === 8 + 8 && p.notes.filter((n) => n.pitch === 46).length === 8 && Math.abs(p.notes.find((n) => n.velocity === 120)!.duration - 0.7125) < 1e-9 && !p.bad.length)
+  check('AI beat: a lane that does not exist is named', patternNotes({ gong: 'x', kick: 'x' }, 1, 1).bad.join() === 'gong')
+  const chords = parseProgression('Am F C G', 4, 4).chords
+  const v = voicings(chords)
+  check('AI chords: the hand moves little from chord to chord', v.every((x, i) => i === 0 || Math.max(...x.map((n, k) => Math.abs(n - v[i - 1][k]))) <= 5) && v.every((x) => x[0] >= 48 && x[x.length - 1] <= 76), JSON.stringify(v))
+  const held = playChords(chords, 'held', { bass: true }), off = playChords(chords, 'offbeat'), arp = playChords(chords, 'arp_up')
+  check('AI chords: held, offbeat, arpeggio', held.length === 16 && held.every((n) => n.startTime % 4 === 0) && off.length === 48 && off.every((n) => n.startTime % 1 === 0.5) && arp.length === 64 && [...held, ...off, ...arp].every((n) => n.startTime + n.duration <= 16 + 1e-9))
+  const k = keyOfNotes([...held, { pitch: 57, duration: 4 }, { pitch: 64, duration: 4 }, { pitch: 57, duration: 4 }])
+  check('AI: finds the key of the notes', !!k && ((k.root === 9 && k.mode === 'minor') || (k.root === 0 && k.mode === 'major')) && keyOfNotes([]) === null, JSON.stringify(k))
+  const fade = shapePoints('fade_in', 0, 16, 0, 0.8), duck = shapePoints('pulse', 0, 4, 0.2, 0.8, 1)
+  check('AI automation shapes', fade[0].value === 0 && Math.abs(fade[8].value - 0.8) < 1e-9 && fade.every((x, i) => i === 0 || x.value >= fade[i - 1].value) && duck.filter((x) => x.value === 0.2).map((x) => x.beat).join() === '0,1,2,3' && ['wave', 'gate', 'swell', 'ramp', 'set', 'fade_out'].every((s) => shapePoints(s as 'wave', 0, 8, 0, 1, 2).every((x) => x.beat >= 0 && x.beat <= 8 && x.value >= 0 && x.value <= 1)))
+}
+{ // whole bars at once: copy, insert, delete, clear
+  const note = (startTime: number, duration = 1) => ({ id: `n${startTime}`, pitch: 60, startTime, duration, velocity: 100 })
+  const midi = { id: 'c1', name: 'riff', startTime: 0, duration: 16, notes: [note(0), note(4), note(7, 4), note(12)] }
+  const wav = { id: 'c2', startTime: 4, duration: 8, audioFile: 'a.wav', offset: 1, fadeIn: 1, fadeOut: 1 }
+  const base = { id: 'p', name: 'x', bpm: 120, timeSignature: [4, 4], sampleRate: 44100, createdAt: '', updatedAt: '', markers: [{ id: 'm1', beat: 4, name: 'Chorus' }, { id: 'm2', beat: 12, name: 'End' }],
+    tracks: [{ id: 't1', name: 'A', type: 'midi', color: '', volume: 1, pan: 0, muted: false, soloed: false, clips: [midi], automation: { volume: [{ beat: 0, value: 0 }, { beat: 16, value: 1 }] } },
+      { id: 't2', name: 'B', type: 'audio', color: '', volume: 1, pan: 0, muted: false, soloed: false, clips: [wav] }] } as unknown as Project
+  const spans = (p: Project, t: number): string => [...p.tracks[t].clips].sort((a, b) => a.startTime - b.startTime).map((c) => `${c.startTime}-${c.startTime + c.duration}`).join(' ')
+  const ids = (p: Project): string[] => p.tracks.flatMap((t) => t.clips.flatMap((c) => [c.id, ...(c.notes ?? []).map((n) => `${c.id}/${n.id}`)]))
+  const at = (p: Project, b: number): number => valueAt(p.tracks[0].automation!.volume, b, -1)
+  const c = copyRange(base, 4, 8, 16)
+  check('bars copied: clips cut at the edges, notes and place in the file fit', spans(c, 0) === '0-16 16-20' && c.tracks[0].clips[1].notes!.map((n) => `${n.startTime}+${n.duration}`).join() === '0+1,3+1' && spans(c, 1) === '4-12 16-20' && c.tracks[1].clips[1].offset === 1 && c.tracks[1].clips[1].fadeOut === undefined && new Set(ids(c)).size === ids(c).length)
+  check('bars copied: automation and markers come along', Math.abs(at(c, 16) - 0.25) < 1e-3 && Math.abs(at(c, 20) - 0.5) < 1e-3 && Math.abs(at(c, 8) - 0.5) < 1e-3 && c.markers!.map((m) => m.beat).join() === '4,12,16')
+  check('bars copied: only the named tracks', spans(copyRange(base, 4, 8, 16, ['t2']), 0) === '0-16' && copyRange(base, 4, 8, 16, ['t2']).markers === base.markers)
+  const over = copyRange(base, 0, 4, 8)
+  check('bars copied over others replace them', spans(over, 1) === '4-8' && spans(over, 0) === '0-8 8-12 12-16')
+  const i = insertRange(base, 8, 4)
+  check('empty bars inserted: everything after moves', spans(i, 0) === '0-8 12-20' && spans(i, 1) === '4-8 12-16' && i.tracks[1].clips[1].offset === 3 && i.markers!.map((m) => m.beat).join() === '4,16' && Math.abs(at(i, 10) - 0.5) < 1e-3 && Math.abs(at(i, 20) - 1) < 1e-3, spans(i, 1))
+  const d = deleteRange(base, 4, 8)
+  check('bars cut out: the rest moves up', spans(d, 0) === '0-4 4-12' && spans(d, 1) === '4-8' && d.markers!.map((m) => `${m.name}${m.beat}`).join() === 'End8' && Math.abs(at(d, 12) - 1) < 1e-3 && Math.abs(at(d, 2) - 0.125) < 1e-3)
+  check('bars inserted and cut out again: as before', spans(deleteRange(i, 8, 12), 1) === '4-8 8-12' && Math.abs(at(deleteRange(i, 8, 12), 12) - 0.75) < 1e-3)
+  check('bars emptied: nothing moves', spans(clearRange(base, 4, 8), 0) === '0-4 8-16' && spans(clearRange(base, 4, 8, ['t2']), 0) === '0-16')
+  const text = projectContext({ ...base, loop: { start: 4, end: 8, enabled: true } }, { selectedTrackId: 't2', selectedClipId: 'c2', beat: 9, page: 'timeline' })
+  check('the AI knows the tracks, the selection, the playhead and the loop', /1 "A" \(midi\), 2 "B" \(audio\)/.test(text) && /"B", selected clip "" at bars 2-3/.test(text) && /bar 3\. Loop: bars 2-2/.test(text) && /4 bars long/.test(text), text)
+  const s1 = describeStep('add_chords', { chords: 'Am' }, { track: 'Chords' }, true), s2 = describeStep('get_project', { track: 'x' }, { name: 'My song' }, true)
+  check('the steps of the AI in words', s1.kind === 'Writing notes' && s1.what === 'Chords' && s2.what === '' && describeStep('automation_shape', { track: 'A' }, null, false).kind === 'Automation')
+  const P = useProjectStore
+  P.getState().loadProject(base, null)
+  goTo(i)
+  check('taking back an answer is one step of its own', P.getState().project === i && P.getState().dirty && undo() && P.getState().project === base)
 }
 console.log(`${passed} passed, ${failed} failed`)
 if (failed) process.exit(1)

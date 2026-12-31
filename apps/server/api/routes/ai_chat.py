@@ -24,7 +24,16 @@ GPU, often 10-30 minutes on a CPU: tell the user it has started, that the progre
 the Create music page, and that the finished song appears in the Library. If unsure which one the user means, ask. Use get_music_job when the user asks how far it is.
 The app_* tools work on the project open in the Studio, like the user would: tracks, instruments (VST and sound pack),
 MIDI effects, notes and clips, effects, sends, automation, markers, the song generator (app_generate_song) and the band
-(app_band_part), export. Look at the project first (app_get_project), then change it step by step and say what you did.
+(app_band_part), export.
+
+How you work in the Studio:
+- Do it, do not only describe it. Look at the project first (app_get_project), then change it in small steps.
+- When genre, mood, tempo or what is wanted is open, ask with ask_user: one question at a time, with 2-5 choices, at most
+  three before you start to build. When the request is clear, build at once.
+- Write music the short way: app_add_chords, app_add_pattern, app_band_part, app_add_notes with text. A new part fits the
+  key and chords of the song. Give every track a fitting instrument, name and level.
+- The user's own tracks stay as they are unless they ask for a change; never delete something they did not mention.
+- At the end say in two or three sentences what you did and suggest one next step.
 Answer in the user's language.
 """
 
@@ -43,6 +52,24 @@ class ChatRequest(BaseModel):
     baseUrl: str = ""          # "local": a server on this PC (LM Studio, KoboldCpp, llama.cpp); "custom": any other service
     musicEngine: str = ""      # the music model chosen in Create music: used when the AI makes a song
     tools: bool = True         # let the AI use the app (make songs, ...)
+    id: str = ""               # names this question, so that /ai/stop can end the work on it
+
+
+# questions the user stopped: the AI does nothing more in the project for them
+_stopped: set[str] = set()
+STEPS = 40                     # rounds of tools for one question
+STOPPED = "Stopped. What was done so far stays in the project."
+MANY_STEPS = "That was a long piece of work. If something is still missing, write that it should go on."
+
+
+@router.post("/stop")
+async def stop(body: dict):
+    _stopped.add(str(body.get("id", "")))
+    return {"ok": True}
+
+
+def _is_stopped(ctx: dict | None) -> bool:
+    return bool(ctx and ctx.get("id") and ctx["id"] in _stopped)
 
 
 @router.post("/chat")
@@ -54,7 +81,7 @@ async def chat(req: ChatRequest):
     if req.systemContext:
         system += f"\n\nProject context: {req.systemContext}"
 
-    ctx = {"engine": req.musicEngine, "jobs": [], "ran": 0}
+    ctx = {"engine": req.musicEngine, "jobs": [], "ran": 0, "id": req.id, "choices": []}
     use_tools = req.tools
     try:
         if req.provider == "claude":
@@ -70,7 +97,7 @@ async def chat(req: ChatRequest):
                     text = await _openai_chat(key, model, req.messages, system, base_url=base, ctx=None)
                 else:
                     raise
-        return {"reply": text, "jobs": ctx["jobs"]}
+        return {"reply": text, "jobs": ctx["jobs"], "choices": ctx["choices"]}
     except HTTPException:
         raise
     except Exception as e:
@@ -88,6 +115,8 @@ async def chat(req: ChatRequest):
         elif req.provider == "ollama" and "not found" in msg.lower():
             msg = f"The model '{req.model}' is not on this PC yet. Open a command prompt and run: ollama pull {req.model}"
         raise HTTPException(500, msg)
+    finally:
+        _stopped.discard(req.id)
 
 
 def _whole_error(e: Exception) -> str:
@@ -186,12 +215,14 @@ def _tool_list() -> list[dict]:
     from api.routes.mcp_server import MCP_TOOLS
     from api.routes.mcp_server import APP_TOOLS
     from services import app_bridge
-    return [GENERATE_TOOL] + [t for t in MCP_TOOLS if t["name"] in CHAT_TOOL_NAMES] + (APP_TOOLS if app_bridge.connected() else [])
+    return [GENERATE_TOOL, ai_providers.ASK_TOOL] + [t for t in MCP_TOOLS if t["name"] in CHAT_TOOL_NAMES] + (APP_TOOLS if app_bridge.connected() else [])
 
 
 async def _run_tool(name: str, args: dict, ctx: dict) -> str:
     """Run one tool for the AI; the result goes back to it as text."""
     import json
+    if _is_stopped(ctx):
+        return "The user pressed Stop."
     ctx["ran"] = ctx.get("ran", 0) + 1
     try:
         if name == "generate_music":
@@ -215,25 +246,41 @@ async def _run_tool(name: str, args: dict, ctx: dict) -> str:
         return f"Error: {detail}"
 
 
+def _asked(text: str, args: dict, ctx: dict) -> str:
+    """ask_user: the question becomes the end of the answer, its choices become buttons in the app."""
+    choices = args.get("choices")
+    ctx["choices"] = [str(c).strip()[:80] for c in choices if str(c).strip()][:5] if isinstance(choices, list) else []
+    question = str(args.get("question", "")).strip()
+    return "\n\n".join(x for x in (text.strip(), question if question not in text else "") if x)
+
+
 async def _claude_chat(api_key: str, model: str, messages: list[Message], system: str, ctx: dict | None = None) -> str:
     import anthropic
     client = anthropic.AsyncAnthropic(api_key=api_key)
     msgs: list[dict] = [{"role": m.role, "content": m.content} for m in messages]
     tools = [{"name": t["name"], "description": t["description"], "input_schema": t["inputSchema"]} for t in _tool_list()] if ctx is not None else None
-    for _ in range(16):
-        kw = {"model": model, "max_tokens": 1500, "system": system, "messages": msgs}
+    for _ in range(STEPS):
+        if _is_stopped(ctx):
+            return STOPPED
+        kw = {"model": model, "max_tokens": 4000, "system": system, "messages": msgs}
         if tools:
             kw["tools"] = tools
         response = await client.messages.create(**kw)
         uses = [b for b in response.content if getattr(b, "type", "") == "tool_use"]
+        said = "".join(getattr(b, "text", "") for b in response.content if getattr(b, "type", "") == "text")
         if not uses or ctx is None:
-            return "".join(getattr(b, "text", "") for b in response.content if getattr(b, "type", "") == "text")
+            return said
         msgs.append({"role": "assistant", "content": [b.model_dump() for b in response.content]})
         results = []
         for u in uses:
+            if u.name == "ask_user":
+                continue
             results.append({"type": "tool_result", "tool_use_id": u.id, "content": await _run_tool(u.name, dict(u.input or {}), ctx)})
+        ask = next((u for u in uses if u.name == "ask_user"), None)
+        if ask:
+            return _asked(said, dict(ask.input or {}), ctx)
         msgs.append({"role": "user", "content": results})
-    return "Done."
+    return MANY_STEPS
 
 
 async def _openai_chat(api_key: str, model: str, messages: list[Message], system: str, base_url: str | None = None,
@@ -247,8 +294,11 @@ async def _openai_chat(api_key: str, model: str, messages: list[Message], system
     every = _tool_list() if ctx is not None else []
     shown = ai_providers.start_tools(every) if short else every
     again = 0
-    for _ in range(16):
-        kw = {"model": model, "max_tokens": 1500, "messages": msgs}
+    for _ in range(STEPS):
+        if _is_stopped(ctx):
+            return STOPPED
+        # a service with small limits counts the longest possible answer as used
+        kw = {"model": model, "max_tokens": 1500 if short else 4000, "messages": msgs}
         if shown:
             kw["tools"] = [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["inputSchema"]}}
                            for t in shown]
@@ -270,11 +320,17 @@ async def _openai_chat(api_key: str, model: str, messages: list[Message], system
         turn = msg.model_dump(exclude_none=True)
         turn["role"] = "assistant"
         msgs.append(turn)
+        ask = None
         for c in calls:
             try:
                 args = json.loads(c.function.arguments or "{}")
             except ValueError:
                 args = {}
+            if not isinstance(args, dict):
+                args = {}
+            if c.function.name == "ask_user":
+                ask = args
+                continue
             if c.function.name == "more_tools":
                 shown, answer = ai_providers.add_topic(shown, every, str(args.get("topic", "")))
             else:
@@ -282,7 +338,9 @@ async def _openai_chat(api_key: str, model: str, messages: list[Message], system
                 if short and len(answer) > 2500:
                     answer = answer[:2500] + " … (shortened)"
             msgs.append({"role": "tool", "tool_call_id": c.id, "content": answer})
-    return "Done."
+        if ask is not None:
+            return _asked(msg.content or "", ask, ctx)
+    return MANY_STEPS
 
 
 @router.post("/generate-chords")

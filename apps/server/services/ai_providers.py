@@ -21,23 +21,32 @@ PROVIDERS: dict[str, dict[str, Any]] = {
 
 # what the short list always has: look, tracks, notes, effects, and the two that make whole parts
 CORE = ("app_get_project", "app_add_track", "app_set_track", "app_set_instrument", "app_add_notes", "app_add_effect",
-        "app_band_part", "app_generate_song", "app_set_bpm")
+        "app_add_chords", "app_add_pattern", "app_band_part", "app_generate_song", "app_set_bpm")
 
 # the rest by topic; the names of the topics are what the AI reads
 GROUPS: dict[str, tuple[str, ...]] = {
     "notes_and_clips": ("app_get_notes", "app_set_notes", "app_edit_notes", "app_edit_clip", "app_split_clip", "app_duplicate_clip",
-                        "app_remove_clip", "app_add_midi_track"),
+                        "app_remove_clip", "app_add_midi_track", "app_get_harmony"),
     "tracks": ("app_remove_track", "app_duplicate_track", "app_move_track", "app_group_tracks", "app_ungroup", "app_list_styles",
                "app_sound_packs", "app_set_project"),
-    "effects_and_automation": ("app_list_effect_types", "app_set_effect", "app_remove_effect", "app_set_automation", "app_add_return",
+    "effects_and_automation": ("app_list_effect_types", "app_set_effect", "app_remove_effect", "app_set_automation", "app_automation_shape", "app_add_return",
                                "app_set_return", "app_remove_return", "app_set_send", "app_add_midi_effect"),
     "plugins": ("app_list_plugins", "app_plugin_params", "app_set_plugin_param", "app_open_plugin"),
     "song_and_markers": ("app_fill_create", "app_add_marker", "app_remove_marker", "app_set_loop", "app_transport", "app_undo",
-                         "app_show"),
+                         "app_show", "app_arrange"),
+    "mix": ("app_mix_report", "app_mix_apply"),
     "files_and_export": ("app_new_project", "app_open_project", "app_save_project", "app_import_file", "app_export_audio",
-                         "app_export_status", "app_export_midi", "app_audio_to_midi", "app_audio_to_midi_status"),
+                         "app_export_status", "app_export_midi", "app_audio_to_midi", "app_audio_to_midi_status", "app_list_library"),
     "music_ai": ("generate_music", "get_music_job", "list_loras", "split_stems", "master_track", "generate_chord_progression",
                  "system_info"),
+}
+
+# the AI asks back: the app shows the choices as buttons under the question
+ASK_TOOL = {
+    "name": "ask_user",
+    "description": "Ask the user one question and stop until they answer. choices: 2 to 5 short answers they can click (they can also type their own).",
+    "inputSchema": {"type": "object", "properties": {"question": {"type": "string"}, "choices": {"type": "array", "items": {"type": "string"}}},
+                    "required": ["question"]},
 }
 
 MORE_TOOLS = {
@@ -58,7 +67,7 @@ def is_short(provider: str) -> bool:
 def start_tools(tools: list[dict]) -> list[dict]:
     """The short list to begin with. Without the app window there are few tools: all of them stay."""
     core = [t for t in tools if t["name"] in CORE]
-    return core + [MORE_TOOLS] if core else list(tools)
+    return core + [t for t in tools if t["name"] == ASK_TOOL["name"]] + [MORE_TOOLS] if core else list(tools)
 
 
 def add_topic(shown: list[dict], tools: list[dict], topic: str) -> tuple[list[dict], str]:

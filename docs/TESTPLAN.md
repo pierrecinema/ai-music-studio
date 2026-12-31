@@ -2636,3 +2636,15 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 4. Rechts im AI-Assistenten oben auf den Namen der KI klicken: Alle eingerichteten KIs stehen zur Wahl. Umschalten und etwas fragen: Die gewählte KI antwortet.
 5. „Studio“ öffnen und schreiben: „Mach eine Spur mit einem Bass in A-Moll über 4 Takte“. Das mit Groq und mit Gemini versuchen.
 6. Unten in der Auswahl „+ Weitere KI einrichten…“: führt direkt zu „Einstellungen“ → „AI“.
+
+## 294. Version 1.0.229: AI-Fenster im Studio, Instrumente direkt ins Studio
+
+1. „Studio“ öffnen und oben auf „✦ AI-Assistent“ klicken: Unten in der Mitte erscheint über den Spuren das Fenster mit „+“, Eingabefeld, Name der AI, ⚙, Seitenknopf, ↑ und ×. Darüber steht „⚡ Aktionen“.
+2. „⚡ Aktionen“ → „Bau mit mir einen Song: frag mich, was ich will, und leg dann los“: Die AI fragt zurück, die Antworten stehen als Knöpfe da. Anklicken, bis sie baut: Im Fenster laufen die Schritte mit, im Studio kommen Spuren dazu.
+3. Unter der Antwort „Zurücknehmen“ drücken: Alles von dieser Antwort ist weg. „Wiederherstellen“: Alles ist wieder da.
+4. Eine Spur anklicken, im Fenster „+“ → „Gewählte Spur: …“ und schreiben: „Leg einen Filter drauf, der bis Takt 9 aufgeht“. Danach abspielen.
+5. „Kopier die Takte 1 bis 8 ans Ende“ und „Miss den Mix und mach ihn besser“ schreiben.
+6. Während die AI arbeitet auf ■ drücken: Sie hört auf, was schon da ist, bleibt.
+7. Den Seitenknopf drücken: Der Assistent steht rechts. Mit dem Knopf oben in seiner Leiste kommt er wieder nach unten. In „Mixer“ oder „Bibliothek“ bleibt er rechts wie vorher.
+8. „AI-Instrumente“ → „Schlagzeuger“ → „▶ Vorhören“, dann „+ Genau so ins Studio“ → „Studio öffnen →“ und abspielen: Es klingt genau wie beim Vorhören. Ebenso „✦ 3 Ideen“ → „+ Studio“ und „+ Ganze Band ins Studio“.
+9. „Komponist“: ein Genre mit anderem Tempo wählen und „▶ Vorhören“: Es spielt im Tempo des Genres.

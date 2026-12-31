@@ -8,7 +8,7 @@ import { UpdateToast } from './components/updater/UpdateToast'
 import { api, baseUrl } from './lib/api'
 import { useShortcuts } from './shortcuts/useShortcuts'
 import { useMusicJob, watchExternalJobs } from './stores/musicJob.store'
-import { chatShown, useUIStore } from './stores/ui.store'
+import { chatFloats, chatShown, isStudio, useUIStore } from './stores/ui.store'
 import { useProjectStore } from './stores/project.store'
 import { TopBar } from './components/layout/TopBar'
 import { Sidebar } from './components/layout/Sidebar'
@@ -19,6 +19,7 @@ import { Mixer } from './components/mixer/Mixer'
 import { VocalEditor } from './components/vocal-editor/VocalEditor'
 import { MyVoicePage } from './components/my-voice/MyVoice'
 import { AIChat } from './components/ai-chat/AIChat'
+import { StudioAssistant } from './components/ai-chat/StudioAssistant'
 import { ComingSoon } from './components/common/ComingSoon'
 import { StemSplitter } from './components/stem-splitter/StemSplitter'
 import { AudioToMidi } from './components/audio-to-midi/AudioToMidi'
@@ -143,6 +144,7 @@ export default function App(): React.ReactElement {
   const [hw, setHw] = useState<HardwareInfo | null>(null)
   usePluginWatch()
   const chatOpen = useUIStore(chatShown)
+  const floats = useUIStore(chatFloats)               // in the Studio: a window over the tracks instead of the panel
   const setChatOpen = useUIStore((s) => s.setChatOpen)
   const [base, setBase] = useState('')
   const setActiveView = useUIStore(s => s.setActiveView)
@@ -234,13 +236,14 @@ export default function App(): React.ReactElement {
               {panel}
             </div>
           )}
+          {floats && chatOpen && <StudioAssistant />}
         </main>
 
         {/* Hardware rack look: the effects of the selected track as rack modules */}
         {theme === 'rack' && ['timeline', 'piano-roll', 'mixer'].includes(activeView) && <RackPanel />}
 
         {/* AI Chat sidebar */}
-        <div className={`ai-chat-sidebar${chatOpen ? '' : ' collapsed'}`}>
+        <div className={`ai-chat-sidebar${chatOpen && !floats ? '' : ' collapsed'}`}>
           {/* Toggle button */}
           <div style={{
             padding: '8px 10px', borderBottom: '1px solid var(--border-mid)',
@@ -249,13 +252,16 @@ export default function App(): React.ReactElement {
             <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
               {tr('AI Assistant')}
             </span>
+            <span style={{ flex: 1 }} />
+            {isStudio(activeView) && <button title={tr('Show at the bottom, over the tracks')} onClick={() => useUIStore.getState().setStudioChatDock('float')}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', fontSize: 13, lineHeight: 1, marginRight: 8 }}>⬓</button>}
             <button
               onClick={() => setChatOpen(false)}
               style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', fontSize: 14, lineHeight: 1 }}
             >×</button>
           </div>
           <div style={{ flex: 1, overflow: 'hidden' }}>
-            <AIChat compact />
+            {!floats && <AIChat compact />}
           </div>
         </div>
 

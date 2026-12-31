@@ -2,6 +2,8 @@
 
 > 📍 **In the app:** left menu → ⊞ Studio &nbsp;·&nbsp; [[Home]] &nbsp;·&nbsp; **click an option below** for the detailed description
 
+**Let the AI build with you** (since 1.0.229): **✦ AI assistant** in the top bar opens a window at the bottom centre. Say what you want, it adds tracks, chords, beats, effects and automation, asks back when something is open, and *Take back* undoes its last answer. See [[AI Chat]].
+
 ![Studio with the Piano Roll under the tracks](https://raw.githubusercontent.com/pierrecinema/ai-music-studio/main/docs/screenshots/studio-pianoroll-v1.png)
 
 ![The selected track's effects as rack modules](https://raw.githubusercontent.com/pierrecinema/ai-music-studio/main/docs/screenshots/studio-v1.png)

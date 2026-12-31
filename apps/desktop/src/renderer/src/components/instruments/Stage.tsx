@@ -11,6 +11,7 @@ import { api } from '../../lib/api'
 import { beatToSec } from '../../audio/timemap'
 import { encodeWav } from '../../audio/wav'
 import { importAudioFiles } from '../timeline/Timeline'
+import { useUIStore } from '../../stores/ui.store'
 import { tr, trf } from '../../i18n/tr'
 import type { Note, Track } from '../../types'
 
@@ -34,15 +35,17 @@ const usePreview = create<{ key: string | null }>(() => ({ key: null }))
 let previewRun = 0
 export function usePreviewKey(): string | null { return usePreview((s) => s.key) }
 
-/** renders the parts (up to `beats` beats) and plays them; the same key again stops (`again`: plays the changed parts instead) */
-export async function previewParts(key: string, parts: PreviewPart[], beats: number, again = false): Promise<void> {
+/** renders the parts (up to `beats` beats) and plays them; the same key again stops (`again`: plays the changed parts instead).
+ *  `bpm`: a song that brings its own tempo is heard in it, as it will sound in the Studio */
+export async function previewParts(key: string, parts: PreviewPart[], beats: number, again = false, bpm?: number): Promise<void> {
   const eng = await import('../../audio/engine')
   if (usePreview.getState().key === key && !again) { eng.stopPreview(); usePreview.setState({ key: null }); return }
   eng.stopPreview()
   const mine = ++previewRun
   usePreview.setState({ key })
   try {
-    const project = useProjectStore.getState().project
+    const open = useProjectStore.getState().project
+    const project = bpm ? { ...open, bpm, tempoMap: undefined } : open
     const bufs: AudioBuffer[] = []
     for (const p of parts) {
       const notes = p.notes.filter((n) => n.startTime < beats).map((n) => ({ ...n, id: nanoid(), duration: Math.min(n.duration, beats - n.startTime) }))
@@ -190,8 +193,8 @@ export function ActBtn({ children, onClick, kind = 'plain', disabled, title }: {
   )
 }
 
-/** three ideas: each can be heard (▶) and taken (click) */
-export function Ideas<T>({ ideas, label, onHear, onTake, playingKey }: { ideas: T[]; label: (i: T) => string; onHear: (i: T, k: string) => void; onTake: (i: T) => void; playingKey: string | null }): React.ReactElement | null {
+/** three ideas: each can be heard (▶), put into the Studio as heard (+) and taken over into the settings */
+export function Ideas<T>({ ideas, label, onHear, onTake, onAdd, playingKey }: { ideas: T[]; label: (i: T) => string; onHear: (i: T, k: string) => void; onTake: (i: T) => void; onAdd?: (i: T) => void; playingKey: string | null }): React.ReactElement | null {
   if (!ideas.length) return null
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 5, flexBasis: '100%' }}>
@@ -201,7 +204,8 @@ export function Ideas<T>({ ideas, label, onHear, onTake, playingKey }: { ideas: 
           <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 6px', borderRadius: 8, background: '#ffffff0a', border: '1px solid #ffffff14' }}>
             <button onClick={() => onHear(i, k)} title={tr('Listen')} style={{ border: 'none', width: 24, height: 24, borderRadius: '50%', cursor: 'pointer', background: playingKey === k ? '#db2777' : '#ffffff22', color: '#fff', fontSize: 10 }}>{playingKey === k ? '■' : '▶'}</button>
             <span style={{ flex: 1, fontSize: 11.5, color: '#e5e7eb', minWidth: 0 }}>{label(i)}</span>
-            <button onClick={() => onTake(i)} style={{ border: '1px solid #ffffff33', borderRadius: 999, padding: '2px 8px', fontSize: 11, cursor: 'pointer', background: 'transparent', color: '#fff' }}>{tr('Use it')}</button>
+            {onAdd && <button onClick={() => onAdd(i)} title={tr('Puts exactly what you hear into the Studio: same notes, same instrument, same sound. Nothing has to be rendered.')} style={{ border: 'none', borderRadius: 999, padding: '3px 9px', fontSize: 11, fontWeight: 700, cursor: 'pointer', background: '#22c55e', color: '#fff', whiteSpace: 'nowrap' }}>+ {tr('Studio')}</button>}
+            <button onClick={() => onTake(i)} title={tr('Takes over the settings of this idea')} style={{ border: '1px solid #ffffff33', borderRadius: 999, padding: '2px 8px', fontSize: 11, cursor: 'pointer', background: 'transparent', color: '#fff' }}>{tr('Use it')}</button>
           </div>
         )
       })}
@@ -226,4 +230,15 @@ export function useAceStatus(): { ace: boolean; cuda: boolean } | null {
   const [s, setS] = useState<{ ace: boolean; cuda: boolean } | null>(null)
   useEffect(() => { let on = true; api.instruments.status().then((x) => on && setS(x)).catch(() => on && setS(null)); return () => { on = false } }, [])
   return s
+}
+
+/** what was just put into the Studio, right where the button was pressed, with the way there */
+export function Added({ text }: { text: string | null }): React.ReactElement | null {
+  if (!text) return null
+  return (
+    <div style={{ flexBasis: '100%', display: 'flex', alignItems: 'center', gap: 10, fontSize: 11.5, color: '#86efac', lineHeight: 1.4 }}>
+      <span style={{ flex: 1, minWidth: 0 }}>✓ {text}</span>
+      <ActBtn onClick={() => useUIStore.getState().setActiveView('timeline')}>{tr('Open the Studio')} →</ActBtn>
+    </div>
+  )
 }

@@ -68,10 +68,11 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.228: many AIs with a free key, side by side
+### New in 1.0.229: the AI builds with you in the Studio
 
-- **AI assistant:** save the keys of several AIs and **switch between them with one click.** New: **Groq, OpenRouter, NVIDIA, Cohere, Z.ai** (free keys with limits), **Cerebras, Mistral, DeepSeek** and any other service that works like OpenAI's, besides Gemini, Claude, ChatGPT, Grok, Ollama and local servers.
-- **Settings → AI** shows all of them one below the other, with a tick on those that are set up, the link to create a key, and a check that costs nothing.
+- **AI window in the Studio:** it floats at the bottom centre over your tracks. Say what you want: it adds tracks, chords, beats, bass lines, effects and automation, arranges whole bars and improves the mix. When something is open it **asks back with answers to click**, and **Take back** undoes everything the last answer changed.
+- **AI Instruments:** what you just heard goes **straight into the Studio**, with the same notes and the same sound, without rendering. The whole band goes in with one click.
+- Since 1.0.228: **several AIs side by side,** many with a free key: Gemini, Groq, OpenRouter, NVIDIA, Cohere, Z.ai, Cerebras, Mistral, DeepSeek, Claude, ChatGPT, Grok, Ollama, local servers and any service that works like OpenAI's. **Settings → AI** shows which are set up, with the link to create a key.
 - Since 1.0.227: a **stereo widener** in **Mastering** and as an effect in the **Studio,** with six ways from gentle width for a finished song to real stereo from a mono track.
 - Since 1.0.226: **own voice:** spoken and called out songs, such as a countdown or an announcement, are recognised and moved towards the height of your own voice.
 - Since 1.0.226: **the mastering equalizer has 12 or 34 bands** and 18 starting curves from Techno and House to Rock, Soul, Jazz and Classical.

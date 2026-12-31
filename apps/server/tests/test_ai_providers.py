@@ -19,12 +19,12 @@ SRC = os.path.join(os.path.dirname(__file__), "..", "..", "desktop", "src", "ren
 def _tools():
     from api.routes import ai_chat
     from api.routes.mcp_server import APP_TOOLS, MCP_TOOLS
-    return [ai_chat.GENERATE_TOOL] + [t for t in MCP_TOOLS if t["name"] in ai_chat.CHAT_TOOL_NAMES] + APP_TOOLS
+    return [ai_chat.GENERATE_TOOL, P.ASK_TOOL] + [t for t in MCP_TOOLS if t["name"] in ai_chat.CHAT_TOOL_NAMES] + APP_TOOLS
 
 
 def test_every_tool_can_be_reached_from_the_short_list():
     names = {t["name"] for t in _tools()}
-    listed = set(P.CORE) | {n for g in P.GROUPS.values() for n in g}
+    listed = set(P.CORE) | {n for g in P.GROUPS.values() for n in g} | {"ask_user"}
     assert listed == names
 
 
@@ -135,6 +135,32 @@ def test_a_model_without_tools_still_answers(service):
     S.script = [(404, {"error": {"message": "No endpoints found that support tool use"}}), _say("A minor, F, C, G")]
     assert _ask(ai_chat)["reply"] == "A minor, F, C, G"
     assert "tools" not in S.seen[-1]
+
+
+@pytest.mark.parametrize("provider", ["groq", "openai"])
+def test_asks_back_with_choices(service, monkeypatch, provider):
+    ai_chat, S, ran = service
+    monkeypatch.setattr(ai_chat, "_address", lambda p, key, base: (key, P.PROVIDERS["groq"]["url"]))
+    S.script = [_say(calls=[("app_get_project", {}), ("ask_user", {"question": "Which genre?", "choices": ["House", " ", "Rock"]})])]
+    r = _ask(ai_chat, provider=provider)
+    assert r["reply"] == "Which genre?" and r["choices"] == ["House", "Rock"]
+    assert ran == [("app_get_project", {})] and not S.script        # the other tool ran, then it waits for the user
+    S.script = [_say("I can do that.", calls=[("ask_user", {"question": "How fast?"})])]
+    r = _ask(ai_chat, provider=provider)
+    assert r["reply"] == "I can do that.\n\nHow fast?" and r["choices"] == []
+
+
+def test_stop_ends_the_work(service, monkeypatch):
+    ai_chat, S, ran = service
+
+    async def run(name, args, ctx):
+        ran.append(name)
+        await ai_chat.stop({"id": ctx["id"]})                       # the user presses Stop while this tool works
+        return "ok"
+    monkeypatch.setattr(ai_chat, "_run_tool", run)
+    S.script = [_say(calls=[("app_get_project", {})]), _say("never asked")]
+    assert _ask(ai_chat, id="q1")["reply"] == ai_chat.STOPPED
+    assert ran == ["app_get_project"] and len(S.script) == 1 and not ai_chat._stopped
 
 
 def test_key_check(service):

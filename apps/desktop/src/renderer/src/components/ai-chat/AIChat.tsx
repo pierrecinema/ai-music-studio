@@ -1,22 +1,10 @@
-import { tr, trf } from '../../i18n/tr'
-import React, { useState, useRef, useEffect } from 'react'
+import { tr } from '../../i18n/tr'
+import React, { useState, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { apiKeyFor, baseUrlFor, modelFor, useAIStore } from '../../stores/ai.store'
-import { useProjectStore } from '../../stores/project.store'
-import { api } from '../../lib/api'
-import { openAISettings, ProviderSwitch } from './ProviderSwitch'
-import { useMusicJob } from '../../stores/musicJob.store'
-import { useUIStore } from '../../stores/ui.store'
-import { importAudioFiles } from '../timeline/Timeline'
-
-// sentences of the server that are translated here; the service's own words behind them stay as they are
-const KNOWN = ['The limit of this AI service is reached for now. Wait a minute or switch to another AI.']
-export function chatError(err: unknown): string {
-  let text = err instanceof Error ? err.message : String(err ?? '')
-  for (const k of KNOWN) if (text.includes(k)) return text.slice(text.indexOf(k)).replace(k, tr(k))
-  text = text.trim() || 'Unknown error'
-  return `${tr('Error')}: ${text}`
-}
+import { useAIStore } from '../../stores/ai.store'
+import { useAssistant } from '../../stores/assistant.store'
+import { Conversation } from './Conversation'
+import { ProviderSwitch } from './ProviderSwitch'
 
 interface AIChatProps {
   compact?: boolean
@@ -24,52 +12,12 @@ interface AIChatProps {
 
 export function AIChat({ compact = false }: AIChatProps): React.ReactElement {
   const { t } = useTranslation()
-  const { messages, isThinking, addMessage, setThinking } = useAIStore()
-  const { project } = useProjectStore()
+  const messages = useAIStore((s) => s.messages)
+  const isThinking = useAIStore((s) => s.isThinking)
+  const stop = useAssistant((s) => s.stop)
   const [input, setInput] = useState('')
-  const [noKey, setNoKey] = useState(false)
-  const [chatJob, setChatJob] = useState<string | null>(null)
-  const job = useMusicJob((s) => s.job)
-  const shownJob = job && job.id === chatJob ? job : null
-  const bottomRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, isThinking])
-
-  const projectContext = `Current project: "${project.name}", BPM: ${project.bpm}, Tracks: ${project.tracks.length}, Time sig: ${project.timeSignature.join('/')}`
-
-  const send = async () => {
-    const text = input.trim()
-    if (!text || isThinking) return
-    if (!apiKeyFor(useAIStore.getState())) { setNoKey(true); return }
-    setNoKey(false)
-    setInput('')
-    addMessage({ role: 'user', content: text })
-    setThinking(true)
-    try {
-      const ai = useAIStore.getState()
-      let musicEngine = ''
-      try { musicEngine = localStorage.getItem('ams-last-engine') ?? '' } catch { /* no storage */ }
-      const r = await api.ai.chat({
-        provider: ai.provider,
-        apiKey: apiKeyFor(ai),
-        model: modelFor(ai, ai.provider),
-        messages: [...messages.map(m => ({ role: m.role, content: m.content })), { role: 'user', content: text }],
-        systemContext: projectContext,
-        baseUrl: baseUrlFor(ai),
-        musicEngine
-      })
-      addMessage({ role: 'assistant', content: r.reply || '…' })
-      // a song the AI started: its progress shows here and in the status bar, like one from Create music
-      if (r.jobs.length) { setChatJob(r.jobs[r.jobs.length - 1]); useMusicJob.getState().track(r.jobs[r.jobs.length - 1]) }
-    } catch (err: any) {
-      addMessage({ role: 'assistant', content: chatError(err) })
-    } finally {
-      setThinking(false)
-    }
-  }
+  const send = (): void => { if (useAssistant.getState().send(input)) setInput('') }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -113,66 +61,7 @@ export function AIChat({ compact = false }: AIChatProps): React.ReactElement {
             ))}
           </div>
         )}
-        {messages.map((msg, i) => (
-          <div
-            key={i}
-            style={{
-              marginBottom: 10,
-              display: 'flex',
-              justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start'
-            }}
-          >
-            <div style={{
-              maxWidth: '86%',
-              padding: '8px 10px',
-              borderRadius: msg.role === 'user' ? '10px 10px 2px 10px' : '10px 10px 10px 2px',
-              background: msg.role === 'user' ? 'var(--accent)' : 'var(--bg-primary)',
-              color: msg.role === 'user' ? 'white' : 'var(--text-primary)',
-              fontSize: 12,
-              lineHeight: 1.5,
-              border: msg.role === 'assistant' ? '1px solid var(--border)' : 'none',
-              whiteSpace: 'pre-wrap'
-            }}>
-              {msg.content}
-            </div>
-          </div>
-        ))}
-        {noKey && (
-          <div style={{ margin: '4px 0', padding: '8px 10px', borderRadius: 8, border: '1px solid var(--accent)', background: 'var(--bg-primary)', fontSize: 12, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
-            {tr('This AI has no key yet. Enter one in Settings → AI; some services give a free key.')}
-            <button className="btn btn-primary" style={{ fontSize: 11 }} onClick={() => { setNoKey(false); openAISettings() }}>{tr('Settings')}</button>
-          </div>
-        )}
-        {isThinking && (
-          <div style={{ display: 'flex', gap: 4, padding: '8px 10px' }}>
-            {[0, 1, 2].map(i => (
-              <div key={i} style={{
-                width: 6, height: 6, borderRadius: '50%',
-                background: 'var(--accent)',
-                animation: `pulse 1s ${i * 0.2}s infinite`
-              }} />
-            ))}
-          </div>
-        )}
-        {shownJob && (
-          // a song the AI is making: progress, then into the Studio or the Library
-          <div style={{ margin: '4px 0', padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border-mid)', background: 'var(--bg-primary)', fontSize: 12, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span>🎵 {shownJob.status === 'done' ? `Ready: ${shownJob.results.length} song(s) in the Library`
-              : shownJob.status === 'error' ? trf('The song could not be made: {m}', { m: shownJob.error ?? '' })
-              : shownJob.status === 'cancelled' ? 'Cancelled'
-              : tr('Making the song…') + ` ${shownJob.stage_text ?? ''}${shownJob.step && shownJob.step_total ? ` ${Math.round((shownJob.step / shownJob.step_total) * 100)} %` : ''}`}</span>
-            {shownJob.status === 'done' && shownJob.results.length > 0 && (
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <button className="btn btn-primary" style={{ fontSize: 11 }} onClick={() => void (async () => {
-                  for (const res of shownJob.results) await importAudioFiles([res.audio_file], { startBeat: 0 })
-                  useUIStore.getState().setActiveView('timeline')
-                })()}>Add to the Studio</button>
-                <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => useUIStore.getState().setActiveView('library')}>Open Library</button>
-              </div>
-            )}
-          </div>
-        )}
-        <div ref={bottomRef} />
+        <Conversation />
       </div>
 
       {/* Input */}
@@ -198,24 +87,25 @@ export function AIChat({ compact = false }: AIChatProps): React.ReactElement {
           }}
         />
         <button
-          onClick={send}
-          disabled={!input.trim() || isThinking}
+          onClick={isThinking ? stop : send}
+          disabled={!isThinking && !input.trim()}
+          title={isThinking ? tr('Stop') : undefined}
           style={{
             width: 32,
             height: 32,
             alignSelf: 'flex-end',
-            background: input.trim() && !isThinking ? 'var(--accent)' : 'var(--bg-hover)',
+            background: isThinking || input.trim() ? 'var(--accent)' : 'var(--bg-hover)',
             border: 'none',
             borderRadius: 6,
-            cursor: input.trim() && !isThinking ? 'pointer' : 'not-allowed',
+            cursor: isThinking || input.trim() ? 'pointer' : 'not-allowed',
             color: 'white',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: 16
+            fontSize: isThinking ? 12 : 16
           }}
         >
-          ↑
+          {isThinking ? '■' : '↑'}
         </button>
       </div>
     </div>

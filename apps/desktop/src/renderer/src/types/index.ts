@@ -155,6 +155,8 @@ export type { AIProvider } from '../lib/aiProviders'
 export interface AIMessage {
   role: 'user' | 'assistant'
   content: string
+  choices?: string[]          // the AI asked back: answers to click
+  steps?: Array<{ kind: string; what: string; ok: boolean }>   // what it changed in the project (lib/aiSteps.ts)
   timestamp: number
 }
 

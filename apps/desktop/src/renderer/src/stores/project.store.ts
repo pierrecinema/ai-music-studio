@@ -71,6 +71,23 @@ function fileSecAfter(c: Clip, beats: number, bpm: number): number {
   return srcOfBeat(c.warpMarkers, beatOfSrc(c.warpMarkers, c.offset ?? 0, spb) + beats, spb)
 }
 
+/** a clip cut in two, `cut` beats after its start: the notes and the place in the audio file fit on both sides */
+export function cutClip(clip: Clip, cut: number, bpm: number): [Clip, Clip] {
+  const left: Clip = { ...clip, duration: cut }
+  const right: Clip = {
+    ...clip, id: nanoid(), startTime: clip.startTime + cut, duration: clip.duration - cut,
+    offset: clip.audioFile ? fileSecAfter(clip, cut, bpm) : clip.offset,
+    notes: clip.notes
+      ? clip.notes.filter((n) => n.startTime + n.duration > cut).map((n) => ({
+          ...n, id: nanoid(), startTime: Math.max(0, n.startTime - cut),
+          duration: n.startTime < cut ? n.startTime + n.duration - cut : n.duration
+        }))
+      : undefined
+  }
+  if (left.notes) left.notes = left.notes.filter((n) => n.startTime < cut).map((n) => ({ ...n, duration: Math.min(n.duration, cut - n.startTime) }))
+  return [left, right]
+}
+
 const defaultProject = (): Project => ({
   id: nanoid(),
   name: 'Untitled Project',
@@ -293,19 +310,7 @@ export const useProjectStore = create<ProjectState>()(
       if (track.locked) { refuse(track); return false }
       const cut = atBeat - clip.startTime
       if (cut <= 0.01 || cut >= clip.duration - 0.01) return false
-      const bpm = s.project.bpm || 120
-      const left: Clip = { ...clip, duration: cut }
-      const right: Clip = {
-        ...clip, id: nanoid(), startTime: atBeat, duration: clip.duration - cut,
-        offset: clip.audioFile ? fileSecAfter(clip, cut, bpm) : clip.offset,
-        notes: clip.notes
-          ? clip.notes.filter((n) => n.startTime + n.duration > cut).map((n) => ({
-              ...n, id: nanoid(), startTime: Math.max(0, n.startTime - cut),
-              duration: n.startTime < cut ? n.startTime + n.duration - cut : n.duration
-            }))
-          : undefined
-      }
-      if (left.notes) left.notes = left.notes.filter((n) => n.startTime < cut).map((n) => ({ ...n, duration: Math.min(n.duration, cut - n.startTime) }))
+      const [left, right] = cutClip(clip, cut, s.project.bpm || 120)
       set({
         project: {
           ...s.project,

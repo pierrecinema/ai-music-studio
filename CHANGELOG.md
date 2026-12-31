@@ -3,6 +3,14 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.229
+
+- **New: the AI window in the Studio.** The assistant now floats at the bottom centre, over your tracks, and leaves the whole width to the song. Open it with **✦ AI assistant** in the top bar. **+** adds the selected track, the loop or a file to your question, **⚡ Actions** offers ready-made tasks, and one button moves the window to the side when you like it better there. In all other menus the assistant stays on the right as before.
+- **The AI builds with you and asks back:** when genre, mood or tempo are open, it asks a short question with answers to click. While it works you see every step, **■** stops it, and **Take back** undoes everything the last answer changed.
+- **More the AI can do in the Studio:** play chord progressions in ten styles, write beats and riffs as patterns, read the key and chords of your song so that new parts fit, draw finished automation shapes (fades, build-ups, pumping like a sidechain, waves), copy, insert, cut out or empty whole bars, measure the mix and take the suggestions, and find songs in your Library. AI agents get the same through MCP.
+- **AI Instruments: straight into the Studio as heard.** Every musician and every idea has a button that puts exactly what you just heard into the Studio, at once and without rendering: same notes, same instrument, same sound. **The whole band into the Studio** adds drums, bass and guitar together, and the demo melodies of the orchestra can be taken as an audio track.
+- Fixed: the preview of the Song Generator plays in the tempo of the new song, no longer in the tempo of the open project.
+
 ## 1.0.228
 
 - **New: more AIs for the assistant, many with a free key.** Besides Claude, ChatGPT, Gemini, Grok, Ollama and local servers there are now **Groq, OpenRouter, NVIDIA, Cohere and Z.ai** (each gives a free key with limits), **Cerebras, Mistral and DeepSeek**, and **Other service** for any address that works like OpenAI's.

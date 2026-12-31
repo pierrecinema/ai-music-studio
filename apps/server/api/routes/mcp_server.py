@@ -296,9 +296,17 @@ APP_TOOLS = [
     # automation
     _tool("app_set_automation", "Draw an automation lane (replaces it; empty points clear it). param: volume (0-1), pan (-1..1), send:<return name> (0-1), effect:<effect number or name>:<setting key or VST parameter index> (0-1). points: [{bar or beat, value}], the value moves in a line between points",
           {"track": _TRACK, "param": _S, "points": {"type": "array", "items": {"type": "object", "properties": {"bar": _N, "beat": _N, "value": _N}, "required": ["value"]}}}, ["track", "param", "points"]),
+    _tool("app_automation_shape", "Draw a finished automation shape from startBar to endBar (the rest of the lane stays): fade_in, fade_out, ramp (low to high), swell (low-high-low), pulse (ducks and comes back every `every` beats, like a sidechain), wave (LFO), gate (on/off), set (stays at high). param as in app_set_automation. low / high: volume, send, VST 0-1, pan -1..1, the app's own effects in their own unit (filter freq in Hz)",
+          {"track": _TRACK, "param": _S, "shape": {"type": "string", "enum": ["fade_in", "fade_out", "ramp", "swell", "pulse", "wave", "gate", "set"]}, "startBar": _N, "endBar": _N, "low": _N, "high": _N, "every": _N}, ["track", "shape", "startBar", "endBar"]),
     # clips and notes
-    _tool("app_add_notes", "Write notes into a MIDI track as a new clip from bar startBar (1 = first bar). Each note: pitch (MIDI 0-127), start and length in beats (quarter notes, from the clip start), velocity 1-127, lyric (vocal tracks). bars: clip length",
-          {"track": _TRACK, "startBar": _N, "bars": _N, "name": _S, "notes": _NOTES}, ["track", "notes"]),
+    _tool("app_add_notes", "Write a melody, riff or bass line into a MIDI track as a new clip from bar startBar (1 = first bar). Short way: text, notes one after the other as note:beats, e.g. 'A4:1 C5:0.5 -:0.5 E4+G4:2' (- = rest, + = together), times = repeats. Or notes: pitch (MIDI 0-127), start and length in beats from the clip start, velocity 1-127, lyric (vocal tracks). bars: clip length",
+          {"track": _TRACK, "startBar": _N, "bars": _N, "name": _S, "text": _S, "times": _I, "notes": _NOTES}, ["track"]),
+    _tool("app_add_chords", "Play a chord progression as MIDI with good voicings. chords: 'Am F C G' (beatsPerChord, default one bar) or with bars 'Am | F | C G'; repeated to fill bars. rhythm: held (pad), half, quarters, eighths, offbeat (house), stabs, arp_up, arp_down, arp_updown, broken. octave -2..2, bass: true adds the root below. Without track: a new track (program or sound, name)",
+          {"chords": _S, "beatsPerChord": _N, "bars": _I, "startBar": _N, "rhythm": {"type": "string", "enum": ["held", "half", "quarters", "eighths", "offbeat", "stabs", "arp_up", "arp_down", "arp_updown", "broken"]},
+           "octave": _I, "velocity": _I, "bass": _B, "track": _TRACK, "program": _I, "sound": _S, "name": _S}, ["chords"]),
+    _tool("app_add_pattern", "Write a beat or riff as steps. lanes: {\"kick\": \"x---x---x---x---\", \"clap\": \"----x-------x---\", \"hat\": \"--x---x---x---x-\"}; drums: kick, snare, clap, hat, open, rim, tomLow, tomMid, tomHigh, crash, ride, shaker, cowbell, conga, or note names like C2 for a bass line. x hit, X accent, o soft, _ hold, - rest. stepsPerBar default 16; repeated to fill bars. Without track: a new track",
+          {"lanes": {"type": "object", "additionalProperties": _S}, "stepsPerBar": _I, "bars": _I, "startBar": _N, "track": _TRACK, "program": _I, "sound": _S, "name": _S}, ["lanes"]),
+    _tool("app_get_harmony", "Key and chords of the song (from its MIDI tracks, or one track) bar by bar: use it before adding a part that has to fit", {"startBar": _N, "bars": _N, "track": _TRACK}),
     _tool("app_get_notes", "The notes of a MIDI clip (pitch, start and length in beats from the clip start, velocity)", {"track": _TRACK, "clip": _CLIP}, ["track"]),
     _tool("app_set_notes", "Replace all notes of a MIDI clip", {"track": _TRACK, "clip": _CLIP, "notes": _NOTES}, ["track", "notes"]),
     _tool("app_edit_notes", "Change notes of a MIDI clip (all, or those within fromBeat..toBeat and lowestPitch..highestPitch): transpose (semitones), quantize (grid in beats, e.g. 0.25 = 16ths; strength 0-1; quantizeLength), velocity (set) or velocityScale, length or lengthScale, shift (beats), delete: true",
@@ -309,6 +317,9 @@ APP_TOOLS = [
     _tool("app_remove_clip", "Delete a clip", {"track": _TRACK, "clip": _CLIP}, ["track"]),
     _tool("app_split_clip", "Cut a clip in two at bar atBar", {"track": _TRACK, "clip": _CLIP, "atBar": _N}, ["track", "atBar"]),
     _tool("app_duplicate_clip", "Repeat a clip right after itself (times: how often)", {"track": _TRACK, "clip": _CLIP, "times": _I}, ["track"]),
+    # arrangement
+    _tool("app_arrange", "Work on whole bars of the song: copy (fromBar up to, not including, toBar, to atBar, times; insert: true pushes the rest back instead of replacing; tracks: only these), insert (empty bars at fromBar), delete (cut the bars out, the rest moves up), clear (empty the bars, nothing moves; tracks). Automation and markers come along",
+          {"action": {"type": "string", "enum": ["copy", "insert", "delete", "clear"]}, "fromBar": _N, "toBar": _N, "atBar": _N, "times": _I, "insert": _B, "bars": _I, "tracks": {"type": "array", "items": _S}}, ["action", "fromBar"]),
     # markers and loop
     _tool("app_add_marker", "Add a marker at bar (name; endBar makes it a cycle marker)", {"bar": _N, "name": _S, "endBar": _N}, ["bar"]),
     _tool("app_remove_marker", "Delete a marker (by name or bar)", {"marker": _S}, ["marker"]),
@@ -318,13 +329,17 @@ APP_TOOLS = [
           {"genre": _S, "key": _S, "mode": {"type": "string", "enum": ["major", "minor"]}, "bpm": _N, "seed": _I, "parts": {"type": "object"}, "startBar": _N, "setTempo": _B, "markers": _B, "realDrummer": _B}),
     _tool("app_band_part", "A band member plays a new MIDI track: part drums, bass or guitar; style (see app_list_styles); chords as text ('Am F C G', beatsPerChord) or, without chords, the chords found in the song at these bars; bars, startBar, intensity, humanize, swing (0-1), fills (0/4/8), seed, program, distorted, realDrummer (default true: a recorded drummer where the style has one, see app_list_styles; false: programmed pattern)",
           {"part": {"type": "string", "enum": ["drums", "bass", "guitar"]}, "style": _S, "chords": _S, "beatsPerChord": _N, "bars": _I, "startBar": _N, "intensity": _N, "humanize": _N, "swing": _N, "fills": _I, "seed": _I, "program": _I, "distorted": _B, "realDrummer": _B, "name": _S}, ["part"]),
+    # mix and library
+    _tool("app_mix_report", "Measure the mix (about the first minute): loudness of every track and of the mix, low end, peak, and suggestions with an id. Can take a minute", {"targetLufs": _N}),
+    _tool("app_mix_apply", "Take suggestions of the last app_mix_report: ids, or all without ids", {"ids": {"type": "array", "items": _S}}),
+    _tool("app_list_library", "Songs, stems and recordings in the app's Library (search: words of title, style or tag), with the path for app_import_file", {"search": _S, "limit": _I}),
     # transport
     _tool("app_set_bpm", "Set the tempo of the project open in the app", {"bpm": {"type": "number", "minimum": 20, "maximum": 300}}, ["bpm"]),
     _tool("app_transport", "Play, stop, pause, go to the start, or go to bar (seek)", {"action": {"type": "string", "enum": ["play", "stop", "pause", "start", "seek"]}, "bar": _N}, ["action"]),
 ]
 # commands that take longer than the default 30 s
 APP_TIMEOUTS = {"app_export_audio": 60.0, "app_sound_packs": 1800.0, "app_open_project": 120.0, "app_save_project": 120.0, "app_import_file": 300.0,
-                "app_plugin_params": 60.0, "app_set_plugin_param": 60.0, "app_set_effect": 60.0, "app_open_plugin": 60.0}
+                "app_plugin_params": 60.0, "app_set_plugin_param": 60.0, "app_set_effect": 60.0, "app_open_plugin": 60.0, "app_mix_report": 300.0}
 MCP_TOOLS += APP_TOOLS
 
 # Simple in-memory project state for MCP

@@ -305,7 +305,7 @@ export const api = {
     stop: (id: string) => post<{ ok: boolean }>('/ai/stop', { id }),
 
     // checks a key: the models the service offers for it
-    models: (body: { provider: AIProvider; apiKey: string; baseUrl?: string }) => post<{ models: string[] }>('/ai/models', body),
+    models: (body: { provider: AIProvider; apiKey: string; baseUrl?: string; model?: string }) => post<{ models: string[]; answer?: { ok: boolean; seconds?: number; error?: string } }>('/ai/models', body),
 
     generateChords: (body: { key: string; mode: string; bars: number; style: string }) =>
       post<{ chords: string[]; notes: unknown[] }>('/ai/generate-chords', body),

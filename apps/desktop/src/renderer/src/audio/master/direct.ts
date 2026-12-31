@@ -4,6 +4,7 @@
 // Pure functions on Float32Arrays, so they run in a worker and in the unit tests. A chain with a VST plugin is not
 // handled here (returns null): that one is rendered through the audio graph.
 import { BiquadBank, CompressorCore, DynEqCore, LimiterCore, MultibandCore, SaturationCore, StereoCore, WidenCore, crossover, truePeakTaps } from './dsp'
+import { UNIT_CORES, isUnit } from './units'
 import type { Chain } from './chain'
 
 export const DIRECT_GEQ_FREQS = [30, 60, 120, 250, 500, 1000, 2000, 3500, 6000, 10000, 14000, 18000]
@@ -48,7 +49,7 @@ export function biquadCoef(type: 'peaking' | 'lowshelf' | 'highshelf' | 'highpas
     (A + 1) - (A - 1) * cs + k, 2 * ((A - 1) - (A + 1) * cs), (A + 1) - (A - 1) * cs - k)
 }
 
-type Stage = (inp: Float32Array[], out: Float32Array[], n: number) => void
+type Stage = ((inp: Float32Array[], out: Float32Array[], n: number) => void) & { late?: number }     // late: samples of delay
 
 function biquadStage(coefs: Coef[], gain: number): Stage {
   const banks = coefs.map((c) => new BiquadBank(c, 2))
@@ -114,6 +115,9 @@ function buildStages(chain: Chain, sr: number, at = 0): Stage[] | null {
     } else if (slot.type === 'saturation') {
       const c = new SaturationCore({ sr, channels: 2 }); c.set(slot.p)
       stages.push((i, o, n) => c.process(i, o, n))
+    } else if (isUnit(slot.type)) {
+      const c = new UNIT_CORES[slot.type]({ sr }); c.set(slot.p as Record<string, number>)
+      stages.push(Object.assign((i: Float32Array[], o: Float32Array[], n: number): void => c.process(i, o, n), { late: c.latency ? c.latency() as number : 0 }))
     }
   }
   return stages
@@ -130,7 +134,7 @@ export function renderDirect(ch: Float32Array[], sr: number, chain: Chain, at = 
   const L = ch[0], R = ch[1] ?? ch[0]
   const lim = chain.limiter.on ? new LimiterCore({ sr, channels: 2, tp: truePeakTaps(), lookaheadMs: 5 }) : null
   if (lim) lim.set({ gainDb: chain.louderDb, ceilingDb: chain.limiter.ceilingDb, releaseMs: chain.limiter.releaseMs })
-  const lat = lim ? lim.latency() : 0                    // the limiter delays the sound; the delay is cut off again at the start
+  const lat = (lim ? lim.latency() as number : 0) + stages.reduce((a, s) => a + (s.late ?? 0), 0)      // the limiter (and the clipper) delay the sound; the delay is cut off again at the start
   const gainOff = Math.pow(10, chain.louderDb / 20)
   const outL = new Float32Array(n), outR = new Float32Array(n)
   const bufA = [new Float32Array(BLOCK), new Float32Array(BLOCK)], bufB = [new Float32Array(BLOCK), new Float32Array(BLOCK)]

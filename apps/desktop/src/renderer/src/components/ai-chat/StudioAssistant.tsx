@@ -80,7 +80,7 @@ export function StudioAssistant(): React.ReactElement {
         <button className="sa-actions sa-opens" onClick={() => setMenu(menu === 'actions' ? null : 'actions')}>⚡ {tr('Actions')}</button>
         {menu === 'actions' && (
           <div className="sa-menu sa-menu-actions">
-            {ACTIONS.map(([icon, a]) => <button key={a} disabled={isThinking} onClick={() => ask(tr(a))}><span>{icon}</span>{tr(a)}</button>)}
+            {ACTIONS.map(([icon, a]) => <button key={a} onClick={() => ask(tr(a))}><span>{icon}</span>{tr(a)}</button>)}
           </div>
         )}
       </div>
@@ -114,7 +114,7 @@ export function StudioAssistant(): React.ReactElement {
           <button className="sa-icon" title={tr('Show at the side')} onClick={() => setDock('side')}>
             <svg width="15" height="13" viewBox="0 0 15 13"><rect x="0.7" y="0.7" width="13.6" height="11.6" rx="2" fill="none" stroke="currentColor" strokeWidth="1.3" /><rect x="9" y="1.5" width="4.6" height="10" fill="currentColor" /></svg>
           </button>
-          <button className="sa-send" disabled={!isThinking && !text.trim()} title={isThinking ? tr('Stop') : tr('Send')} onClick={() => (isThinking ? stop() : ask(text))}>{isThinking ? '■' : '↑'}</button>
+          <button className="sa-send" disabled={!isThinking && !text.trim()} title={!isThinking ? tr('Send') : text.trim() ? tr('Send as soon as the AI is done') : tr('Stop')} onClick={() => (isThinking && !text.trim() ? stop() : ask(text))}>{isThinking && !text.trim() ? '■' : '↑'}</button>
           <button className="sa-icon" title={tr('Close')} onClick={() => setChatOpen(false)}>×</button>
         </div>
       </div>

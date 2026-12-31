@@ -42,11 +42,14 @@ function ProviderRow({ p }: { p: AIProviderInfo }): React.ReactElement {
   const runCheck = async (): Promise<void> => {
     setCheck({ state: 'busy' })
     try {
-      const { models } = await api.ai.models({ provider: p.id, apiKey: pc ? 'local' : key.trim(), baseUrl })
-      setFound(models)
       const m = modelFor(s, p.id)
+      const { models, answer } = await api.ai.models({ provider: p.id, apiKey: pc ? 'local' : key.trim(), baseUrl, model: m })
+      setFound(models)
       const known = !models.length || models.includes(m)
-      setCheck({ state: known ? 'ok' : 'bad', text: known ? trf('It works: {n} models', { n: models.length }) : trf('It works, but the model "{m}" is not offered. Choose another one.', { m }) })
+      if (known && answer) {
+        setCheck(answer.ok ? { state: 'ok', text: trf('It works: {n} models, "{m}" answers after {s} s', { n: models.length, m, s: answer.seconds ?? 0 }) }
+          : { state: 'bad', text: `${trf('The key is right, but the model "{m}" gives no answer. Choose another one.', { m })} ${tr(answer.error ?? '')}` })
+      } else setCheck({ state: known ? 'ok' : 'bad', text: known ? trf('It works: {n} models', { n: models.length }) : trf('It works, but the model "{m}" is not offered. Choose another one.', { m }) })
       if (pc) s.setPcUsed(p.id, true)
     } catch (e) {
       setCheck({ state: 'bad', text: e instanceof Error ? e.message : String(e) })
@@ -91,7 +94,7 @@ function ProviderRow({ p }: { p: AIProviderInfo }): React.ReactElement {
         </>}
         <ModelPicker id={p.id} models={p.models} found={found} />
         <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={check.state === 'busy' || (!pc && !key.trim())} onClick={() => void runCheck()}
-          title={tr('Asks the service for its models. Costs nothing.')}>{check.state === 'busy' ? '…' : tr('Check')}</button>
+          title={tr('Asks the service for its models, and the chosen model for one word.')}>{check.state === 'busy' ? '…' : tr('Check')}</button>
       </div>
       {check.text && <div style={{ fontSize: 11, color: check.state === 'ok' ? 'var(--green)' : 'var(--red)', lineHeight: 1.5, overflowWrap: 'anywhere' }}>{check.text}</div>}
       {p.note && <div style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.5 }}>{tr(p.note)}</div>}

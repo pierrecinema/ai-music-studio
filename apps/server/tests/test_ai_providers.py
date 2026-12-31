@@ -163,6 +163,49 @@ def test_stop_ends_the_work(service, monkeypatch):
     assert ran == ["app_get_project"] and len(S.script) == 1 and not ai_chat._stopped
 
 
+def test_gemini_thinks_briefly_and_a_model_without_that_setting_still_answers(service, monkeypatch):
+    ai_chat, S, _ran = service
+    assert P.effort("gemini") == "low" and P.effort("groq") is None
+    monkeypatch.setattr(ai_chat, "_address", lambda p, key, base: (key, P.PROVIDERS["groq"]["url"]))
+    S.script = [_say("Hello")]
+    assert _ask(ai_chat, provider="gemini")["reply"] == "Hello" and S.seen[-1]["reasoning_effort"] == "low"
+    S.script = [(400, {"error": {"message": "Thinking level is not supported for this model"}}), _say("Hello")]
+    assert _ask(ai_chat, provider="gemini")["reply"] == "Hello" and "reasoning_effort" not in S.seen[-1]
+    S.script = [_say("Hello")]
+    assert _ask(ai_chat)["reply"] == "Hello" and "reasoning_effort" not in S.seen[-1]
+
+
+def test_a_model_that_hangs_is_given_up_with_a_clear_message(service, monkeypatch):
+    ai_chat, S, _ran = service
+    monkeypatch.setattr(ai_chat, "_patience", lambda p: 0.3)
+
+    async def hang(*_a, **_kw):
+        await asyncio.sleep(30)
+    from openai.resources.chat import completions
+    monkeypatch.setattr(completions.AsyncCompletions, "create", hang)
+    with pytest.raises(Exception) as e:
+        _ask(ai_chat)
+    assert e.value.detail == ai_chat.NO_ANSWER
+
+
+def test_the_check_asks_the_chosen_model(service):
+    ai_chat, S, _ran = service
+    check = lambda model: asyncio.run(ai_chat.models(ai_chat.ModelsRequest(provider="groq", apiKey="good", model=model)))  # noqa: E731
+    S.script = [_say("OK")]
+    r = check("a")
+    assert r["models"] == ["a", "b"] and r["answer"]["ok"] and r["answer"]["seconds"] >= 0 and "tools" not in S.seen[-1]
+    S.script = [(404, {"error": {"message": "Function not found for account"}})]
+    r = check("a")
+    assert not r["answer"]["ok"] and "Function not found" in r["answer"]["error"]
+    assert check("not there") == {"models": ["a", "b"]}
+
+
+def test_newer_models_want_another_name_for_the_length(service):
+    ai_chat, S, _ran = service
+    S.script = [(400, {"error": {"message": "Unsupported parameter: 'max_tokens'. Use 'max_completion_tokens' instead."}}), _say("Hello")]
+    assert _ask(ai_chat)["reply"] == "Hello" and "max_completion_tokens" in S.seen[-1] and "max_tokens" not in S.seen[-1]
+
+
 def test_key_check(service):
     ai_chat, _S, _ran = service
     ask = lambda **kw: asyncio.run(ai_chat.models(ai_chat.ModelsRequest(**{"provider": "groq", "apiKey": "good", **kw})))  # noqa: E731

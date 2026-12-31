@@ -1,6 +1,7 @@
 // Loads the mastering processors (dsp.ts) into an AudioContext or OfflineAudioContext as AudioWorklets. The worklet
 // code is made from the source text of the same classes, so live playback and the export run identical code.
 import { BiquadBank, CompressorCore, DynEqCore, LimiterCore, MeterCore, MultibandCore, SaturationCore, StereoCore, WidenCore } from './dsp'
+import { UNIT_CORES } from './units'
 import { VstLink } from '../vst/link'
 
 function workletSource(): string {
@@ -9,6 +10,7 @@ function workletSource(): string {
     cls('BiquadBank', BiquadBank), cls('CompressorCore', CompressorCore), cls('LimiterCore', LimiterCore),
     cls('MultibandCore', MultibandCore), cls('StereoCore', StereoCore), cls('WidenCore', WidenCore), cls('MeterCore', MeterCore),
     cls('DynEqCore', DynEqCore), cls('SaturationCore', SaturationCore), cls('VstLink', VstLink),
+    `const UNITS = {${Object.entries(UNIT_CORES).map(([k, c]) => `${k}: (${c.toString()})`).join(',\n')}};\n`,
     `
 class AmsFx extends AudioWorkletProcessor {
   constructor(options) {
@@ -24,6 +26,7 @@ class AmsFx extends AudioWorkletProcessor {
     else if (o.kind === 'meter') this.core = new MeterCore({ sr, k: o.k, tp: o.tp })
     else if (o.kind === 'dyneq') this.core = new DynEqCore({ sr, channels: 2 })
     else if (o.kind === 'saturation') this.core = new SaturationCore({ sr, channels: 2 })
+    else if (UNITS[o.kind]) { this.core = new UNITS[o.kind]({ sr }); this.unit = true; this.off = o.on === false; this.idle = this.off ? 99 : 0 }
     this.apply(o.params || {})
     this.count = 0
     this.port.onmessage = (e) => this.apply(e.data || {})
@@ -32,6 +35,8 @@ class AmsFx extends AudioWorkletProcessor {
     const c = this.core
     if (!c) return
     if (m.reset && c.reset) c.reset()
+    // a unit that is switched off fades out (the gains around it do that) and then rests
+    if (this.unit && 'on' in m) { if (m.on && this.idle > 60 && c.reset) c.reset(); this.off = !m.on; if (m.on) this.idle = 0 }
     if (this.kind === 'multiband') {
       if (m.xo) c.setXo(m.xo)
       if (m.bands) m.bands.forEach((b, i) => c.set(i, b))
@@ -43,6 +48,11 @@ class AmsFx extends AudioWorkletProcessor {
   process(inputs, outputs) {
     const inp = inputs[0], out = outputs[0]
     if (!inp || !inp.length) { if (this.kind === 'meter') return true; for (const o of out) o.fill(0); return true }
+    if (this.off && ++this.idle > 60) {
+      if (this.idle === 61) this.port.postMessage({ reduction: 0, reductions: this.core.reductions && this.core.reductions.map(() => 0) })
+      for (const o of out) o.fill(0)
+      return true
+    }
     const frames = inp[0].length
     const two = inp.length > 1 ? inp : [inp[0], inp[0]]
     if (this.kind === 'meter') {
@@ -58,6 +68,7 @@ class AmsFx extends AudioWorkletProcessor {
       // start collecting again: the meter shows the strongest reduction of each ~85 ms
       this.core.reduction = this.kind === 'limiter' ? 1 : 0
       if (this.core.bands) for (const b of this.core.bands) b.reduction = 0
+      if (this.unit && this.core.reductions) this.core.reductions.fill(0)
     }
     return true
   }

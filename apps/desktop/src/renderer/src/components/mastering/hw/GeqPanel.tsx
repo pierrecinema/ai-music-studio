@@ -5,6 +5,7 @@ import { masterPlayer } from '../../../audio/master/player'
 import { themeColor } from '../../../lib/themeColor'
 import { tr } from '../../../i18n/tr'
 import { HwKnob } from './HwKnob'
+import { aboutType } from '../../../lib/about'
 import { Plate } from './Plate'
 import { RackView } from './rackView'
 
@@ -145,7 +146,7 @@ export function GeqPanel({ slot, set, chips, collapsed, onToggle, summary }: { s
   const freqs = geqFreqs(p.g), many = freqs.length > 12
   const bands = (n: 12 | 34): void => { if (!before) set({ ...slot, p: withBands(slot.p, n) }) }
   return (
-    <Plate collapsed={collapsed} onToggle={onToggle} summary={summary} title={tr(many ? 'EQUALIZER · 34 BANDS' : 'EQUALIZER · 12 BANDS')} columns="1fr 230px"
+    <Plate collapsed={collapsed} onToggle={onToggle} summary={summary} title={tr(many ? 'EQUALIZER · 34 BANDS' : 'EQUALIZER · 12 BANDS')} about={aboutType('geq')} columns="1fr 230px"
       chips={<>
         <span className="hw-switch" title={tr('12 bands to shape the sound quickly, 34 narrow bands to work on single spots. Your curve is taken over; from 34 to 12 only its rough shape is left.')}>
           {([12, 34] as const).map((n) => <button key={n} className={freqs.length === n ? 'on' : ''} disabled={before} onClick={() => bands(n)}>{n}</button>)}

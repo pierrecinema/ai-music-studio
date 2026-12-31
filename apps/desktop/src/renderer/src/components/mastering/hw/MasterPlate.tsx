@@ -3,6 +3,7 @@ import { TARGETS, type Chain } from '../../../audio/master/chain'
 import { masterPlayer } from '../../../audio/master/player'
 import { tr, trf } from '../../../i18n/tr'
 import { HwKnob } from './HwKnob'
+import { aboutType } from '../../../lib/about'
 import { Plate } from './Plate'
 import { RackView } from './rackView'
 
@@ -51,7 +52,7 @@ export function MasterPlate({ chain, onChange, target, onTarget, onReachTarget, 
   const before = useContext(RackView) === 'before'
   const t = TARGETS.find((x) => x.id === target) ?? TARGETS[0]
   return (
-    <Plate collapsed={collapsed} onToggle={onToggle} summary={summary} title={tr('MASTER · LOUDNESS & LIMITER')} chips={<><span style={{ flex: 1 }} /><span className={`hw-chip${chain.limiter.on ? ' on' : ''}`} onClick={() => { if (!before) onChange({ ...chain, limiter: { ...chain.limiter, on: !chain.limiter.on } }) }}>{chain.limiter.on ? tr('Limiter on') : tr('Limiter off')}</span></>}>
+    <Plate collapsed={collapsed} onToggle={onToggle} summary={summary} title={tr('MASTER · LOUDNESS & LIMITER')} about={aboutType('limiter')} chips={<><span style={{ flex: 1 }} /><span className={`hw-chip${chain.limiter.on ? ' on' : ''}`} onClick={() => { if (!before) onChange({ ...chain, limiter: { ...chain.limiter, on: !chain.limiter.on } }) }}>{chain.limiter.on ? tr('Limiter on') : tr('Limiter off')}</span></>}>
       <div className="hw-grid">
         <HwKnob name={tr('Louder')} value={chain.louderDb} refv={0} min={-12} max={24} step={0.1} unit=" dB" lo="-12" hi="+24" onChange={(v) => onChange({ ...chain, louderDb: v })} hint="drives the song into the limiter: louder, without going over the ceiling" />
         <HwKnob name={tr('Ceiling')} value={chain.limiter.ceilingDb} refv={-1} min={-3} max={0} step={0.1} unit=" dBTP" lo="-3" hi="0" onChange={(v) => onChange({ ...chain, limiter: { ...chain.limiter, ceilingDb: v } })} hint="the highest peak allowed (true peak). −1 is safe for MP3 and AAC" />

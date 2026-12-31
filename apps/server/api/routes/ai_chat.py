@@ -1,4 +1,7 @@
 """AI chat route: Claude (Anthropic), ChatGPT (OpenAI), every service in services/ai_providers.py, or a free local model."""
+import asyncio
+import time
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Literal
@@ -27,7 +30,8 @@ MIDI effects, notes and clips, effects, sends, automation, markers, the song gen
 (app_band_part), export.
 
 How you work in the Studio:
-- Do it, do not only describe it. Look at the project first (app_get_project), then change it in small steps.
+- Do it, do not only describe it. The project context below names tempo and tracks; use app_get_project when you need more.
+- Every step takes the user's time: call all tools that do not depend on each other's result together in one step.
 - When genre, mood, tempo or what is wanted is open, ask with ask_user: one question at a time, with 2-5 choices, at most
   three before you start to build. When the request is clear, build at once.
 - Write music the short way: app_add_chords, app_add_pattern, app_band_part, app_add_notes with text. A new part fits the
@@ -91,7 +95,8 @@ async def chat(req: ChatRequest):
             model = req.model or ("local-model" if req.provider == "local" else req.model)
             try:
                 text = await _openai_chat(key, model, req.messages, system, base_url=base, ctx=ctx if use_tools else None,
-                                          short=ai_providers.is_short(req.provider))
+                                          short=ai_providers.is_short(req.provider), effort=ai_providers.effort(req.provider),
+                                          wait=_patience(req.provider))
             except Exception as e:  # noqa: BLE001 - some models cannot use tools: answer without them
                 if use_tools and req.provider not in ("openai", "gemini", "grok") and "tool" in _whole_error(e).lower() and not ctx["ran"]:
                     text = await _openai_chat(key, model, req.messages, system, base_url=base, ctx=None)
@@ -101,7 +106,7 @@ async def chat(req: ChatRequest):
     except HTTPException:
         raise
     except Exception as e:
-        msg = _provider_error(e)
+        msg = NO_ANSWER if _took_too_long(e) else _provider_error(e)
         if getattr(e, "status_code", 0) in (413, 429) and req.provider not in ("ollama", "local"):
             msg = f"{LIMIT_REACHED} ({msg})"
         if ctx["jobs"]:                      # a song was started before the error: the app still shows it
@@ -138,8 +143,21 @@ def _provider_error(e: Exception) -> str:
 
 
 LIMIT_REACHED = "The limit of this AI service is reached for now. Wait a minute or switch to another AI."
+NO_ANSWER = "This AI did not answer in time. Its server may be overloaded: try again later, or choose another model or another AI."
 OLLAMA_URL = "http://127.0.0.1:11434/v1"
 LOCAL_URL = "http://127.0.0.1:1234/v1"
+
+
+def _patience(provider: str) -> float:
+    """Seconds to wait for one step of the AI. A model on this PC may be slow; the server of an online service that says
+    nothing for so long hangs. Where the free level is small the time includes waiting for the next minute."""
+    if provider in ("ollama", "local", "custom"):
+        return 600
+    return 300 if ai_providers.is_short(provider) else 180
+
+
+def _took_too_long(e: Exception) -> bool:
+    return isinstance(e, (asyncio.TimeoutError, TimeoutError)) or type(e).__name__ == "APITimeoutError"
 
 
 def _address(provider: str, key: str, base_url: str) -> tuple[str, str | None]:
@@ -162,26 +180,44 @@ class ModelsRequest(BaseModel):
     provider: str
     apiKey: str = ""
     baseUrl: str = ""
+    model: str = ""            # ask this model one short question as well: a key can be right and the model still say nothing
 
 
 @router.post("/models")
 async def models(req: ModelsRequest):
-    """Checks a key: the models the service offers for it. Costs nothing."""
+    """Checks a key: the models the service offers for it, and whether the chosen one answers."""
     if not req.apiKey and req.provider not in ("ollama", "local"):
         raise HTTPException(400, "API key required. Set it in Settings → AI.")
     try:
         if req.provider == "claude":
             import anthropic
             page = await anthropic.AsyncAnthropic(api_key=req.apiKey, timeout=20, max_retries=1).models.list(limit=100)
-            return {"models": [m.id for m in page.data]}
+            return await _with_answer(req, [m.id for m in page.data])
         from openai import AsyncOpenAI
         key, base = _address(req.provider, req.apiKey, req.baseUrl)
         page = await AsyncOpenAI(api_key=key, base_url=base, timeout=20, max_retries=1).models.list()
-        return {"models": sorted({m.id.removeprefix("models/") for m in page.data})}
+        return await _with_answer(req, sorted({m.id.removeprefix("models/") for m in page.data}))
     except HTTPException:
         raise
     except Exception as e:  # noqa: BLE001 - the answer of the service is what the user needs to see
         raise HTTPException(400, _provider_error(e))
+
+
+async def _with_answer(req: ModelsRequest, offered: list[str]) -> dict:
+    """The offered models, and for a chosen one: does it answer, after how many seconds, else why not."""
+    if not req.model or (offered and req.model not in offered):
+        return {"models": offered}
+    ask, begin = [Message(role="user", content="Reply with the word OK.")], time.monotonic()
+    wait = 120 if req.provider in ("ollama", "local", "custom") else 40
+    try:
+        if req.provider == "claude":
+            await asyncio.wait_for(_claude_chat(req.apiKey, req.model, ask, "Answer with one word."), wait)
+        else:
+            key, base = _address(req.provider, req.apiKey, req.baseUrl)
+            await _openai_chat(key, req.model, ask, "Answer with one word.", base_url=base, effort=ai_providers.effort(req.provider), wait=wait)
+    except Exception as e:  # noqa: BLE001 - the answer of the service is what the user needs to see
+        return {"models": offered, "answer": {"ok": False, "error": NO_ANSWER if _took_too_long(e) else _provider_error(e)}}
+    return {"models": offered, "answer": {"ok": True, "seconds": round(time.monotonic() - begin, 1)}}
 
 
 # ── the app's tools for the AI (the same ones the MCP server offers) ─────────
@@ -284,27 +320,35 @@ async def _claude_chat(api_key: str, model: str, messages: list[Message], system
 
 
 async def _openai_chat(api_key: str, model: str, messages: list[Message], system: str, base_url: str | None = None,
-                       ctx: dict | None = None, short: bool = False) -> str:
+                       ctx: dict | None = None, short: bool = False, effort: str | None = None, wait: float = 600) -> str:
     import json
     from openai import AsyncOpenAI
     # a service with small limits per minute asks to wait and try again: the client does that by itself
-    client = AsyncOpenAI(api_key=api_key, base_url=base_url, max_retries=5 if short else 2)
+    client = AsyncOpenAI(api_key=api_key, base_url=base_url, max_retries=5 if short else 2, timeout=wait)
     msgs: list[dict] = [{"role": "system", "content": system}]
     msgs.extend({"role": m.role, "content": m.content} for m in (messages[-8:] if short else messages))
     every = _tool_list() if ctx is not None else []
     shown = ai_providers.start_tools(every) if short else every
-    again = 0
+    again, limit = 0, "max_tokens"
     for _ in range(STEPS):
         if _is_stopped(ctx):
             return STOPPED
         # a service with small limits counts the longest possible answer as used
-        kw = {"model": model, "max_tokens": 1500 if short else 4000, "messages": msgs}
+        kw = {"model": model, limit: 1500 if short else 4000, "messages": msgs}
         if shown:
             kw["tools"] = [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["inputSchema"]}}
                            for t in shown]
+        if effort:
+            kw["reasoning_effort"] = effort
         try:
-            response = await client.chat.completions.create(**kw)
+            response = await asyncio.wait_for(client.chat.completions.create(**kw), wait)      # trying again included
         except Exception as e:  # noqa: BLE001
+            if effort and getattr(e, "status_code", 0) == 400 and any(w in _whole_error(e).lower() for w in ("reasoning", "thinking")):
+                effort = None              # this model has no such setting
+                continue
+            if limit == "max_tokens" and "max_completion_tokens" in _whole_error(e):
+                limit = "max_completion_tokens"      # newer models of OpenAI want this name
+                continue
             # Groq refuses an answer in which the model wrote a tool call wrongly: the next try is usually right
             if "tool_use_failed" not in _whole_error(e) or again >= 2:
                 raise

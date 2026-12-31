@@ -13,6 +13,7 @@ import { useSounds } from '../../lib/useSoundPack'
 import { TrackInput } from './TrackInput'
 import { canRecordAudio } from '../../audio/recInput'
 import { INSERT_LABEL } from '../../audio/fx'
+import { aboutFx } from '../../lib/about'
 import { tr } from '../../i18n/tr'
 import { PianoRoll } from '../piano-roll/PianoRoll'
 import type { Clip, Track } from '../../types'
@@ -138,8 +139,8 @@ function FxPart({ track }: { track: Track }): React.ReactElement {
       {list.map((f, i) => (
         <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 8px', borderRadius: 5, border: '1px solid var(--border-mid)', background: 'var(--bg-tertiary)', fontSize: 11.5, opacity: f.on ? 1 : 0.6 }}>
           <span style={{ color: 'var(--text-muted)', fontSize: 10, width: 12 }}>{i + 1}</span>
-          <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: f.type === 'vst' ? 'pointer' : 'default' }}
-            title={f.type === 'vst' ? tr('Open the plugin window') : undefined}
+          <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: f.type === 'vst' ? 'pointer' : 'help' }}
+            title={f.type === 'vst' ? `${aboutFx(f)}\n\n${tr('Click')}: ${tr('Open the plugin window')}` : aboutFx(f)}
             onClick={() => { if (f.type === 'vst') void openPlugin(f, track.name) }}>
             {f.type === 'vst' ? `${f.vst?.name ?? tr('VST plugin')} (VST)` : tr(INSERT_LABEL[f.type])}
           </span>

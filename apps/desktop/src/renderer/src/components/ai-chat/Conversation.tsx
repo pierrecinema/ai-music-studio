@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { tr, trf } from '../../i18n/tr'
 import type { AIStep } from '../../lib/aiSteps'
 import { useAIStore } from '../../stores/ai.store'
@@ -13,6 +13,28 @@ const card: React.CSSProperties = { margin: '4px 0', padding: '8px 10px', border
 const stepLine: React.CSSProperties = { fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.5 }
 
 const stepText = (s: AIStep): string => tr(s.kind) + (s.what ? `: ${s.what}` : '')
+
+/** who is working and for how long; a slow service looks different from a stuck one */
+function Working(): React.ReactElement | null {
+  const { working, next, setNext, stop } = useAssistant()
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
+  if (!working) return null
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 4 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, color: 'var(--text-secondary)' }}>
+        <span>{trf('{ai} is working… {s} s', { ai: working.ai, s: Math.max(0, Math.round((now - working.since) / 1000)) })}</span>
+        <button className="btn btn-ghost" style={{ fontSize: 11, padding: '2px 8px' }} onClick={stop}>■ {tr('Stop')}</button>
+      </div>
+      {next && (
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 11, color: 'var(--text-muted)' }}>
+          <span style={{ whiteSpace: 'pre-wrap' }}>{tr('Next, as soon as this is done:')} {next}</span>
+          <button className="btn btn-ghost" style={{ fontSize: 11, padding: '0 6px' }} title={tr('Remove')} onClick={() => setNext(null)}>×</button>
+        </div>
+      )}
+    </div>
+  )
+}
 
 /** The conversation with the AI: messages, what it did, its questions with answers to click, the song it is making. */
 export function Conversation(): React.ReactElement {
@@ -71,6 +93,7 @@ export function Conversation(): React.ReactElement {
           <div style={{ display: 'flex', gap: 4, paddingTop: 6 }}>
             {[0, 1, 2].map((i) => <div key={i} style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)', animation: `pulse 1s ${i * 0.2}s infinite` }} />)}
           </div>
+          <Working />
         </div>
       )}
       {shownJob && (

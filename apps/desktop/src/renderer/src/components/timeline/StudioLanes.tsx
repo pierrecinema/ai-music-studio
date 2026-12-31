@@ -14,6 +14,7 @@ import { drawTempo, tempoPoints } from '../../audio/timemap'
 import { trackLevel } from '../../audio/engine'
 import type { AutoParam, AutoPoint, InsertFx, InsertType, ReturnTrack, TakeLane, TempoPoint, Track } from '../../types'
 import { AUTO_HEIGHT, AUTO_MIN_HEIGHT, FX_HEIGHT, HEADER_WIDTH, openLanes, RETURN_HEIGHT, TAKE_HEIGHT, TEMPO_HEIGHT, trackPointer } from './studioLayout'
+import { aboutFx } from '../../lib/about'
 import { AUTOMATABLE, fromUnit, INSERT_LABEL, INSERT_PARAMS, insertDefaults, shownParams, toUnit } from '../../audio/fx'
 import { WIDEN_METHODS, WIDEN_NOTES, WIDEN_START } from '../../audio/master/chain'
 import { FxAmount } from './FxAmount'
@@ -221,7 +222,7 @@ export { valueAt }
 
 // ── effects in a track (inserts) ─────────────────────────────────────────────
 
-const FX_TYPES: InsertType[] = ['eq', 'compressor', 'delay', 'reverb', 'filter', 'dyneq', 'saturation', 'stereo', 'widen', 'limiter']
+const FX_TYPES: InsertType[] = ['eq', 'compressor', 'delay', 'reverb', 'filter', 'dyneq', 'gate', 'transient', 'tilt', 'bands8', 'saturation', 'stereo', 'widen', 'leveler', 'clip', 'limiter']
 
 // "+ Effect…": a built-in effect or one of the ticked VST plugins (effects lane and channel tab)
 export function FxAddSelect({ track, style, onSet }: { track: Track; style?: React.CSSProperties; onSet?: (fx: InsertFx[]) => void }): React.ReactElement {
@@ -412,7 +413,7 @@ export function FxLane({ track, onSet, sticky = true }: { track: Track; onSet?: 
       {list.map((f, i) => (
         <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 6px', borderRadius: 6, border: `1px solid ${f.on ? track.color : 'var(--border-mid)'}`, background: 'var(--bg-secondary)', opacity: f.on ? 1 : 0.55, fontSize: 10, color: 'var(--text-secondary)', flexShrink: 0 }}>
           <button className="btn btn-ghost" style={{ ...small, padding: '0 4px', color: f.on ? 'var(--green)' : 'var(--text-muted)' }} title={f.on ? tr('On: click to bypass') : tr('Bypassed: click to switch on')} onClick={() => set(f.id, { on: !f.on })}>⏻</button>
-          <b style={{ color: 'var(--text-primary)' }}>{f.type === 'vst' ? f.vst?.name ?? tr('VST plugin') : tr(INSERT_LABEL[f.type])}</b>
+          <b title={aboutFx(f)} style={{ color: 'var(--text-primary)', cursor: 'help' }}>{f.type === 'vst' ? f.vst?.name ?? tr('VST plugin') : tr(INSERT_LABEL[f.type])}</b>
           <FxAmount fx={f} set={(patch) => set(f.id, patch)} />
           {f.type === 'vst' && <VstControls fx={f} track={track} />}
           <FxParams track={track} fx={f} set={(patch) => set(f.id, patch)} />

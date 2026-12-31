@@ -1,7 +1,7 @@
 // Mastering playback: plays the loaded file through the chain, switches between before and after (A/B at matched
 // loudness), loops a region and feeds the live meters (loudness meter worklet, spectrum, goniometer).
 import { applyOutput, onAudioSettings, outputBus } from '../output'
-import { buildChain, chainShape, type Chain, type ChainNodes } from './chain'
+import { buildChain, chainShape, type Chain, type ChainNodes, type Reductions } from './chain'
 import { kWeighting, truePeakTaps, type MeterReport } from './dsp'
 import { loadWorklets } from './worklets'
 import type { BigSong } from '../bigSong'
@@ -38,7 +38,7 @@ class MasterPlayer {
   goniR: AnalyserNode | null = null
   meter: AudioWorkletNode | null = null
   report: MeterReport | null = null
-  reduction = { limiter: 1, comp: 0, bands: [0, 0, 0], dyneq: 0 }
+  reduction: Reductions = { limiter: 1, comp: 0, bands: [0, 0, 0], dyneq: 0, units: {} }
   listeners = new Set<Listener>()
 
   on(l: Listener): () => void { this.listeners.add(l); return () => this.listeners.delete(l) }

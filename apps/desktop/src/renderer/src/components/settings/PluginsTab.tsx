@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react'
 import { PluginStar } from '../common/PluginOptions'
 import { usePluginsStore, DEFAULT_FOLDERS } from '../../stores/plugins.store'
 import { tr, trf } from '../../i18n/tr'
+import { ABOUT_KIND } from '../../lib/about'
 import { FREE_PLUGINS, type FreeKind, type FreePluginInfo } from '../../lib/freeCatalog'
 
 // Settings → Plugins: where VST plugins are searched, the search, and which plugins appear in the app.
@@ -66,7 +67,7 @@ function FreePlugins(): React.ReactElement {
           <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '5px 0', borderTop: '1px solid var(--border-subtle)' }}>
             <span style={{ width: 16, textAlign: 'center', color: ok ? 'var(--green)' : 'var(--text-muted)' }} title={ok ? tr('Installed (found by the plugin search)') : tr('Not installed yet')}>{ok ? '✓' : '○'}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>{f.name} <span style={{ ...muted, fontWeight: 400 }}>· {f.vendor} · {tr(f.what)}</span></div>
+              <div title={tr(ABOUT_KIND[f.what] ?? f.what)} style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>{f.name} <span style={{ ...muted, fontWeight: 400 }}>· {f.vendor} · {tr(f.what)}</span></div>
               {(f.note || f.account || f.kind === 'midi') && (
                 <div style={muted}>
                   {[f.note ? tr(f.note) : '', f.account ? tr('Needs a free account / the maker’s installer app') : '', f.kind === 'midi' ? tr('MIDI plugin: use it on a MIDI track with a VST instrument, Channel → MIDI effects.') : ''].filter(Boolean).join(' · ')}

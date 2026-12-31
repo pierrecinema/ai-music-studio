@@ -8,17 +8,18 @@ import { Knob } from '../mastering/MasterRack'
 import { AutomateButton, FxAddSelect, FxCopySelect, FxReplaceSelect, InstrumentSelect, openPlugin, PresetSelect, useAutomatedP, WidenMethod } from '../timeline/StudioLanes'
 import type { InsertFx, Track } from '../../types'
 import { tr } from '../../i18n/tr'
+import { aboutFx, aboutPlugin } from '../../lib/about'
 
 const screw: React.CSSProperties = { width: 9, height: 9, borderRadius: '50%', background: 'radial-gradient(circle at 40% 35%, #bbb, #555)', flexShrink: 0 }
 
-function Module({ title, on, onToggle, children, extra }: { title: string; on: boolean; onToggle: () => void; children?: React.ReactNode; extra?: React.ReactNode }): React.ReactElement {
+function Module({ title, about, on, onToggle, children, extra }: { title: string; about?: string; on: boolean; onToggle: () => void; children?: React.ReactNode; extra?: React.ReactNode }): React.ReactElement {
   return (
     <div style={{ background: 'linear-gradient(#3b3e44, #2c2f34)', border: '1px solid #17181b', boxShadow: 'inset 0 1px 0 #555a62', padding: '6px 8px 8px', opacity: on ? 1 : 0.6 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <span style={screw} />
         <button onClick={onToggle} title={on ? tr('On: click to bypass') : tr('Bypassed: click to switch on')}
           style={{ width: 10, height: 10, borderRadius: '50%', border: 'none', cursor: 'pointer', background: on ? '#3cff6b' : '#444', boxShadow: on ? '0 0 6px #3cff6b' : undefined }} />
-        <span style={{ flex: 1, fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--accent-light)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
+        <span title={about} style={{ cursor: about ? 'help' : undefined, flex: 1, fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--accent-light)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
         {extra}
         <span style={screw} />
       </div>
@@ -70,7 +71,7 @@ export function RackPanel(): React.ReactElement {
         </div>
       </div>
       {t && (t.type === 'midi' || t.type === 'instrument') && (
-        <Module title={t.instrument?.vst?.name ?? tr('Built-in synth')} on={t.instrument ? t.instrument.on : true}
+        <Module title={t.instrument?.vst?.name ?? tr('Built-in synth')} about={t.instrument?.vst ? aboutPlugin(t.instrument.vst) : undefined} on={t.instrument ? t.instrument.on : true}
           onToggle={() => t.instrument && updateTrack(t.id, { instrument: { ...t.instrument, on: !t.instrument.on } })}
           extra={t.instrument ? <button className="btn btn-ghost" style={small} onClick={() => void openPlugin(t.instrument!, t.name)}>{tr('Open')}</button> : undefined}>
           <InstrumentSelect track={t} style={{ fontSize: 10, width: '100%', marginTop: 2 }} />
@@ -81,13 +82,13 @@ export function RackPanel(): React.ReactElement {
         const set = (patch: Partial<InsertFx>): void => updateTrack(t.id, { fx: list.map((x) => (x.id === f.id ? { ...x, ...patch } : x)) })
         const remove = <button className="btn btn-ghost" style={{ ...small, color: 'var(--red)' }} title={tr('Remove this effect')} onClick={() => updateTrack(t.id, { fx: list.filter((x) => x.id !== f.id) })}>×</button>
         if (f.type === 'vst') {
-          return <Module key={f.id} title={f.vst?.name ?? tr('VST plugin')} on={f.on} onToggle={() => set({ on: !f.on })}
+          return <Module key={f.id} title={f.vst?.name ?? tr('VST plugin')} about={aboutFx(f)} on={f.on} onToggle={() => set({ on: !f.on })}
             extra={<><FxAmount fx={f} set={set} /><button className="btn btn-ghost" style={small} onClick={() => void openPlugin(f, t.name)}>{tr('Open')}</button><FxCopySelect track={t} fx={f} /><FxReplaceSelect track={t} fx={f} />{remove}</>}>
             <div style={{ width: '100%', display: 'flex', gap: 4, alignItems: 'center' }}><PresetSelect fx={f} style={{ maxWidth: '100%', width: '100%' }} /><AutomateButton track={t} fx={f} /></div>
           </Module>
         }
         return (
-          <Module key={f.id} title={tr(INSERT_LABEL[f.type])} on={f.on} onToggle={() => set({ on: !f.on })} extra={<>{!hasOwnMix(f.type) && <FxAmount fx={f} set={set} />}<AutomateButton track={t} fx={f} /><FxCopySelect track={t} fx={f} /><FxReplaceSelect track={t} fx={f} />{remove}</>}>
+          <Module key={f.id} title={tr(INSERT_LABEL[f.type])} about={aboutFx(f)} on={f.on} onToggle={() => set({ on: !f.on })} extra={<>{!hasOwnMix(f.type) && <FxAmount fx={f} set={set} />}<AutomateButton track={t} fx={f} /><FxCopySelect track={t} fx={f} /><FxReplaceSelect track={t} fx={f} />{remove}</>}>
             <RackKnobs track={t} fx={f} set={set} />
           </Module>
         )

@@ -139,7 +139,9 @@ export function memorySource(buf: AudioBuffer): PieceSource {
 export const LONG_EXPORT = 10 * 60          // seconds: a song longer than this is rendered in pieces with a progress bar
 
 export async function renderBigSong(song: PieceSource, chain: Chain, onProgress: (f: number) => void, PART = 300): Promise<string> {
-  const sr = song.sampleRate, PRE = 10, POST = 1
+  // the leveler reacts slowly: it needs a longer run-up until it stands where it would stand in one go
+  const lv = chain.slots.find((s) => s.type === 'leveler' && s.on)
+  const sr = song.sampleRate, PRE = lv ? Math.max(10, 6 * ((lv.p as Record<string, number>).timeS ?? 8) + 3) : 10, POST = 1
   const path = await window.api.files.beginTemp(wavFloatHeader(song.frames, sr), `master-${Date.now()}.wav`)
   const running = new Map<number, Promise<Float32Array>>()
   try {

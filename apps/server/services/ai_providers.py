@@ -7,15 +7,17 @@ for the work at hand, plus `more_tools`, with which the AI fetches the others wh
 from typing import Any
 
 PROVIDERS: dict[str, dict[str, Any]] = {
-    "gemini": {"url": "https://generativelanguage.googleapis.com/v1beta/openai/"},
+    # Gemini thinks at length before every step by default; Google names the level "low" for work with tools.
+    # Where the limit per minute is small, thinking also uses it up
+    "gemini": {"url": "https://generativelanguage.googleapis.com/v1beta/openai/", "effort": "low"},
     "grok": {"url": "https://api.x.ai/v1"},
-    "groq": {"url": "https://api.groq.com/openai/v1", "short": True},
+    "groq": {"url": "https://api.groq.com/openai/v1", "short": True, "effort": "low"},
     "openrouter": {"url": "https://openrouter.ai/api/v1", "short": True},
     "nvidia": {"url": "https://integrate.api.nvidia.com/v1"},
     "cohere": {"url": "https://api.cohere.ai/compatibility/v1"},
     "zai": {"url": "https://api.z.ai/api/paas/v4"},
     "mistral": {"url": "https://api.mistral.ai/v1"},
-    "cerebras": {"url": "https://api.cerebras.ai/v1", "short": True},
+    "cerebras": {"url": "https://api.cerebras.ai/v1", "short": True, "effort": "low"},
     "deepseek": {"url": "https://api.deepseek.com"},
 }
 
@@ -62,6 +64,11 @@ def url(provider: str) -> str | None:
 
 def is_short(provider: str) -> bool:
     return bool(PROVIDERS.get(provider, {}).get("short"))
+
+
+def effort(provider: str) -> str | None:
+    """How long the model may think before each step (None = as the service does it by itself)."""
+    return PROVIDERS.get(provider, {}).get("effort")
 
 
 def start_tools(tools: list[dict]) -> list[dict]:

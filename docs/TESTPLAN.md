@@ -2648,3 +2648,15 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 7. Den Seitenknopf drücken: Der Assistent steht rechts. Mit dem Knopf oben in seiner Leiste kommt er wieder nach unten. In „Mixer“ oder „Bibliothek“ bleibt er rechts wie vorher.
 8. „AI-Instrumente“ → „Schlagzeuger“ → „▶ Vorhören“, dann „+ Genau so ins Studio“ → „Studio öffnen →“ und abspielen: Es klingt genau wie beim Vorhören. Ebenso „✦ 3 Ideen“ → „+ Studio“ und „+ Ganze Band ins Studio“.
 9. „Komponist“: ein Genre mit anderem Tempo wählen und „▶ Vorhören“: Es spielt im Tempo des Genres.
+
+## 295. Version 1.0.230: sechs neue Mastering-Geräte, Beschreibungen, AI-Warteschlange, Lautstärke-Drehknopf
+
+1. Oben rechts in der Leiste: Ganz rechts sitzt die Lautstärke als Drehknopf. Hoch oder runter ziehen, Mausrad, Doppelklick = 100 %. Links daneben die Pegelanzeige auf einer Zeile: links läuft von der Mitte nach links, rechts nach rechts, von Grün bis Rot.
+2. „Mastering“ → „Ein Song“ und einen **neuen** Song laden: In der Kette stehen zusätzlich „NOISE GATE“, „LEVELER“, „TILT-EQ · SEITEN“, „8 BÄNDER · MITTE / SEITEN“, „TRANSIENTEN · PUNCH“ und „SOFT-CLIPPER“, alle zugeklappt und aus. Bei einem alten Song: rechts über der Kette „+ Hinzufügen…“.
+3. Mit der Maus auf einen Namen zeigen (z. B. „LEVELER“) und kurz warten: Eine Beschreibung sagt, was das Gerät macht und wofür es ist.
+4. Abspielen, auf „TRANSIENTEN · PUNCH“ klicken, ⏻ einschalten und „Attack“ hochdrehen: Die Drums schlagen härter. „Ausklang“ herunter: trockener.
+5. „SOFT-CLIPPER“ einschalten, „Verzerrung“ auf 4 dB: lauter, die Drums bleiben klar. „TILT-EQ“ → „Neigung“ nach rechts: heller, nach links: wärmer.
+6. „Studio“: Bei einer Spur „FX“ → „+ Effekt…“: Die sechs Geräte stehen auch dort. Mit der Maus auf den Namen eines Effekts oder Plugins zeigen: Beschreibung, bei fremden Plugins „Externes VST-Plugin“.
+7. „✦ AI-Assistent“ im Studio: einen Auftrag schicken und, solange die KI arbeitet, einen zweiten schreiben und Enter drücken: Er steht unter „Danach, sobald das fertig ist“ und geht danach von selbst raus. × nimmt ihn weg.
+8. „Einstellungen“ → „AI“ → „NVIDIA“: ein Modell wählen und „Prüfen“: Es steht dort, ob das Modell antwortet und nach wie vielen Sekunden (bei hängenden Modellen nach etwa 40 Sekunden eine Meldung in Rot).
+9. „Einstellungen“ → „Plugins“ → Liste der freien Plugins → „master_me“ → „Installieren“.

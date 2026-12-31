@@ -2618,3 +2618,12 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 6. „Techno“ anklicken, dann neben dem Titel auf „34“: Die Kurve bleibt, es sind jetzt 34 Fader. Auf „12“: Die alten Fader sind wieder da.
 7. Bei laufendem Song zwischen „12“ und „34“ wechseln: Der Klang bleibt praktisch gleich.
 8. „Musik erstellen“: den Countdown nochmals mit deiner Stimme erstellen (gleicher Prompt, gleiche Lyrics). Die Stimme liegt jetzt tiefer und näher bei dir. Das Protokoll sagt „spoken or called out: moved by … semitones“.
+
+## 292. Version 1.0.227: Stereo-Verbreiterer in Mastering und im Studio
+
+1. Links im Menü „Mastering“ öffnen, „Ein Song“ und einen neuen Song laden: Ganz unten vor dem Master-Gerät steht „STEREO-VERBREITERER“, zugeklappt und aus.
+2. Abspielen und auf den Titel klicken (aufklappen), dann „Mitte / Seite“ und den Einschalter ⏻: Der Song klingt etwas breiter, der Bass bleibt in der Mitte.
+3. „Breite“ auf 200 % ziehen: deutlich breiter. Doppelklick auf den Regler: zurück auf 115 %.
+4. Nacheinander „Drei Bänder“, „Stereo aus Mono“, „Phase“, „Raum“ und „Verdoppler“ anklicken: Jede Art klingt anders, beim Wechsel knackt nichts.
+5. „Studio“: Bei einer Spur „FX“ → „+ Effekt…“ → „Stereo-Verbreiterer“. Dort die Art „Stereo aus Mono“ wählen, am besten bei einer Mono-Spur (Synth oder E-Piano): Sie wird breit.
+6. In Mastering exportieren: Die Datei klingt wie beim Abhören.

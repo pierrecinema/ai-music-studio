@@ -151,7 +151,7 @@ export async function renderBigSong(song: PieceSource, chain: Chain, onProgress:
     for (let s = 0, w = 0; w < song.frames; s += PART) { starts.push(s); w += Math.round(PART * sr) }
     const renderPiece = async (s: number): Promise<Float32Array> => {
       const from = Math.max(0, s - PRE), to = Math.min(song.duration, s + PART + POST)
-      const out = await renderChainFast(await song.read(from, to - from), chain, AHEAD === 1 ? (f) => { onProgress(Math.min(1, (written + f * Math.round(PART * sr)) / song.frames)) } : undefined)
+      const out = await renderChainFast(await song.read(from, to - from), chain, AHEAD === 1 ? (f) => { onProgress(Math.min(1, (written + f * Math.round(PART * sr)) / song.frames)) } : undefined, from)
       const a = Math.round((s - from) * sr), n = Math.min(Math.round(PART * sr), song.frames - Math.round(s * sr))
       const L = out.getChannelData(0), R = out.getChannelData(1)
       const f = new Float32Array(n * 2)

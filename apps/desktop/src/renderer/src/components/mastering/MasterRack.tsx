@@ -7,13 +7,13 @@ import { masterPlayer } from '../../audio/master/player'
 import type { VstRef } from '../../types'
 import { isInstrumentLike } from '../../audio/vst/host'
 import React, { useState } from 'react'
-import { SLOT_LABEL, TARGETS, defaultChain, slotDefaults, type BandParams, type Chain, type Slot, type SlotType } from '../../audio/master/chain'
+import { SLOT_LABEL, TARGETS, WIDEN_METHODS, defaultChain, slotDefaults, type BandParams, type Chain, type Slot, type SlotType } from '../../audio/master/chain'
 import { useMasteringStore } from '../../stores/mastering.store'
 import { EqCurve } from './EqCurve'
 import { CompPlate } from './hw/CompPlate'
 import { GeqPanel } from './hw/GeqPanel'
 import { MasterPlate } from './hw/MasterPlate'
-import { DynEqPlate, SaturationPlate, StereoPlate } from './hw/SmallPlates'
+import { DynEqPlate, SaturationPlate, StereoPlate, WidenPlate } from './hw/SmallPlates'
 import { Plate } from './hw/Plate'
 import { MultibandPlate } from './hw/MultibandPlate'
 import { RackView } from './hw/rackView'
@@ -213,7 +213,7 @@ function SlotBody({ slot, set }: { slot: Slot; set: (s: Slot) => void }): React.
     )
   }
   if (slot.type === 'vst') return <VstSlotBody slot={slot} />
-  if (slot.type === 'geq') return <></>             // has its own panel (GeqPanel)
+  if (slot.type === 'geq' || slot.type === 'widen') return <></>             // have their own panels (GeqPanel, WidenPlate)
   const p = slot.p
   const u = (k: keyof typeof p, v: number): void => set({ ...slot, p: { ...p, [k]: v } })
   return (
@@ -293,6 +293,7 @@ export function MasterRack({ chain, onChange, target, onTarget, onReachTarget, r
       case 'multiband': return `${Math.round(s.p.xo1)} / ${Math.round(s.p.xo2)} Hz`
       case 'stereo': return `${tr('width')} ${Math.round(s.p.width * 100)} %${s.p.monoBelow ? ` · ${tr('mono below')} ${Math.round(s.p.monoBelow)} Hz` : ''}`
       case 'dyneq': return `${Math.round(s.p.freq)} Hz`
+      case 'widen': return tr(WIDEN_METHODS[s.p.mode] ?? '')
       case 'saturation': return `${tr('drive')} ${s.p.driveDb} dB`
       case 'vst': return s.p.vst?.vendor ?? ''
       default: return ''
@@ -373,6 +374,7 @@ export function MasterRack({ chain, onChange, target, onTarget, onReachTarget, r
           if (s.type === 'comp') { node = <CompPlate slot={s} set={set} {...common} />; wide = true }
           else if (s.type === 'multiband') { node = <MultibandPlate slot={s} set={set} {...common} />; wide = true }
           else if (s.type === 'stereo') node = <StereoPlate slot={s} set={set} {...common} />
+          else if (s.type === 'widen') node = <WidenPlate slot={s} set={set} {...common} />
           else if (s.type === 'saturation') node = <SaturationPlate slot={s} set={set} {...common} />
           else if (s.type === 'dyneq') node = <DynEqPlate slot={s} set={set} {...common} />
           else {

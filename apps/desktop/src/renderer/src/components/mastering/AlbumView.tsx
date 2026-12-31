@@ -238,7 +238,7 @@ export function AlbumView({ target, onTarget, onOpenSong }: { target: string; on
     const a = Math.max(0, Math.round(from * sr) - pre), b = Math.min(buf.length, Math.round((from + seconds) * sr))
     const part = new AudioBuffer({ numberOfChannels: 2, length: Math.max(1, b - a), sampleRate: sr })
     for (let c = 0; c < 2; c++) part.copyToChannel(buf.getChannelData(c).subarray(a, b), c)
-    const out = await renderChainFast(part, chainOf(path))
+    const out = await renderChainFast(part, chainOf(path), undefined, a / sr)
     const keep = new AudioBuffer({ numberOfChannels: 2, length: Math.max(1, out.length - pre), sampleRate: sr })
     for (let c = 0; c < 2; c++) keep.copyToChannel(out.getChannelData(c).subarray(pre), c)
     return keep

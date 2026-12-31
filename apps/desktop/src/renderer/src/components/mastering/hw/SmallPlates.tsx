@@ -1,5 +1,5 @@
 import React from 'react'
-import { slotDefaults, type DynEqParams, type SaturationParams, type Slot, type StereoParams } from '../../../audio/master/chain'
+import { slotDefaults, WIDEN_KNOBS, WIDEN_METHODS, WIDEN_NOTES, WIDEN_START, type DynEqParams, type SaturationParams, type Slot, type StereoParams } from '../../../audio/master/chain'
 import { tr } from '../../../i18n/tr'
 import { HwKnob } from './HwKnob'
 import { Plate } from './Plate'
@@ -19,6 +19,24 @@ export function StereoPlate({ slot, set, menu, collapsed, onToggle, summary }: {
         <HwKnob size={100} name={tr('Mono below')} value={p.monoBelow || 20} refv={d.monoBelow || 20} min={20} max={300} step={1} log unit=" Hz" lo="off" hi="300" show={(v) => (v <= 20 ? tr('off') : String(Math.round(v)))} onChange={(v) => u('monoBelow', v <= 20 ? 0 : v)} hint="bass below this frequency in mono (all the way left: off)" />
         <HwKnob size={100} name={tr('Balance')} value={p.balance * 100} refv={d.balance * 100} min={-100} max={100} step={1} lo="L" hi="R" onChange={(v) => u('balance', v / 100)} hint="left / right balance" />
       </div>
+    </Plate>
+  )
+}
+
+export function WidenPlate({ slot, set, menu, collapsed, onToggle, summary }: { slot: Extract<Slot, { type: 'widen' }>; set: (s: Slot) => void } & Common): React.ReactElement {
+  const p = slot.p, d = WIDEN_START[p.mode] ?? WIDEN_START[0]
+  return (
+    <Plate title={tr('STEREO WIDENER')} columns="1fr" collapsed={collapsed} onToggle={onToggle} summary={summary} chips={<>
+      {WIDEN_METHODS.map((n, i) => <span key={n} className={`hw-chip${p.mode === i ? ' on' : ''}`} title={tr(WIDEN_NOTES[i])} onClick={() => { if (p.mode !== i) set({ ...slot, on: true, p: { ...WIDEN_START[i] } }) }}>{tr(n)}</span>)}
+      <span style={{ flex: 1 }} />{menu}</>}>
+      <div className="hw-grid">
+        {WIDEN_KNOBS.filter((k) => k.modes.includes(p.mode)).map((k) => {
+          const f = k.percent ? 100 : 1
+          return <HwKnob key={`${p.mode}-${k.key}`} small name={tr(k.label)} value={p[k.key] * f} refv={d[k.key] * f} min={k.min * f} max={k.max * f} step={k.step * f} log={k.log}
+            unit={k.percent ? ' %' : ` ${k.unit}`} lo={String(k.min * f)} hi={String(k.max * f)} onChange={(v) => set({ ...slot, p: { ...p, [k.key]: v / f } })} />
+        })}
+      </div>
+      <div className="hw-note">{tr(WIDEN_NOTES[p.mode] ?? WIDEN_NOTES[0])}</div>
     </Plate>
   )
 }

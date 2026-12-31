@@ -1,13 +1,13 @@
 // Loads the mastering processors (dsp.ts) into an AudioContext or OfflineAudioContext as AudioWorklets. The worklet
 // code is made from the source text of the same classes, so live playback and the export run identical code.
-import { BiquadBank, CompressorCore, DynEqCore, LimiterCore, MeterCore, MultibandCore, SaturationCore, StereoCore } from './dsp'
+import { BiquadBank, CompressorCore, DynEqCore, LimiterCore, MeterCore, MultibandCore, SaturationCore, StereoCore, WidenCore } from './dsp'
 import { VstLink } from '../vst/link'
 
 function workletSource(): string {
   const cls = (name: string, c: { toString(): string }): string => `const ${name} = (${c.toString()});\n`
   return [
     cls('BiquadBank', BiquadBank), cls('CompressorCore', CompressorCore), cls('LimiterCore', LimiterCore),
-    cls('MultibandCore', MultibandCore), cls('StereoCore', StereoCore), cls('MeterCore', MeterCore),
+    cls('MultibandCore', MultibandCore), cls('StereoCore', StereoCore), cls('WidenCore', WidenCore), cls('MeterCore', MeterCore),
     cls('DynEqCore', DynEqCore), cls('SaturationCore', SaturationCore), cls('VstLink', VstLink),
     `
 class AmsFx extends AudioWorkletProcessor {
@@ -20,6 +20,7 @@ class AmsFx extends AudioWorkletProcessor {
     else if (o.kind === 'comp') this.core = new CompressorCore({ sr, channels: 2 })
     else if (o.kind === 'multiband') this.core = new MultibandCore({ sr, channels: 2, Comp: CompressorCore, Bank: BiquadBank, xo: o.xo })
     else if (o.kind === 'stereo') this.core = new StereoCore({ sr, Bank: BiquadBank, hp: o.hp })
+    else if (o.kind === 'widen') this.core = new WidenCore({ sr, at: o.at })
     else if (o.kind === 'meter') this.core = new MeterCore({ sr, k: o.k, tp: o.tp })
     else if (o.kind === 'dyneq') this.core = new DynEqCore({ sr, channels: 2 })
     else if (o.kind === 'saturation') this.core = new SaturationCore({ sr, channels: 2 })

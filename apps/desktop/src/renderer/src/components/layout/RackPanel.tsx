@@ -2,10 +2,10 @@
 // with knobs, at the right of the window. The same settings as the effects lane under the track.
 import React from 'react'
 import { useProjectStore } from '../../stores/project.store'
-import { hasOwnMix, INSERT_LABEL, INSERT_PARAMS } from '../../audio/fx'
+import { hasOwnMix, INSERT_LABEL, INSERT_PARAMS, shownParams } from '../../audio/fx'
 import { FxAmount } from '../timeline/FxAmount'
 import { Knob } from '../mastering/MasterRack'
-import { AutomateButton, FxAddSelect, FxCopySelect, FxReplaceSelect, InstrumentSelect, openPlugin, PresetSelect, useAutomatedP } from '../timeline/StudioLanes'
+import { AutomateButton, FxAddSelect, FxCopySelect, FxReplaceSelect, InstrumentSelect, openPlugin, PresetSelect, useAutomatedP, WidenMethod } from '../timeline/StudioLanes'
 import type { InsertFx, Track } from '../../types'
 import { tr } from '../../i18n/tr'
 
@@ -32,7 +32,8 @@ function RackKnobs({ track, fx, set }: { track: Track; fx: InsertFx; set: (patch
   const shown = useAutomatedP(track, fx)
   return (
     <>
-      {INSERT_PARAMS[fx.type].map((d) => (
+      {fx.type === 'widen' && <div style={{ width: '100%', textAlign: 'center' }}><WidenMethod fx={fx} set={set} /></div>}
+      {shownParams(fx).map((d) => (
         <Knob key={d.key} name={tr(d.label)} value={shown[d.key] ?? d.def} refv={d.def} min={d.min} max={d.max} step={d.step} unit={d.unit}
           onChange={(v) => set({ p: { ...fx.p, [d.key]: v } })} />
       ))}

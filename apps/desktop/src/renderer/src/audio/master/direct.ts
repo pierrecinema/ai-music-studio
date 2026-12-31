@@ -3,7 +3,7 @@
 // same code) are what the live chain runs as worklets; the EQ filters use the formulas of the browser's biquad node.
 // Pure functions on Float32Arrays, so they run in a worker and in the unit tests. A chain with a VST plugin is not
 // handled here (returns null): that one is rendered through the audio graph.
-import { BiquadBank, CompressorCore, DynEqCore, LimiterCore, MultibandCore, SaturationCore, StereoCore, crossover, truePeakTaps } from './dsp'
+import { BiquadBank, CompressorCore, DynEqCore, LimiterCore, MultibandCore, SaturationCore, StereoCore, WidenCore, crossover, truePeakTaps } from './dsp'
 import type { Chain } from './chain'
 
 export const DIRECT_GEQ_FREQS = [30, 60, 120, 250, 500, 1000, 2000, 3500, 6000, 10000, 14000, 18000]
@@ -68,7 +68,7 @@ const xoCoeffs = (sr: number, f1: number, f2: number): number[][][] =>
   [crossover(sr, f1), crossover(sr, Math.max(f2, f1 * 1.5))].map((x) => [x.low, x.high])
 
 /** the processing stages of a chain (without the limiter), or null when a slot cannot be done here (a VST plugin) */
-function buildStages(chain: Chain, sr: number): Stage[] | null {
+function buildStages(chain: Chain, sr: number, at = 0): Stage[] | null {
   const stages: Stage[] = []
   for (const slot of chain.slots) {
     if (slot.type === 'vst') { if (slot.p.vst) return null; continue }
@@ -105,6 +105,9 @@ function buildStages(chain: Chain, sr: number): Stage[] | null {
       const hp = slot.p.monoBelow > 0 ? crossover(sr, slot.p.monoBelow).high : null
       const c = new StereoCore({ sr, Bank: BiquadBank, hp }); c.set(slot.p)
       stages.push((i, o, n) => c.process(i, o, n))
+    } else if (slot.type === 'widen') {
+      const c = new WidenCore({ sr, at }); c.set({ ...slot.p })
+      stages.push((i, o, n) => c.process(i, o, n))
     } else if (slot.type === 'dyneq') {
       const c = new DynEqCore({ sr, channels: 2 }); c.set(slot.p)
       stages.push((i, o, n) => c.process(i, o, n))
@@ -118,9 +121,10 @@ function buildStages(chain: Chain, sr: number): Stage[] | null {
 
 export const chainIsDirect = (chain: Chain): boolean => !chain.slots.some((s) => s.type === 'vst' && s.p.vst)
 
-/** The chain applied to the audio (one or two channels, as many samples out as in). Null when the chain needs the audio graph. */
-export function renderDirect(ch: Float32Array[], sr: number, chain: Chain): Float32Array[] | null {
-  const stages = buildStages(chain, sr)
+/** The chain applied to the audio (one or two channels, as many samples out as in). Null when the chain needs the audio graph.
+ *  `at`: seconds into the song at which this piece starts. */
+export function renderDirect(ch: Float32Array[], sr: number, chain: Chain, at = 0): Float32Array[] | null {
+  const stages = buildStages(chain, sr, at)
   if (!stages) return null
   const n = ch[0].length
   const L = ch[0], R = ch[1] ?? ch[0]

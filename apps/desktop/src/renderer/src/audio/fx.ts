@@ -1,5 +1,6 @@
 // The effects of return tracks (Ableton "Return tracks", Cubase "FX channels"): a reverb and a tempo delay.
 import type { InsertFx, InsertType, ReturnTrack } from '../types'
+import { WIDEN_KNOBS, WIDEN_METHODS, WIDEN_START } from './master/chain'
 import { crossover, truePeakTaps } from './master/dsp'
 import { makeVstInsert } from './vst/host'
 
@@ -59,7 +60,7 @@ export const RETURN_DEFAULTS: Record<ReturnTrack['effect'], Partial<ReturnTrack>
 
 // ── effects in a track (inserts) ─────────────────────────────────────────────
 
-export interface ParamDef { key: string; label: string; min: number; max: number; step: number; def: number; unit?: string }
+export interface ParamDef { key: string; label: string; min: number; max: number; step: number; def: number; unit?: string; modes?: number[] }   // modes: only for these methods (stereo widener)
 
 // what each insert can set; the Studio's effects lane shows these as sliders
 export const INSERT_PARAMS: Record<InsertType, ParamDef[]> = {
@@ -102,6 +103,10 @@ export const INSERT_PARAMS: Record<InsertType, ParamDef[]> = {
     { key: 'monoBelow', label: 'Mono below', min: 0, max: 300, step: 5, def: 0, unit: 'Hz' },
     { key: 'balance', label: 'Balance', min: -1, max: 1, step: 0.01, def: 0 },
   ],
+  widen: [
+    { key: 'mode', label: `Method (${WIDEN_METHODS.map((n, i) => `${i} ${n}`).join(', ')})`, min: 0, max: WIDEN_METHODS.length - 1, step: 1, def: 0 },
+    ...WIDEN_KNOBS.map((k) => ({ key: k.key, label: k.label, min: k.min, max: k.max, step: k.step, def: WIDEN_START[0][k.key], unit: k.unit, modes: k.modes })),
+  ],
   dyneq: [
     { key: 'freq', label: 'Frequency', min: 30, max: 16000, step: 10, def: 3500, unit: 'Hz' },
     { key: 'thresholdDb', label: 'Threshold', min: -50, max: 0, step: 0.5, def: -24, unit: 'dB' },
@@ -118,9 +123,13 @@ export const INSERT_PARAMS: Record<InsertType, ParamDef[]> = {
 
 export const INSERT_LABEL: Record<InsertType, string> = {
   eq: 'EQ', compressor: 'Compressor', delay: 'Delay', reverb: 'Reverb', filter: 'Filter',
-  limiter: 'Limiter (true peak)', saturation: 'Saturation / exciter', stereo: 'Stereo / mono bass', dyneq: 'Dynamic EQ',
+  limiter: 'Limiter (true peak)', saturation: 'Saturation / exciter', stereo: 'Stereo / mono bass', widen: 'Stereo widener', dyneq: 'Dynamic EQ',
   vst: 'VST plugin',
 }
+
+/** the settings to show for an effect: the stereo widener has some of them only for some of its methods */
+export const shownParams = (fx: InsertFx): ParamDef[] =>
+  (fx.type === 'widen' ? INSERT_PARAMS.widen.filter((d) => d.modes?.includes(Math.round(fx.p.mode ?? 0))) : INSERT_PARAMS[fx.type])
 
 export function insertDefaults(type: InsertType): Record<string, number> {
   return Object.fromEntries(INSERT_PARAMS[type].map((d) => [d.key, d.def]))
@@ -222,7 +231,7 @@ function buildInsert(ctx: BaseAudioContext, fx: InsertFx, secPerBeat: number): I
     input.connect(c).connect(makeup).connect(output)
     const at = (prm: AudioParam, f = (v: number): number => v): Setter => (v, t) => prm.setValueAtTime(f(v), Math.max(0, t))
     return { input, output, automate: automator('compressor', { threshold: at(c.threshold), ratio: at(c.ratio), attack: at(c.attack, (v) => v / 1000), release: at(c.release, (v) => v / 1000), makeup: at(makeup.gain, dbToGain) }) }
-  } else if (fx.type === 'limiter' || fx.type === 'saturation' || fx.type === 'stereo' || fx.type === 'dyneq') {
+  } else if (fx.type === 'limiter' || fx.type === 'saturation' || fx.type === 'stereo' || fx.type === 'widen' || fx.type === 'dyneq') {
     // AudioWorklet processors of the Mastering page; loadWorklets(ctx) runs before the project is scheduled
     try {
       const params = fx.type === 'stereo' ? { width: p.width, balance: p.balance } : p

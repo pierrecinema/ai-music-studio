@@ -50,7 +50,7 @@ export type AutoParam = 'volume' | 'pan' | `send:${string}` | `fx:${string}:${st
 export interface AutoPoint { beat: number; value: number }     // value: volume/send 0..1, pan -1..1
 
 // an effect in a track (insert): a built-in effect, or a VST plugin ('vst', see audio/vst/host.ts)
-export type InsertType = 'eq' | 'compressor' | 'delay' | 'reverb' | 'filter' | 'limiter' | 'saturation' | 'stereo' | 'dyneq' | 'vst'
+export type InsertType = 'eq' | 'compressor' | 'delay' | 'reverb' | 'filter' | 'limiter' | 'saturation' | 'stereo' | 'widen' | 'dyneq' | 'vst'
 export interface InsertFx {
   id: string
   type: InsertType

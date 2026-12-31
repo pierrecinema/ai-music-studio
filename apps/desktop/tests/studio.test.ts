@@ -37,7 +37,7 @@ import { lowSpaceMessage, torchSpaceNeededGb } from '../src/main/diskSpace'
 import { actionName, actionsText } from '../src/renderer/src/lib/lastActions'
 import { fitIssueUrl, issueTitle, recentCrashEntries, redactPaths, tailLines } from '../src/renderer/src/lib/issueReport'
 import { adjustChain, albumFileName, albumFolderName, planLoudness, planTone, toneOf } from '../src/renderer/src/audio/master/album'
-import { chainShape, defaultChain, slotDefaults, GEQ_FREQS, GEQ_FREQS_34, type GeqParams } from '../src/renderer/src/audio/master/chain'
+import { chainShape, defaultChain, slotDefaults, GEQ_FREQS, GEQ_FREQS_34, WIDEN_KNOBS, WIDEN_METHODS, WIDEN_NOTES, WIDEN_START, type GeqParams, type WidenParams } from '../src/renderer/src/audio/master/chain'
 import { DIRECT_GEQ_FREQS_34 } from '../src/renderer/src/audio/master/direct'
 import { chatShown } from '../src/renderer/src/stores/ui.store'
 import { biquadDb } from '../src/renderer/src/audio/master/biquadMag'
@@ -57,7 +57,7 @@ import { buildKits, buildMultiBank, JAZZ_KIT, noteNumber, PACK_INSTRUMENTS, play
 import { BASS_LINES, GUITAR_LINES } from '../src/renderer/src/lib/bandLines'
 import { BAND_FILLS, CLUB_FILLS, LANE_KEY, MORE_GROOVES } from '../src/renderer/src/lib/drumPatterns'
 import { bassist, bassRoot, chordName, drumGrooves, detectChords, drummer, drumKitFor, DRUM, DRUM_STYLES, realDrummers, fillChords, guitarist, guitarVoicing, parseChord, parseProgression, BASS_STYLES, GUITAR_STYLES } from '../src/renderer/src/lib/band'
-import { analyze, BiquadBank, CompressorCore, crossover, LimiterCore, MultibandCore, StereoCore, truePeakTaps } from '../src/renderer/src/audio/master/dsp'
+import { analyze, BiquadBank, CompressorCore, crossover, LimiterCore, MultibandCore, StereoCore, truePeakTaps, WidenCore } from '../src/renderer/src/audio/master/dsp'
 import { HELP_TEXTS } from '../src/renderer/src/components/create/createHelpTexts'
 import { readdirSync, readFileSync } from 'fs'
 import { dropFolders } from '../src/main/archive'
@@ -67,7 +67,7 @@ import { drawTempo, timeTicks } from '../src/renderer/src/audio/timemap'
 import { dbText, numberOf, panOf, percentOf, rangeValueOf, volumeOf } from '../src/renderer/src/lib/typedValue'
 import { newTrackVolume } from '../src/renderer/src/lib/trackDefaults'
 import { pluginGroups, usedNow } from '../src/renderer/src/lib/pluginList'
-import { amountOf, withAmount } from '../src/renderer/src/audio/fx'
+import { amountOf, insertDefaults, shownParams, withAmount } from '../src/renderer/src/audio/fx'
 import { mmss, punchRange, stopTarget, stripFit, stripFollow, stripZoom, zoomScroll } from '../src/renderer/src/audio/transport'
 import { lockedChange, lockedClips } from '../src/renderer/src/stores/trackLock'
 import { renderDirect, chainIsDirect, biquadCoef } from '../src/renderer/src/audio/master/direct'
@@ -1540,6 +1540,49 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   check('album: works with 34 bands too', low.g.length === 34 && geqCurveDb(low, [70])[0] > 0.8 && Math.abs(geqCurveDb(low, [3000])[0]) < 0.2)
   const ui = { activeView: 'mastering', chatOpen: true, masterChatOpen: false } as const
   check('Mastering: the assistant panel stays closed there', !chatShown(ui) && chatShown({ ...ui, activeView: 'timeline' }))
+}
+{
+  // the stereo widener (1.0.227): six methods, the first three leave the mono sum exactly as it was
+  const sr = 48000, n = sr, N = 256
+  const noise = (seed: number): Float32Array => { let x = seed; return Float32Array.from({ length: n }, () => { x = (x * 1103515245 + 12345) & 0x7fffffff; return (x / 0x7fffffff - 0.5) * 0.4 }) }
+  const a = noise(1), b = noise(2), L = a.map((v, i) => v + 0.3 * b[i]), R = a.map((v, i) => v - 0.3 * b[i])
+  const widen = (l: Float32Array, r: Float32Array, p: Partial<WidenParams>, at = 0, block = N): Float32Array[] => {
+    const c = new WidenCore({ sr, at }); c.set({ ...WIDEN_START[p.mode ?? 0], ...p })
+    const o = [new Float32Array(l.length), new Float32Array(l.length)]
+    for (let i = 0; i < l.length; i += block) c.process([l.subarray(i, i + block), r.subarray(i, i + block)], [o[0].subarray(i, i + block), o[1].subarray(i, i + block)], Math.min(block, l.length - i))
+    return o
+  }
+  const rms = (x: ArrayLike<number>): number => { let e = 0; for (let i = 0; i < x.length; i++) e += x[i] * x[i]; return Math.sqrt(e / x.length) }
+  const side = (o: Float32Array[]): Float32Array => o[0].map((v, i) => (v - o[1][i]) / 2), mid = (o: Float32Array[]): Float32Array => o[0].map((v, i) => (v + o[1][i]) / 2)
+  const off = (x: Float32Array, y: Float32Array): number => { let m = 0; for (let i = 0; i < x.length; i++) m = Math.max(m, Math.abs(x[i] - y[i])); return m }
+  const before = { mid: mid([L, R]), side: rms(side([L, R])) }
+  for (let mode = 0; mode < 6; mode++) {
+    const o = widen(L, R, { mode }), mono = widen(a, a, { mode }), name = WIDEN_METHODS[mode]
+    check(`widener ${name}: sound without errors, not much louder`, o.every((c) => c.every(Number.isFinite)) && rms(o[0]) < rms(L) * 1.35 && rms(o[0]) > rms(L) * 0.75, `${(rms(o[0]) / rms(L)).toFixed(2)}`)
+    if (mode < 3) check(`widener ${name}: the mono sum does not change`, off(mid(o), before.mid) < 1e-6)
+    if (mode < 2) check(`widener ${name}: wider above the bass, mono stays mono`, rms(side(o)) > before.side * 1.05 && rms(side(mono)) === 0, `${(rms(side(o)) / before.side).toFixed(2)}`)
+    else check(`widener ${name}: stereo from a mono sound`, rms(side(mono)) > rms(a) * 0.08, `${(rms(side(mono)) / rms(a)).toFixed(2)}`)
+    check(`widener ${name}: the size of the blocks does not matter`, off(o[0], widen(L, R, { mode }, 0, 2048)[0]) < 1e-5)
+  }
+  const tone = (f: number): Float32Array => Float32Array.from({ length: n }, (_, i) => 0.3 * Math.sin(2 * Math.PI * f * i / sr))
+  const sideOf = (f: number, p: Partial<WidenParams>): number => { const t = tone(f), o = widen(t, t.map((v) => -v), p); return rms(side(o).subarray(n / 2)) / rms(t) }
+  check('widener: the bass becomes mono', sideOf(30, { mode: 0 }) < 0.12 && sideOf(40, { mode: 1 }) < 0.1)
+  check('widener: three bands have their own width', Math.abs(sideOf(350, { mode: 1, wLow: 0.5, wMid: 1, wHigh: 2 }) - 0.5) < 0.12 && Math.abs(sideOf(2000, { mode: 1, wLow: 0.5, wMid: 1, wHigh: 2 }) - 1) < 0.12 && Math.abs(sideOf(14000, { mode: 1, wLow: 0.5, wMid: 1, wHigh: 2 }) - 2) < 0.12,
+    [350, 2000, 14000].map((f) => sideOf(f, { mode: 1, wLow: 0.5, wMid: 1, wHigh: 2 }).toFixed(2)).join(' '))
+  // a long song is exported in pieces: the doubler goes on where the piece before ended
+  const whole = widen(L, R, { mode: 5 }), half = n / 2, part = widen(L.subarray(half - sr / 4), R.subarray(half - sr / 4), { mode: 5 }, (half - sr / 4) / sr)
+  check('widener: a piece of a song sounds like the whole song there', off(whole[0].subarray(half), part[0].subarray(sr / 4)) < 1e-3, String(off(whole[0].subarray(half), part[0].subarray(sr / 4))))
+  const c = new WidenCore({ sr, at: 0 }); c.set({ ...WIDEN_START[0] })
+  const flat = new Float32Array(N).fill(0.2), o = [new Float32Array(N), new Float32Array(N)]; let last = 0.2, jump = 0
+  for (let k = 0; k < 40; k++) { if (k === 8) c.set({ ...WIDEN_START[4] }); if (k === 20) c.set({ ...WIDEN_START[2] }); c.process([flat, flat], o, N); if (k > 1) for (const v of o[0]) { jump = Math.max(jump, Math.abs(v - last)); last = v } else last = o[0][N - 1] }
+  check('widener: changing the method does not click', jump < 0.02, jump.toFixed(4))
+  check('widener: every method has settings and a name', WIDEN_START.length === 6 && WIDEN_METHODS.length === 6 && WIDEN_NOTES.length === 6 && WIDEN_START.every((p, i) => p.mode === i && WIDEN_KNOBS.filter((k) => k.modes.includes(i)).every((k) => p[k.key] >= k.min && p[k.key] <= k.max)))
+  const wfx = { id: 'x', type: 'widen' as const, on: true, p: insertDefaults('widen') }
+  check('Studio: the widener shows only the settings of its method', shownParams(wfx).map((d) => d.key).join() === 'width,freq,airDb,outDb' && shownParams({ ...wfx, p: { ...wfx.p, mode: 5 } }).map((d) => d.key).join() === 'amount,width,size,rate,outDb')
+  check('Mastering: the widener is there and switched off', defaultChain().slots.some((s) => s.type === 'widen' && !s.on))
+  const chain = { ...defaultChain(), slots: [{ ...slotDefaults('widen', 'w'), on: true }] } as ReturnType<typeof defaultChain>
+  const d = renderDirect([L.slice(), R.slice()], sr, { ...chain, limiter: { ...chain.limiter, on: false } })!
+  check('widener: the export uses the same code', off(d[0], widen(L, R, { mode: 0 })[0]) < 1e-5)
 }
 console.log(`${passed} passed, ${failed} failed`)
 if (failed) process.exit(1)

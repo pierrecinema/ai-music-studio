@@ -5,7 +5,7 @@ import { loadWorklets } from './worklets'
 import { makeVstInsert, prepareMasterVst, prepareVstOfflineList, pumpOffline, releaseVstOffline, vstDelaySeconds } from '../vst/host'
 import type { InsertFx, VstRef } from '../../types'
 
-export type SlotType = 'geq' | 'eq' | 'comp' | 'multiband' | 'stereo' | 'dyneq' | 'saturation' | 'vst'
+export type SlotType = 'geq' | 'eq' | 'comp' | 'multiband' | 'stereo' | 'dyneq' | 'saturation' | 'widen' | 'vst'
 
 export interface EqParams {
   lowCut: number                                   // Hz, 0 = off
@@ -30,6 +30,8 @@ export interface BandParams { thresholdDb: number; ratio: number; attackMs: numb
 export interface MultibandParams { xo1: number; xo2: number; bands: [BandParams, BandParams, BandParams] }
 export interface StereoParams { width: number; monoBelow: number; balance: number }   // width 1 = unchanged; monoBelow 0 = off
 export interface DynEqParams { freq: number; q: number; thresholdDb: number; ratio: number; rangeDb: number; attackMs: number; releaseMs: number }
+/** the stereo widener (WidenCore in dsp.ts); every method uses only some of the settings */
+export interface WidenParams { mode: number; width: number; amount: number; freq: number; airDb: number; delayMs: number; size: number; rate: number; f1: number; f2: number; f3: number; wLow: number; wMid: number; wHigh: number; outDb: number }
 export interface SaturationParams { driveDb: number; mix: number; exciteFreq: number; excite: number; outDb: number }
 
 export type Slot =
@@ -40,6 +42,7 @@ export type Slot =
   | { id: string; type: 'stereo'; on: boolean; p: StereoParams }
   | { id: string; type: 'dyneq'; on: boolean; p: DynEqParams }
   | { id: string; type: 'saturation'; on: boolean; p: SaturationParams }
+  | { id: string; type: 'widen'; on: boolean; p: WidenParams }
   | { id: string; type: 'vst'; on: boolean; p: { vst?: VstRef } }      // one of the user's VST plugins (docs/VST-PLAN.md)
 
 export interface Chain {
@@ -50,8 +53,49 @@ export interface Chain {
 
 export const SLOT_LABEL: Record<SlotType, string> = {
   geq: 'Equalizer (12 or 34 bands)', eq: 'Equalizer (7 filters)', comp: 'Compressor (glue)', multiband: 'Multiband compressor', stereo: 'Stereo / mono bass',
-  dyneq: 'Dynamic EQ', saturation: 'Saturation / exciter', vst: 'VST plugin',
+  dyneq: 'Dynamic EQ', saturation: 'Saturation / exciter', widen: 'Stereo widener', vst: 'VST plugin',
 }
+
+// The methods of the stereo widener and the settings each one starts with
+const WIDEN: WidenParams = { mode: 0, width: 1.15, amount: 0.4, freq: 120, airDb: 1.5, delayMs: 10, size: 0.5, rate: 0.3, f1: 150, f2: 800, f3: 5000, wLow: 1, wMid: 1.15, wHigh: 1.3, outDb: 0 }
+export const WIDEN_START: WidenParams[] = [
+  WIDEN,
+  { ...WIDEN, mode: 1 },
+  { ...WIDEN, mode: 2, width: 1, amount: 0.4, freq: 300, delayMs: 12 },
+  { ...WIDEN, mode: 3, width: 1.1, amount: 0.3, size: 0.4, outDb: 1.5 },
+  { ...WIDEN, mode: 4, width: 1, amount: 0.25, delayMs: 8, size: 0.3 },
+  { ...WIDEN, mode: 5, width: 1.2, amount: 0.45, size: 0.4, rate: 0.3, outDb: 2 },
+]
+
+export const WIDEN_METHODS = ['Mid / side', 'Three bands', 'Stereo from mono', 'Phase', 'Room', 'Doubler']
+export const WIDEN_NOTES = [
+  'For a finished song: everything above the bass gets wider, with air on the sides if you like. Safe in mono.',
+  'For a finished song, pads and drum groups: its own width for lows, mids and highs, the bass stays in the middle. Safe in mono.',
+  'Makes real stereo from a mono sound (synth lead, electric piano, bass above its low notes). Safe in mono: both sides together are exactly the old sound.',
+  'Makes stereo from a mono pad, strings or percussion without an audible delay. Check it in mono: the sound changes a little there.',
+  'Puts a mono instrument or a voice into a small room, by its first reflections. Check it in mono: the sound changes a little there.',
+  'Doubles guitars, organs and backing vocals with a slowly moving copy on each side. Check it in mono: the sound moves a little there.',
+]
+export interface WidenKnob { key: keyof WidenParams; label: string; min: number; max: number; step: number; unit?: string; percent?: boolean; log?: boolean; modes: number[] }
+/** what can be set, for the Mastering page and for the Studio's effect of the same name */
+export const WIDEN_KNOBS: WidenKnob[] = [
+  { key: 'amount', label: 'Amount', min: 0, max: 1, step: 0.01, percent: true, modes: [2, 3, 4, 5] },
+  { key: 'width', label: 'Width', min: 0, max: 2, step: 0.01, percent: true, modes: [0, 2, 3, 4, 5] },
+  { key: 'wLow', label: 'Low width', min: 0, max: 2, step: 0.01, percent: true, modes: [1] },
+  { key: 'wMid', label: 'Mid width', min: 0, max: 2, step: 0.01, percent: true, modes: [1] },
+  { key: 'wHigh', label: 'High width', min: 0, max: 2, step: 0.01, percent: true, modes: [1] },
+  { key: 'freq', label: 'Mono below', min: 20, max: 1000, step: 1, unit: 'Hz', log: true, modes: [0, 2] },
+  { key: 'airDb', label: 'Air', min: 0, max: 6, step: 0.5, unit: 'dB', modes: [0] },
+  { key: 'f1', label: 'Mono below', min: 40, max: 400, step: 1, unit: 'Hz', log: true, modes: [1] },
+  { key: 'f2', label: 'Low / mid', min: 300, max: 3000, step: 10, unit: 'Hz', log: true, modes: [1] },
+  { key: 'f3', label: 'Mid / high', min: 2000, max: 12000, step: 50, unit: 'Hz', log: true, modes: [1] },
+  { key: 'delayMs', label: 'Delay', min: 1, max: 20, step: 0.5, unit: 'ms', modes: [2, 4] },
+  { key: 'size', label: 'Spread', min: 0, max: 1, step: 0.01, percent: true, modes: [3] },
+  { key: 'size', label: 'Room size', min: 0, max: 1, step: 0.01, percent: true, modes: [4] },
+  { key: 'size', label: 'Depth', min: 0, max: 1, step: 0.01, percent: true, modes: [5] },
+  { key: 'rate', label: 'Speed', min: 0.05, max: 2, step: 0.05, unit: 'Hz', modes: [5] },
+  { key: 'outDb', label: 'Output', min: -12, max: 6, step: 0.5, unit: 'dB', modes: [0, 1, 2, 3, 4, 5] },
+]
 
 export function slotDefaults(type: SlotType, id: string): Slot {
   switch (type) {
@@ -65,14 +109,15 @@ export function slotDefaults(type: SlotType, id: string): Slot {
     case 'stereo': return { id, type, on: true, p: { width: 1, monoBelow: 120, balance: 0 } }
     case 'dyneq': return { id, type, on: true, p: { freq: 3500, q: 1.5, thresholdDb: -24, ratio: 3, rangeDb: 6, attackMs: 5, releaseMs: 120 } }
     case 'saturation': return { id, type, on: true, p: { driveDb: 6, mix: 0.3, exciteFreq: 6000, excite: 0, outDb: 0 } }
+    case 'widen': return { id, type, on: true, p: { ...WIDEN_START[0] } }
     case 'vst': return { id, type, on: true, p: {} }
   }
 }
 
 export function defaultChain(): Chain {
   return {
-    slots: [slotDefaults('geq', 'eq1'), slotDefaults('comp', 'comp1'), slotDefaults('multiband', 'mb1'), slotDefaults('stereo', 'st1')]
-      .map((s) => (s.type === 'multiband' ? { ...s, on: false } : s)) as Slot[],
+    slots: [slotDefaults('geq', 'eq1'), slotDefaults('comp', 'comp1'), slotDefaults('multiband', 'mb1'), slotDefaults('stereo', 'st1'), slotDefaults('widen', 'wd1')]
+      .map((s) => (s.type === 'multiband' || s.type === 'widen' ? { ...s, on: false } : s)) as Slot[],
     limiter: { on: true, ceilingDb: -1, releaseMs: 120 },
     louderDb: 0,
   }
@@ -104,7 +149,7 @@ export interface ChainNodes {
 }
 
 /** Builds the chain in a context; `update` changes settings live. Rebuild when slots are added, removed or moved. */
-export async function buildChain(ctx: BaseAudioContext, chain: Chain): Promise<ChainNodes> {
+export async function buildChain(ctx: BaseAudioContext, chain: Chain, at = 0): Promise<ChainNodes> {
   await loadWorklets(ctx)
   // VST plugins: loaded in the plugin host first (live playback; the offline render prepares its own copies)
   const vstSlots = chain.slots.filter((x): x is Extract<Slot, { type: 'vst' }> => x.type === 'vst' && !!x.p.vst)
@@ -180,6 +225,10 @@ export async function buildChain(ctx: BaseAudioContext, chain: Chain): Promise<C
       const n = fx('stereo', { hp: sideHp(sr, slot.p.monoBelow), params: slot.p })
       nodes.push(n); head = tail = n
       updaters.push((c) => { const s = find(c); if (s?.type === 'stereo') { n.port.postMessage({ ...s.p, hp: sideHp(sr, s.p.monoBelow) }); setOn(s.on, true) } })
+    } else if (slot.type === 'widen') {
+      const n = fx('widen', { params: slot.p, at })
+      nodes.push(n); head = tail = n
+      updaters.push((c) => { const s = find(c); if (s?.type === 'widen') { n.port.postMessage(s.p); setOn(s.on, true) } })
     } else if (slot.type === 'vst') {
       // the plugin keeps its delay when it is switched off (the chain stays in time): the switch goes to the plugin
       if (slot.p.vst) {
@@ -235,14 +284,14 @@ export async function buildChain(ctx: BaseAudioContext, chain: Chain): Promise<C
 export const chainShape = (c: Chain): string => c.slots.map((s) => `${s.type}:${s.id}${s.type === 'geq' ? `:${geqFreqs(s.p.g).length}` : ''}`).join('|')
 
 /** Renders a buffer through the chain (offline, same code as live). Returns the processed audio, aligned. */
-export async function renderChain(buf: AudioBuffer, chain: Chain, onProgress?: (fraction: number) => void): Promise<AudioBuffer> {
+export async function renderChain(buf: AudioBuffer, chain: Chain, onProgress?: (fraction: number) => void, at = 0): Promise<AudioBuffer> {
   const sr = buf.sampleRate
   // VST plugins: copies with the current settings for this render (and a longer tail for their delay)
   const vstList = chain.slots.filter((x): x is Extract<Slot, { type: 'vst' }> => x.type === 'vst' && !!x.p.vst).map((x) => ({ id: x.id, vst: x.p.vst! }))
   const extra = Math.ceil(sr * 0.05) + (vstList.length ? Math.ceil(sr * 0.5) : 0)
   const ctx = new OfflineAudioContext(2, buf.length + extra, sr)
   const vst = await prepareVstOfflineList(ctx, vstList)
-  const nodes = await buildChain(ctx, chain)
+  const nodes = await buildChain(ctx, chain, at)
   const src = ctx.createBufferSource()
   src.buffer = buf
   src.connect(nodes.input)

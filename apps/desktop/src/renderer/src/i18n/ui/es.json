@@ -2728,5 +2728,13 @@
  "Another take: another groove and other fills. A running preview goes on with the new take.": "Otra toma: otro ritmo y otros redobles. Una escucha en curso sigue con la nueva toma.",
  "The take before": "La toma anterior",
  "Level, left and right": "Nivel, izquierda y derecha",
- "Volume of everything the app plays. It does not change your song: an export uses the master fader of the mixer.": "Volumen de todo lo que reproduce la aplicación. No cambia tu canción: al exportar cuenta el fader maestro del mezclador."
+ "Volume of everything the app plays. It does not change your song: an export uses the master fader of the mixer.": "Volumen de todo lo que reproduce la aplicación. No cambia tu canción: al exportar cuenta el fader maestro del mezclador.",
+ "EQUALIZER · 34 BANDS": "ECUALIZADOR · 34 BANDAS",
+ "34 bands": "34 bandas",
+ "Equalizer (12 or 34 bands)": "Ecualizador (12 o 34 bandas)",
+ "Classical": "Clásica",
+ "Latin": "Latina",
+ "Trance": "Trance",
+ "Hip-hop": "Hip-hop",
+ "12 bands to shape the sound quickly, 34 narrow bands to work on single spots. Your curve is taken over; from 34 to 12 only its rough shape is left.": "12 bandas para dar forma al sonido rápidamente, 34 bandas estrechas para trabajar puntos concretos. Tu curva se conserva; de 34 a 12 solo queda su forma general."
 }

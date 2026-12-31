@@ -1,6 +1,7 @@
 // Album mastering: the songs of an album made to sit together. Every song keeps its own chain; these helpers work
 // out how much louder or quieter each one has to be (and, gently, brighter or warmer) so the album sounds even.
 import type { Chain, Slot } from './chain'
+import { addToGeq } from './eqMath'
 
 /** Gain changes (dB, for each song's "Louder") so that every song reaches the album's loudness.
  *  before: the songs' loudness without the chain (LUFS); after: with their chain now; target: the album target.
@@ -52,10 +53,8 @@ export function adjustChain(chain: Chain, dLouder: number, dLow = 0, dHigh = 0):
   const r = (v: number): number => Math.round(v * 10) / 10
   const slots = chain.slots.map((s) => {
     if (s.type === 'geq' && (dLow || dHigh)) {
-      // 12-band equalizer: the lows go to the 60 Hz fader (and half to 120 Hz), the highs to 10 kHz and 14 kHz
-      const g = s.p.g.slice()
-      const put = (i: number, d: number): void => { g[i] = r(Math.max(-12, Math.min(12, (g[i] ?? 0) + d))) }
-      put(1, dLow * 0.7); put(2, dLow * 0.5); put(9, dHigh * 0.5); put(10, dHigh * 0.7)
+      // the equalizer with faders: the lows go to the 60 Hz fader (and half to 120 Hz), the highs to 10 kHz and 14 kHz
+      const g = addToGeq(s.p, [0, dLow * 0.7, dLow * 0.5, 0, 0, 0, 0, 0, 0, dHigh * 0.5, dHigh * 0.7, 0])
       return { ...s, on: true, p: { ...s.p, g } }
     }
     if (s.type !== 'eq' || (!dLow && !dHigh)) return s

@@ -7,7 +7,7 @@ import { masterPlayer } from '../../audio/master/player'
 import { encodeWavFloat } from '../../audio/wav'
 import { isPlaying, pause as pauseStudio } from '../../audio/engine'
 import { useMasteringStore } from '../../stores/mastering.store'
-import { useUIStore } from '../../stores/ui.store'
+import { chatShown, useUIStore } from '../../stores/ui.store'
 import { MasterWave } from './MasterWave'
 import { MasterMeters } from './MasterMeters'
 import { MasterRack } from './MasterRack'
@@ -40,7 +40,7 @@ export function Mastering(): React.ReactElement {
   // one song, or the whole album (AlbumView): remembered
   const [mode, setModeState] = useState<'song' | 'album'>(() => { try { return localStorage.getItem('ams-master-mode') === 'album' ? 'album' : 'song' } catch { return 'song' } })
   const setMode = (m: 'song' | 'album'): void => { setModeState(m); try { localStorage.setItem('ams-master-mode', m) } catch { /* storage unavailable */ } }
-  const chatOpen = useUIStore((s) => s.chatOpen)
+  const chatOpen = useUIStore(chatShown)
   const [original, setOriginal] = useState<AudioBuffer | null>(null)
   const [buffer, setBuffer] = useState<AudioBuffer | null>(null)
   // a song too long for memory stays on the disk (see audio/bigSong.ts): `big` is played and drawn from there, `bigSample` (8 pieces) is what the chain is measured on

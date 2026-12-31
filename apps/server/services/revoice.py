@@ -225,23 +225,30 @@ def song_fit(voice: str, vocals: np.ndarray, sr: int) -> tuple[int, int] | None:
         return None
 
 
-def rap_shift(voice: str, vocals: np.ndarray, sr: int, words: str) -> int | None:
-    """Semitones that bring a rapped song to the height of an own voice (`words`: prompt and tags of the song). None when the
-    song is sung, has a sung part, or a pitch is unknown: then the singing has to stay in the key of the music."""
+CALLED_LEAST = 40           # voiced pieces of 20 ms: a countdown has only 1 to 3 s of voice in all
+CALLED_MOST = 12            # The music models call out far above a speaking voice (measured 31.12.2026: 16 to 22 semitones above a low
+                            # man's voice). change() moves a voice by an octave at most; people call higher than they speak anyway
+
+
+def rap_shift(voice: str, vocals: np.ndarray, sr: int, words: str, lyrics: str = "") -> int | None:
+    """Semitones that bring a rapped, spoken or called out song to the height of an own voice (`words`: prompt and tags of the
+    song). None when the song is sung, has a sung part, or a pitch is unknown: then the singing has to stay in the key of the music."""
     from services import singstyle
     try:
         f0v = float(voice_info(voice).get("f0", 0))
-        if not f0v or not singstyle.says_rap(words):
+        called = singstyle.says_called(words) or singstyle.counts_down(lyrics)
+        if not f0v or not (called or singstyle.says_rap(words)):
             return None
         m = singstyle.notes(vocals, sr)
-        if not singstyle.sounds_rapped(m):
+        if not singstyle.sounds_rapped(m, CALLED_LEAST if called else 100):
             print("[revoice] the song has sung parts: it stays in its key", flush=True)
             return None
         n = int(round(12 * np.log2(f0v / 440) + 69 - float(np.median(m[m > 0]))))
-        if abs(n) > 12:                                     # not a height a voice is moved by: something was measured wrong
+        if abs(n) > (30 if called else 12):                 # not a height a voice is moved by: something was measured wrong
             return None
-        n = max(-8, min(8, n))
-        print(f"[revoice] rap: moved by {n} semitones to the height of the voice", flush=True)
+        most = CALLED_MOST if called else 8
+        n = max(-most, min(most, n))
+        print(f"[revoice] {'spoken or called out' if called else 'rap'}: moved by {n} semitones to the height of the voice", flush=True)
         return n
     except Exception as e:  # noqa: BLE001 - only a finer pitch: without it as before
         print(f"[revoice] the way of singing could not be found out: {e}", flush=True)
@@ -675,7 +682,7 @@ def marked_excerpt(vocals: np.ndarray, sr: int, region) -> tuple[int, int]:
 
 
 def sing_with(voice: str, vocals: np.ndarray, music: np.ndarray, sr: int, steps=25, excerpt: tuple[int, int] | None = None,
-              report=lambda p, t: None, cancelled=lambda: False, words: str = "") -> np.ndarray:
+              report=lambda p, t: None, cancelled=lambda: False, words: str = "", lyrics: str = "") -> np.ndarray:
     """The music with the vocals turned into `voice` (the whole song, or only the excerpt): (samples, 2) at rate `sr`."""
     import soundfile as sf
     problem = problem_with(voice)
@@ -687,13 +694,13 @@ def sing_with(voice: str, vocals: np.ndarray, music: np.ndarray, sr: int, steps=
         src, out = os.path.join(tmp, "vocals.wav"), os.path.join(tmp, "new.wav")
         sf.write(src, v, sr)
         change(voice, src, out, steps, lambda t, f=None: report(30 + int(62 * f) if f is not None else 30, t), cancelled,
-               rap_shift(voice, vocals, sr, words))
+               rap_shift(voice, vocals, sr, words, lyrics))
         new, vsr = sf.read(out, dtype="float32", always_2d=True)
     return mix(m, sr, new, vsr, v)
 
 
 def revoice(path: str, voice: str, steps=25, report=lambda p, t: None, cancelled=lambda: False, words: str = "",
-            new_song: bool = False) -> None:
+            new_song: bool = False, lyrics: str = "") -> None:
     """Turn the vocals of the song at `path` into the voice `voice` (the file is replaced). `new_song`: just made and free in its
     key, so the whole song may be moved to the height of an own voice (song_fit)"""
     import soundfile as sf
@@ -712,7 +719,7 @@ def revoice(path: str, voice: str, steps=25, report=lambda p, t: None, cancelled
     with tempfile.TemporaryDirectory() as tmp:
         src, out = os.path.join(tmp, "vocals.wav"), os.path.join(tmp, "new.wav")
         sf.write(src, vocals, sr)
-        rap = rap_shift(voice, vocals, sr, words)
+        rap = rap_shift(voice, vocals, sr, words, lyrics)
         fit = song_fit(voice, vocals, sr) if new_song and rap is None else None
         report(30, "Changing the voice")
         change(voice, src, out, steps, lambda t, f=None: report(30 + int(62 * f) if f is not None else 30, t), cancelled,

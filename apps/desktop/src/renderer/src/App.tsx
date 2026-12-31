@@ -8,7 +8,7 @@ import { UpdateToast } from './components/updater/UpdateToast'
 import { api, baseUrl } from './lib/api'
 import { useShortcuts } from './shortcuts/useShortcuts'
 import { useMusicJob, watchExternalJobs } from './stores/musicJob.store'
-import { useUIStore } from './stores/ui.store'
+import { chatShown, useUIStore } from './stores/ui.store'
 import { useProjectStore } from './stores/project.store'
 import { TopBar } from './components/layout/TopBar'
 import { Sidebar } from './components/layout/Sidebar'
@@ -142,7 +142,7 @@ export default function App(): React.ReactElement {
   const activeView = useUIStore((s) => ((s.activeView as string) === 'music-gen' ? 'create' : s.activeView))
   const [hw, setHw] = useState<HardwareInfo | null>(null)
   usePluginWatch()
-  const chatOpen = useUIStore((s) => s.chatOpen)
+  const chatOpen = useUIStore(chatShown)
   const setChatOpen = useUIStore((s) => s.setChatOpen)
   const [base, setBase] = useState('')
   const setActiveView = useUIStore(s => s.setActiveView)

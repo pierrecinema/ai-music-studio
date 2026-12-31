@@ -352,7 +352,7 @@ export function MasterRack({ chain, onChange, target, onTarget, onReachTarget, r
       {/* the equalizer: always open, the biggest part of the page */}
       {hero >= 0 && (() => {
         const s = chain.slots[hero]
-        if (s.type === 'geq') return <GeqPanel slot={s} set={(n) => setSlot(hero, n)} chips={menuOf(hero)} summary={tr('12 bands')} {...fold(s.id)} />
+        if (s.type === 'geq') return <GeqPanel slot={s} set={(n) => setSlot(hero, n)} chips={menuOf(hero)} summary={tr(s.p.g.length === 34 ? '34 bands' : '12 bands')} {...fold(s.id)} />
         return (
           <div style={card}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: folded[s.id] ? 0 : 8 }}><b style={{ fontSize: 12, flex: 1, cursor: 'pointer' }} title={folded[s.id] ? tr('Open') : tr('Minimize')} onClick={fold(s.id).onToggle}>{folded[s.id] ? '▸' : '▾'} {tr(SLOT_LABEL[s.type])}</b>{menuOf(hero)}</div>

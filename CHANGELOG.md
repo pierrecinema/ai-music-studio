@@ -3,6 +3,17 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.226
+
+- **Own voice: spoken and called out songs, such as a countdown or an announcement, are recognised.** The music models call out far above the height at which most people speak, and the voice exchange left it there, so the result did not sound like the owner of the voice. Such a voice is now moved towards the height of your own voice, up to an octave. The app recognises it by the words in the prompt or the tags (spoken word, shouting, announcer, countdown …) or by lyrics that are a countdown.
+- **Mastering equalizer with 12 or 34 bands:** a switch next to the title. Your curve is taken over.
+- **18 starting curves for the equalizer:** Flat, Warm, Bright, Vocal, Techno, House, Trance, Drum & bass, Hip-hop, Rock, Metal, Pop, Soul, Funk, Jazz, Latin, Reggae and Classical. The faders are lower, so more of the page fits on the screen.
+- **Mastering uses the whole width:** the AI assistant stays closed there. **✦ AI assistant** in the top bar opens it.
+- **Fixed: the volume in the top bar did nothing outside the Studio.** It now works for everything the app plays: Studio, Library, Create music, Mastering, Stem Splitter and My Voice. It does not change your song: an export uses the master fader of the Mixer.
+- **Stereo level meter in the top bar,** left and right, from green to red, for everything the app plays.
+- **Windows: the buttons to minimize, maximize and close** have the colours of the chosen look, and they no longer cover the percent number of the volume.
+- **Fixed:** a player sometimes stayed silent when it was started.
+
 ## 1.0.225
 
 - **Fixed: the Take button of the virtual band often changed nothing.** With *Real drummer* off, and in the styles without recordings (Trap, Tech house, Afro house, Reggaeton, Drum & bass, Metal), the drummer played the same notes in every take. So did the bass player and the guitarist in most styles.

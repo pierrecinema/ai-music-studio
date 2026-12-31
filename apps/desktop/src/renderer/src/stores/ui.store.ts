@@ -30,6 +30,7 @@ interface UIState {
   libraryTab: 'tracks' | 'stems' | 'samples'   // open tab of the Library (other views can open it on a tab)
   panelHeight: number   // the panel under the Studio (mixer, piano roll, ...): drag its top edge
   chatOpen: boolean     // the AI assistant panel on the right
+  masterChatOpen: boolean     // the same panel in Mastering: closed until it is opened there, the equalizer needs the room
   aiTrackId?: string    // AI Instruments: the MIDI track to start with (set by the Channel tab)
   setChatOpen: (open: boolean) => void
   setPanelHeight: (h: number) => void
@@ -52,6 +53,9 @@ interface UIState {
   setZoom: (z: number) => void
   setScroll: (x: number, y: number) => void
 }
+
+/** is the AI assistant panel open in the menu that is shown? */
+export const chatShown = (s: Pick<UIState, 'activeView' | 'chatOpen' | 'masterChatOpen'>): boolean => (s.activeView === 'mastering' ? s.masterChatOpen : s.chatOpen)
 
 export const useUIStore = create<UIState>()(
   persist(
@@ -86,7 +90,8 @@ export const useUIStore = create<UIState>()(
       setSingingToMidi: (singingToMidi) => set({ singingToMidi }),
       setCreatePrefill: (createPrefill) => set({ createPrefill }),
       chatOpen: true,
-      setChatOpen: (chatOpen) => set({ chatOpen }),
+      masterChatOpen: false,
+      setChatOpen: (open) => set((s) => (s.activeView === 'mastering' ? { masterChatOpen: open } : { chatOpen: open })),
       setShortcutPreset: (shortcutPreset) => set({ shortcutPreset }),
       setCustomKeys: (customKeys) => set({ customKeys }),
       setPianoTool: (pianoTool) => set({ pianoTool }),

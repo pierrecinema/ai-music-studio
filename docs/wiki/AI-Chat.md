@@ -4,7 +4,7 @@
 
 ![AI Chat](https://raw.githubusercontent.com/pierrecinema/ai-music-studio/main/docs/screenshots/ai-chat-v1.png)
 
-The chat is the **assistant panel on the right** of every page (it is not in the left menu any more). Close it with the **×**; open it again with **✦ AI assistant** in the top bar.
+The chat is the **assistant panel on the right** of every page (it is not in the left menu any more). Close it with the **×**; open it again with **✦ AI assistant** in the top bar. In [[Mastering]] it stays closed until you open it there (since 1.0.226), so that the equalizer has the whole width.
 
 
 A music assistant for chords, lyrics, song structure, mixing tips and ideas, **that can use the app**: ask it to make a song ("make me an afro house track with female vocals") and it starts the music AI itself with the model chosen in Create music; the progress shows in the chat, and the finished song can go to the Studio with one click (it is in the Library too). It can also check a job, list LoRAs, split stems, master a track and suggest chords. Choose the provider in [[Settings]] → AI:

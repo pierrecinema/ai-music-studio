@@ -1,4 +1,4 @@
-import { useUIStore } from '../../stores/ui.store'
+import { chatShown, useUIStore } from '../../stores/ui.store'
 import { tr } from '../../i18n/tr'
 import React, { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -105,7 +105,7 @@ const STOP_LABEL: Record<StopMode, string> = {
 }
 
 export function TopBar(): React.ReactElement {
-  const chatOpen = useUIStore((s) => s.chatOpen)
+  const chatOpen = useUIStore(chatShown)
   const setChatOpen = useUIStore((s) => s.setChatOpen)
   const { t } = useTranslation()
   const {

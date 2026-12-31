@@ -2728,5 +2728,13 @@
  "Another take: another groove and other fills. A running preview goes on with the new take.": "另一个版本：不同的律动和不同的加花。正在播放的试听会立即切换到新版本。",
  "The take before": "上一个版本",
  "Level, left and right": "电平，左和右",
- "Volume of everything the app plays. It does not change your song: an export uses the master fader of the mixer.": "应用播放的所有声音的音量。它不会改变你的歌曲：导出时使用混音器的主推子。"
+ "Volume of everything the app plays. It does not change your song: an export uses the master fader of the mixer.": "应用播放的所有声音的音量。它不会改变你的歌曲：导出时使用混音器的主推子。",
+ "EQUALIZER · 34 BANDS": "均衡器 · 34 段",
+ "34 bands": "34 段",
+ "Equalizer (12 or 34 bands)": "均衡器（12 或 34 段）",
+ "Classical": "古典",
+ "Latin": "拉丁",
+ "Trance": "Trance",
+ "Hip-hop": "嘻哈",
+ "12 bands to shape the sound quickly, 34 narrow bands to work on single spots. Your curve is taken over; from 34 to 12 only its rough shape is left.": "12 段用于快速塑造声音，34 个窄段用于处理个别位置。曲线会被保留；从 34 段切换到 12 段时只保留大致形状。"
 }

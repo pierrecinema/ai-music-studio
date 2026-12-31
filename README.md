@@ -68,9 +68,12 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.225: every take of the band is another part
+### New in 1.0.226: your voice calls the countdown, and an equalizer with 34 bands
 
-- **Take** in the virtual band (🎻 AI Instruments) and in the Song generator now really changes the part: 7 or 8 grooves for every drum style, other fills, 5 parts for every bass and guitar style, and more than twice as many recorded drummers for most styles. A running preview goes on with the new take, and **‹** goes back.
+- **Own voice:** spoken and called out songs, such as a countdown or an announcement, are recognised and moved towards the height of your own voice.
+- **Mastering:** the equalizer has **12 or 34 bands** and 18 starting curves from Techno and House to Rock, Soul, Jazz and Classical, and the page uses the whole width.
+- **Top bar:** the volume works for everything the app plays, with a **stereo level meter** from green to red. On Windows the window buttons have the colours of the chosen look.
+- Since 1.0.225: **every take of the virtual band is another part:** 7 or 8 grooves for every drum style, other fills, 5 parts for every bass and guitar style, and more recorded drummers. A running preview goes on with the new take, and **‹** goes back.
 - Since 1.0.224: **no more echo on the instruments:** the sound packs and the drum kits play dry, in the preview and in the Studio. A new **Room** slider below the instrument of a MIDI track adds a little room when you want it. Songs you already saved keep their sound.
 - Since 1.0.223: **two recorded drum kits** come with the app, a **rock kit** and a **jazz kit**: clear, lively drums for the **Song generator**, the **virtual band** and every MIDI track, with nothing to download.
 - Since 1.0.222: **Linux:** the AI engines install on new distributions such as Ubuntu 26.04, an installation that stopped halfway is repaired, and the window has buttons to minimize, maximize and close.

@@ -37,9 +37,11 @@ import { lowSpaceMessage, torchSpaceNeededGb } from '../src/main/diskSpace'
 import { actionName, actionsText } from '../src/renderer/src/lib/lastActions'
 import { fitIssueUrl, issueTitle, recentCrashEntries, redactPaths, tailLines } from '../src/renderer/src/lib/issueReport'
 import { adjustChain, albumFileName, albumFolderName, planLoudness, planTone, toneOf } from '../src/renderer/src/audio/master/album'
-import { defaultChain, slotDefaults, GEQ_FREQS } from '../src/renderer/src/audio/master/chain'
+import { chainShape, defaultChain, slotDefaults, GEQ_FREQS, GEQ_FREQS_34, type GeqParams } from '../src/renderer/src/audio/master/chain'
+import { DIRECT_GEQ_FREQS_34 } from '../src/renderer/src/audio/master/direct'
+import { chatShown } from '../src/renderer/src/stores/ui.store'
 import { biquadDb } from '../src/renderer/src/audio/master/biquadMag'
-import { eqCurveDb, fitGeq, geqCurveDb } from '../src/renderer/src/audio/master/eqMath'
+import { eqCurveDb, fitGeq, GEQ_PRESETS, geqCurveDb, geqPreset, withBands } from '../src/renderer/src/audio/master/eqMath'
 import { measureBalance, PROFILES, suggest, bassWidth } from '../src/renderer/src/audio/master/assistant'
 import { defaultChain } from '../src/renderer/src/audio/master/chain'
 import { applyEdits, applyOp, copyPart, fadeShape } from '../src/renderer/src/audio/master/edit'
@@ -1515,6 +1517,29 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   v.setVolume(0.4)
   check('listening volume: does not touch the master fader (and so not the export)', useListenVolume.getState().volume === 0.4 && useAudioStore.getState().masterVolume === mix)
   v.setVolume(7); check('listening volume: at most 100 %', useListenVolume.getState().volume === 1)
+}
+{
+  // the equalizer with 12 or 34 bands (1.0.227)
+  const flat = slotDefaults('geq', 'x').p as GeqParams
+  check('EQ: 34 bands from 20 Hz to 20 kHz, the fast way has the same', GEQ_FREQS_34.length === 34 && GEQ_FREQS_34.every((f, i) => !i || f / GEQ_FREQS_34[i - 1] > 1.14 && f / GEQ_FREQS_34[i - 1] < 1.3) && GEQ_FREQS_34.join() === DIRECT_GEQ_FREQS_34.join())
+  check('EQ: every preset has 12 gentle values, none twice', GEQ_PRESETS.every(([, g]) => g.length === 12 && g.every((v) => Math.abs(v) <= 8)) && new Set(GEQ_PRESETS.map(([, g]) => g.join())).size === GEQ_PRESETS.length)
+  const probe = GEQ_FREQS_34.filter((f) => f >= 40 && f <= 14000)
+  let worst = 0
+  for (const [name, g] of GEQ_PRESETS) {
+    const a = geqCurveDb({ ...flat, g }, probe), b = geqCurveDb({ g: geqPreset(name, 34), q: 4.3, outDb: 0 }, probe)
+    a.forEach((v, i) => { worst = Math.max(worst, Math.abs(v - b[i])) })
+  }
+  check('EQ: a preset sounds the same with 34 bands', worst < 0.35, worst.toFixed(2))
+  const p = { ...flat, g: GEQ_PRESETS[4][1], outDb: -1 }, wide = withBands(p, 34)
+  check('EQ: 12 to 34 and back gives the same faders', wide.g.length === 34 && wide.outDb === -1 && withBands(wide, 12).g.join() === p.g.join() && withBands(p, 12) === p)
+  const moved = withBands({ ...wide, g: wide.g.map((v, i) => (i === 20 ? v + 6 : v)) }, 12)
+  check('EQ: a fader moved with 34 bands is kept in the rough shape', moved.g.length === 12 && moved.g[5] > p.g[5] + 0.5, moved.g.join(' '))
+  const c12 = defaultChain(), c34 = { ...c12, slots: c12.slots.map((s) => (s.type === 'geq' ? { ...s, p: withBands(s.p, 34) } : s)) }
+  check('EQ: the graph is built anew for another number of bands', chainShape(c12) !== chainShape(c34 as typeof c12))
+  const low = adjustChain(c34 as typeof c12, 0, 2, 0).slots.find((s) => s.type === 'geq')!.p as GeqParams
+  check('album: works with 34 bands too', low.g.length === 34 && geqCurveDb(low, [70])[0] > 0.8 && Math.abs(geqCurveDb(low, [3000])[0]) < 0.2)
+  const ui = { activeView: 'mastering', chatOpen: true, masterChatOpen: false } as const
+  check('Mastering: the assistant panel stays closed there', !chatShown(ui) && chatShown({ ...ui, activeView: 'timeline' }))
 }
 console.log(`${passed} passed, ${failed} failed`)
 if (failed) process.exit(1)

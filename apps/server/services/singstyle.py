@@ -1,8 +1,10 @@
-"""Is a vocal track rapped / spoken, or sung? For the pitch of the voice exchange (services/revoice.py).
+"""Is a vocal track rapped / spoken / called out, or sung? For the pitch of the voice exchange (services/revoice.py).
 
 A rapped voice may be moved to the height of the user's own voice: it has no melody that has to fit the music. A sung voice may
 not, or it is out of key. The words of the prompt alone do not tell (many rap songs have a sung hook), so both have to agree:
 the prompt says rap, and nothing in the vocals sounds sung.
+
+The sound alone does not tell either: a fast sung rock and roll song looks like rap (31.12.2026).
 
 Measured on the demo songs (40 s each): `grid` (how well the held pitches sit on one grid of semitones) is 0.13 to 0.37 for
 rap and shouted rock, 0.54 to 0.81 for sung songs; `held` (the share of notes held for 0.2 s) is 0.05 to 0.40 and 0.27 to 0.80.
@@ -16,10 +18,35 @@ import numpy as np
 HOP = 0.02
 RAP = re.compile(r"\b(rap|rapper|rapped|rapping|raps|hip[ -]?hop|trap|drill|boom[ -]?bap|spoken|sprechgesang|mc)\b", re.I)
 NO_RAP = re.compile(r"\b(no|without|kein|keine|keinen|ohne)\s+(rap|rapping|spoken)\b", re.I)
+# spoken or called out: a countdown, an announcement. ("talk box" is an instrument, "shout chorus" a part of a big band piece)
+CALLED = re.compile(r"\b(spoken|speech|speaking|speaks|talking|talks|narrat(?:or|ed|ion)|announcer|announcement|shout(?:s|ed|ing)?(?! chorus)|yell(?:s|ed|ing)?"
+                    r"|count[ -]?downs?|counting down|gesprochen\w*|sprecher(?:in)?|spricht|gerufen\w*|rufen|ruft|ansage|zählt)\b", re.I)
+NO_CALLED = re.compile(r"\b(no|without|kein|keine|keinen|ohne)\s+(\w+\s+)?(spoken|speech|talking|shout\w*|yelling|countdown|ansage)\b", re.I)
+NUMBERS = [re.compile(rf"^(?:{'|'.join(w)})$") for w in (                       # 0 to 10: en, de, fr, es, it, pt and digits
+    ("zero", "null", "zéro", "cero", "0"), ("one", "eins", "un", "uno", "um", "1"), ("two", "zwei", "deux", "dos", "due", "dois", "2"),
+    ("three", "drei", "trois", "tres", "tre", "três", "3"), ("four", "vier", "quatre", "cuatro", "quattro", "quatro", "4"),
+    ("five", "fünf", "cinq", "cinco", "cinque", "5"), ("six", "sechs", "seis", "sei", "6"), ("seven", "sieben", "sept", "siete", "sette", "sete", "7"),
+    ("eight", "acht", "huit", "ocho", "otto", "oito", "8"), ("nine", "neun", "neuf", "nueve", "nove", "9"), ("ten", "zehn", "dix", "diez", "dieci", "dez", "10"))]
 
 
 def says_rap(words: str) -> bool:
     return bool(RAP.search(NO_RAP.sub(" ", words or "")))
+
+
+def says_called(words: str) -> bool:
+    return bool(CALLED.search(NO_CALLED.sub(" ", words or "")))
+
+
+def counts_down(lyrics: str) -> bool:
+    """the lyrics are mostly a countdown: at least five numbers down in a row, and half of all words are numbers"""
+    text = re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", lyrics or "").lower()                # without [Build-Up] and (whispered)
+    said = re.findall(r"[^\W_]+", text)
+    n = [next((k for k, r in enumerate(NUMBERS) if r.match(w)), None) for w in said]
+    row = most = 1
+    for a, b in zip(n, n[1:]):
+        row = row + 1 if a is not None and b is not None and b == a - 1 else 1
+        most = max(most, row)
+    return most >= 5 and sum(k is not None for k in n) * 2 >= len(said)
 
 
 def notes(x: np.ndarray, sr: int) -> np.ndarray:
@@ -83,9 +110,10 @@ def grid(m: np.ndarray) -> float:
     return float(abs(np.exp(2j * np.pi * p).mean())) if len(p) >= 50 else 0.0
 
 
-def sounds_rapped(m: np.ndarray) -> bool:
-    """nothing in it sounds sung: neither the whole nor a part of 10 s (a sung hook)"""
-    if (m > 0).sum() < 100 or held(m) > 0.45 or grid(m) > 0.42:
+def sounds_rapped(m: np.ndarray, least: int = 100) -> bool:
+    """nothing in it sounds sung: neither the whole nor a part of 10 s (a sung hook). `least`: so many voiced pieces of 20 ms are
+    needed to tell (a countdown has few: ten short words)"""
+    if (m > 0).sum() < least or held(m) > 0.45 or grid(m) > 0.42:
         return False
     w = int(10 / HOP)
     for a in range(0, max(1, len(m) - w // 2), w // 2):

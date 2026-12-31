@@ -2745,5 +2745,13 @@
  "Another take: another groove and other fills. A running preview goes on with the new take.": "Ещё один дубль: другой грув и другие сбивки. Идущее прослушивание сразу переходит на новый дубль.",
  "The take before": "Предыдущий дубль",
  "Level, left and right": "Уровень, левый и правый",
- "Volume of everything the app plays. It does not change your song: an export uses the master fader of the mixer.": "Громкость всего, что воспроизводит приложение. Песня от этого не меняется: при экспорте действует мастер-фейдер микшера."
+ "Volume of everything the app plays. It does not change your song: an export uses the master fader of the mixer.": "Громкость всего, что воспроизводит приложение. Песня от этого не меняется: при экспорте действует мастер-фейдер микшера.",
+ "EQUALIZER · 34 BANDS": "ЭКВАЛАЙЗЕР · 34 ПОЛОСЫ",
+ "34 bands": "34 полосы",
+ "Equalizer (12 or 34 bands)": "Эквалайзер (12 или 34 полосы)",
+ "Classical": "Классика",
+ "Latin": "Латино",
+ "Trance": "Транс",
+ "Hip-hop": "Хип-хоп",
+ "12 bands to shape the sound quickly, 34 narrow bands to work on single spots. Your curve is taken over; from 34 to 12 only its rough shape is left.": "12 полос, чтобы быстро придать форму звуку, 34 узкие полосы для отдельных мест. Кривая сохраняется; при переходе с 34 на 12 остаётся только её общая форма."
 }

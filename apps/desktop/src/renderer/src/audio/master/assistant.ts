@@ -3,8 +3,8 @@
 // and offline. The tone balance is compared with a genre profile or with a reference song.
 import { crossover, type Analysis } from './dsp'
 import type { Chain, EqParams, Slot } from './chain'
-import { GEQ_FREQS, GEQ_RANGE, TARGETS, slotDefaults } from './chain'
-import { eqCurveDb } from './eqMath'
+import { GEQ_FREQS, TARGETS, slotDefaults } from './chain'
+import { addToGeq, eqCurveDb } from './eqMath'
 import type { EditOp } from './edit'
 
 export const BANDS = [
@@ -116,13 +116,13 @@ export interface Suggestion {
 
 const eqOf = (c: Chain): Slot & { type: 'eq' } => (c.slots.find((s) => s.type === 'eq') as Slot & { type: 'eq' }) ?? (slotDefaults('eq', 'eq1') as Slot & { type: 'eq' })
 const withEq = (c: Chain, f: (p: EqParams) => EqParams): Chain => {
-  // the 12-band equalizer: the suggestion is worked out on the old 7-filter settings, then each fader gets what that
+  // the equalizer with faders: the suggestion is worked out on the old 7-filter settings, then each fader gets what that
   // curve adds at its frequency (the suggestions stay the same, whichever equalizer the chain has)
   const geq = c.slots.find((s) => s.type === 'geq') as (Slot & { type: 'geq' }) | undefined
   if (geq && !c.slots.some((s) => s.type === 'eq')) {
     const base = slotDefaults('eq', 'eq0').p as EqParams
     const dB = eqCurveDb(f(base), GEQ_FREQS)
-    const g = geq.p.g.map((v, i) => Math.round(Math.max(-GEQ_RANGE, Math.min(GEQ_RANGE, v + dB[i])) * 10) / 10)
+    const g = addToGeq(geq.p, dB)
     return { ...c, slots: c.slots.map((s) => (s === geq ? { ...geq, on: true, p: { ...geq.p, g } } : s)) }
   }
   const has = c.slots.some((s) => s.type === 'eq')

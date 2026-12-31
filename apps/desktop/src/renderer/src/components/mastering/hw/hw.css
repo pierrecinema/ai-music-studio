@@ -12,6 +12,18 @@
 .hw-head > .hw-sum { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: #8b909a; }
 .hw-title { white-space: nowrap; font-size: 14px; letter-spacing: .16em; font-weight: 800; color: var(--text-primary); }
 .hw-chip { background: #2f3238; border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 3px 11px; font-size: 11px; color: #c7cad1; cursor: pointer; }
+.hw-presets { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.hw-geq-knobs { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+/* little room (the assistant and the meters are open): the knobs go below the faders */
+.hw-plate:has(.hw-presets) { container-type: inline-size; }
+@container (max-width: 800px) {
+  .hw-body:has(.hw-presets) { grid-template-columns: minmax(0, 1fr) !important; }
+  .hw-geq-knobs { flex-direction: row; justify-content: center; }
+  .hw-geq-knobs .hw-note { max-width: 200px; }
+}
+.hw-switch { display: inline-flex; border: 1px solid rgba(255,255,255,.12); border-radius: 14px; overflow: hidden; }
+.hw-switch button { background: #2f3238; border: none; padding: 3px 12px; font-size: 11px; color: #c7cad1; cursor: pointer; }
+.hw-switch button.on { background: var(--accent); color: #fff; font-weight: 700; }
 .hw-chip:hover { border-color: var(--accent); }
 .hw-chip.on { background: var(--accent); color: #fff; border-color: transparent; font-weight: 700; }
 .hw-body { display: grid; gap: 10px; align-items: center; padding-top: 10px; }
@@ -38,3 +50,6 @@
 .hw-fader { display: flex; flex-direction: column; align-items: center; gap: 2px; touch-action: none; user-select: none; outline: none; }
 .hw-fader-val { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; height: 15px; }
 .hw-fader-freq { font-size: 11px; color: #9ca3af; }
+.hw-fader.slim { width: 0; flex: 1 1 0; }
+.hw-fader.slim .hw-fader-val { font-size: 8.5px; font-weight: 600; letter-spacing: -.03em; }
+.hw-fader.slim .hw-fader-freq { font-size: 9.5px; height: 14px; white-space: nowrap; }

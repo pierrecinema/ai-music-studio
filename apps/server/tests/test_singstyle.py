@@ -49,6 +49,35 @@ def test_only_rap_is_moved_to_the_own_height(monkeypatch):
     assert revoice.rap_shift("built-in", rap, SR, "rap") is None
 
 
+COUNT = "[Build-Up]\nTen!\nNine!\nEight!\nSeven!\nSix!\nFive!\nFour!\nThree!\nTwo!\nOne!\n[Drop]\nBang!\nHappy new year!"
+
+
+def test_called_out_in_the_words():
+    for w in ("deep male voice shouting a countdown", "spoken word", "a man counting down", "yelled vocals", "gesprochene Ansage", "stadium announcer"):
+        assert s.says_called(w), w
+    for w in ("funk with talk box", "swing with a shout chorus", "rock ballad, no shouting", "ohne gesprochene ansage", "pop, account of love", "soul"):
+        assert not s.says_called(w), w
+
+
+def test_a_countdown_in_the_lyrics():
+    assert s.counts_down(COUNT) and s.counts_down("10 9 8 7 6 5 4 3 2 1 Bang")
+    assert s.counts_down("zehn, neun, acht, sieben, sechs, fünf, vier, drei, zwei, eins!") and s.counts_down("cinq quatre trois deux un")
+    assert not s.counts_down("") and not s.counts_down("One two three four, let's go") and not s.counts_down("Three two one, go!")
+    assert not s.counts_down("Five four three two one\nI saw you standing in the rain last night and all I wanted was to hold you close again")
+
+
+def test_a_called_voice_is_moved_as_far_as_an_octave(monkeypatch):
+    monkeypatch.setattr(revoice, "voice_info", lambda v: {"f0": 93.0})                             # MIDI 42.1
+    high, count, song = voice(rapped(30, 62)), voice(rapped(2, 62)), voice(sung(30, 60))
+    assert revoice.rap_shift("my-a", high, SR, "tech house, male voice shouting") == -12
+    assert revoice.rap_shift("my-a", high, SR, "tech house", COUNT) == -12
+    assert revoice.rap_shift("my-a", high, SR, "swiss german rap") is None and revoice.rap_shift("my-a", high, SR, "tech house") is None
+    quiet = np.concatenate([count[: int(SR * 1.2)], np.zeros(SR * 10, np.float32)])                # a countdown has little voice
+    assert revoice.rap_shift("my-a", quiet, SR, "tech house", COUNT) == -12
+    assert revoice.rap_shift("my-a", song, SR, "stadium rock with shouted parts") is None          # it is sung: it stays in key
+    assert revoice.rap_shift("my-a", voice(rapped(30, 45)), SR, "spoken word") == -3
+
+
 def test_the_move_replaces_the_octave(monkeypatch):
     got = []
     monkeypatch.setattr(revoice, "online_id", lambda v: "")

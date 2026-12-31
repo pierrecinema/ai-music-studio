@@ -16,9 +16,14 @@ export interface EqParams {
   highF: number; highG: number                     // high shelf
   highCut: number                                  // Hz, 0 = off
 }
-/** The 12-band equalizer: twelve bell filters at fixed frequencies, one fader (gain in dB) each. */
+/** The equalizer with faders: bell filters at fixed frequencies, one fader (gain in dB) each. 12 bands, or 34 narrow ones
+ *  (about a third of an octave apart). How many there are is the number of gains in `g`. */
 export const GEQ_FREQS = [30, 60, 120, 250, 500, 1000, 2000, 3500, 6000, 10000, 14000, 18000]
-export interface GeqParams { g: number[]; q: number; outDb: number }
+export const GEQ_FREQS_34 = [20, 25, 30, 37, 46, 57, 70, 86, 105, 130, 160, 200, 250, 300, 375, 460, 570, 700, 865, 1070, 1300, 1600, 2000, 2500,
+  3000, 3750, 4600, 5700, 7000, 8600, 10500, 13000, 16000, 20000]
+export const GEQ_Q = { 12: 1.6, 34: 4.3 } as const                    // the width at which neighbours meet well
+export const geqFreqs = (g: ArrayLike<number>): number[] => (g.length === GEQ_FREQS_34.length ? GEQ_FREQS_34 : GEQ_FREQS)
+export interface GeqParams { g: number[]; q: number; outDb: number; was?: { g: number[]; q: number; now: number[] } }   // was: the faders before the number of bands was changed (`now`: what they became)
 export const GEQ_RANGE = 12                       // every fader goes from -12 to +12 dB
 export interface CompParams { thresholdDb: number; ratio: number; attackMs: number; releaseMs: number; kneeDb: number; makeupDb: number }
 export interface BandParams { thresholdDb: number; ratio: number; attackMs: number; releaseMs: number; levelDb: number }
@@ -44,7 +49,7 @@ export interface Chain {
 }
 
 export const SLOT_LABEL: Record<SlotType, string> = {
-  geq: 'Equalizer (12 bands)', eq: 'Equalizer (7 filters)', comp: 'Compressor (glue)', multiband: 'Multiband compressor', stereo: 'Stereo / mono bass',
+  geq: 'Equalizer (12 or 34 bands)', eq: 'Equalizer (7 filters)', comp: 'Compressor (glue)', multiband: 'Multiband compressor', stereo: 'Stereo / mono bass',
   dyneq: 'Dynamic EQ', saturation: 'Saturation / exciter', vst: 'VST plugin',
 }
 
@@ -130,13 +135,14 @@ export async function buildChain(ctx: BaseAudioContext, chain: Chain): Promise<C
     setOn(slot.on)
     let head: AudioNode = inG, tail: AudioNode = inG
     if (slot.type === 'geq') {
-      const f = GEQ_FREQS.map(() => { const b = ctx.createBiquadFilter(); b.type = 'peaking'; nodes.push(b); return b })
+      const freqs = geqFreqs(slot.p.g)
+      const f = freqs.map(() => { const b = ctx.createBiquadFilter(); b.type = 'peaking'; nodes.push(b); return b })
       const outG = ctx.createGain(); nodes.push(outG)
       for (let i = 0; i < f.length - 1; i++) f[i].connect(f[i + 1])
       f[f.length - 1].connect(outG)
       head = f[0]; tail = outG
       const set = (p: GeqParams, live = false): void => {
-        f.forEach((b, i) => { glide(b.frequency, GEQ_FREQS[i], live); glide(b.Q, p.q, live); glide(b.gain, Math.max(-GEQ_RANGE, Math.min(GEQ_RANGE, p.g[i] ?? 0)), live) })
+        f.forEach((b, i) => { glide(b.frequency, freqs[i], live); glide(b.Q, p.q, live); glide(b.gain, Math.max(-GEQ_RANGE, Math.min(GEQ_RANGE, p.g[i] ?? 0)), live) })
         glide(outG.gain, Math.pow(10, (p.outDb ?? 0) / 20), live)
       }
       set(slot.p)
@@ -226,7 +232,7 @@ export async function buildChain(ctx: BaseAudioContext, chain: Chain): Promise<C
 }
 
 /** The order and kinds of slots: when this changes the graph must be rebuilt. */
-export const chainShape = (c: Chain): string => c.slots.map((s) => `${s.type}:${s.id}`).join('|')
+export const chainShape = (c: Chain): string => c.slots.map((s) => `${s.type}:${s.id}${s.type === 'geq' ? `:${geqFreqs(s.p.g).length}` : ''}`).join('|')
 
 /** Renders a buffer through the chain (offline, same code as live). Returns the processed audio, aligned. */
 export async function renderChain(buf: AudioBuffer, chain: Chain, onProgress?: (fraction: number) => void): Promise<AudioBuffer> {

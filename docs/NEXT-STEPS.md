@@ -29,6 +29,7 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
 9. **(built in 1.0.230)** **Volume in the top bar** (owner, 31.12.2026): a knob at the far right, the level meter on one line, thicker and longer.
 10. **(built in 1.0.230)** **The assistant takes the next order while it still works** and does it afterwards (owner, 31.12.2026). Gemini was slow (level of thinking now "low"), Kimi on NVIDIA did not answer at all (reports in NVIDIA's forum say the same: the list of models answers, the chat hangs), so *Check* asks the model itself.
 11. **(built in 1.0.231)** **Settings → AI: the free services in a group of their own** (owner, 31.12.2026): framed groups, free ones first (`OFFERS` in `AiTab.tsx`, `offer` in `aiProviders.ts`).
+12. **(built in 1.0.231)** **An overloaded AI** (owner, 31.12.2026: Gemini answered 503 "high demand" in the middle of the questions for a song): tries again by itself (`_ask_service` in `ai_chat.py`), then buttons for the same or another AI (`retry` in `assistant.store.ts`); empty answers ("…") are asked for again.
 
 ## Settings tutorial: content (owner, 28.12.2026)
 

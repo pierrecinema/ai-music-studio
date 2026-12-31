@@ -75,11 +75,11 @@ class _Service(BaseHTTPRequestHandler):
         self._send(code, answer, [("retry-after-ms", "10")])
 
 
-def _say(text=None, calls=()):
+def _say(text=None, calls=(), end="stop"):
     msg = {"role": "assistant", "content": text}
     if calls:
         msg["tool_calls"] = [{"id": f"c{i}", "type": "function", "function": {"name": n, "arguments": json.dumps(a)}} for i, (n, a) in enumerate(calls)]
-    return 200, {"id": "x", "object": "chat.completion", "created": 1, "model": "m", "choices": [{"index": 0, "finish_reason": "stop", "message": msg}]}
+    return 200, {"id": "x", "object": "chat.completion", "created": 1, "model": "m", "choices": [{"index": 0, "finish_reason": end, "message": msg}]}
 
 
 @pytest.fixture()
@@ -186,6 +186,54 @@ def test_a_model_that_hangs_is_given_up_with_a_clear_message(service, monkeypatc
     with pytest.raises(Exception) as e:
         _ask(ai_chat)
     assert e.value.detail == ai_chat.NO_ANSWER
+
+
+OVERLOAD = (503, {"error": {"code": 503, "message": "This model is currently experiencing high demand.", "status": "UNAVAILABLE"}})
+
+
+def test_an_overloaded_service_is_tried_again_in_the_middle_of_the_work(service, monkeypatch):
+    ai_chat, S, ran = service
+    monkeypatch.setattr(ai_chat, "BUSY_WAITS", (0.01, 0.01, 0.01))
+    monkeypatch.setattr(ai_chat, "_address", lambda p, key, base: (key, P.PROVIDERS["groq"]["url"]))
+    S.script = [_say(calls=[("app_add_track", {"name": "Bass"})])] + [OVERLOAD] * 8 + [_say("Done")]
+    assert _ask(ai_chat, provider="gemini")["reply"] == "Done"
+    assert ran == [("app_add_track", {"name": "Bass"})]              # nothing is done twice
+    S.script = [OVERLOAD] * 40
+    with pytest.raises(Exception) as e:
+        _ask(ai_chat, provider="gemini")
+    assert e.value.detail.startswith(ai_chat.OVERLOADED) and "high demand" in e.value.detail
+
+
+def test_stop_works_while_waiting_for_an_overloaded_service(service, monkeypatch):
+    ai_chat, S, _ran = service
+    monkeypatch.setattr(ai_chat, "BUSY_WAITS", (0.2, 60))
+    monkeypatch.setattr(ai_chat, "_address", lambda p, key, base: (key, P.PROVIDERS["groq"]["url"]))
+    S.script = [OVERLOAD] * 40
+    threading.Timer(0.1, lambda: ai_chat._stopped.add("q2")).start()
+    with pytest.raises(Exception):
+        _ask(ai_chat, provider="gemini", id="q2")
+    assert len(S.script) >= 34 and not ai_chat._stopped
+
+
+def test_an_empty_answer_is_asked_for_again(service):
+    ai_chat, S, _ran = service
+    S.script = [_say(), _say("A bass line is in")]
+    assert _ask(ai_chat)["reply"] == "A bass line is in" and S.seen[-1]["messages"][-1]["content"] == ai_chat.NUDGE
+    S.script = [_say()] * 3
+    with pytest.raises(Exception) as e:
+        _ask(ai_chat)
+    assert e.value.detail == ai_chat.EMPTY_ANSWER
+    S.script = [_say(calls=[("app_add_track", {})])] + [_say()] * 3
+    assert _ask(ai_chat)["reply"] == ai_chat.NO_WORDS
+    S.script = [_say(end="length"), _say("Longer")]                  # thinking used up the space
+    assert _ask(ai_chat)["reply"] == "Longer" and S.seen[-1]["max_tokens"] == 2 * S.seen[-2]["max_tokens"]
+
+
+def test_the_app_translates_the_sentences_of_the_server():
+    from api.routes import ai_chat
+    ts = open(os.path.join(SRC, "stores", "assistant.store.ts"), encoding="utf-8").read()
+    for text in (ai_chat.LIMIT_REACHED, ai_chat.STOPPED, ai_chat.MANY_STEPS, ai_chat.NO_ANSWER, ai_chat.OVERLOADED, ai_chat.EMPTY_ANSWER, ai_chat.NO_WORDS):
+        assert text in ts, text
 
 
 def test_the_check_asks_the_chosen_model(service):

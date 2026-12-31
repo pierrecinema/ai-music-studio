@@ -2955,5 +2955,11 @@
  "Creating the key costs nothing. Each service has limits per minute, day or month.": "Создание ключа бесплатно. У каждого сервиса есть лимиты в минуту, день или месяц.",
  "Runs without internet and without limits, but needs a fast computer.": "Работает без интернета и без лимитов, но нужен быстрый компьютер.",
  "Free only at first or only with some plans, then paid.": "Бесплатно только вначале или только на некоторых тарифах, потом платно.",
- "You pay the service for what you use.": "Вы платите сервису за использованное."
+ "You pay the service for what you use.": "Вы платите сервису за использованное.",
+ "The server of this AI is overloaded right now. The app has already tried several times. Try again in a moment or go on with another AI.": "Сервер этого ИИ сейчас перегружен. Приложение уже пробовало несколько раз. Попробуйте ещё раз чуть позже или продолжите с другим ИИ.",
+ "This AI sent an empty answer. Try again or go on with another AI.": "Этот ИИ прислал пустой ответ. Попробуйте ещё раз или продолжите с другим ИИ.",
+ "The AI is finished, but wrote nothing about it. Look at what has changed in the project.": "ИИ закончил, но ничего об этом не написал. Посмотрите, что изменилось в проекте.",
+ "Try again with {ai}": "Ещё раз с {ai}",
+ "Go on with {ai}": "Продолжить с {ai}",
+ "The same question to this AI. It answers from now on.": "Тот же вопрос этому ИИ. Теперь отвечает он."
 }

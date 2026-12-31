@@ -2666,3 +2666,6 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 1. „Einstellungen“ → „AI“: Zuoberst steht ein grün umrandeter Kasten „GRATIS · Mit Gratis-Key“ mit Gemini, Groq, OpenRouter, NVIDIA, Cohere und Z.ai. Darunter „GRATIS · Auf diesem PC, ohne Key“ mit Ollama und dem lokalen Server.
 2. Weiter unten „GUTHABEN“ mit Cerebras und Mistral, dann „BEZAHLT“ mit DeepSeek, Claude, ChatGPT, Grok und „Anderer Dienst“.
 3. Die gespeicherten Keys und Modelle sind noch da, die grünen Haken stehen wie vorher.
+4. „Studio“ → „✦ AI-Assistent“ → „⚡ Aktionen“ → „Bau mit mir einen Song: frag mich, was ich will, und leg dann los“, die Fragen mit den Knöpfen beantworten. Ist die KI überlastet, zählen die Sekunden weiter (etwa eine halbe Minute), die App versucht es von selbst nochmals.
+5. Klappt es dann noch nicht, stehen unter der Meldung „↻ Nochmals mit Gemini“ und „Weiter mit Groq“ (und die anderen eingerichteten KIs): Ein Klick, und das Gespräch geht mit derselben Frage weiter, ohne sie neu zu schreiben.
+6. Die Antwort „…“ darf nicht mehr vorkommen.

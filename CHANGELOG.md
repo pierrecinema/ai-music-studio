@@ -6,6 +6,9 @@ on its GitHub release page, so every version needs a `## <version>` section here
 ## 1.0.231
 
 - **Settings → AI shows at a glance what is free:** the services stand in clearly marked groups, everything that costs nothing first: with a free key (Gemini, Groq, OpenRouter, NVIDIA, Cohere, Z.ai) and on your own PC (Ollama, local server). Services with a starting credit (Cerebras, Mistral) and paid ones follow below. Your keys stay as they are.
+- **When an AI is overloaded** (for example Gemini with "high demand", error 503), the assistant waits and tries again for about half a minute instead of giving up at once, also in the middle of its work.
+- **Go on with another AI in one click:** if it still fails, buttons below the message ask the same AI again or send the same question to another one you have set up. What was already done in the project is not done twice.
+- **Fixed: answers that were only "…".** Some models sent an empty answer or ran out of space while thinking; the assistant now asks again by itself and tells you if nothing comes.
 
 ## 1.0.230
 

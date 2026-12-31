@@ -2938,5 +2938,11 @@
  "Creating the key costs nothing. Each service has limits per minute, day or month.": "Crear la clave no cuesta nada. Cada servicio tiene límites por minuto, día o mes.",
  "Runs without internet and without limits, but needs a fast computer.": "Funciona sin internet y sin límites, pero necesita un ordenador rápido.",
  "Free only at first or only with some plans, then paid.": "Gratis solo al principio o solo con algunos planes, después de pago.",
- "You pay the service for what you use.": "Pagas al servicio lo que uses."
+ "You pay the service for what you use.": "Pagas al servicio lo que uses.",
+ "The server of this AI is overloaded right now. The app has already tried several times. Try again in a moment or go on with another AI.": "El servidor de esta IA está sobrecargado ahora mismo. La app ya lo ha intentado varias veces. Inténtalo de nuevo en un momento o sigue con otra IA.",
+ "This AI sent an empty answer. Try again or go on with another AI.": "Esta IA ha enviado una respuesta vacía. Inténtalo de nuevo o sigue con otra IA.",
+ "The AI is finished, but wrote nothing about it. Look at what has changed in the project.": "La IA ha terminado, pero no ha escrito nada al respecto. Mira qué ha cambiado en el proyecto.",
+ "Try again with {ai}": "Otra vez con {ai}",
+ "Go on with {ai}": "Seguir con {ai}",
+ "The same question to this AI. It answers from now on.": "La misma pregunta a esta IA. Responde ella a partir de ahora."
 }

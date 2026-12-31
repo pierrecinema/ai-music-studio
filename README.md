@@ -68,9 +68,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.231: the free AI services in a group of their own
+### New in 1.0.231: free AI services at a glance, and a way on when one is overloaded
 
 - **Settings → AI** shows at a glance what is free: everything that costs nothing stands first, in clearly marked groups.
+- **An AI is overloaded?** The assistant tries again by itself, and one click sends the same question to another AI.
 - Since 1.0.230: **six new units in Mastering,** also as effects in the **Studio:** leveler, noise gate, tilt EQ with sides, a compressor with 8 bands for middle and sides, transient shaper and soft clipper.
 - Since 1.0.230: **what is this for?** Point at the name of a unit, an effect or a plugin: a short text says what it does and when it helps.
 - Since 1.0.230: **AI assistant:** go on writing while it works, faster answers, and an AI that hangs no longer blocks it.

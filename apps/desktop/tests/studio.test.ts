@@ -20,6 +20,7 @@ import { LENGTHS, singingOrder, speakingNote, stairs, VOWELS } from '../src/rend
 import { SENTENCES, sentencesFor } from '../src/renderer/src/components/my-voice/sentences'
 import { stemFile, pianoFocus, deleteBelongsToNotes } from '../src/renderer/src/components/timeline/studioOps'
 import { AI_PROVIDERS, defaultModel } from '../src/renderer/src/lib/aiProviders'
+import { conversation, doneBefore } from '../src/renderer/src/lib/aiConversation'
 import { apiKeyFor, baseUrlFor, migrateAI, modelFor, readyProviders, useAIStore } from '../src/renderer/src/stores/ai.store'
 import { fixedPython, LINUX_TARGET, pickPythonAsset } from '../src/main/macPythonLogic'
 import { useMasteringStore } from '../src/renderer/src/stores/mastering.store'
@@ -1675,6 +1676,13 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   S.getState().setKey('custom', 'k')
   check('AI: another service needs its address too', !readyProviders(S.getState()).includes('custom') && (S.getState().setCustomUrl('https://api.example.com/v1'), readyProviders(S.getState()).includes('custom')) && (S.getState().setProvider('custom'), baseUrlFor(S.getState()) === 'https://api.example.com/v1'))
   check('AI: every service with a key has the page to create it, over https', AI_PROVIDERS.every((p) => p.offer === 'pc' || p.id === 'custom' || /^https:\/\//.test(p.keyUrl ?? '')) && new Set(AI_PROVIDERS.map((p) => p.id)).size === AI_PROVIDERS.length)
+}
+{ // a service fails in the middle: its error is no part of the conversation, and nothing is done twice
+  const u = (content: string) => ({ role: 'user' as const, content }), a = (content: string, more = {}) => ({ role: 'assistant' as const, content, ...more })
+  const talk = [u('Build a song'), a('Which genre?', { choices: ['House', 'Rock'] }), u('House'), a('Error: 503', { failed: true, steps: [{ kind: 'New track', what: 'Bass', ok: true }] })]
+  check('AI: errors are not sent to the service', JSON.stringify(conversation(talk)) === JSON.stringify([u('Build a song'), a('Which genre?\n(House / Rock)'), u('House')]))
+  check('AI: a new order after an error joins the open one', conversation([...talk, u('and slower')]).map((m) => m.content).pop() === 'House\n\nand slower')
+  check('AI: what was done before the error is named', doneBefore(talk).includes('New track: Bass') && doneBefore([...talk, u('and slower')]).includes('New track: Bass') && doneBefore([...talk, a('Done')]) === '' && doneBefore(talk.slice(0, 3)) === '')
 }
 { // the AI writes music the short way: chords, steps, notes as text
   const t = notesFromText('A4:1 C5:0.5 -:0.5 | E4+G4:2! H3 x9:1')

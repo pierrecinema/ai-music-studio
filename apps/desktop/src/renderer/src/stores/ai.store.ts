@@ -26,6 +26,8 @@ interface AIState {
   setCustomUrl: (url: string) => void
   setPcUsed: (p: AIProvider, on: boolean) => void
   addMessage: (msg: Omit<AIMessage, 'timestamp'>) => void
+  /** takes the error at the end away before the question is asked once more */
+  dropFailed: () => void
   clearMessages: () => void
   setThinking: (v: boolean) => void
 }
@@ -91,6 +93,7 @@ export const useAIStore = create<AIState>()(
         set((s) => ({
           messages: [...s.messages, { ...msg, timestamp: Date.now() }]
         })),
+      dropFailed: () => set((s) => (s.messages[s.messages.length - 1]?.failed ? { messages: s.messages.slice(0, -1) } : {})),
       clearMessages: () => set({ messages: [] }),
       setThinking: (isThinking) => set({ isThinking })
     }),

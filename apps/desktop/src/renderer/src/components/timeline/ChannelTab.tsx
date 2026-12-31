@@ -10,8 +10,9 @@ import { dbText, panOf, panRaw, percentOf, volumeOf } from '../../lib/typedValue
 import { newTrackVolume } from '../../lib/trackDefaults'
 import { PluginStar } from '../common/PluginOptions'
 import { ValueText } from '../common/ValueText'
-import { AutomateButton, FxAddSelect, FxCopySelect, FxReplaceSelect, InstrumentSelect, MiniMeter, openPlugin, PresetSelect } from './StudioLanes'
+import { AutomateButton, FxAddSelect, FxCopySelect, FxReplaceSelect, hasRoom, InstrumentSelect, MiniMeter, openPlugin, PresetSelect, RoomSlider } from './StudioLanes'
 import { INSERT_LABEL } from '../../audio/fx'
+import { useSounds } from '../../lib/useSoundPack'
 import { openLanes } from './studioLayout'
 import { tr, trf } from '../../i18n/tr'
 import { useUIStore } from '../../stores/ui.store'
@@ -105,6 +106,7 @@ export function ChannelTab({ onClose }: { onClose: () => void }): React.ReactEle
   const selectedTrackId = useProjectStore((s) => s.selectedTrackId)
   const { updateTrack, setSend, ungroup } = useProjectStore.getState()
   const t = project.tracks.find((x) => x.id === selectedTrackId)
+  useSounds()
   const now = useMixNow(t)                             // automated values move with their lanes
   const pan = now.value('pan', t?.pan ?? 0)
   const returns = project.returns ?? []
@@ -158,6 +160,7 @@ export function ChannelTab({ onClose }: { onClose: () => void }): React.ReactEle
                 <InstrumentSelect track={t} style={{ flex: 1, fontSize: 11, minWidth: 0 }} />
                 {t.instrument && <button className="btn btn-ghost" style={{ fontSize: 10, padding: '0 5px' }} title={tr('Open the plugin window')} onClick={() => void openPlugin(t.instrument!, t.name)}>{tr('Open')}</button>}
               </div>
+              {hasRoom(t) && <label style={row}>{tr('Room')}<RoomSlider track={t} /></label>}
               {t.instrument?.vst && <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}><PresetSelect fx={t.instrument} style={{ maxWidth: '100%', flex: 1 }} /><AutomateButton track={t} fx={t.instrument} /></div>}
               {t.instrument?.vst && isMidiPlugin({ name: t.instrument.vst.name, category: '' }) && (
                 <span style={{ fontSize: 10, color: '#eab308' }}>{tr('This is a MIDI plugin: it makes notes but no sound. Choose a synthesizer as the instrument (for example Dexed or Surge XT) and put this plugin under MIDI effects.')}</span>

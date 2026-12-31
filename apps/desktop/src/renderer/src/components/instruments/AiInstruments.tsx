@@ -42,7 +42,7 @@ function notesOf(t: Track): Array<{ pitch: number; start: number; duration: numb
 
 /** a new MIDI track with one clip holding the part */
 function addPartTrack(name: string, sound: Track['sound'], color: string, notes: BandNote[], startBeat: number, beats: number,
-  mix?: Partial<Pick<Track, 'program' | 'volume' | 'reverb'>>): void {
+  mix?: Partial<Pick<Track, 'program' | 'volume'>>): void {
   useProjectStore.getState().addTrack('midi')
   const tracks = useProjectStore.getState().project.tracks
   const id = tracks[tracks.length - 1].id
@@ -176,7 +176,7 @@ function SongGenerator(): React.ReactElement {
     // tracks looked empty); older tracks can be muted or hidden
     const start = 0
     const keyName = `${KEY_NAMES[key]}${mode === 'minor' ? 'm' : ''}`
-    for (const p of song.parts) addPartTrack(`${tr(p.name)} (${tr(g.label)}, ${keyName})`, p.sound, PART_COLORS[p.id], p.notes, start, song.bars * 4, { program: p.program, volume: p.volume, reverb: p.reverb })
+    for (const p of song.parts) addPartTrack(`${tr(p.name)} (${tr(g.label)}, ${keyName})`, p.sound, PART_COLORS[p.id], p.notes, start, song.bars * 4, { program: p.program, volume: p.volume })
     if (markers) for (const s of song.sections) {
       if ((useProjectStore.getState().project.markers ?? []).some((m) => m.end === undefined && Math.abs(m.beat - (start + s.bar * 4)) < 0.01)) continue
       const id = useProjectStore.getState().addMarker(start + s.bar * 4)
@@ -189,7 +189,7 @@ function SongGenerator(): React.ReactElement {
   const chorusParts = (sg: typeof song): PreviewPart[] => {
     const ch = sg.sections.find((x) => x.kind === 'chorus' || x.kind === 'drop') ?? sg.sections[0]
     const b0 = (ch?.bar ?? 0) * 4
-    return sg.parts.map((p) => ({ notes: p.notes.filter((n) => n.startTime >= b0).map((n) => ({ ...n, startTime: n.startTime - b0 })), sound: p.sound, program: p.program, volume: p.volume, reverb: p.reverb }))
+    return sg.parts.map((p) => ({ notes: p.notes.filter((n) => n.startTime >= b0).map((n) => ({ ...n, startTime: n.startTime - b0 })), sound: p.sound, program: p.program, volume: p.volume }))
   }
   type SIdea = { genre: string; take: number; label: string }
   const [ideas, setIdeas] = useState<SIdea[]>([])

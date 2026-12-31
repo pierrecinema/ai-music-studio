@@ -7,7 +7,7 @@ Sources, both CC0 1.0 (public domain):
   jazz  https://github.com/sfzinstruments/virtuosity_drums            (Versilian Studios)
 
 Every hit is mixed from its microphones, equalised for its drum, brought to one loudness per layer, its peak rounded off
-a little (tape-like), cut to its length and written as Ogg Vorbis. File name: <GM key>_<layer>_<take>.ogg, layers from soft to hard. The levels
+a little (tape-like), its ringing shortened (the kits are dry: room is added in the Studio), cut to its length and written as Ogg Vorbis. File name: <GM key>_<layer>_<take>.ogg, layers from soft to hard. The levels
 between the drums are in the files; how loud a layer plays is up to the player (audio/soundbank.ts, recordedKit).
 Needs numpy, soundfile and ffmpeg.
 """
@@ -30,6 +30,8 @@ EQ = {
     'hat': 'highpass=f=350,treble=g=5:f=7500',
     'cymbal': 'highpass=f=280,treble=g=5:f=7500',
 }
+# extra decay from 50 ms after the hit, in dB per second: a dry drum without the room of the recording
+DAMP = {'kick': 90, 'snare': 60, 'tom': 32, 'hat': 45, 'cymbal': 0}
 # GM key: (family, level, seconds, layers, takes)
 KEYS = {
     36: ('kick', .95, .8, 5, 3), 38: ('snare', .95, .8, 5, 4), 40: ('snare', 1, .8, 4, 3), 37: ('snare', .5, .5, 3, 2),
@@ -41,10 +43,10 @@ KEYS = {
 
 def rock(root):
     d = lambda folder, mics: [(f'{root}/Samples/{folder}/{m}/', g) for m, g in mics.items()]
-    hat, ride, tom = (lambda a: d('hihat_14/' + a, {'cl': .8, 'oh': .6})), (lambda a: d('ride_22/' + a, {'cl': .7, 'oh': .8})), (lambda n: d(f'tom_{n}/center', {'cl': 1, 'oh': .6}))
+    hat, ride, tom = (lambda a: d('hihat_14/' + a, {'cl': .8, 'oh': .6})), (lambda a: d('ride_22/' + a, {'cl': .7, 'oh': .8})), (lambda n: d(f'tom_{n}/center', {'cl': 1, 'oh': .3}))
     return {
-        36: d('kick_24/kick', {'kick': 1, 'oh': .5}), 38: d('snare_14/center', {'top': 1, 'btm': .7, 'oh': .9}),
-        40: d('snare_14/rimshot', {'top': 1, 'btm': .7, 'oh': .9}), 37: d('snare_14/sidestick', {'top': 1, 'btm': .3, 'oh': .8}),
+        36: d('kick_24/kick', {'kick': 1, 'oh': .2}), 38: d('snare_14/center', {'top': 1, 'btm': .8, 'oh': .4}),
+        40: d('snare_14/rimshot', {'top': 1, 'btm': .8, 'oh': .4}), 37: d('snare_14/sidestick', {'top': 1, 'btm': .3, 'oh': .4}),
         42: hat('tc'), 44: hat('chik'), 46: hat('open'), 51: ride('rd'), 53: ride('bl'),
         49: d('crash_17/cr', {'cl': .5, 'oh': 1}), 57: d('crash_sizzle_17/cr', {'cl': .5, 'oh': 1}), 41: tom(18), 45: tom(15), 48: tom(14),
     }
@@ -52,9 +54,9 @@ def rock(root):
 
 def jazz(root):
     v = lambda name, mics: [(f'{root}/Samples/{m}/{name.split("/")[0]}/{m}_{name.split("/")[1]}_', g) for m, g in mics.items()]
-    far, near = {'oh': 1, 'mid': .5, 'room': .4}, {'snaremic': .8, 'oh': 1, 'mid': .4, 'room': .4}
+    far, near = {'oh': 1}, {'snaremic': 1, 'oh': .5}                         # without the room microphones
     return {
-        36: v('kick/kick_snon', {'kickmic': 1, 'oh': 1, 'mid': .5}), 38: v('snare/snare_center', near), 40: v('snare/snare_rimshot', near),
+        36: v('kick/kick_snon', {'kickmic': 1, 'oh': .4}), 38: v('snare/snare_center', near), 40: v('snare/snare_rimshot', near),
         37: v('snare/snare_crossstick', near), 42: v('hh/hh_closed', far), 44: v('hh/hh_pedal', far), 46: v('hh/hh_open', far),
         51: v('ride/ride_ride', far), 53: v('ride/ride_bell', far), 49: v('crash/crash_crash', far), 57: None,
         41: v('ltom/ltom_center', far), 45: None, 48: v('htom/htom_center', far),
@@ -123,6 +125,8 @@ def make(kit, out):
             peak = np.mean([np.abs(x).max() for x in takes])
             for ti, x in enumerate(takes):
                 x = np.tanh(x / peak * 1.5) / np.tanh(1.5) * level * .9           # rounds the peak: louder at the same peak
+                after = np.maximum(0, np.arange(len(x)) / SR - .05)
+                x = x * (10 ** (-(0 if key == 46 else DAMP[family]) * after / 20))[:, None]
                 fade = min(len(x), int(seconds * SR * .35))
                 x[-fade:] *= (np.cos(np.linspace(0, np.pi, fade)) * .5 + .5)[:, None]
                 wav = f'{out}/{key}_{li + 1}_{ti + 1}.wav'

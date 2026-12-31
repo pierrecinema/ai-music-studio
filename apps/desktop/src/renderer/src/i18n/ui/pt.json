@@ -2723,5 +2723,7 @@
  "Maximize window": "Maximizar a janela",
  "Close window": "Fechar a janela",
  "Rock kit (recorded)": "Bateria de rock (gravada)",
- "Jazz kit (recorded)": "Bateria de jazz (gravada)"
+ "Jazz kit (recorded)": "Bateria de jazz (gravada)",
+ "Room": "Ambiente",
+ "A little room around the instrument. 0 %: dry. For other sounds add the effect Reverb below.": "Um pouco de ambiente à volta do instrumento. 0 %: seco. Para outros sons, adicione abaixo o efeito de reverberação."
 }

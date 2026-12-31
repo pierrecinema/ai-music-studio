@@ -257,6 +257,9 @@ State at the end of 01.12.2026 (owner's tests on the Radeon R9 290, 4 GB, Vulkan
 - The owner heard three examples and chose both new kits: rock (Big Rusty Drums) and jazz (Virtuosity Drums), both CC0. Files in
   `apps/desktop/resources/drums`, made with `apps/desktop/scripts/drum-kits.py`; played by `buildKits` in `audio/soundbank.ts` as programs 192 and 193, so
   songs with program 128 keep their sound. Levels were set so the drums are as loud as before in the Studio (rock about -15 LUFS at track level).
+- 1.0.224 (owner: "no room at all, or only as an option, that is done in the Studio"): the built-in room of 1.0.223 and before was about 6 to 14 dB louder
+  than the instruments. New tracks are dry (`roomLevels` in `audio/soundbank.ts`, field `room`, slider *Room* in the Studio); projects saved before keep it
+  in the old field `reverb` (`project/format.ts`).
 - Open: drums from Audio → MIDI still use program 128; electronic styles of the drummer still use the kit of the sound pack or the synthesizer.
 
 ## Linux (owner, 30.11.2026)

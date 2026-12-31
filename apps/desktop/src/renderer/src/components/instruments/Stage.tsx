@@ -28,7 +28,7 @@ export const MUSICIANS: Musician[] = [
 // ── preview: notes played through the project's sounds (the sound packs), heard at once ──
 
 type PNote = Omit<Note, 'id'>
-export interface PreviewPart { notes: PNote[]; sound?: Track['sound']; program?: number; volume?: number; reverb?: number }   // volume, reverb: as on its track in the Studio
+export interface PreviewPart { notes: PNote[]; sound?: Track['sound']; program?: number; volume?: number }   // volume: as on its track in the Studio
 
 const usePreview = create<{ key: string | null }>(() => ({ key: null }))
 export function usePreviewKey(): string | null { return usePreview((s) => s.key) }
@@ -45,7 +45,7 @@ export async function previewParts(key: string, parts: PreviewPart[], beats: num
     for (const p of parts) {
       const notes = p.notes.filter((n) => n.startTime < beats).map((n) => ({ ...n, id: nanoid(), duration: Math.min(n.duration, beats - n.startTime) }))
       if (!notes.length) continue
-      const t: Track = { id: 'preview', name: 'preview', type: 'midi', color: '#fff', volume: 0.8, pan: 0, muted: false, soloed: false, sound: p.sound, program: p.program, reverb: p.reverb,
+      const t: Track = { id: 'preview', name: 'preview', type: 'midi', color: '#fff', volume: 0.8, pan: 0, muted: false, soloed: false, sound: p.sound, program: p.program,
         clips: [{ id: 'c', startTime: 0, duration: beats, notes }] }
       const buf = await eng.renderMidiGuide({ ...project, tracks: [t] }, t, 0, beats)
       // a song sounds here as it does in the Studio: every part at the level of its track (the guitar covered the drums)
@@ -57,11 +57,16 @@ export async function previewParts(key: string, parts: PreviewPart[], beats: num
     const out = new AudioBuffer({ numberOfChannels: 2, length: len, sampleRate: bufs[0].sampleRate })
     // the summing loop runs in the audio worker (audio/dsp/offload.ts): millions of samples that used to hold
     // the interface still for as long as they took
-    const gain = bufs.length > 1 ? 0.7 : 1
+    let peak = 0
     for (let c = 0; c < 2; c++) {
       const parts = bufs.map((b) => b.getChannelData(Math.min(c, b.numberOfChannels - 1)))
-      out.getChannelData(c).set(await offloadSumParts(parts, len, gain))
+      const d = await offloadSumParts(parts, len, 1)
+      for (let k = 0; k < d.length; k++) { const a = Math.abs(d[k]); if (a > peak) peak = a }
+      out.getChannelData(c).set(d)
     }
+    // previews are about equally loud, and never clip
+    const gain = peak > 0 ? Math.min(2, 0.9 / peak) : 1
+    for (let c = 0; c < 2; c++) { const d = out.getChannelData(c); for (let k = 0; k < d.length; k++) d[k] *= gain }
     const path = `preview:${key}`
     eng.putBuffer(path, out)
     const r = await eng.previewSample(path)

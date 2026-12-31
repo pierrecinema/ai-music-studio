@@ -68,10 +68,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.223: recorded drum kits
+### New in 1.0.224: dry instruments
 
-- **Two recorded drum kits** come with the app, a **rock kit** and a **jazz kit**: clear, lively drums for the **Song generator**, the **virtual band** and every MIDI track, with nothing to download.
-- **The preview** of the Song generator has the same balance as the song in the Studio; the guitar no longer covers the drums.
+- **No more echo on the instruments:** the sound packs and the drum kits play dry, in the preview and in the Studio. A new **Room** slider below the instrument of a MIDI track adds a little room when you want it. Songs you already saved keep their sound.
+- Since 1.0.223: **two recorded drum kits** come with the app, a **rock kit** and a **jazz kit**: clear, lively drums for the **Song generator**, the **virtual band** and every MIDI track, with nothing to download.
 - Since 1.0.222: **Linux:** the AI engines install on new distributions such as Ubuntu 26.04, an installation that stopped halfway is repaired, and the window has buttons to minimize, maximize and close.
 - Since 1.0.221: **real drummers** play in the **Song generator** and the **virtual band** (🎻 AI Instruments): recordings with their own timing, ghost notes and fills for Rock, Pop, Hip-hop, House, Funk, Ballad, Jazz, Bossa nova, Disco and Reggae. It stays MIDI, and *Real drummer* off brings the programmed patterns back.
 - Drum recordings: [Groove MIDI Dataset](https://magenta.tensorflow.org/datasets/groove), Google LLC, CC BY 4.0. When you publish a song with them, name this source.

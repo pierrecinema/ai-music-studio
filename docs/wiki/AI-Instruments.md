@@ -33,6 +33,9 @@ step through an **LCD** with ◀ ▶ or click it for the list. With the AI assis
 
 The song generator, the band and every MIDI track sound much better with the **sound packs**: recorded instruments instead of the simple synthesizer. Install them once in [[Settings]] → *Audio* → *Sound packs* (or with **Install** at the top of this page while none is installed): **Band** (a recorded drum kit with soft and hard hits, electric bass, electric, acoustic and nylon guitar: the AI band plays them, about 47 MB), **Salamander Grand Piano** (concert grand, 22 MB), **VSCO-2 Orchestra** (strings and brass, about 330 MB), **MuseScore General** (48 MB) and **GeneralUser GS** (28 MB). The best installed pack plays each instrument; the instrument list in the Studio shows which one. The song generator then picks a band for each genre (for example funk: clavinet, slap bass, brass section; jazz: alto sax, upright bass, piano, jazz kit; ballad: piano, strings, brushes) and sets a first mix: levels per part and a little room reverb. Any track can switch to another instrument in the Studio: *Channel → Instrument*.
 
+**Dry by default** (1.0.224): all these instruments play without any room or echo, in the preview and in the Studio. In the Studio the *Room* slider below the
+instrument of a track adds a little room; for more add the *Reverb* effect. Songs saved with an older version keep the room they had.
+
 **Recorded drum kits** (1.0.223, part of the app, nothing to install): a **rock kit** and a **jazz kit** with several loudness levels per drum and
 takes that play in turn. Pop, Rock, Funk, Reggae and Metal songs and the drummer's acoustic styles play the rock kit; Jazz, Bossa nova and Ballad the
 jazz kit; the electronic genres keep their drum machines. In the Studio choose them for any MIDI track under *Drums*: *Rock kit (recorded)*, *Jazz kit

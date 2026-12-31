@@ -2740,5 +2740,7 @@
  "Maximize window": "Развернуть окно",
  "Close window": "Закрыть окно",
  "Rock kit (recorded)": "Рок-барабаны (запись)",
- "Jazz kit (recorded)": "Джазовые барабаны (запись)"
+ "Jazz kit (recorded)": "Джазовые барабаны (запись)",
+ "Room": "Комната",
+ "A little room around the instrument. 0 %: dry. For other sounds add the effect Reverb below.": "Немного помещения вокруг инструмента. 0 %: сухой звук. Для других звучаний добавьте ниже эффект реверберации."
 }

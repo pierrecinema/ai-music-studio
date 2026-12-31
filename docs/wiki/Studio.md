@@ -40,7 +40,7 @@ One row, the functions in groups (on a narrow window it wraps):
 <summary><b>Detail area</b> &nbsp;<sub>Under the tracks (when no Piano Roll or Mixer panel is open below):</sub></summary>
 
 Under the tracks (when no Piano Roll or Mixer panel is open below):
-- **A MIDI track:** on the left the track (instrument, output, colour) and its effects; on the right the **Piano Roll** itself, for the selected clip (draw, select, erase, grid, quantize, ● Rec, velocity; *Export / Import .mid* are in the full Piano Roll).
+- **A MIDI track:** on the left the track (instrument, **Room**, output, colour) and its effects; *Room* (1.0.224) puts a little room around an instrument of a sound pack or a recorded drum kit, 0 % is dry; on the right the **Piano Roll** itself, for the selected clip (draw, select, erase, grid, quantize, ● Rec, velocity; *Export / Import .mid* are in the full Piano Roll).
 - **An audio track:** **Track** (recording input, output, colour), **Clip** (gain, song tempo, SYNC, MASTER, fades, WARP and the waveform) and **Effects (inserts)** (on / off, × remove, *+ Effect…*, a VST plugin's name opens its window, *Settings* opens the effects lane).
 - **The waveform of the clip:** click or drag in it and the playhead jumps there. Ctrl + mouse wheel or **− / +** zooms, the mouse wheel moves along, **⤢** shows the whole clip.
 - **Amount of an effect:** the small knob with the percentage next to *on* sets how much of the effect is heard (dry / wet), also for VST plugins. Drag it up or down; double-click: usual value. The same knob is in the channel tab and in the effects lane.

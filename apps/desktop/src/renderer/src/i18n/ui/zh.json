@@ -2723,5 +2723,7 @@
  "Maximize window": "最大化窗口",
  "Close window": "关闭窗口",
  "Rock kit (recorded)": "摇滚鼓组（实录）",
- "Jazz kit (recorded)": "爵士鼓组（实录）"
+ "Jazz kit (recorded)": "爵士鼓组（实录）",
+ "Room": "房间感",
+ "A little room around the instrument. 0 %: dry. For other sounds add the effect Reverb below.": "为乐器加一点房间感。0 %：干声。想要其他效果，请在下方添加混响效果。"
 }

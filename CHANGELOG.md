@@ -3,6 +3,14 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.224
+
+- **Fixed: too much echo on the instruments.** Every instrument of a sound pack and the new drum kits had a built-in room that was louder than the instrument itself, and it could not be switched off. Instruments are now dry, in the preview and in the Studio; you add reverb there when you want it.
+- **New in the Studio: Room.** Below the instrument of a MIDI track there is a *Room* slider for a little room around the instrument. It is at 0 % for new tracks. For more, add the *Reverb* effect as before.
+- **The two recorded drum kits are drier too:** the room microphones are gone and the drums ring shorter.
+- **Song generator:** drums, bass and the other instruments are balanced again without the room, so the bass is no longer buried. Previews are about equally loud.
+- **Songs you already saved keep their sound.** Move their *Room* slider to 0 % to make them dry.
+
 ## 1.0.223
 
 - **Two recorded drum kits come with the app: a rock kit and a jazz kit.** The real drummers of 1.0.221 played with real timing, but the drum sounds were dull. Now their hits sound like a real drum kit: up to five loudness levels per drum and several takes that play in turn, so two hits never sound exactly alike. Nothing to download, and the kits are public domain (CC0), so they need no credit.

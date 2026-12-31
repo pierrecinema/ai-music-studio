@@ -2723,5 +2723,7 @@
  "Maximize window": "Agrandir la fenêtre",
  "Close window": "Fermer la fenêtre",
  "Rock kit (recorded)": "Batterie rock (enregistrée)",
- "Jazz kit (recorded)": "Batterie jazz (enregistrée)"
+ "Jazz kit (recorded)": "Batterie jazz (enregistrée)",
+ "Room": "Pièce",
+ "A little room around the instrument. 0 %: dry. For other sounds add the effect Reverb below.": "Un peu de pièce autour de l’instrument. 0 % : sec. Pour d’autres sons, ajoutez l’effet de réverbération ci-dessous."
 }

@@ -3008,5 +3008,7 @@
  "Maximize window": "Fenster maximieren",
  "Close window": "Fenster schließen",
  "Rock kit (recorded)": "Rock-Schlagzeug (aufgenommen)",
- "Jazz kit (recorded)": "Jazz-Schlagzeug (aufgenommen)"
+ "Jazz kit (recorded)": "Jazz-Schlagzeug (aufgenommen)",
+ "Room": "Raum",
+ "A little room around the instrument. 0 %: dry. For other sounds add the effect Reverb below.": "Etwas Raum um das Instrument. 0 %: trocken. Für andere Klänge unten den Effekt „Hall“ hinzufügen."
 }

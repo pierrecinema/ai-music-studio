@@ -51,7 +51,7 @@ import { keyOf, profileFor, specialKey, keyLabel } from '../src/renderer/src/mid
 import { isInstrumentLike } from '../src/renderer/src/audio/vst/host'
 import { parseProject } from '../src/renderer/src/project/format'
 import { GENRES, generateSong, hasRealDrummer, romanChord, toMode } from '../src/renderer/src/lib/songgen'
-import { buildKits, buildMultiBank, JAZZ_KIT, noteNumber, PACK_INSTRUMENTS, playSampleNote, presetFor, presetForKey, reverbOf, ROCK_KIT, setSoundBank, soundBank } from '../src/renderer/src/audio/soundbank'
+import { buildKits, buildMultiBank, JAZZ_KIT, noteNumber, PACK_INSTRUMENTS, playSampleNote, presetFor, presetForKey, formerRoom, roomLevels, ROCK_KIT, setSoundBank, soundBank } from '../src/renderer/src/audio/soundbank'
 import { bassist, bassRoot, chordName, detectChords, drummer, drumKitFor, DRUM, DRUM_STYLES, realDrummers, fillChords, guitarist, guitarVoicing, parseChord, parseProgression, BASS_STYLES, GUITAR_STYLES } from '../src/renderer/src/lib/band'
 import { analyze, BiquadBank, CompressorCore, crossover, LimiterCore, MultibandCore, StereoCore, truePeakTaps } from '../src/renderer/src/audio/master/dsp'
 import { HELP_TEXTS } from '../src/renderer/src/components/create/createHelpTexts'
@@ -765,7 +765,14 @@ check('plugins: null and nameless entries are left out', cleanPlugins([null, { i
   check('drum kits: every drum plays exactly one layer at every velocity', holes.length === 0, holes.slice(0, 5).join(', '))
   check('drum kits: harder hits play harder layers, a key has takes that play in turn', at(rock, 38, 10)[0].startsWith('rock/38_1_') && at(rock, 38, 127)[0].startsWith('rock/38_5_') && at(rock, 38, 127).length > 1 && at(rock, 35, 90).join() === at(rock, 36, 90).join())
   check('drum kits: the hi-hats cut each other', [42, 44, 46].every((k) => rock.zones.filter((z) => z.keyLo === k).every((z) => z.gen.get(57) === 1)) && !rock.zones.some((z) => z.keyLo === 49 && z.gen.has(57)))
-  check('drum kits: in the instrument list, with a little room like the other drums', [ROCK_KIT, JAZZ_KIT].every((n) => PACK_INSTRUMENTS[0].items.some(([x]) => x === n)) && reverbOf(ROCK_KIT) === reverbOf(128))
+  check('drum kits: in the instrument list', [ROCK_KIT, JAZZ_KIT].every((n) => PACK_INSTRUMENTS[0].items.some(([x]) => x === n)))
+  // the room: off unless the track asks for it; songs from before 1.0.224 keep the one they had
+  check('room: every instrument is dry by itself', [0, 25, 33, 48, 89, 128, 153, ROCK_KIT, JAZZ_KIT].every((n) => roomLevels(n).wet === 0 && roomLevels(n, { room: 0.5 }).wet > 0 && roomLevels(n, { reverb: 0.2 }).wet === 0.2 && roomLevels(n, { reverb: 0.2 }).dry === 1))
+  check('room: generated songs ask for none', GENRES.every((g) => generateSong({ genre: g.id, key: 0 }).parts.every((x) => !('reverb' in x) && !('room' in x))))
+  const saved = (savedWith: string): Array<number | undefined> => parseProject(JSON.stringify({ format: 'ams-project', version: 1, savedWith, project: { tracks: [
+    { id: 'a', type: 'midi', sound: 'drums' }, { id: 'b', type: 'midi', program: 48 }, { id: 'c', type: 'midi', program: 0, reverb: 0.05 }, { id: 'd', type: 'midi', program: ROCK_KIT }, { id: 'e', type: 'audio' }, { id: 'f', type: 'midi', sound: 'soft' }] } })).tracks.map((x) => x.reverb)
+  check('room: a song from an older version keeps its room, a new one stays dry', JSON.stringify(saved('1.0.223')) === JSON.stringify([0.12, 0.32, 0.05, undefined, undefined, undefined]) && JSON.stringify(saved('0.99.1')) === JSON.stringify(saved('1.0.223'))
+    && JSON.stringify(saved('1.0.224')) === JSON.stringify([undefined, undefined, 0.05, undefined, undefined, undefined]) && JSON.stringify(saved('1.1.0')) === JSON.stringify(saved('1.0.224')) && formerRoom({ program: 33 }) === 0.03)
 
   setSoundBank(null)
   check('drum kits: without their files another kit stands in (none here)', presetFor(ROCK_KIT) === null)

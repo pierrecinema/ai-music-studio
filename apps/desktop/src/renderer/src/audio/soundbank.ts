@@ -236,8 +236,8 @@ function drumKit(bank: SoundBank, files: string[]): void {
 // sound pack keeps its sound.
 export const ROCK_KIT = 192, JAZZ_KIT = 193
 const RECORDED: Record<number, { id: string; name: string; gain: number; standIn: number }> = {
-  [ROCK_KIT]: { id: 'rock', name: 'Rock kit (recorded)', gain: 1.9, standIn: 128 },
-  [JAZZ_KIT]: { id: 'jazz', name: 'Jazz kit (recorded)', gain: 1.6, standIn: 160 },
+  [ROCK_KIT]: { id: 'rock', name: 'Rock kit (recorded)', gain: 2.4, standIn: 128 },
+  [JAZZ_KIT]: { id: 'jazz', name: 'Jazz kit (recorded)', gain: 2, standIn: 160 },
 }
 // keys without a recording of their own play the nearest drum of the kit
 const SAME_DRUM: Record<number, number[]> = { 35: [36], 43: [41], 45: [41], 47: [45, 48], 50: [48], 52: [57, 49], 55: [49], 57: [49], 59: [51] }
@@ -556,9 +556,23 @@ export function roomReverb(ctx: BaseAudioContext): ConvolverNode {
   return cv
 }
 
-/** how much room a sample instrument gets (0..1): the track's own setting, else by kind of instrument */
-export function reverbOf(program: number, own?: number): number {
-  if (own !== undefined) return Math.max(0, Math.min(1, own))
+/** the levels of a sample instrument and of the room around it. Instruments are dry unless the track asks for room (the
+ *  effects belong to the Studio). Up to 1.0.223 every instrument had a room that was louder than itself; songs from then carry it in
+ *  `reverb`. Without it the instruments play louder, so that a song is about as loud as before. */
+export function roomLevels(program: number, t?: { room?: number; reverb?: number }): { dry: number; wet: number } {
+  if (t?.reverb !== undefined) return { dry: 1, wet: Math.max(0, Math.min(1, t.reverb)) }
+  // measured with generated songs of nine genres: drums and bass in front, no part covers another
+  const dry = RECORDED[program] ? 1 : program === 153 ? 2.2 : program === 152 ? 1.5 : program >= 128 ? 1.25 : program >= 32 && program <= 39 ? 1.5 : 2
+  return { dry, wet: Math.max(0, Math.min(1, t?.room ?? 0)) * 0.08 * dry }              // the room at 100 % is about as loud as the instrument
+}
+
+/** the room (0..1) to show for a track; the one of an older song is off this scale and shows as full */
+export const roomShown = (t: { room?: number; reverb?: number }): number => (t.reverb !== undefined ? Math.min(1, t.reverb / 0.08) : t.room ?? 0)
+
+/** the room that an instrument had by itself in songs up to 1.0.223 (undefined: none) */
+export function formerRoom(t: { program?: number; sound?: string }): number | undefined {
+  const program = programOf(t)
+  if (program === null || RECORDED[program]) return undefined
   if (program >= 128) return 0.12                       // drums
   if (program >= 32 && program <= 39) return 0.03       // basses
   if (program >= 40 && program <= 55) return 0.32       // strings, choir

@@ -8,7 +8,8 @@ import { minMax } from '../../audio/wave'
 import { srcAt } from './studioOps'
 import { FxAmount } from './FxAmount'
 import { WaveStrip, type DrawStrip } from '../common/WaveStrip'
-import { FxAddSelect, InstrumentSelect, openPlugin } from './StudioLanes'
+import { FxAddSelect, hasRoom, InstrumentSelect, openPlugin, RoomSlider } from './StudioLanes'
+import { useSounds } from '../../lib/useSoundPack'
 import { TrackInput } from './TrackInput'
 import { canRecordAudio } from '../../audio/recInput'
 import { INSERT_LABEL } from '../../audio/fx'
@@ -104,11 +105,13 @@ export function StudioDock({ palette, clipTools, open, toggle }: { palette: stri
 
 function TrackPart({ track, palette, groupName }: { track: Track; palette: string[]; groupName?: string }): React.ReactElement {
   const updateTrack = useProjectStore((s) => s.updateTrack)
+  useSounds()
   return (
     <div style={{ overflow: 'auto' }}>
       {track.type === 'midi' && (
         <div style={kv}><span style={{ color: 'var(--text-muted)' }}>{tr('Instrument')}</span><InstrumentSelect track={track} style={{ fontSize: 11, maxWidth: 150 }} /></div>
       )}
+      {hasRoom(track) && <div style={{ ...kv, gap: 12 }}><span style={{ color: 'var(--text-muted)' }}>{tr('Room')}</span><RoomSlider track={track} /></div>}
       {canRecordAudio(track) && (
         <div style={kv}><span style={{ color: 'var(--text-muted)' }}>{tr('Input')}</span><TrackInput track={track} /></div>
       )}

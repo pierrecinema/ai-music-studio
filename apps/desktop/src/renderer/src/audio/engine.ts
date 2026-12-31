@@ -11,7 +11,7 @@ import { pastLock, useProjectStore } from '../stores/project.store'
 import type { AutoParam, AutoPoint, Clip, InsertFx, Project, Track } from '../types'
 import { isDrumSound, playClick, playSynthNote, type Timbre } from './synth'
 import { glideSources } from './glide'
-import { playSampleNote, preparePreset, prepareSounds, presetFor, presetForKey, programOf, roomReverb, reverbOf, type Choke, type Sf2Preset } from './soundbank'
+import { playSampleNote, preparePreset, prepareSounds, presetFor, presetForKey, programOf, roomLevels, roomReverb, type Choke, type Sf2Preset } from './soundbank'
 import { encodeWav, peakOf } from './wav'
 import { MAX_STRETCH_SECONDS, stretchBuffer } from './stretch'
 import { beatToSec, bpmAt, barAt, isDownbeat, secToBeat, tempoPoints } from './timemap'
@@ -426,19 +426,20 @@ export function scheduleProject(
     }
     if (track.type === 'group') continue
     const timbre = timbreOf(track)
-    // the sound pack: a recorded instrument with a little room around it (wet into the same strip, so fader, mute
-    // and effects act on both)
+    // the sound pack: a recorded instrument, dry, or with room around it when the track asks for it (into the same strip,
+    // so fader, mute and effects act on both)
     const program = track.instrument ? null : programOf(track)
     const preset = program === null ? null : presetFor(program)
     const choke: Choke = new Map()
     let noteBus: AudioNode = strip.bus
     if (preset) {
+      const { dry, wet } = roomLevels(program!, track)
       const input = ctx.createGain()
-      input.connect(strip.bus)
-      const amount = reverbOf(program!, track.reverb)
-      if (amount > 0) {
-        const wet = ctx.createGain(); wet.gain.value = amount
-        input.connect(wet).connect(roomReverb(ctx)).connect(strip.bus)
+      const direct = ctx.createGain(); direct.gain.value = dry
+      input.connect(direct).connect(strip.bus)
+      if (wet > 0) {
+        const room = ctx.createGain(); room.gain.value = wet
+        input.connect(room).connect(roomReverb(ctx)).connect(strip.bus)
       }
       noteBus = input
     }
@@ -1144,7 +1145,13 @@ export async function previewNote(pitch: number, velocity = 100, track?: Track, 
   const program = track && !track.instrument ? programOf(track) : null
   const own = program === null ? null : presetFor(program)
   const preset = own && presetForKey(own, pitch)
-  if (preset) { await preparePreset(preset); playSampleNote(c, master!, preset, pitch, velocity, c.currentTime + 0.01, 0.6); return }
+  if (preset) {
+    await preparePreset(preset)
+    const level = c.createGain(); level.gain.value = roomLevels(program!, track).dry
+    level.connect(master!)
+    playSampleNote(c, level, preset, pitch, velocity, c.currentTime + 0.01, 0.6)
+    return
+  }
   playSynthNote(c, master!, pitch, velocity, c.currentTime + 0.01, 0.35, track ? timbreOf(track) : 'soft')
 }
 

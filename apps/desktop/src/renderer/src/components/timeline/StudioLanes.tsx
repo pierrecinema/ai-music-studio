@@ -26,7 +26,7 @@ import { PluginOptions } from '../common/PluginOptions'
 import { ValueText } from '../common/ValueText'
 import { dbText, percentOf, rangeValueOf, volumeOf } from '../../lib/typedValue'
 import { useSoundPack, useSounds } from '../../lib/useSoundPack'
-import { PACK_INSTRUMENTS, packOf } from '../../audio/soundbank'
+import { PACK_INSTRUMENTS, packOf, programOf, roomShown } from '../../audio/soundbank'
 const PACK_NAMES: Record<string, string> = { salamander: 'Salamander', vsco: 'VSCO-2', musescore: 'MuseScore', generaluser: 'GeneralUser' }
 
 const small: React.CSSProperties = { fontSize: 10, padding: '1px 6px' }
@@ -546,6 +546,25 @@ function VstControls({ fx, track }: { fx: InsertFx; track: Track }): React.React
 }
 
 // the instrument of a MIDI track: the built-in synth, or one of the VST instruments found in Settings → Plugins
+/** true when a sound pack or a recorded kit plays the track: only these can have room around them */
+export function hasRoom(t: Track): boolean {
+  const program = t.instrument || (t.type !== 'midi' && t.type !== 'instrument') ? null : programOf(t)
+  return program !== null && packOf(program) !== null
+}
+
+/** the room around a track's instrument (off by default) */
+export function RoomSlider({ track: t }: { track: Track }): React.ReactElement {
+  const v = roomShown(t)
+  // an older song has its room in `reverb`: the first move of the slider takes the track over to the new one
+  const set = (room: number): void => useProjectStore.getState().updateTrack(t.id, { room, reverb: undefined })
+  return (
+    <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 4 }} title={tr('A little room around the instrument. 0 %: dry. For other sounds add the effect Reverb below.')}>
+      <input type="range" min={0} max={1} step={0.01} value={v} style={{ flex: 1, minWidth: 0 }} onChange={(e) => set(Number(e.target.value))} onDoubleClick={() => set(0)} />
+      <ValueText text={`${Math.round(v * 100)} %`} raw={String(Math.round(v * 100))} parse={percentOf} onSet={set} style={{ width: 40, textAlign: 'right' }} />
+    </span>
+  )
+}
+
 export function InstrumentSelect({ track, style }: { track: Track; style?: React.CSSProperties }): React.ReactElement {
   const all = usePluginsStore((s) => s.plugins)
   const off = usePluginsStore((s) => s.off)
@@ -563,7 +582,7 @@ export function InstrumentSelect({ track, style }: { track: Track; style?: React
     <select value={cur || (track.program !== undefined && (pack || groups.some((g) => g.items.some(([n]) => n === track.program))) ? `gm:${track.program}` : `builtin:${track.sound ?? ''}`)} style={style} title={tr('What plays the notes of this track')} onChange={(e) => {
       const v = e.target.value
       e.target.blur()
-      if (v.startsWith('gm:')) { updateTrack(track.id, { instrument: undefined, program: Number(v.slice(3)) }); return }
+      if (v.startsWith('gm:')) { updateTrack(track.id, { instrument: undefined, program: Number(v.slice(3)), reverb: undefined }); return }
       if (v.startsWith('builtin:')) { updateTrack(track.id, { instrument: undefined, program: undefined, sound: (v.slice(8) || undefined) as Track['sound'] }); return }
       const p = [...plugins, ...others].find((x) => x.id === v)
       if (!p) { updateTrack(track.id, { instrument: undefined }); return }

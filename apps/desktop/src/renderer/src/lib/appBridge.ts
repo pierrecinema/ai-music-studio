@@ -11,7 +11,7 @@ import { useAudioStore } from '../stores/audio.store'
 import { useUIStore } from '../stores/ui.store'
 import { isInstrumentLike, type PluginInfo } from '../audio/vst/host'
 import { FREE_PLUGINS } from './freeCatalog'
-import { PACK_INSTRUMENTS } from '../audio/soundbank'
+import { PACK_INSTRUMENTS, roomShown } from '../audio/soundbank'
 import { isDrumSound, TIMBRES } from '../audio/synth'
 import { INSERT_PARAMS, INSERT_LABEL, insertDefaults, RETURN_DEFAULTS } from '../audio/fx'
 import { GENRES, generateSong, hasRealDrummer, SECTION_LABEL, type Mode } from './songgen'
@@ -120,7 +120,7 @@ function describe(t: Track): Record<string, unknown> {
   const parent = t.parentId ? proj().tracks.find((x) => x.id === t.parentId)?.name : undefined
   return {
     number: proj().tracks.indexOf(t) + 1, id: t.id, name: t.name, type: t.type, color: t.color, volume: t.volume, pan: t.pan, muted: t.muted, soloed: t.soloed,
-    group: parent, instrument: t.instrument?.vst?.name, midiEffects: (t.midiFx ?? []).map((f) => f.vst?.name), sound: t.sound, program: t.program, reverb: t.reverb,
+    group: parent, instrument: t.instrument?.vst?.name, midiEffects: (t.midiFx ?? []).map((f) => f.vst?.name), sound: t.sound, program: t.program, reverb: roomShown(t),
     effects: (t.fx ?? []).map(fxInfo),
     sends: Object.fromEntries(Object.entries(t.sends ?? {}).map(([id, v]) => [(proj().returns ?? []).find((r) => r.id === id)?.name ?? id, v])),
     automation: Object.keys(t.automation ?? {}).filter((k) => (t.automation?.[k as AutoParam]?.length ?? 0) > 0),
@@ -434,7 +434,7 @@ const HANDLERS: Record<string, (a: Args) => unknown | Promise<unknown>> = {
     for (const k of ['name', 'volume', 'pan', 'muted', 'soloed', 'color', 'collapsed'] as const) if (a[k] !== undefined) (patch as Args)[k] = a[k]
     if (typeof patch.volume === 'number') patch.volume = clamp(patch.volume, 0, 1)
     if (typeof patch.pan === 'number') patch.pan = clamp(patch.pan, -1, 1)
-    if (num(a.reverb) !== undefined) patch.reverb = clamp(Number(a.reverb), 0, 1)
+    if (num(a.reverb) !== undefined) { patch.room = clamp(Number(a.reverb), 0, 1); patch.reverb = undefined }
     useProjectStore.getState().updateTrack(t.id, patch)
     return describe(fresh(t.id))
   },
@@ -731,7 +731,7 @@ const HANDLERS: Record<string, (a: Args) => unknown | Promise<unknown>> = {
     const start = barToBeat(a.startBar)
     const keyName = `${KEYS[k.key]}${mode === 'minor' ? 'm' : ''}`
     const COLORS: Record<string, string> = { melody: '#a855f7', chords: '#22d3ee', bass: '#3b82f6', drums: '#f43f5e', guitar: '#f59e0b' }
-    const made = song.parts.map((p) => addPartTrack(`${p.name} (${g.label}, ${keyName})`, p.notes, start, song.bars * 4, { sound: p.sound, color: COLORS[p.id], program: p.program, volume: p.volume, reverb: p.reverb }).name)
+    const made = song.parts.map((p) => addPartTrack(`${p.name} (${g.label}, ${keyName})`, p.notes, start, song.bars * 4, { sound: p.sound, color: COLORS[p.id], program: p.program, volume: p.volume }).name)
     if (a.markers !== false) for (const s of song.sections) {
       if ((proj().markers ?? []).some((m) => m.end === undefined && Math.abs(m.beat - (start + s.bar * 4)) < 0.01)) continue
       const id = useProjectStore.getState().addMarker(start + s.bar * 4)

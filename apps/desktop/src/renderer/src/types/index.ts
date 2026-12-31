@@ -32,7 +32,8 @@ export interface Track {
   fx?: InsertFx[]                         // effects in the track (inserts), before the fader
   sound?: 'soft' | 'bass' | 'lead' | 'drums' | 'guitar' | 'eguitar' | 'keys' | '808' | 'kit808' | 'kit909' | 'acid' | 'rave'   // MIDI tracks: the built-in sound (see audio/synth.ts)
   program?: number                        // MIDI tracks: a General MIDI instrument of the sound pack (0-127, 128+ drum kits)
-  reverb?: number                         // MIDI tracks with the sound pack: room (0..1), unset = by instrument
+  room?: number                           // MIDI tracks with a sound pack or a recorded kit: room around the instrument (0..1), unset = dry
+  reverb?: number                         // the built-in room of songs from before 1.0.224 (they keep their sound); new tracks use `room`
   midiFx?: InsertFx[]                     // MIDI tracks: MIDI effects (arpeggiators, chord tools …) before the VST instrument
   instrument?: InsertFx                   // MIDI tracks: a VST instrument (type 'vst') plays the notes instead of the built-in synth
   showFx?: boolean                        // the effects lane below the track is open

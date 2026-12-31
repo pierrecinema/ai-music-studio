@@ -2590,3 +2590,11 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 4. In der Instrument-Liste einer MIDI-Spur stehen ganz oben bei „Drums“ beide Schlagzeuge, auch ohne installiertes Klang-Paket.
 5. Musiker „Schlagzeuger“ anklicken, Stil „Rock“, „▶ Vorhören“, danach Stil „Jazz“: Zwei verschiedene Schlagzeuge. Bei „House“ oder „Trap“ klingt es wie bisher.
 6. Ein altes Projekt mit Schlagzeug öffnen: Es klingt wie vorher.
+
+## 289. Version 1.0.224: Instrumente ohne Hall, Regler „Raum“
+
+1. Links im Menü „AI-Instrumente“ öffnen, „Komponist“ anklicken, Genre „Rock“, „▶ Vorhören“: Schlagzeug und alle anderen Instrumente klingen trocken, ohne Echo.
+2. Musiker „Schlagzeuger“ anklicken, Stil „Rock“ und danach „Jazz“, jeweils „▶ Vorhören“: ebenfalls trocken.
+3. „Komponist“ → „+ Song im Studio anlegen“, links „Studio“, die Drums-Spur anklicken: Unten links bei „Spur“ steht unter dem Instrument der Regler „Raum“ auf 0 %.
+4. „Raum“ auf 50 % ziehen und abspielen: Etwas Raum ist zu hören. Doppelklick auf den Regler: wieder 0 %.
+5. Ein Projekt öffnen, das mit einer älteren Version gespeichert wurde: Es klingt wie vorher, und „Raum“ steht bei den Instrumenten auf einem hohen Wert. Auf 0 % ziehen: trocken.

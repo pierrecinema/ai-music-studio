@@ -2,12 +2,12 @@
 import { renderDirect } from './direct'
 import type { Chain } from './chain'
 
-interface Job { id: number; ch: Float32Array[]; sr: number; chain: Chain }
+interface Job { id: number; ch: Float32Array[]; sr: number; chain: Chain; at?: number }
 
 self.onmessage = (e: MessageEvent<Job>): void => {
-  const { id, ch, sr, chain } = e.data
+  const { id, ch, sr, chain, at } = e.data
   try {
-    const out = renderDirect(ch, sr, chain)
+    const out = renderDirect(ch, sr, chain, at)
     if (!out) { (self as unknown as Worker).postMessage({ id, ok: false, error: 'chain needs the audio graph' }); return }
     ;(self as unknown as Worker).postMessage({ id, ok: true, out }, out.map((x) => x.buffer))
   } catch (err) {

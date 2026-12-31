@@ -14,7 +14,8 @@ import { drawTempo, tempoPoints } from '../../audio/timemap'
 import { trackLevel } from '../../audio/engine'
 import type { AutoParam, AutoPoint, InsertFx, InsertType, ReturnTrack, TakeLane, TempoPoint, Track } from '../../types'
 import { AUTO_HEIGHT, AUTO_MIN_HEIGHT, FX_HEIGHT, HEADER_WIDTH, openLanes, RETURN_HEIGHT, TAKE_HEIGHT, TEMPO_HEIGHT, trackPointer } from './studioLayout'
-import { AUTOMATABLE, fromUnit, INSERT_LABEL, INSERT_PARAMS, insertDefaults, toUnit } from '../../audio/fx'
+import { AUTOMATABLE, fromUnit, INSERT_LABEL, INSERT_PARAMS, insertDefaults, shownParams, toUnit } from '../../audio/fx'
+import { WIDEN_METHODS, WIDEN_NOTES, WIDEN_START } from '../../audio/master/chain'
 import { FxAmount } from './FxAmount'
 import { useAudioStore } from '../../stores/audio.store'
 import { nanoid } from 'nanoid'
@@ -220,7 +221,7 @@ export { valueAt }
 
 // ── effects in a track (inserts) ─────────────────────────────────────────────
 
-const FX_TYPES: InsertType[] = ['eq', 'compressor', 'delay', 'reverb', 'filter', 'dyneq', 'saturation', 'stereo', 'limiter']
+const FX_TYPES: InsertType[] = ['eq', 'compressor', 'delay', 'reverb', 'filter', 'dyneq', 'saturation', 'stereo', 'widen', 'limiter']
 
 // "+ Effect…": a built-in effect or one of the ticked VST plugins (effects lane and channel tab)
 export function FxAddSelect({ track, style, onSet }: { track: Track; style?: React.CSSProperties; onSet?: (fx: InsertFx[]) => void }): React.ReactElement {
@@ -353,11 +354,22 @@ export function useAutomatedP(track: Track, fx: InsertFx): Record<string, number
   return p
 }
 
+/** the method of the stereo widener: a new one starts with its own good settings */
+export function WidenMethod({ fx, set }: { fx: InsertFx; set: (patch: Partial<InsertFx>) => void }): React.ReactElement {
+  const m = Math.round(fx.p.mode ?? 0)
+  return (
+    <select value={m} title={tr(WIDEN_NOTES[m] ?? '')} style={{ fontSize: 10 }} onChange={(e) => set({ p: { ...WIDEN_START[Number(e.target.value)] } })}>
+      {WIDEN_METHODS.map((n, i) => <option key={n} value={i}>{tr(n)}</option>)}
+    </select>
+  )
+}
+
 function FxParams({ track, fx, set }: { track: Track; fx: InsertFx; set: (patch: Partial<InsertFx>) => void }): React.ReactElement {
   const shown = useAutomatedP(track, fx)
   return (
     <>
-      {INSERT_PARAMS[fx.type].map((d) => {
+      {fx.type === 'widen' && <WidenMethod fx={fx} set={set} />}
+      {shownParams(fx).map((d) => {
         const v = shown[d.key] ?? d.def
         const label = d.step && d.step < 1 ? Number(v.toFixed(Math.min(3, String(d.step).split('.')[1]?.length ?? 0))) : v
         return d.key === 'mode' ? (

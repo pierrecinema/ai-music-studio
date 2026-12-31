@@ -433,6 +433,134 @@ export class MultibandCore {
   }
 }
 
+/** Stereo widener: six ways to make a sound wider. The methods, their fixed values and the ranges follow "StereoWidener",
+ *  Copyright (c) 2026 Jörg Bitzer, Jade Hochschule, MIT License (https://github.com/JoergBitzer/stereo_widening), written anew here.
+ *  mode 0 mid / side with a mono bass and air on the sides, 1 three bands with their own width, 2 comb (stereo from mono, the
+ *  mono sum stays exactly the same), 3 phase (allpass filters), 4 room (early reflections), 5 doubler (slow chorus).
+ *  0, 1 and 2 are safe in mono: the middle is never changed. */
+export class WidenCore {
+  constructor(opts: { sr: number; at?: number }) {
+    this.sr = opts.sr
+    this.set1 = { mode: 0, width: 1.2, amount: 0.4, freq: 120, airDb: 0, delayMs: 10, size: 0.5, rate: 0.3, f1: 150, f2: 800, f3: 5000, wLow: 1, wMid: 1.2, wHigh: 1.4, outDb: 0 }
+    this.cur = { ...this.set1 }
+    this.mode = 0
+    this.fade = 1                                      // a change of the method goes through the dry sound
+    this.started = false
+    this.phase = 0
+    this.at = opts.at || 0                             // seconds into the song: a piece of it gets the right phase of the chorus
+    this.size = Math.ceil(0.06 * this.sr) + 4          // the longest delay is 52 ms
+    this.line = new Float32Array(this.size)
+    this.w = 0
+    this.z = new Float64Array(16)                      // the memory of up to 8 filters, two values each
+    this.c = []                                        // their coefficients
+    this.key = ''
+  }
+
+  set(p: Record<string, number>): void {
+    for (const k in this.set1) if (typeof p[k] === 'number' && isFinite(p[k])) this.set1[k] = p[k]
+    if (!this.started) { this.cur = { ...this.set1 }; this.mode = Math.round(this.set1.mode) }
+  }
+
+  reset(): void { this.line.fill(0); this.z.fill(0) }
+
+  // filters (cookbook formulas, Q 0.707): the coefficients of number i
+  filter(kind: string, f: number, db: number): number[] {
+    const w = 2 * Math.PI * Math.min(f, this.sr * 0.45) / this.sr, cs = Math.cos(w), al = Math.sin(w) * Math.SQRT1_2
+    if (kind === 'all') { const a = 1 + al; return [(1 - al) / a, -2 * cs / a, 1, -2 * cs / a, (1 - al) / a] }
+    if (kind === 'high') { const a = 1 + al; return [(1 + cs) / 2 / a, -(1 + cs) / a, (1 + cs) / 2 / a, -2 * cs / a, (1 - al) / a] }
+    const A = Math.pow(10, db / 40), r = 2 * Math.sqrt(A) * al, a = (A + 1) - (A - 1) * cs + r            // a high shelf
+    return [A * ((A + 1) + (A - 1) * cs + r) / a, -2 * A * ((A - 1) + (A + 1) * cs) / a, A * ((A + 1) + (A - 1) * cs - r) / a, 2 * ((A - 1) - (A + 1) * cs) / a, ((A + 1) - (A - 1) * cs - r) / a]
+  }
+
+  run(i: number, x: number): number {
+    const c = this.c[i], z = this.z, k = 2 * i, y = c[0] * x + z[k]
+    z[k] = c[1] * x - c[3] * y + z[k + 1]
+    z[k + 1] = c[2] * x - c[4] * y
+    return y
+  }
+
+  tune(): void {
+    const p = this.cur, m = this.mode
+    const key = m === 0 ? `${p.freq}|${p.airDb}` : m === 1 ? `${p.f1}|${p.f2}|${p.f3}|${p.wLow}|${p.wMid}|${p.wHigh}` : m === 2 ? `${p.freq}` : m === 3 ? `${p.size}` : ''
+    if (key === this.key) return
+    this.key = key
+    if (m === 0) this.c = [this.filter('high', Math.max(20, p.freq), 0), this.filter('shelf', 10000, p.airDb)]
+    else if (m === 1) {
+      // three bands of the sides as one curve: shelves from band to band. No crossover that would turn the phase against the middle
+      const f1 = p.f1, f2 = Math.max(p.f2, f1 * 1.05), f3 = Math.max(p.f3, f2 * 1.05), dB = (x: number): number => 20 * Math.log10(Math.max(0.06, x))
+      this.c = [this.filter('high', f1, 0), this.filter('high', f1, 0), this.filter('shelf', f2, dB(p.wMid) - dB(p.wLow)), this.filter('shelf', f3, dB(p.wHigh) - dB(p.wMid))]
+    } else if (m === 2) this.c = [this.filter('high', Math.max(20, p.freq), 0)]
+    else if (m === 3) {
+      const base = [200, 700, 2400, 8000], up = Math.pow(2, 2 * p.size)
+      this.c = [...base.map((f) => this.filter('all', f, 0)), ...base.map((f) => this.filter('all', f * up, 0))]
+    } else this.c = []
+  }
+
+  tap(d: number): number {                             // the middle, `d` samples ago (between two samples: a straight line)
+    let r = this.w - 1 - d
+    while (r < 0) r += this.size
+    const i = Math.floor(r), j = i + 1 >= this.size ? 0 : i + 1, t = r - i
+    return this.line[i] * (1 - t) + this.line[j] * t
+  }
+
+  process(inp: Float32Array[], out: Float32Array[], frames: number): void {
+    const L = inp[0], R = inp[1] ?? inp[0], sr = this.sr, STEP = 32
+    if (!this.started) { this.started = true; this.phase = (2 * Math.PI * this.at * this.cur.rate) % (2 * Math.PI) }
+    const leftAt = [0.06, 0.24, 0.43, 0.66, 0.9], rightAt = [0.11, 0.3, 0.52, 0.74, 0.97]
+    for (let from = 0; from < frames; from += STEP) {
+      const n = Math.min(STEP, frames - from), a = 1 - Math.exp(-n / (0.015 * sr)), b = this.cur, e: Record<string, number> = {}
+      for (const k in b) { const d = this.set1[k] - b[k]; e[k] = Math.abs(d) < 1e-6 * (1 + Math.abs(b[k])) ? this.set1[k] : b[k] + d * a }
+      const want = Math.round(this.set1.mode), f0 = this.fade
+      if (want !== this.mode && f0 <= 0) { this.mode = want; this.z.fill(0) }          // the delays keep what was heard: no gap, no click
+      const f1 = want !== this.mode ? Math.max(0, f0 - n / (0.008 * sr)) : Math.min(1, f0 + n / (0.008 * sr))
+      this.fade = f1
+      this.cur = e
+      this.tune()
+      const m = this.mode, g0 = Math.pow(10, b.outDb / 20), g1 = Math.pow(10, e.outDb / 20)
+      const spread0 = (8 + b.size * 24) * sr / 1000, spread1 = (8 + e.size * 24) * sr / 1000, pre0 = b.delayMs * sr / 1000, pre1 = e.delayMs * sr / 1000
+      const turn = 2 * Math.PI * e.rate / sr
+      for (let k = 0; k < n; k++) {
+        const i = from + k, t = (k + 1) / n, l = L[i], r = R[i], mid = (l + r) * 0.5, side = (l - r) * 0.5
+        const width = b.width + (e.width - b.width) * t, amount = b.amount + (e.amount - b.amount) * t
+        let M = mid, S = side
+        this.line[this.w] = mid
+        if (++this.w >= this.size) this.w = 0
+        if (m === 0) {
+          if (e.freq > 20) S = this.run(0, S)
+          if (e.airDb !== 0 || b.airDb !== 0) S = this.run(1, S)
+          S *= width
+        } else if (m === 1) {
+          S = Math.max(0.06, b.wLow + (e.wLow - b.wLow) * t) * this.run(3, this.run(2, this.run(1, this.run(0, side))))
+        } else {
+          if (m === 2) S = width * (side + amount * this.run(0, this.tap(pre0 + (pre1 - pre0) * t)))
+          else {
+            let yl = 0, yr = 0
+            if (m === 3) {
+              yl = mid; yr = mid
+              for (let q = 0; q < 4; q++) { yl = this.run(q, yl); yr = this.run(4 + q, yr) }
+              yl -= mid; yr -= mid
+            } else if (m === 4) {
+              const pre = pre0 + (pre1 - pre0) * t, sp = spread0 + (spread1 - spread0) * t
+              for (let q = 0, g = 0.45; q < 5; q++, g *= 0.7) { yl += g * this.tap(pre + leftAt[q] * sp); yr += g * this.tap(pre + rightAt[q] * sp) }
+            } else {
+              const deep = (b.size + (e.size - b.size) * t) * 10
+              yl = this.tap((15 + deep * Math.sin(this.phase)) * sr / 1000) - mid
+              yr = this.tap((18 + deep * Math.cos(this.phase)) * sr / 1000) - mid
+              this.phase += turn
+              if (this.phase > 2 * Math.PI) this.phase -= 2 * Math.PI
+            }
+            M = mid + amount * (yl + yr) * 0.5
+            S = width * (side + amount * (yl - yr) * 0.5)
+          }
+        }
+        const g = g0 + (g1 - g0) * t, f = f0 + (f1 - f0) * t
+        out[0][i] = l + ((M + S) * g - l) * f
+        if (out[1]) out[1][i] = r + ((M - S) * g - r) * f
+      }
+    }
+  }
+}
+
 /** Stereo width (mid / side) and mono bass: the side signal below a frequency is removed. */
 export class StereoCore {
   constructor(opts: { sr: number; Bank: typeof BiquadBank; hp: number[] | null }) {
@@ -717,5 +845,6 @@ export interface CompressorCore { [k: string]: any }
 export interface BiquadBank { [k: string]: any }
 export interface MultibandCore { [k: string]: any }
 export interface StereoCore { [k: string]: any }
+export interface WidenCore { [k: string]: any }
 export interface DynEqCore { [k: string]: any }
 export interface SaturationCore { [k: string]: any }

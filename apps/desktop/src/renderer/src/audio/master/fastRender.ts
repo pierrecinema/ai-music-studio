@@ -34,23 +34,23 @@ function pick(): Slot | null {
   } catch { broken = true; return null }
 }
 
-/** The chain applied to a piece of audio; the result has the same length. */
-export async function renderChainFast(buf: AudioBuffer, chain: Chain, onProgress?: (fraction: number) => void): Promise<AudioBuffer> {
-  if (!chainIsDirect(chain)) return renderChain(buf, chain, onProgress)     // a VST plugin: through the audio graph, with progress
+/** The chain applied to a piece of audio; the result has the same length. `at`: seconds into the song at which it starts. */
+export async function renderChainFast(buf: AudioBuffer, chain: Chain, onProgress?: (fraction: number) => void, at = 0): Promise<AudioBuffer> {
+  if (!chainIsDirect(chain)) return renderChain(buf, chain, onProgress, at)     // a VST plugin: through the audio graph, with progress
   const slot = pick()
-  if (!slot) return renderChain(buf, chain, onProgress)
+  if (!slot) return renderChain(buf, chain, onProgress, at)
   const ch = [buf.getChannelData(0).slice(), buf.getChannelData(Math.min(1, buf.numberOfChannels - 1)).slice()]
   try {
     const out = await new Promise<Float32Array[]>((resolve, reject) => {
       const id = ++seq
       pending.set(id, { resolve, reject, slot })
       slot.busy++
-      slot.w.postMessage({ id, ch, sr: buf.sampleRate, chain }, ch.map((x) => x.buffer))
+      slot.w.postMessage({ id, ch, sr: buf.sampleRate, chain, at }, ch.map((x) => x.buffer))
     })
     const res = new AudioBuffer({ numberOfChannels: 2, length: buf.length, sampleRate: buf.sampleRate })
     res.copyToChannel(out[0] as Float32Array<ArrayBuffer>, 0); res.copyToChannel(out[1] as Float32Array<ArrayBuffer>, 1)
     return res
   } catch {
-    return renderChain(buf, chain)
+    return renderChain(buf, chain, undefined, at)
   }
 }

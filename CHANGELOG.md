@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.227
+
+- **New: Stereo widener,** built into **Mastering** (in every new song, switched off at first) and into the **Studio** as an effect for every track and the master. Six ways to make a sound wider: *Mid / side* and *Three bands* for finished songs, *Stereo from mono* for mono synths, pianos and basses, *Phase* for pads and strings, *Room* for voices and instruments, *Doubler* for guitars and backing vocals.
+- The first three are safe in mono: on a mono speaker or a phone your song sounds exactly as before.
+- The methods follow the free plugin [StereoWidener](https://github.com/JoergBitzer/stereo_widening) by Jörg Bitzer, Jade Hochschule (MIT License).
+
 ## 1.0.226
 
 - **Own voice: spoken and called out songs, such as a countdown or an announcement, are recognised.** The music models call out far above the height at which most people speak, and the voice exchange left it there, so the result did not sound like the owner of the voice. Such a voice is now moved towards the height of your own voice, up to an octave. The app recognises it by the words in the prompt or the tags (spoken word, shouting, announcer, countdown …) or by lyrics that are a countdown.

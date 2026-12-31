@@ -3,6 +3,14 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.228
+
+- **New: more AIs for the assistant, many with a free key.** Besides Claude, ChatGPT, Gemini, Grok, Ollama and local servers there are now **Groq, OpenRouter, NVIDIA, Cohere and Z.ai** (each gives a free key with limits), **Cerebras, Mistral and DeepSeek**, and **Other service** for any address that works like OpenAI's.
+- **New: several AIs side by side.** Save as many keys as you like and switch between them with one click at the top of the assistant.
+- **Settings → AI is clearer:** all services one below the other, a green tick on those that are set up, and right beside each key field the link to the page where you create the key. **Check** tests a key at once and fetches the current models of the service; it costs nothing.
+- The assistant works with services that have small limits: it gets a short list of tools and fetches more when it needs them, waits when the service asks for a pause, and says clearly when a limit is used up.
+- Your saved keys and models are kept.
+
 ## 1.0.227
 
 - **New: Stereo widener,** built into **Mastering** (in every new song, switched off at first) and into the **Studio** as an effect for every track and the master. Six ways to make a sound wider: *Mid / side* and *Three bands* for finished songs, *Stereo from mono* for mono synths, pianos and basses, *Phase* for pads and strings, *Room* for voices and instruments, *Doubler* for guitars and backing vocals.

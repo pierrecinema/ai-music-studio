@@ -19,6 +19,8 @@ import { amplify, loadVolume } from '../src/renderer/src/components/my-voice/rec
 import { LENGTHS, singingOrder, speakingNote, stairs, VOWELS } from '../src/renderer/src/components/my-voice/plan'
 import { SENTENCES, sentencesFor } from '../src/renderer/src/components/my-voice/sentences'
 import { stemFile, pianoFocus, deleteBelongsToNotes } from '../src/renderer/src/components/timeline/studioOps'
+import { AI_PROVIDERS, defaultModel } from '../src/renderer/src/lib/aiProviders'
+import { apiKeyFor, baseUrlFor, migrateAI, modelFor, readyProviders, useAIStore } from '../src/renderer/src/stores/ai.store'
 import { fixedPython, LINUX_TARGET, pickPythonAsset } from '../src/main/macPythonLogic'
 import { useMasteringStore } from '../src/renderer/src/stores/mastering.store'
 import { DEFAULT_PARAMS, paramsFromSettings, remixRequest, settingsOf, toRequest } from '../src/renderer/src/components/create/params'
@@ -1583,6 +1585,27 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   const chain = { ...defaultChain(), slots: [{ ...slotDefaults('widen', 'w'), on: true }] } as ReturnType<typeof defaultChain>
   const d = renderDirect([L.slice(), R.slice()], sr, { ...chain, limiter: { ...chain.limiter, on: false } })!
   check('widener: the export uses the same code', off(d[0], widen(L, R, { mode: 0 })[0]) < 1e-5)
+}
+{ // the AI services of the assistant: every key stays saved, the chat switches between them
+  const old = { provider: 'gemini', claudeApiKey: 'c1', geminiApiKey: 'g1', openaiApiKey: '', model: 'gemini-3.5-pro', claudeModel: 'claude-opus-5-5', geminiModel: 'gemini-3.5-pro', localUrl: 'http://127.0.0.1:5001/v1' }
+  const m = migrateAI(old, 4)
+  check('AI: the keys and models of older versions are kept', m.provider === 'gemini' && m.keys?.claude === 'c1' && m.keys?.gemini === 'g1' && !('openai' in m.keys!) && m.models?.claude === 'claude-opus-5-5' && m.localUrl === 'http://127.0.0.1:5001/v1')
+  check('AI: a model Google has switched off is replaced', modelFor({ models: migrateAI({ ...old, model: 'gemini-2.5-flash', geminiModel: 'gemini-2.5-flash' }, 4).models! }, 'gemini') === defaultModel('gemini'))
+  check('AI: version 1 had one model for the chosen service', migrateAI({ provider: 'openai', model: 'gpt-4-turbo', openaiApiKey: 'o' }, 1).models?.openai === 'gpt-4-turbo')
+  check('AI: nothing saved yet', migrateAI(undefined, 0).provider === 'claude' && migrateAI({ provider: 'nonsense' }, 4).provider === 'claude')
+  const S = useAIStore
+  S.setState({ provider: 'claude', keys: {}, models: {}, customUrl: '', pcUsed: [] })
+  S.getState().setKey('groq', 'gsk_1')
+  check('AI: the first key makes its service the chosen one', S.getState().provider === 'groq' && apiKeyFor(S.getState()) === 'gsk_1')
+  S.getState().setKey('gemini', ' g1 '); S.getState().setKey('mistral', '  ')
+  check('AI: a second key does not switch', S.getState().provider === 'groq' && readyProviders(S.getState()).join() === 'gemini,groq')
+  S.getState().setProvider('gemini'); S.getState().setModel('gemini', 'gemini-3.5-pro'); S.getState().setProvider('groq')
+  check('AI: every service keeps its own model', modelFor(S.getState(), 'gemini') === 'gemini-3.5-pro' && modelFor(S.getState(), 'groq') === 'openai/gpt-oss-120b')
+  S.getState().setProvider('ollama')
+  check('AI: a service on this PC needs no key and stays in the switch', apiKeyFor(S.getState()) === 'local' && (S.getState().setProvider('groq'), readyProviders(S.getState()).includes('ollama')))
+  S.getState().setKey('custom', 'k')
+  check('AI: another service needs its address too', !readyProviders(S.getState()).includes('custom') && (S.getState().setCustomUrl('https://api.example.com/v1'), readyProviders(S.getState()).includes('custom')) && (S.getState().setProvider('custom'), baseUrlFor(S.getState()) === 'https://api.example.com/v1'))
+  check('AI: every service with a key has the page to create it, over https', AI_PROVIDERS.every((p) => p.offer === 'pc' || p.id === 'custom' || /^https:\/\//.test(p.keyUrl ?? '')) && new Set(AI_PROVIDERS.map((p) => p.id)).size === AI_PROVIDERS.length)
 }
 console.log(`${passed} passed, ${failed} failed`)
 if (failed) process.exit(1)

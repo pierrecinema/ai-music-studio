@@ -1,87 +1,92 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { AIProvider, AIMessage } from '../types'
+import type { AIMessage } from '../types'
+import { AI_PROVIDERS, defaultModel, isAIProvider, isSetUp, providerInfo, type AIProvider } from '../lib/aiProviders'
 
-export const DEFAULT_CLAUDE_MODEL = 'claude-sonnet-5-5'
-export const DEFAULT_OPENAI_MODEL = 'gpt-4o'
-export const DEFAULT_GROK_MODEL = 'grok-4.1-fast'
-export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash'
 // models Google has switched off: a stored one is replaced by the default
 const OLD_GEMINI = /^gemini-(1(\.\d)?|2(\.\d)?|3(\.0)?)(-|$)/
-export const DEFAULT_OLLAMA_MODEL = 'llama3.2'
 export const DEFAULT_LOCAL_URL = 'http://127.0.0.1:1234/v1'    // LM Studio's server; KoboldCpp 5001, llama.cpp 8080
-export const DEFAULT_LOCAL_MODEL = 'local-model'
+
+type PerProvider = Partial<Record<AIProvider, string>>
 
 interface AIState {
-  provider: AIProvider
-  claudeApiKey: string
-  openaiApiKey: string
-  grokApiKey: string
-  geminiApiKey: string
-  model: string
-  claudeModel: string
-  openaiModel: string
-  grokModel: string
-  geminiModel: string
-  ollamaModel: string
-  localModel: string
+  provider: AIProvider           // the one that answers now
+  keys: PerProvider              // one key per service: all of them stay saved, the chat switches between them
+  models: PerProvider            // the model chosen for each service
   localUrl: string               // an OpenAI-compatible server on this PC (LM Studio, KoboldCpp, llama.cpp)
+  customUrl: string              // the address of "Other service"
+  pcUsed: AIProvider[]           // services on this PC that were chosen once: they are offered in the switch
   messages: AIMessage[]
   isThinking: boolean
 
   setProvider: (p: AIProvider) => void
-  setClaudeApiKey: (key: string) => void
-  setOpenaiApiKey: (key: string) => void
-  setGrokApiKey: (key: string) => void
-  setGeminiApiKey: (key: string) => void
+  setKey: (p: AIProvider, key: string) => void
+  setModel: (p: AIProvider, model: string) => void
   setLocalUrl: (url: string) => void
-  setModel: (m: string) => void
+  setCustomUrl: (url: string) => void
+  setPcUsed: (p: AIProvider, on: boolean) => void
   addMessage: (msg: Omit<AIMessage, 'timestamp'>) => void
   clearMessages: () => void
   setThinking: (v: boolean) => void
 }
 
-const MODEL_FIELD: Record<AIProvider, 'claudeModel' | 'openaiModel' | 'grokModel' | 'geminiModel' | 'ollamaModel' | 'localModel'> = {
-  claude: 'claudeModel', openai: 'openaiModel', grok: 'grokModel', gemini: 'geminiModel', ollama: 'ollamaModel', local: 'localModel'
-}
+/** The model of a service: the chosen one or the first of its list. */
+export const modelFor = (s: Pick<AIState, 'models'>, p: AIProvider): string => s.models[p]?.trim() || defaultModel(p)
 
-/** The key for the chosen provider. Ollama runs on this PC and needs none. */
-export function apiKeyFor(s: Pick<AIState, 'provider' | 'claudeApiKey' | 'openaiApiKey' | 'grokApiKey' | 'geminiApiKey'>): string {
-  return s.provider === 'claude' ? s.claudeApiKey : s.provider === 'openai' ? s.openaiApiKey : s.provider === 'grok' ? s.grokApiKey
-    : s.provider === 'gemini' ? s.geminiApiKey : 'local'
-}
+/** The key for the chosen service. Services on this PC need none. */
+export const apiKeyFor = (s: Pick<AIState, 'provider' | 'keys'>): string =>
+  providerInfo(s.provider).offer === 'pc' ? 'local' : (s.keys[s.provider] ?? '').trim()
 
-export const PROVIDER_LABEL: Record<AIProvider, string> = {
-  claude: 'Claude', openai: 'GPT', grok: 'Grok', gemini: 'Gemini', ollama: 'Ollama (local)', local: 'Local server'
+export const baseUrlFor = (s: Pick<AIState, 'provider' | 'localUrl' | 'customUrl'>): string =>
+  s.provider === 'custom' ? s.customUrl : s.localUrl
+
+/** The services that can be switched to: all that are set up, and always the chosen one. */
+export const readyProviders = (s: Pick<AIState, 'provider' | 'keys' | 'customUrl' | 'pcUsed'>): AIProvider[] =>
+  AI_PROVIDERS.filter((p) => p.id === s.provider || isSetUp(p.id, s)).map((p) => p.id)
+
+/** Before version 5 every service had its own two fields (claudeApiKey, claudeModel, ...). */
+export function migrateAI(persisted: unknown, version: number): Partial<AIState> {
+  const old = (persisted ?? {}) as Record<string, unknown>
+  if (version >= 5) return old as Partial<AIState>
+  const text = (k: string): string => (typeof old[k] === 'string' ? (old[k] as string) : '')
+  const provider: AIProvider = isAIProvider(old.provider) ? old.provider : 'claude'
+  const keys: PerProvider = {}, models: PerProvider = {}
+  for (const p of ['claude', 'openai', 'grok', 'gemini', 'ollama', 'local'] as const) {
+    if (text(`${p}ApiKey`)) keys[p] = text(`${p}ApiKey`)
+    if (version >= 2 && text(`${p}Model`)) models[p] = text(`${p}Model`)
+  }
+  if (text('model')) models[provider] = text('model')       // version 1 had only this one, for the chosen service
+  if (models.gemini && OLD_GEMINI.test(models.gemini)) delete models.gemini
+  return {
+    provider, keys, models, localUrl: text('localUrl') || DEFAULT_LOCAL_URL, customUrl: '',
+    pcUsed: provider === 'ollama' || provider === 'local' ? [provider] : []
+  }
 }
 
 export const useAIStore = create<AIState>()(
   persist(
     (set) => ({
       provider: 'claude',
-      claudeApiKey: '',
-      openaiApiKey: '',
-      grokApiKey: '',
-      geminiApiKey: '',
-      model: DEFAULT_CLAUDE_MODEL,
-      claudeModel: DEFAULT_CLAUDE_MODEL,
-      openaiModel: DEFAULT_OPENAI_MODEL,
-      grokModel: DEFAULT_GROK_MODEL,
-      geminiModel: DEFAULT_GEMINI_MODEL,
-      ollamaModel: DEFAULT_OLLAMA_MODEL,
-      localModel: DEFAULT_LOCAL_MODEL,
+      keys: {},
+      models: {},
       localUrl: DEFAULT_LOCAL_URL,
+      customUrl: '',
+      pcUsed: [],
       messages: [],
       isThinking: false,
 
-      // `model` is the active model; each provider remembers its own choice
-      setProvider: (provider) => set((s) => ({ provider, model: s[MODEL_FIELD[provider]] })),
-      setClaudeApiKey: (claudeApiKey) => set({ claudeApiKey }),
-      setOpenaiApiKey: (openaiApiKey) => set({ openaiApiKey }),
-      setGrokApiKey: (grokApiKey) => set({ grokApiKey }),
-      setGeminiApiKey: (geminiApiKey) => set({ geminiApiKey }),
+      setProvider: (provider) => set((s) => ({
+        provider, pcUsed: providerInfo(provider).offer === 'pc' && !s.pcUsed.includes(provider) ? [...s.pcUsed, provider] : s.pcUsed
+      })),
+      // the first key that is entered makes its service the chosen one, when the chosen one has none
+      setKey: (p, key) => set((s) => {
+        const keys = { ...s.keys, [p]: key }
+        return { keys, provider: key.trim() && !isSetUp(s.provider, { ...s, keys }) ? p : s.provider }
+      }),
+      setModel: (p, model) => set((s) => ({ models: { ...s.models, [p]: model } })),
       setLocalUrl: (localUrl) => set({ localUrl }),
-      setModel: (model) => set((s) => ({ model, [MODEL_FIELD[s.provider]]: model })),
+      setCustomUrl: (customUrl) => set({ customUrl }),
+      setPcUsed: (p, on) => set((s) => ({ pcUsed: on ? [...new Set([...s.pcUsed, p])] : s.pcUsed.filter((x) => x !== p) })),
       addMessage: (msg) =>
         set((s) => ({
           messages: [...s.messages, { ...msg, timestamp: Date.now() }]
@@ -91,33 +96,10 @@ export const useAIStore = create<AIState>()(
     }),
     {
       name: 'ams-ai',
-      version: 4,
-      migrate: (persisted: unknown, version: number) => {
-        const p = (persisted ?? {}) as Partial<AIState>
-        if (version < 2) {
-          // v1 stored a single shared model: keep the user's choice for the active provider
-          p.claudeModel = p.provider === 'openai' ? DEFAULT_CLAUDE_MODEL : (p.model ?? DEFAULT_CLAUDE_MODEL)
-          p.openaiModel = p.provider === 'openai' ? (p.model ?? DEFAULT_OPENAI_MODEL) : DEFAULT_OPENAI_MODEL
-        }
-        const out = { grokApiKey: '', grokModel: DEFAULT_GROK_MODEL, ollamaModel: DEFAULT_OLLAMA_MODEL, ...p } as AIState
-        if (!out.geminiModel || OLD_GEMINI.test(out.geminiModel)) out.geminiModel = DEFAULT_GEMINI_MODEL
-        if (out.provider === 'gemini' && OLD_GEMINI.test(out.model ?? '')) out.model = DEFAULT_GEMINI_MODEL
-        return out
-      },
+      version: 5,
+      migrate: (persisted, version) => migrateAI(persisted, version) as AIState,
       partialize: (s) => ({
-        provider: s.provider,
-        claudeApiKey: s.claudeApiKey,
-        openaiApiKey: s.openaiApiKey,
-        grokApiKey: s.grokApiKey,
-        model: s.model,
-        claudeModel: s.claudeModel,
-        openaiModel: s.openaiModel,
-        grokModel: s.grokModel,
-        ollamaModel: s.ollamaModel,
-        geminiApiKey: s.geminiApiKey,           // these were not saved before 0.20.1: lost on restart
-        geminiModel: s.geminiModel,
-        localUrl: s.localUrl,
-        localModel: s.localModel
+        provider: s.provider, keys: s.keys, models: s.models, localUrl: s.localUrl, customUrl: s.customUrl, pcUsed: s.pcUsed
       })
     }
   )

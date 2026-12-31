@@ -7,7 +7,31 @@
 The chat is the **assistant panel on the right** of every page (it is not in the left menu any more). Close it with the **×**; open it again with **✦ AI assistant** in the top bar. In [[Mastering]] it stays closed until you open it there (since 1.0.226), so that the equalizer has the whole width.
 
 
-A music assistant for chords, lyrics, song structure, mixing tips and ideas, **that can use the app**: ask it to make a song ("make me an afro house track with female vocals") and it starts the music AI itself with the model chosen in Create music; the progress shows in the chat, and the finished song can go to the Studio with one click (it is in the Library too). It can also check a job, list LoRAs, split stems, master a track and suggest chords. Choose the provider in [[Settings]] → AI:
+A music assistant for chords, lyrics, song structure, mixing tips and ideas, **that can use the app**: ask it to make a song ("make me an afro house track with female vocals") and it starts the music AI itself with the model chosen in Create music; the progress shows in the chat, and the finished song can go to the Studio with one click (it is in the Library too). It can also check a job, list LoRAs, split stems, master a track and suggest chords. Set up one or more AIs in [[Settings]] → AI:
+
+### Several AIs side by side (since 1.0.228)
+
+[[Settings]] → **AI** shows every service one below the other. A **green tick** marks the ones that are set up. Beside every key field is the link **Create a key ↗** to the right page of the service, and **Check** tests the key at once (it only asks for the list of models and costs nothing; the models then stand in the list beside it).
+
+Save as many keys as you like. At the top of the assistant you **switch between all AIs that are set up**; *+ Set up another AI…* leads back to the settings.
+
+| Service | What it costs | Good to know |
+| --- | --- | --- |
+| **Gemini** (Google) | free level with limits | a good first choice for working in the [[Studio]] |
+| **Groq** | free level, small limit per minute | very fast; long orders in the Studio can pause for a moment |
+| **OpenRouter** | free models with a limit per day | one key for hundreds of models; every step the AI takes in the Studio counts |
+| **NVIDIA** | free for trying out | many open models; the account has to be confirmed with a phone number |
+| **Cohere** | free trial key with a limit per month | |
+| **Z.ai** | GLM 4.7 Flash is free | the larger models cost money |
+| **Cerebras** | small starting credit after adding a payment method, then paid | very fast |
+| **Mistral** | depends on your plan there | from Europe |
+| **DeepSeek** | very cheap, you load a small credit first | |
+| **Claude, ChatGPT, Grok** | paid, your own key | the most reliable for long orders |
+| **Other service** | | any service that works like OpenAI's: enter its address, your key and the model |
+| **Ollama, local server** | free, on your PC, no key | nothing is sent to the internet |
+
+Offers and limits change often; the page of the service always has the last word. With a free key some services may use what you write to improve their models: do not send anything private there.
+
 
 ### Options
 
@@ -78,6 +102,6 @@ It answers questions about chords, lyrics, song structure and mixing, and it **u
 <details>
 <summary><b>Panel and privacy</b> &nbsp;<sub>open, close, keys, where data stays</sub></summary>
 
-The chat is the panel on the right of every page. Close it with **×**; open it again with **✦ AI assistant** in the [[Top Bar]]. Each provider remembers its own model. Keys are stored locally in the app's data folder. Without a key everything else in the app works; only the chat needs one (or Ollama / a local server).
+The chat is the panel on the right of every page. Close it with **×**; open it again with **✦ AI assistant** in the [[Top Bar]]. Each provider remembers its own key and model. Keys are stored locally in the app's data folder. Without a key everything else in the app works; only the chat needs one (or Ollama / a local server).
 
 </details>

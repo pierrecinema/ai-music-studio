@@ -3,7 +3,7 @@ import { sendToStemSplitter, sendToAudioToMidi } from '../../stores/stemHandoff'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { autoStructure, hasSections, SECTION_TAGS } from '../../lib/lyrics'
 import { api, type EngineState, type Lora, type MusicEngineInfo, type MusicJob, type MusicResult, type Resources, type Usage } from '../../lib/api'
-import { apiKeyFor, useAIStore } from '../../stores/ai.store'
+import { apiKeyFor, baseUrlFor, modelFor, useAIStore } from '../../stores/ai.store'
 import { useProjectStore } from '../../stores/project.store'
 import { useUIStore } from '../../stores/ui.store'
 import { TakeRow } from './TakeRow'
@@ -215,11 +215,11 @@ function FilePick({ value, onChange, placeholder }: {
 
 async function askAI(system: string, user: string): Promise<string> {
   const st = useAIStore.getState()
-  const { provider, model } = st
+  const { provider } = st
   const apiKey = apiKeyFor(st)
   if (!apiKey) throw new Error(tr('Add an API key in Settings → AI first.'))
   const r = await api.ai.chat({
-    provider, apiKey, model, systemContext: system, baseUrl: st.localUrl, tools: false,
+    provider, apiKey, model: modelFor(st, provider), systemContext: system, baseUrl: baseUrlFor(st), tools: false,
     messages: [{ role: 'user', content: user }],
   })
   return r.reply

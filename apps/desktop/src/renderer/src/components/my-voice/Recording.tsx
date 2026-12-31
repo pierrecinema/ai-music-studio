@@ -2,6 +2,7 @@
 // With `extend` only the staircase: the notes are added to a voice that exists, its sentences are kept.
 import React, { useEffect, useRef, useState } from 'react'
 import { api, type MyVoice } from '../../lib/api'
+import { applyOutput } from '../../audio/output'
 import { tr, trf } from '../../i18n/tr'
 import { spaceKey } from '../../shortcuts/registry'
 import { LENGTHS, singingOrder, speakingNote, stairs, TAKES, type Length, VOWELS } from './plan'
@@ -157,6 +158,7 @@ export function Recording({ sentences: every, extend, onDone, onCancel }: { sent
     if (!take) return
     audio.current?.pause()
     audio.current = new Audio(take.url)
+    void applyOutput(audio.current)
     void audio.current.play()
   }
 

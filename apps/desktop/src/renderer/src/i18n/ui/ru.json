@@ -2743,5 +2743,7 @@
  "Room": "Комната",
  "A little room around the instrument. 0 %: dry. For other sounds add the effect Reverb below.": "Немного помещения вокруг инструмента. 0 %: сухой звук. Для других звучаний добавьте ниже эффект реверберации.",
  "Another take: another groove and other fills. A running preview goes on with the new take.": "Ещё один дубль: другой грув и другие сбивки. Идущее прослушивание сразу переходит на новый дубль.",
- "The take before": "Предыдущий дубль"
+ "The take before": "Предыдущий дубль",
+ "Level, left and right": "Уровень, левый и правый",
+ "Volume of everything the app plays. It does not change your song: an export uses the master fader of the mixer.": "Громкость всего, что воспроизводит приложение. Песня от этого не меняется: при экспорте действует мастер-фейдер микшера."
 }

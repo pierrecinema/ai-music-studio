@@ -1,6 +1,7 @@
 // Where the app's sound goes and how (Settings → Audio, docs/AUDIO-PLAN.md): the output and input device, the
 // sample rate and buffer size of live playback, the driver error compensation for recordings, the test tone and the
 // simulated CPU load. Every player of the app asks here for its device (setSinkId).
+import { followElement, followVolume } from './listen'
 
 export interface AudioSettings {
   driver: 'windows' | 'asio'
@@ -53,10 +54,12 @@ export function contextOptions(): AudioContextOptions {
   return o
 }
 
-type Sinkable = { setSinkId?: (id: string | { type: 'none' }) => Promise<void> }
+type Sinkable = { sinkId?: unknown; setSinkId?: (id: string | { type: 'none' }) => Promise<void> }
 
 // every player's sound ends in its context's output bus: to the Windows device, or (ASIO) to the plugin host
-const buses = new WeakMap<BaseAudioContext, { bus: GainNode; out?: AudioWorkletNode; key?: string }>()
+// (`meter`: the copy for the meter of the top bar, it stays connected when the way of the sound changes)
+interface Bus { bus: GainNode; meter: AudioNode; out?: AudioWorkletNode; key?: string }
+const buses = new WeakMap<BaseAudioContext, Bus>()
 let streamCount = 0
 // the contexts that send their sound to the host: after a restart of the host they are connected to the new one
 const streaming = new Set<AudioContext>()
@@ -65,9 +68,11 @@ let watchingHost = false
 /** where a player connects its final sound (instead of ctx.destination) */
 export function outputBus(ctx: AudioContext): AudioNode {
   let b = buses.get(ctx)
-  if (!b) { const bus = ctx.createGain(); bus.connect(ctx.destination); b = { bus }; buses.set(ctx, b) }
+  if (!b) { const bus = ctx.createGain(); b = { bus, meter: followVolume(ctx, bus) }; bus.connect(ctx.destination); buses.set(ctx, b) }
   return b.bus
 }
+
+function lead(b: Bus, to: AudioNode): void { b.bus.disconnect(); b.bus.connect(b.meter); b.bus.connect(to) }
 
 async function routeContext(ctx: AudioContext): Promise<void> {
   outputBus(ctx)
@@ -81,7 +86,7 @@ async function routeContext(ctx: AudioContext): Promise<void> {
       b.out = new AudioWorkletNode(ctx, 'ams-out', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit' })
       b.key = `out#${streamCount++}`
     }
-    b.bus.disconnect(); b.bus.connect(b.out); b.out.connect(ctx.destination)
+    lead(b, b.out); b.out.connect(ctx.destination)
     setHostOutput(true)
     await host.ensure()
     host.stream(b.out, b.key!)
@@ -91,7 +96,7 @@ async function routeContext(ctx: AudioContext): Promise<void> {
     if (!hostInfo?.ok) void openHostDevice()
     try { await t.setSinkId?.({ type: 'none' }) } catch { /* plays on the default device as well */ }
   } else {
-    b.bus.disconnect(); b.bus.connect(ctx.destination)
+    lead(b, ctx.destination)
     if (b.out) { b.out.port.postMessage({ dispose: true }); b.out.disconnect(); b.out = undefined }
     streaming.delete(ctx)
   }
@@ -100,11 +105,14 @@ async function routeContext(ctx: AudioContext): Promise<void> {
 /** sends a player (AudioContext or <audio>) to the chosen output device; false when that device is gone */
 export async function applyOutput(target: AudioContext | HTMLMediaElement | null | undefined): Promise<boolean> {
   const t = target as unknown as Sinkable | null
+  if (target instanceof HTMLMediaElement) followElement(target)            // the volume and the meter of the top bar
   if (target instanceof AudioContext) {
     if (current.driver === 'asio') { try { await routeContext(target); return true } catch { return false } }
     await routeContext(target)
   }
   if (!t || typeof t.setSinkId !== 'function') return true
+  // already there: choosing the same device again now and then stopped a player that was just starting (it stayed silent)
+  if ((t.sinkId ?? '') === (current.outputId || '')) return true
   try { await t.setSinkId(current.outputId || ''); return true }
   catch {
     try { await t.setSinkId('') } catch { /* stays where it is */ }

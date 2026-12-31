@@ -1,4 +1,4 @@
-import { applyOutput } from '../../audio/output'
+import { applyOutput, outputBus } from '../../audio/output'
 import { sendToMastering } from '../../stores/mastering.store'
 import React, { useEffect, useRef, useState } from 'react'
 import { nanoid } from 'nanoid'
@@ -102,7 +102,7 @@ export function StemMixer({ stems, colors, labels, title, source }: Props): Reac
         if (ctx.current !== c) return false                            // unmounted meanwhile
         buffers.current[n] = decoded
         const g = c.createGain()
-        g.connect(c.destination)
+        g.connect(outputBus(c))
         gains.current[n] = g
       }
       lengthRef.current = Math.max(...Object.values(buffers.current).map((b) => b.duration))

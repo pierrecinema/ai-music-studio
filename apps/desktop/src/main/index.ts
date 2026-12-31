@@ -41,7 +41,8 @@ function createWindow(): void {
     icon: join(__dirname, '../../resources/icon.png'),
     titleBarStyle: 'hidden',
     // Linux: Electron draws no window buttons there, the page has its own (TopBar)
-    ...(process.platform === 'linux' ? {} : { titleBarOverlay: { color: '#1a1a1a', symbolColor: '#ffffff', height: 32 } }),
+    // Windows: only the signs of the buttons, the bar of the page is seen behind them (their colour: 'window:button-colors')
+    ...(process.platform === 'linux' ? {} : { titleBarOverlay: { color: '#00000000', symbolColor: '#e8eaf0', height: 32 } }),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false,
@@ -195,6 +196,13 @@ app.whenReady().then(async () => {
     else if (what === 'close') w.close()
     else if (what === 'maximize') { if (w.isMaximized()) w.unmaximize(); else w.maximize() }
     return w.isDestroyed() ? false : w.isMaximized()
+  })
+  // Windows draws its buttons itself: they get the colours of the look chosen in Settings → Appearance
+  ipcMain.handle('window:button-colors', (_, signs: unknown, light: unknown) => {
+    const w = mainWindow
+    if (process.platform !== 'win32' || !w || w.isDestroyed() || typeof signs !== 'string' || !/^#[0-9a-f]{6}$/i.test(signs)) return
+    // no background of their own; a see-through white or black tells Windows which way to shade the button under the mouse
+    w.setTitleBarOverlay({ color: light ? '#ffffff00' : '#00000000', symbolColor: signs, height: 32 })
   })
   ipcMain.handle('app:close-confirmed', () => { allowClose = true; mainWindow?.close() })
   // Windows: after a message box (alert / confirm) or a plugin window, text fields of the page took no more typing

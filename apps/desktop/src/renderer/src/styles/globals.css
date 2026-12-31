@@ -185,17 +185,30 @@ html, body, #root {
 
 .tb-window { display: flex; align-self: flex-start; margin-left: 14px; -webkit-app-region: no-drag; }
 .tb-window button {
-  width: 40px; height: 32px; border: none; background: transparent; color: #fff; cursor: default;
+  width: 40px; height: 32px; border: none; background: transparent; color: var(--text-primary); cursor: default;
   display: inline-flex; align-items: center; justify-content: center;
 }
-.tb-window button:hover { background: rgba(255, 255, 255, 0.1); }
-.tb-window button.close:hover { background: #e81123; }
+.tb-window button:hover { background: color-mix(in srgb, var(--text-primary) 12%, transparent); }
+.tb-window button.close:hover { background: #e81123; color: #fff; }
+/* Windows draws its three buttons over the right end of the bar (three times 46 px, wider with other settings of Windows);
+   the page is told how much is left of the bar. On a Mac the buttons are on the left and nothing has to stay free here. */
+.tb-native {
+  flex-shrink: 0; -webkit-app-region: drag;
+  width: max(4px, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 138px))));
+}
+.app-topbar.app-topbar.windows { padding-right: 0 !important; }
+.app-topbar.app-topbar.windows::after { display: none; }          /* the screw of the rack would lie under the buttons */
+
+.tb-project { color: var(--text-muted); font-size: 11px; min-width: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .tb-volume { display: flex; align-items: center; gap: 6px; -webkit-app-region: no-drag; }
+.tb-volume { flex-shrink: 0; }
+.tb-loud { display: flex; flex-direction: column; gap: 4px; width: 104px; }
+.tb-percent { font-size: 10px; color: var(--text-muted); min-width: 28px; text-align: right; }
 .tb-volume input[type=range] {
   -webkit-appearance: none;
-  width: 70px; height: 4px;
-  border-radius: 2px; background: var(--bg-elevated);
+  width: 100%; padding: 4px 1px;
+  border-radius: 2px; background: var(--border-strong);
   outline: none; cursor: pointer;
 }
 .tb-volume input[type=range]::-webkit-slider-thumb {
@@ -203,6 +216,25 @@ html, body, #root {
   width: 12px; height: 12px; border-radius: 50%;
   background: var(--accent-light);
   box-shadow: 0 0 4px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+/* left and right: small lamps from green over yellow to red. All of them can be seen dimly, the lit ones up to --level */
+.tb-meter { display: flex; flex-direction: column; gap: 2px; padding: 2px; border-radius: 2px; background: #101113; }
+.tb-meter i {
+  --level: 0; --lamps: linear-gradient(90deg, #22c55e 0 58%, #a3d62f 66%, #eab308 75% 86%, #f97316 91%, #ef4444 94%);
+  position: relative; display: block; height: 5px;
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 4px); mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 4px);
+}
+.tb-meter i::before, .tb-meter i::after { content: ''; position: absolute; inset: 0; background: var(--lamps); }
+.tb-meter i::before { opacity: 0.22; }
+.tb-meter i::after { clip-path: inset(0 calc(100% - var(--level) * 100%) 0 0); }
+
+/* a small window or a big display size: what is not needed makes room, the volume stays in front of the window buttons */
+@media (max-width: 1190px) { .app-topbar .app-title, .app-topbar .tb-project, .app-topbar .tb-project + .tb-divider { display: none; } }
+@media (max-width: 1080px) {
+  .app-topbar .tb-percent { display: none; }
+  .app-topbar .tb-loud { width: 72px; }
+  .app-topbar .tb-divider { margin: 0 4px; }
+  [data-theme="rack"] .app-topbar .tb-position { min-width: 96px; font-size: 15px !important; padding: 4px 6px !important; }
 }
 
 /* ─── Sidebar Nav ────────────────────────────────────────────── */

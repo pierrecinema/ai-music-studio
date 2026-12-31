@@ -4,6 +4,7 @@
 // which can still be changed on the song's own page.
 import React, { useEffect, useRef, useState } from 'react'
 import { offloadAnalyze } from '../../audio/dsp/offload'
+import { applyOutput, outputBus } from '../../audio/output'
 import { api } from '../../lib/api'
 import { defaultChain, TARGETS, type Chain } from '../../audio/master/chain'
 import { renderChainFast } from '../../audio/master/fastRender'
@@ -291,6 +292,7 @@ export function AlbumView({ target, onTarget, onOpenSong }: { target: string; on
     stop(); setError(null)
     // the player exists at once, so ■ stops it immediately also while the first piece is still being prepared
     const ctx = new AudioContext({ sampleRate: 48000 })
+    void applyOutput(ctx)
     const me = { ctx, srcs: [] as AudioBufferSourceNode[] }
     player.current = me; setPlaying(-1); setStarting(true); setPos(Math.max(0, t))
     const L = await knowLengths()
@@ -322,7 +324,7 @@ export function AlbumView({ target, onTarget, onOpenSong }: { target: string; on
         if (player.current !== me) break
         const buf = await renderPart(songs[si].path, so, chunk)
         if (player.current !== me) break
-        const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination)
+        const src = ctx.createBufferSource(); src.buffer = buf; src.connect(outputBus(ctx))
         if (begin < 0) { begin = ctx.currentTime + 0.05; at = begin + lead; setStarting(false) }
         const when = Math.max(at, ctx.currentTime + 0.02)
         src.start(when); me.srcs.push(src)

@@ -5,6 +5,7 @@ const api = {
   platform: process.platform,
   windowButtons: {
     press: (what: 'minimize' | 'maximize' | 'close' | 'state'): Promise<boolean> => ipcRenderer.invoke('window:button', what),
+    colors: (signs: string, light: boolean): Promise<void> => ipcRenderer.invoke('window:button-colors', signs, light),
     onMaximized: (cb: (on: boolean) => void) => {
       const h = (_: unknown, on: boolean): void => cb(on)
       ipcRenderer.on('window:maximized', h)

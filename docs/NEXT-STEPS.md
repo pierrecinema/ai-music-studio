@@ -14,6 +14,14 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
 
 **Videos for 1.1: use HyperFrames** (owner, 24.12.2026; HTML rendered to MP4, Apache-2.0, github.com/heygen-com/hyperframes). It is gone when a cloud session ends; again: clone the repository, copy `skills/hyperframes`, `hyperframes-cli`, `hyperframes-registry` and `media-use` to `~/.claude/skills/`. Run it with `HYPERFRAMES_NO_TELEMETRY=1` and `--cli-version 0.10.67` (tested: 4 s in Full HD rendered in 18 s). No usage notes to HeyGen, no paid HeyGen functions without asking.
 
+## Wishes of 31.12.2026 (owner), in this order
+
+1. **1.0.226:** spoken and called out voices are recognised (countdown); volume and stereo meter in the top bar for everything that plays; the window buttons in the colours of the look.
+2. **Mastering equalizer:** more presets in two rows (Flat, Warm, Bright, Techno, Vocal and also Rock, Soul, Funk, House, Jazz, Classical, and more that fit), lower faders, a switch **12 or 34 bands** (the owner wrote 34; asked whether they mean the usual 31, without an answer it is 34).
+3. **Free plugins that the app installs** (Settings → Plugins, `src/main/free-plugins.ts`): [master_me](https://github.com/trummerschlunk/master_me) (GPL-3), the plugins of [ZL Audio](https://zl-audio.github.io/plugins/) (ZL Equalizer 2: AGPL-3), [LSP Plugins](https://github.com/lsp-plugins/lsp-plugins) (LGPL-3, a big collection: the most useful ones for mix and mastering first). Check for each: Windows build, does it run in the app's plugin host.
+   **Later the same day: what can be built in is built in, in the app's own design** ("super for mastering"); only the rest is offered for installing. The licences are GPL-3, AGPL-3 and LGPL-3: check against the app's licence first, else build the function anew. master_me is written in Faust (its steps: gate, equalizer, leveler, knee compressor, multiband compressor, limiter, brickwall).
+4. **Stereo widening as a built-in effect** in the app's own design, always there like the other built-in effects: after [stereo_widening](https://github.com/JoergBitzer/stereo_widening) by Jörg Bitzer (code MIT, so the methods may be taken over with the licence note). Seven methods; mono-safe are M/S width, M/S width with mono bass, complementary comb and multiband width.
+
 ## Settings tutorial: content (owner, 28.12.2026)
 
 All 14 pages in Settings, in this order. Style as in the voice cloner video (rack look, zoom on the button that is pressed).

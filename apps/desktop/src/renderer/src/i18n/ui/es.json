@@ -2726,5 +2726,7 @@
  "Room": "Sala",
  "A little room around the instrument. 0 %: dry. For other sounds add the effect Reverb below.": "Un poco de sala alrededor del instrumento. 0 %: seco. Para otros sonidos añade abajo el efecto de reverberación.",
  "Another take: another groove and other fills. A running preview goes on with the new take.": "Otra toma: otro ritmo y otros redobles. Una escucha en curso sigue con la nueva toma.",
- "The take before": "La toma anterior"
+ "The take before": "La toma anterior",
+ "Level, left and right": "Nivel, izquierda y derecha",
+ "Volume of everything the app plays. It does not change your song: an export uses the master fader of the mixer.": "Volumen de todo lo que reproduce la aplicación. No cambia tu canción: al exportar cuenta el fader maestro del mezclador."
 }

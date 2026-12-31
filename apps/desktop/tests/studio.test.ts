@@ -70,6 +70,7 @@ import { mmss, punchRange, stopTarget, stripFit, stripFollow, stripZoom, zoomScr
 import { lockedChange, lockedClips } from '../src/renderer/src/stores/trackLock'
 import { renderDirect, chainIsDirect, biquadCoef } from '../src/renderer/src/audio/master/direct'
 import { defaultChain } from '../src/renderer/src/audio/master/chain'
+import { meterFall, meterLength, useListenVolume } from '../src/renderer/src/audio/listen'
 import { environmentUnfinished, ownPythonPossible, projectFromArgv, pathWithToolDirs, execSuffix, isAiInstrumentsPython, pythonCandidates, pythonGuidance, pythonMinorFromVenv, pythonVersionFromOutput, sitePackagesPath, venvPythonPath } from '../src/main/platform'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'fs'
 import { pluginFolders } from '../src/main/plugin-folders'
@@ -1503,6 +1504,17 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   check('tags: remembered and forgotten', both === 'deep,house' && rememberedTags().join() === 'deep')
   kept.set('ams-library-tags', '{broken'); check('tags: a broken memory is an empty one', rememberedTags().length === 0)
   if (before) Object.defineProperty(globalThis, 'localStorage', before); else delete (globalThis as { localStorage?: unknown }).localStorage
+}
+{
+  // the volume at the top right and its meter (1.0.226)
+  const near = (x: number, y: number): boolean => Math.abs(x - y) < 1e-6
+  check('meter: silence is empty, full level is full, -24 dB is the middle', meterLength(0) === 0 && meterLength(1) === 1 && near(meterLength(Math.pow(10, -24 / 20)), 0.5) && meterLength(1e-5) === 0 && meterLength(2) === 1)
+  check('meter: up at once, back slowly, never below the sound', meterFall(0.2, 0.9, 0.016) === 0.9 && near(meterFall(0.9, 0.1, 0.12), 0.8) && meterFall(0.15, 0.1, 1) === 0.1 && meterFall(0.1, 0, 1) === 0)
+  const v = useListenVolume.getState(), mix = useAudioStore.getState().masterVolume
+  check('listening volume: 100 % at first', v.volume === 1)
+  v.setVolume(0.4)
+  check('listening volume: does not touch the master fader (and so not the export)', useListenVolume.getState().volume === 0.4 && useAudioStore.getState().masterVolume === mix)
+  v.setVolume(7); check('listening volume: at most 100 %', useListenVolume.getState().volume === 1)
 }
 console.log(`${passed} passed, ${failed} failed`)
 if (failed) process.exit(1)

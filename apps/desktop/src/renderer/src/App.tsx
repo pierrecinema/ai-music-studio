@@ -161,6 +161,8 @@ export default function App(): React.ReactElement {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
+    // the window buttons of Windows in the colours of this look
+    void window.api?.windowButtons?.colors?.(getComputedStyle(document.documentElement).getPropertyValue('--text-primary').trim(), theme === 'light')
   }, [theme])
 
   useEffect(() => {

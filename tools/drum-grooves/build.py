@@ -16,22 +16,25 @@ OUT = os.path.join(os.path.dirname(__file__), '../../apps/desktop/src/renderer/s
 PADS = {22: 42, 26: 46, 40: 38, 48: 50, 45: 47, 43: 41, 58: 41, 55: 49, 57: 49, 52: 49, 59: 51}
 KIND = {36: 'k', 38: 's', 37: 'x', 42: 'h', 44: 'p', 46: 'o', 51: 'r', 53: 'r', 49: 'c', 50: 't', 47: 't', 41: 't'}
 KEYS = [36, 38, 37, 42, 44, 46, 51, 53, 49, 50, 47, 41]
-# our style: (styles of the dataset, best first), tempo, what the beat must have, how many drummers
+# our style: (styles of the dataset, best first), tempo, what the beat must have, how many takes at most
 STYLES = {
-    'rock': (['rock', 'rock/indie', 'rock/groove8'], 120, 'back', 5),
-    'pop': (['pop', 'pop/groove7', 'soul/motown', 'soul/groove9', 'soul/groove10', 'soul', 'rock/indie', 'funk/rock'], 112, 'back', 4),
-    'hiphop': (['hiphop', 'hiphop/groove6', 'soul/groove3'], 90, 'back', 3),
-    'funk': (['funk', 'funk/groove2', 'funk/groove5', 'neworleans/funk', 'jazz/funk'], 100, 'back', 5),
-    'disco': (['dance/disco'], 122, 'four', 4),
-    'ballad': (['pop/soft', 'rock', 'rock/indie', 'rock/groove8', 'soul/groove4', 'soul'], 72, 'back', 2),
-    'jazz': (['jazz/swing', 'jazz', 'jazz/mediumfast'], 132, 'ride', 3),
-    'bossa': (['latin/brazilian-bossa'], 127, '', 2),
-    'reggae': (['reggae/slow', 'reggae'], 74, '', 2),
+    'rock': (['rock', 'rock/indie', 'rock/groove8'], 120, 'back', 12),
+    'pop': (['pop', 'pop/groove7', 'soul/motown', 'soul/groove9', 'soul/groove10', 'soul', 'rock/indie', 'funk/rock'], 112, 'back', 10),
+    'hiphop': (['hiphop', 'hiphop/groove6', 'soul/groove3'], 90, 'back', 10),
+    'funk': (['funk', 'funk/groove2', 'funk/groove5', 'neworleans/funk', 'jazz/funk'], 100, 'back', 12),
+    'disco': (['dance/disco'], 122, 'four', 8),
+    'ballad': (['pop/soft', 'rock', 'rock/indie', 'rock/groove8', 'soul/groove4', 'soul'], 72, 'back', 8),
+    'jazz': (['jazz/swing', 'jazz', 'jazz/mediumfast'], 132, 'ride', 10),
+    'bossa': (['latin/brazilian-bossa'], 127, '', 8),
+    'reggae': (['reggae/slow', 'reggae'], 74, '', 8),
 }
 LEVEL = {'k': 108, 's': 110, 'x': 88, 'h': 80, 'o': 80, 'r': 84, 'p': 50, 'c': 104, 't': 104}   # our usual velocities
 BARS = 8                                  # a phrase: 7 bars of the groove and a fill
 TICKS = 480                               # per beat
 FILL = .4                                 # how different the last bar has to be to count as a fill
+AGAIN = 4                                 # so many takes from one recording, from different places (some styles have only one or two recordings)
+WORST = 1.45                              # recordings that score less are left out
+SAME = .93                                # a take whose groove is this much like one we have is left out
 
 
 def load(root):
@@ -75,6 +78,7 @@ def alike(a, b):
 
 
 def phrases(o, want, most):
+    """up to AGAIN sets of phrases, each from other bars of the recording"""
     bars, lead = bars_of(o['notes'])
     F = {i: shape(b) for i, b in bars.items()}
     found, pair = [], {}
@@ -120,18 +124,31 @@ def phrases(o, want, most):
             continue
         found.append(dict(start=s, loud=loud, score=1.2 * even + beat - loose / 60 - .1 * toms + .6 * fill, even=even, loose=loose, fill=fill))
     if not found:
-        return None, bars, lead
+        return [], bars, lead
     # a quiet, a middle and a loud phrase that do not share their fill
-    found.sort(key=lambda w: w['loud'])
-    lo, hi = found[0]['loud'], found[-1]['loud']
-    chosen = []
-    for goal in (0, 1, .5):
-        t = lo + goal * (hi - lo)
-        best = max((w for w in found if all(abs(w['start'] - c['start']) >= BARS // 2 for c in chosen)),
-                   key=lambda w: w['score'] - 1.2 * abs(w['loud'] - t) / max(1e-6, hi - lo), default=None)
-        if best:
-            chosen.append(best)
-    return sorted(chosen, key=lambda w: w['loud']), bars, lead
+    sets = []
+    while len(sets) < AGAIN and len(found) > 1:
+        lo, hi = min(w['loud'] for w in found), max(w['loud'] for w in found)
+        chosen = []
+        for goal in (0, 1, .5):
+            t = lo + goal * (hi - lo)
+            best = max((w for w in found if all(abs(w['start'] - c['start']) >= BARS // 2 for c in chosen)),
+                       key=lambda w: w['score'] - 1.2 * abs(w['loud'] - t) / max(1e-6, hi - lo), default=None)
+            if best:
+                chosen.append(best)
+        sets.append(sorted(chosen, key=lambda w: w['loud']))
+        found = [w for w in found if all(abs(w['start'] - c['start']) >= BARS for c in chosen)]
+    return sets, bars, lead
+
+
+def groove(ph, bars):
+    """the average bar of a take, to compare takes"""
+    f = {}
+    for p in ph:
+        for i in range(p['start'], p['start'] + BARS - 1):
+            for k, v in shape(bars[i]).items():
+                f[k] = f.get(k, 0) + v
+    return f
 
 
 def show(bar):
@@ -159,24 +176,27 @@ def main():
         for o in data:
             if o['style'] not in names or not .72 <= o['bpm'] / bpm <= 1.4:
                 continue
-            ph, bars, lead = phrases(o, want, 7.5 if name == 'ballad' else 99)
-            if ph and len(ph) >= 2 and max(p['fill'] for p in ph) >= FILL:
-                q = st.mean(p['score'] for p in ph) - .8 * abs(math.log(o['bpm'] / bpm)) - .06 * names.index(o['style']) + .1 * (len(ph) == 3)
-                cand.append((q, o, ph, bars, lead))
+            sets, bars, lead = phrases(o, want, 7.5 if name == 'ballad' else 99)
+            for again, ph in enumerate(sets):
+                if len(ph) >= 2 and max(p['fill'] for p in ph) >= FILL:
+                    q = st.mean(p['score'] for p in ph) - .8 * abs(math.log(o['bpm'] / bpm)) - .06 * names.index(o['style']) + .1 * (len(ph) == 3)
+                    if q >= WORST:
+                        cand.append((q - .3 * again, o, ph, bars, lead, again))
         cand.sort(key=lambda c: -c[0])
-        takes, used = [], {}
-        for q, o, ph, bars, lead in cand:
+        takes, have = [], []
+        for q, o, ph, bars, lead, again in cand:
             if len(takes) == count:
                 break
-            if used.get(o['drummer'], 0) >= (2 if count > 2 else 9):
+            mine = groove(ph, bars)
+            if any(alike(mine, g) > SAME for g in have):
                 continue
-            used[o['drummer']] = used.get(o['drummer'], 0) + 1
+            have.append(mine)
             notes = [n for p in ph for i in range(p['start'], p['start'] + BARS) for n in bars[i]]
             gain = level(notes, name)
             odd = [b * 4 - round(b * 4) for b, _, v in notes if round(b * 4) % 2]
             swung = name == 'jazz' or (len(odd) > 8 and st.median(odd) > .12)
             if verbose:
-                print(f"\n== {name}: {o['id']} {o['style']} {o['bpm']} BPM  score {q:.2f}  lead {lead * 60000 / o['bpm']:.0f} ms  swung {swung}")
+                print(f"\n== {name}: {o['id']}#{again + 1} {o['style']} {o['bpm']} BPM  score {q:.2f}  lead {lead * 60000 / o['bpm']:.0f} ms  swung {swung}")
             out = []
             for p in ph:
                 enc = []
@@ -199,7 +219,7 @@ def main():
                     for i in (0, 1, BARS - 1):
                         print('    ', show(bars[p['start'] + i]))
                 out.append(dict(fill=p['fill'] >= FILL, bars=enc))
-            takes.append(dict(id=o['id'], bpm=o['bpm'], swung=swung, phrases=out))
+            takes.append(dict(id=o['id'] + (f'#{again + 1}' if again else ''), bpm=o['bpm'], swung=swung, phrases=out))
         styles[name] = takes
     with open(OUT, 'w', encoding='utf-8') as f:
         f.write(json.dumps(dict(source='Groove MIDI Dataset v1.0.0, Google LLC, CC BY 4.0 (passages chosen and adapted, see tools/drum-grooves)', ticks=TICKS, styles=styles), separators=(',', ':')) + '\n')

@@ -31,13 +31,15 @@ type PNote = Omit<Note, 'id'>
 export interface PreviewPart { notes: PNote[]; sound?: Track['sound']; program?: number; volume?: number }   // volume: as on its track in the Studio
 
 const usePreview = create<{ key: string | null }>(() => ({ key: null }))
+let previewRun = 0
 export function usePreviewKey(): string | null { return usePreview((s) => s.key) }
 
-/** renders the parts (up to `beats` beats) and plays them; the same key again stops */
-export async function previewParts(key: string, parts: PreviewPart[], beats: number): Promise<void> {
+/** renders the parts (up to `beats` beats) and plays them; the same key again stops (`again`: plays the changed parts instead) */
+export async function previewParts(key: string, parts: PreviewPart[], beats: number, again = false): Promise<void> {
   const eng = await import('../../audio/engine')
-  if (usePreview.getState().key === key) { eng.stopPreview(); usePreview.setState({ key: null }); return }
+  if (usePreview.getState().key === key && !again) { eng.stopPreview(); usePreview.setState({ key: null }); return }
   eng.stopPreview()
+  const mine = ++previewRun
   usePreview.setState({ key })
   try {
     const project = useProjectStore.getState().project
@@ -52,6 +54,7 @@ export async function previewParts(key: string, parts: PreviewPart[], beats: num
       if (p.volume !== undefined) for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let k = 0; k < d.length; k++) d[k] *= p.volume }
       bufs.push(buf)
     }
+    if (mine !== previewRun) return                                    // another preview was started meanwhile
     if (usePreview.getState().key !== key || !bufs.length) { if (!bufs.length) usePreview.setState({ key: null }); return }
     const len = Math.max(...bufs.map((b) => b.length))
     const out = new AudioBuffer({ numberOfChannels: 2, length: len, sampleRate: bufs[0].sampleRate })
@@ -65,13 +68,13 @@ export async function previewParts(key: string, parts: PreviewPart[], beats: num
       out.getChannelData(c).set(d)
     }
     // previews are about equally loud, and never clip
-    const gain = peak > 0 ? Math.min(2, 0.9 / peak) : 1
+    const gain = peak > 0 ? Math.min(4, 0.9 / peak) : 1
     for (let c = 0; c < 2; c++) { const d = out.getChannelData(c); for (let k = 0; k < d.length; k++) d[k] *= gain }
     const path = `preview:${key}`
     eng.putBuffer(path, out)
     const r = await eng.previewSample(path)
     if (!r) { usePreview.setState({ key: null }); return }
-    void r.ended.then(() => { if (usePreview.getState().key === key) usePreview.setState({ key: null }) })
+    void r.ended.then(() => { if (mine === previewRun && usePreview.getState().key === key) usePreview.setState({ key: null }) })
   } catch (e) { console.warn('[preview]', e); usePreview.setState({ key: null }) }
 }
 /** a finished recording (a demo file) as a preview; the same key again stops */

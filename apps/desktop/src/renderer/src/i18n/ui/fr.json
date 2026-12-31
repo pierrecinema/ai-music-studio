@@ -207,7 +207,6 @@
  "Analyse & suggest": "Analyser et proposer",
  "Analyse the master again": "Analyser à nouveau le master",
  "Analyzing...": "Analyse…",
- "Another take: the players play the part a little differently": "Nouvelle prise : les musiciens jouent un peu différemment",
  "Another version: other chords, melody and grooves": "Autre version : autres accords, mélodie et grooves",
  "Answers come slower than from the cloud on a PC without a strong graphics card, and small models know less.": "Les réponses arrivent plus lentement que depuis le cloud sur un PC sans carte graphique puissante, et les petits modèles en savent moins.",
  "Any": "Tous",
@@ -2725,5 +2724,7 @@
  "Rock kit (recorded)": "Batterie rock (enregistrée)",
  "Jazz kit (recorded)": "Batterie jazz (enregistrée)",
  "Room": "Pièce",
- "A little room around the instrument. 0 %: dry. For other sounds add the effect Reverb below.": "Un peu de pièce autour de l’instrument. 0 % : sec. Pour d’autres sons, ajoutez l’effet de réverbération ci-dessous."
+ "A little room around the instrument. 0 %: dry. For other sounds add the effect Reverb below.": "Un peu de pièce autour de l’instrument. 0 % : sec. Pour d’autres sons, ajoutez l’effet de réverbération ci-dessous.",
+ "Another take: another groove and other fills. A running preview goes on with the new take.": "Nouvelle prise : un autre groove et d’autres breaks. Une préécoute en cours continue avec la nouvelle prise.",
+ "The take before": "La prise précédente"
 }

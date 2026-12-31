@@ -3,6 +3,13 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.225
+
+- **Fixed: the Take button of the virtual band often changed nothing.** With *Real drummer* off, and in the styles without recordings (Trap, Tech house, Afro house, Reggaeton, Drum & bass, Metal), the drummer played the same notes in every take. So did the bass player and the guitarist in most styles.
+- **Every take is now another part:** 7 or 8 different grooves for each drum style, other fills from take to take, and 5 different parts for each bass and guitar style. The 808 bass follows the kick of the take. This also works for the takes of the Song generator.
+- **More recorded drummers:** 12 takes for Rock and Funk (before: 5), 10 for Pop, House and Disco, 6 for Hip-hop, 5 for Ballad and Jazz. After the last one the drummers go on with another part of their recording.
+- **A running preview changes with the take:** press *Take* while you listen and you hear the new take at once. The new **‹** button goes back to the take before.
+
 ## 1.0.224
 
 - **Fixed: too much echo on the instruments.** Every instrument of a sound pack and the new drum kits had a built-in room that was louder than the instrument itself, and it could not be switched off. Instruments are now dry, in the preview and in the Studio; you add reverb there when you want it.

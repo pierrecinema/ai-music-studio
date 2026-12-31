@@ -56,9 +56,9 @@ The coloured strip shows the form (intro, verse, pre-chorus, chorus, bridge or d
 length and the first chords. **Parts** switch melody, keys, bass, drums and guitar on or off.
 
 **Real drummer** (1.0.221, on by default): the drums are recordings of real drummers with their timing, ghost notes and fills, instead of
-programmed patterns. There are recordings for pop, rock, ballad, house (a disco drummer with a straight kick), funk, jazz and reggae; tech house,
+programmed patterns. There are recordings for pop, rock, ballad, house (drummers with a straight kick), funk, jazz and reggae; tech house,
 acid, afro house, trap, reggaeton and metal keep the patterns. One drummer plays the whole song, calmer in the verse and louder in
-the chorus; another *Take* has another drummer or another part of the groove. Switch it off for the drums of older versions.
+the chorus; another *Take* has another drummer or another part of the groove. Switch it off for the programmed patterns.
 When you publish a song with these drums, name the source, see [[Rights on Your Tracks]].
 
 **Make the song in the Studio** adds one MIDI track per part after what is already in the project, sets the project
@@ -78,7 +78,7 @@ A **drummer**, a **bass player** and a **guitarist** play along with your song.
    *Type them* and write them in the field marked *Chords (type here)*: `Am F C G`, `C | G Am | F -` (`|` separates bars, two chords in a bar share it, `-` holds
    the chord). Chords like `Am`, `F`, `C#m7`, `Bb`, `G7`, `Fmaj7`, `Dsus4`, `E5`, `F/A` are understood. The line under
    it shows what the players will play.
-2. **Where:** from which bar, for how many bars. **🎲 Take** makes the players play the part a little differently.
+2. **Where:** from which bar, for how many bars. **Take n ›** makes the players play another part: another groove and other fills (since 1.0.225 in every style: 7 or 8 grooves for each drum style, 5 parts for each bass and guitar style). A running preview goes on with the new take, **‹** goes back to the take before.
 3. Pick a style for each player and press **Add to the Studio**, or **Add the whole band**.
 
 | Player | Styles | Settings |

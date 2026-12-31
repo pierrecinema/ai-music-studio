@@ -32,7 +32,7 @@ A music assistant for chords, lyrics, song structure, mixing tips and ideas, **t
 
 ### Several AIs side by side (since 1.0.228)
 
-[[Settings]] → **AI** shows every service one below the other. A **green tick** marks the ones that are set up. Beside every key field is the link **Create a key ↗** to the right page of the service, and **Check** tests the key at once: it fetches the list of models (they then stand in the list beside it) and asks the chosen model for one word, so you also see how fast it answers. With some services, above all NVIDIA's free one, a key can be right while a model hangs: then choose another model.
+[[Settings]] → **AI** shows every service one below the other, in groups: first what is **free** (with a free key, or on this PC without one), then the services with a **starting credit** and the **paid** ones. A **green tick** marks the ones that are set up. Beside every key field is the link **Create a key ↗** to the right page of the service, and **Check** tests the key at once: it fetches the list of models (they then stand in the list beside it) and asks the chosen model for one word, so you also see how fast it answers. With some services, above all NVIDIA's free one, a key can be right while a model hangs: then choose another model.
 
 Save as many keys as you like. At the top of the assistant you **switch between all AIs that are set up**; *+ Set up another AI…* leads back to the settings.
 

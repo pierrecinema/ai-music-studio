@@ -2785,7 +2785,6 @@
  "Create a key": "Создать ключ",
  "Enter a key first": "Сначала введите ключ",
  "Free level with limits per minute and per day. A good first choice for working in the Studio.": "Бесплатный уровень с лимитами в минуту и в день. Хороший первый выбор для работы в Студии.",
- "Free, on this PC, no key": "Бесплатно, на этом ПК, без ключа",
  "From Europe. Whether a new account can be used for free here depends on its plan: Mistral has changed this several times.": "Из Европы. Будет ли новый аккаунт бесплатным, зависит от тарифа: Mistral несколько раз это меняла.",
  "GLM 4.7 Flash (free)": "GLM 4.7 Flash (бесплатно)",
  "GLM 4.7 Flash is free, the larger models cost money.": "GLM 4.7 Flash бесплатна, более крупные модели платные.",
@@ -2948,5 +2947,13 @@
  "It works: {n} models, \"{m}\" answers after {s} s": "Работает: моделей {n}, «{m}» отвечает через {s} с",
  "The key is right, but the model \"{m}\" gives no answer. Choose another one.": "Ключ верный, но модель «{m}» не отвечает. Выберите другую.",
  "This AI did not answer in time. Its server may be overloaded: try again later, or choose another model or another AI.": "Этот ИИ не ответил вовремя. Возможно, его сервер перегружен: попробуйте позже или выберите другую модель или другой ИИ.",
- "Asks the service for its models, and the chosen model for one word.": "Запрашивает у сервиса список моделей, а у выбранной модели одно слово."
+ "Asks the service for its models, and the chosen model for one word.": "Запрашивает у сервиса список моделей, а у выбранной модели одно слово.",
+ "FREE": "БЕСПЛАТНО",
+ "CREDIT": "КРЕДИТ",
+ "PAID": "ПЛАТНО",
+ "On this PC, no key": "На этом ПК, без ключа",
+ "Creating the key costs nothing. Each service has limits per minute, day or month.": "Создание ключа бесплатно. У каждого сервиса есть лимиты в минуту, день или месяц.",
+ "Runs without internet and without limits, but needs a fast computer.": "Работает без интернета и без лимитов, но нужен быстрый компьютер.",
+ "Free only at first or only with some plans, then paid.": "Бесплатно только вначале или только на некоторых тарифах, потом платно.",
+ "You pay the service for what you use.": "Вы платите сервису за использованное."
 }

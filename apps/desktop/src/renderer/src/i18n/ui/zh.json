@@ -2768,7 +2768,6 @@
  "Create a key": "创建密钥",
  "Enter a key first": "请先填写密钥",
  "Free level with limits per minute and per day. A good first choice for working in the Studio.": "免费额度，按分钟和按天限制。在工作室中使用的首选。",
- "Free, on this PC, no key": "免费，在本机运行，无需密钥",
  "From Europe. Whether a new account can be used for free here depends on its plan: Mistral has changed this several times.": "来自欧洲。新账户能否在此免费使用取决于套餐：Mistral 已多次调整。",
  "GLM 4.7 Flash (free)": "GLM 4.7 Flash（免费）",
  "GLM 4.7 Flash is free, the larger models cost money.": "GLM 4.7 Flash 免费，更大的模型收费。",
@@ -2931,5 +2930,13 @@
  "It works: {n} models, \"{m}\" answers after {s} s": "可用:{n} 个模型,“{m}”在 {s} 秒后回应",
  "The key is right, but the model \"{m}\" gives no answer. Choose another one.": "密钥正确,但模型“{m}”没有回应。请选择其他模型。",
  "This AI did not answer in time. Its server may be overloaded: try again later, or choose another model or another AI.": "该 AI 未能及时回应。它的服务器可能过载:请稍后再试,或选择其他模型或其他 AI。",
- "Asks the service for its models, and the chosen model for one word.": "向服务查询其模型,并让所选模型回复一个词。"
+ "Asks the service for its models, and the chosen model for one word.": "向服务查询其模型,并让所选模型回复一个词。",
+ "FREE": "免费",
+ "CREDIT": "额度",
+ "PAID": "付费",
+ "On this PC, no key": "在本机运行,无需密钥",
+ "Creating the key costs nothing. Each service has limits per minute, day or month.": "创建密钥不花钱。每个服务都有每分钟、每天或每月的限制。",
+ "Runs without internet and without limits, but needs a fast computer.": "无需联网、没有限制,但需要较快的电脑。",
+ "Free only at first or only with some plans, then paid.": "仅在初期或部分套餐下免费,之后付费。",
+ "You pay the service for what you use.": "按使用量向服务付费。"
 }

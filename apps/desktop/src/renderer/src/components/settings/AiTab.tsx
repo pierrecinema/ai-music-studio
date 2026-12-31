@@ -5,9 +5,14 @@ import { api } from '../../lib/api'
 import { AI_PROVIDERS, isSetUp, type AIOffer, type AIProvider, type AIProviderInfo } from '../../lib/aiProviders'
 import { modelFor, useAIStore } from '../../stores/ai.store'
 
-const OFFERS: Array<[AIOffer, string]> = [
-  ['free', 'With a free key'], ['trial', 'With a starting credit'], ['paid', 'Paid (your own key)'], ['pc', 'Free, on this PC, no key']
+// everything that costs nothing first, each group in a frame of its own
+const OFFERS: Array<{ offer: AIOffer; title: string; note: string }> = [
+  { offer: 'free', title: 'With a free key', note: 'Creating the key costs nothing. Each service has limits per minute, day or month.' },
+  { offer: 'pc', title: 'On this PC, no key', note: 'Runs without internet and without limits, but needs a fast computer.' },
+  { offer: 'trial', title: 'With a starting credit', note: 'Free only at first or only with some plans, then paid.' },
+  { offer: 'paid', title: 'Paid (your own key)', note: 'You pay the service for what you use.' }
 ]
+const FREE: AIOffer[] = ['free', 'pc']
 const CUSTOM = '__custom__'
 
 /** Settings → AI: every service one below the other, with its key, the page to create one, and a mark when it is set up. */
@@ -22,11 +27,16 @@ export function AiTab({ sectionStyle }: { sectionStyle: React.CSSProperties }): 
         {tr('Save the keys of as many services as you like and switch between them in the AI assistant at any time. The keys stay on this computer.')}{' '}
         <b style={{ color: 'var(--text-primary)' }}>{trf('Set up: {n}', { n: ready })}</b>
       </div>
-      {OFFERS.map(([offer, title]) => (
-        <div key={offer} style={{ display: 'flex', flexDirection: 'column', gap: 6, maxWidth: 820 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{tr(title)}</div>
+      {OFFERS.map(({ offer, title, note }) => (
+        <section key={offer} data-offer={offer} style={{ display: 'flex', flexDirection: 'column', gap: 8, maxWidth: 844, padding: 12, borderRadius: 10, border: `1px solid ${FREE.includes(offer) ? 'color-mix(in srgb, var(--green) 55%, transparent)' : 'var(--border-mid)'}` }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.05em', padding: '3px 8px', borderRadius: 6, color: FREE.includes(offer) ? '#fff' : 'var(--text-secondary)', background: FREE.includes(offer) ? 'var(--green)' : 'var(--bg-elevated)' }}>
+              {tr(FREE.includes(offer) ? 'FREE' : offer === 'trial' ? 'CREDIT' : 'PAID')}</span>
+            <b style={{ fontSize: 14, color: 'var(--text-primary)' }}>{tr(title)}</b>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{tr(note)}</span>
+          </div>
           {AI_PROVIDERS.filter((p) => p.offer === offer).map((p) => <ProviderRow key={p.id} p={p} />)}
-        </div>
+        </section>
       ))}
     </div>
   )

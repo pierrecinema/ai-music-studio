@@ -68,12 +68,13 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.230: six more mastering units, and every plugin says what it is for
+### New in 1.0.231: the free AI services in a group of their own
 
-- **Six new units in Mastering,** also as effects in the **Studio:** leveler, noise gate, tilt EQ with sides, a compressor with 8 bands for middle and sides, transient shaper and soft clipper.
-- **What is this for?** Point at the name of a unit, an effect or a plugin: a short text says what it does and when it helps.
-- **AI assistant:** go on writing while it works, faster answers, and an AI that hangs no longer blocks it.
-- **Volume knob** at the far right of the top bar, with a longer stereo level meter on one line.
+- **Settings → AI** shows at a glance what is free: everything that costs nothing stands first, in clearly marked groups.
+- Since 1.0.230: **six new units in Mastering,** also as effects in the **Studio:** leveler, noise gate, tilt EQ with sides, a compressor with 8 bands for middle and sides, transient shaper and soft clipper.
+- Since 1.0.230: **what is this for?** Point at the name of a unit, an effect or a plugin: a short text says what it does and when it helps.
+- Since 1.0.230: **AI assistant:** go on writing while it works, faster answers, and an AI that hangs no longer blocks it.
+- Since 1.0.230: **volume knob** at the far right of the top bar, with a longer stereo level meter on one line.
 - Since 1.0.229: **AI window in the Studio:** it floats at the bottom centre over your tracks. Say what you want: it adds tracks, chords, beats, bass lines, effects and automation, arranges whole bars and improves the mix. It **asks back with answers to click**, and **Take back** undoes everything the last answer changed.
 - Since 1.0.229: **AI Instruments:** what you just heard goes **straight into the Studio**, with the same notes and the same sound, without rendering.
 - Since 1.0.228: **several AIs side by side,** many with a free key: Gemini, Groq, OpenRouter, NVIDIA, Cohere, Z.ai, Cerebras, Mistral, DeepSeek, Claude, ChatGPT, Grok, Ollama, local servers and any service that works like OpenAI's. **Settings → AI** shows which are set up, with the link to create a key.

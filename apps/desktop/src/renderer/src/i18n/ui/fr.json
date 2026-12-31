@@ -2768,7 +2768,6 @@
  "Create a key": "Créer une clé",
  "Enter a key first": "Saisissez d’abord une clé",
  "Free level with limits per minute and per day. A good first choice for working in the Studio.": "Offre gratuite avec des limites par minute et par jour. Un bon premier choix pour travailler dans le Studio.",
- "Free, on this PC, no key": "Gratuit, sur ce PC, sans clé",
  "From Europe. Whether a new account can be used for free here depends on its plan: Mistral has changed this several times.": "D’Europe. L’usage gratuit avec un nouveau compte dépend de la formule : Mistral l’a modifiée plusieurs fois.",
  "GLM 4.7 Flash (free)": "GLM 4.7 Flash (gratuit)",
  "GLM 4.7 Flash is free, the larger models cost money.": "GLM 4.7 Flash est gratuit, les modèles plus grands sont payants.",
@@ -2931,5 +2930,13 @@
  "It works: {n} models, \"{m}\" answers after {s} s": "Ça marche : {n} modèles, « {m} » répond en {s} s",
  "The key is right, but the model \"{m}\" gives no answer. Choose another one.": "La clé est bonne, mais le modèle « {m} » ne répond pas. Choisissez-en un autre.",
  "This AI did not answer in time. Its server may be overloaded: try again later, or choose another model or another AI.": "Cette IA n'a pas répondu à temps. Son serveur est peut-être surchargé : réessayez plus tard ou choisissez un autre modèle ou une autre IA.",
- "Asks the service for its models, and the chosen model for one word.": "Demande au service ses modèles, et un mot au modèle choisi."
+ "Asks the service for its models, and the chosen model for one word.": "Demande au service ses modèles, et un mot au modèle choisi.",
+ "FREE": "GRATUIT",
+ "CREDIT": "CRÉDIT",
+ "PAID": "PAYANT",
+ "On this PC, no key": "Sur ce PC, sans clé",
+ "Creating the key costs nothing. Each service has limits per minute, day or month.": "Créer la clé ne coûte rien. Chaque service a des limites par minute, jour ou mois.",
+ "Runs without internet and without limits, but needs a fast computer.": "Fonctionne sans internet et sans limites, mais demande un ordinateur rapide.",
+ "Free only at first or only with some plans, then paid.": "Gratuit seulement au début ou avec certaines offres, ensuite payant.",
+ "You pay the service for what you use.": "Vous payez au service ce que vous utilisez."
 }

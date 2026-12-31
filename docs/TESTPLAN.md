@@ -2660,3 +2660,9 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 7. „✦ AI-Assistent“ im Studio: einen Auftrag schicken und, solange die KI arbeitet, einen zweiten schreiben und Enter drücken: Er steht unter „Danach, sobald das fertig ist“ und geht danach von selbst raus. × nimmt ihn weg.
 8. „Einstellungen“ → „AI“ → „NVIDIA“: ein Modell wählen und „Prüfen“: Es steht dort, ob das Modell antwortet und nach wie vielen Sekunden (bei hängenden Modellen nach etwa 40 Sekunden eine Meldung in Rot).
 9. „Einstellungen“ → „Plugins“ → Liste der freien Plugins → „master_me“ → „Installieren“.
+
+## 296. Version 1.0.231: Gratis-KIs in einer eigenen Gruppe
+
+1. „Einstellungen“ → „AI“: Zuoberst steht ein grün umrandeter Kasten „GRATIS · Mit Gratis-Key“ mit Gemini, Groq, OpenRouter, NVIDIA, Cohere und Z.ai. Darunter „GRATIS · Auf diesem PC, ohne Key“ mit Ollama und dem lokalen Server.
+2. Weiter unten „GUTHABEN“ mit Cerebras und Mistral, dann „BEZAHLT“ mit DeepSeek, Claude, ChatGPT, Grok und „Anderer Dienst“.
+3. Die gespeicherten Keys und Modelle sind noch da, die grünen Haken stehen wie vorher.

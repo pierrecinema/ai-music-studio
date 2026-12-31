@@ -3,6 +3,10 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.231
+
+- **Settings → AI shows at a glance what is free:** the services stand in clearly marked groups, everything that costs nothing first: with a free key (Gemini, Groq, OpenRouter, NVIDIA, Cohere, Z.ai) and on your own PC (Ollama, local server). Services with a starting credit (Cerebras, Mistral) and paid ones follow below. Your keys stay as they are.
+
 ## 1.0.230
 
 - **New: six more units built into Mastering,** in the app's own design, there in every new song and switched off at first: **Leveler** (evens out quiet and loud parts), **Noise gate**, **Tilt EQ and sides**, a **compressor with 8 bands** for middle and sides, **Transient shaper** (more or less punch) and **Soft clipper** (louder without pumping). They are also effects for every track in the **Studio**.

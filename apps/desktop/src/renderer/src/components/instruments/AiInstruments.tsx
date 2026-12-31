@@ -16,7 +16,7 @@ import { SoundPackCard } from '../common/SoundPackCard'
 import { importAudioFiles } from '../timeline/Timeline'
 import {
   BASS_STYLES, DRUM_CREDIT, DRUM_STYLES, GUITAR_STYLES, bassist, chordName, detectChords, drummer, fillChords, guitarist, parseProgression, realDrummers,
-  type BandNote, type BassStyle, type Chord, type DrumStyle, type GuitarStyle,
+  type BandNote, type BassStyle, type Chord, type DrumStyle, type GuitarStyle, drumKitFor,
 } from '../../lib/band'
 import { GENRES, SECTION_LABEL, generateSong, hasRealDrummer, type Mode } from '../../lib/songgen'
 import { Fader, G, LedDot, Meter, RollView, SkinKnob, VuMeter } from './gear'
@@ -42,7 +42,7 @@ function notesOf(t: Track): Array<{ pitch: number; start: number; duration: numb
 
 /** a new MIDI track with one clip holding the part */
 function addPartTrack(name: string, sound: Track['sound'], color: string, notes: BandNote[], startBeat: number, beats: number,
-  mix?: Pick<Track, 'program' | 'volume' | 'reverb'>): void {
+  mix?: Partial<Pick<Track, 'program' | 'volume' | 'reverb'>>): void {
   useProjectStore.getState().addTrack('midi')
   const tracks = useProjectStore.getState().project.tracks
   const id = tracks[tracks.length - 1].id
@@ -189,7 +189,7 @@ function SongGenerator(): React.ReactElement {
   const chorusParts = (sg: typeof song): PreviewPart[] => {
     const ch = sg.sections.find((x) => x.kind === 'chorus' || x.kind === 'drop') ?? sg.sections[0]
     const b0 = (ch?.bar ?? 0) * 4
-    return sg.parts.map((p) => ({ notes: p.notes.filter((n) => n.startTime >= b0).map((n) => ({ ...n, startTime: n.startTime - b0 })), sound: p.sound, program: p.program }))
+    return sg.parts.map((p) => ({ notes: p.notes.filter((n) => n.startTime >= b0).map((n) => ({ ...n, startTime: n.startTime - b0 })), sound: p.sound, program: p.program, volume: p.volume, reverb: p.reverb }))
   }
   type SIdea = { genre: string; take: number; label: string }
   const [ideas, setIdeas] = useState<SIdea[]>([])
@@ -341,7 +341,7 @@ function Band({ only }: { only: BandMember }): React.ReactElement {
   const drumNotes = useMemo(() => drummer({ ...opts, style: drum.style, intensity: drum.intensity, fills: drum.fills, humanize: drum.humanize, swing: drum.swing, real: drum.real }), [bars, bpb, seed, drum])  // eslint-disable-line react-hooks/exhaustive-deps
   const bassNotes = useMemo(() => (chords.length ? bassist({ ...opts, style: bass.style, intensity: bass.intensity, chords, humanize: bass.humanize, swing: drum.swing }) : []), [bars, bpb, seed, bass, chords, drum.swing])  // eslint-disable-line react-hooks/exhaustive-deps
   const gtrNotes = useMemo(() => (chords.length ? guitarist({ ...opts, style: gtr.style, intensity: gtr.intensity, chords, humanize: gtr.humanize, swing: drum.swing }) : []), [bars, bpb, seed, gtr, chords, drum.swing])  // eslint-disable-line react-hooks/exhaustive-deps
-  const addDrums = (): void => addPartTrack(`${tr('Drummer')} (${tr(DRUM_STYLES.find((d) => d.id === drum.style)!.label)})`, 'drums', '#f43f5e', drumNotes, startBeat, beats)
+  const addDrums = (): void => addPartTrack(`${tr('Drummer')} (${tr(DRUM_STYLES.find((d) => d.id === drum.style)!.label)})`, 'drums', '#f43f5e', drumNotes, startBeat, beats, { program: drumKitFor(drum.style) })
   const addBass = (): void => addPartTrack(`${tr('Bass player')} (${tr(BASS_STYLES.find((d) => d.id === bass.style)!.label)})`, bass.style === '808' ? '808' : 'bass', '#3b82f6', bassNotes, startBeat, beats)
   const addGuitar = (): void => addPartTrack(`${tr('Guitarist')} (${tr(GUITAR_STYLES.find((d) => d.id === gtr.style)!.label)})`, gtr.distorted ? 'eguitar' : 'guitar', '#f59e0b', gtrNotes, startBeat, beats)
   const recorded = realDrummers(drum.style) > 0 && bpb === 4
@@ -359,7 +359,7 @@ function Band({ only }: { only: BandMember }): React.ReactElement {
   const key = `band-${only}`
   const partFor = (m: BandMember, d = drum, b = bass, g = gtr, sd = seed): PreviewPart => {
     const o = { ...opts, seed: sd }
-    if (m === 'drums') return { notes: drummer({ ...o, style: d.style, intensity: d.intensity, fills: d.fills, humanize: d.humanize, swing: d.swing, real: d.real }), sound: 'drums' }
+    if (m === 'drums') return { notes: drummer({ ...o, style: d.style, intensity: d.intensity, fills: d.fills, humanize: d.humanize, swing: d.swing, real: d.real }), sound: 'drums', program: drumKitFor(d.style) }
     if (m === 'bass') return { notes: chords.length ? bassist({ ...o, style: b.style, intensity: b.intensity, chords, humanize: b.humanize, swing: d.swing }) : [], sound: b.style === '808' ? '808' : 'bass' }
     return { notes: chords.length ? guitarist({ ...o, style: g.style, intensity: g.intensity, chords, humanize: g.humanize, swing: d.swing }) : [], sound: g.distorted ? 'eguitar' : 'guitar' }
   }

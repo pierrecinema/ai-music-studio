@@ -5,6 +5,7 @@
 //   MuseScore General (S. Christian Collins, MIT; parts public domain / CC0) – every GM instrument, SoundFont 3
 //   Salamander Grand Piano V3 (Alexander Holm, CC BY 3.0) – grand piano, 4 velocity layers
 //   VSCO-2 Community Edition (Versilian Studios, CC0) – violin and cello sections, French horn, trombone
+//   Two recorded drum kits (rock, jazz; CC0) come with the app: resources/drums, made with scripts/drum-kits.py
 //   Band: Sonic Pi drum kit (CC0) and electric bass / electric, acoustic, nylon guitar (tonejs-instruments, MIT)
 import { app, ipcMain, BrowserWindow, dialog } from 'electron'
 import { createHash } from 'crypto'
@@ -217,7 +218,13 @@ async function addCustom(win: BrowserWindow | null): Promise<{ ok: boolean; id?:
   } catch (e) { return { ok: false, error: (e as Error).message } }
 }
 
-function status(): { packs: unknown[]; installed: boolean; path: string; name: string; sizeMb: number } {
+/** the recorded drum kits that come with the app */
+function kits(): { dir: string; files: string[] } {
+  const dir = join(app.getAppPath(), 'resources', 'drums')
+  try { return { dir, files: listFiles(dir).filter((f) => f.endsWith('.ogg')) } } catch { return { dir, files: [] } }
+}
+
+function status(): { packs: unknown[]; kits: { dir: string; files: string[] }; installed: boolean; path: string; name: string; sizeMb: number } {
   const packs = PACKS.map((p) => ({
     id: p.id, name: p.name, what: p.what, licence: p.licence, downloadMb: p.downloadMb, diskMb: p.diskMb, kind: p.kind,
     installed: installedPack(p), dir: packDir(p.id),
@@ -227,7 +234,7 @@ function status(): { packs: unknown[]; installed: boolean; path: string; name: s
   packs.push(...(customPacks() as typeof packs))
   const gu = PACKS[0]
   // the 0.84 fields (GeneralUser) stay for older renderer code
-  return { packs, installed: installedPack(gu), path: join(packDir(gu.id), gu.main!), name: gu.name, sizeMb: gu.downloadMb }
+  return { packs, kits: kits(), installed: installedPack(gu), path: join(packDir(gu.id), gu.main!), name: gu.name, sizeMb: gu.downloadMb }
 }
 
 export function registerSoundPackHandlers(): void {

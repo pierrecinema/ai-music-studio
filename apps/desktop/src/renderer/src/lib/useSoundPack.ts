@@ -7,3 +7,9 @@ export function useSoundPack(): boolean {
   useEffect(() => onSoundBank(() => setOn(!!soundBank())), [])
   return on
 }
+
+/** re-renders when any sounds were loaded or removed, the drum kits of the app included */
+export function useSounds(): void {
+  const [, again] = useState(0)
+  useEffect(() => onSoundBank(() => again((n) => n + 1)), [])
+}

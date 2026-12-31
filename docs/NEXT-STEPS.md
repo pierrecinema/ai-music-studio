@@ -252,6 +252,13 @@ State at the end of 01.12.2026 (owner's tests on the Radeon R9 290, 4 GB, Vulkan
   the owner noted a small difference between his prompt in ACE Step Studio and ours; ideas after that: solver / shift, XL SFT-turbo mix model, LoRA test.
 - Linux/macOS builds of acestep.cpp are not offered yet (Windows only). CUDA build not made (Vulkan runs on NVIDIA too).
 
+## Recorded drum kits (owner, 31.12.2026, built in 1.0.223)
+
+- The owner heard three examples and chose both new kits: rock (Big Rusty Drums) and jazz (Virtuosity Drums), both CC0. Files in
+  `apps/desktop/resources/drums`, made with `apps/desktop/scripts/drum-kits.py`; played by `buildKits` in `audio/soundbank.ts` as programs 192 and 193, so
+  songs with program 128 keep their sound. Levels were set so the drums are as loud as before in the Studio (rock about -15 LUFS at track level).
+- Open: drums from Audio → MIDI still use program 128; electronic styles of the drummer still use the kit of the sound pack or the synthesizer.
+
 ## Linux (owner, 30.11.2026)
 
 - **#522, fixed in 1.0.222:** installation on distributions with Python 3.13+ only and `/tmp` in memory (Ubuntu 26.04). Checked with the real Linux app in a

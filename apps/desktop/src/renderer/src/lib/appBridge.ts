@@ -16,7 +16,7 @@ import { isDrumSound, TIMBRES } from '../audio/synth'
 import { INSERT_PARAMS, INSERT_LABEL, insertDefaults, RETURN_DEFAULTS } from '../audio/fx'
 import { GENRES, generateSong, hasRealDrummer, SECTION_LABEL, type Mode } from './songgen'
 import { DRUM_CREDIT, DRUM_STYLES, realDrummers, BASS_STYLES, GUITAR_STYLES, drummer, bassist, guitarist, parseProgression, fillChords, detectChords, chordName,
-  type DrumStyle, type BassStyle, type GuitarStyle, type BandNote } from './band'
+  type DrumStyle, type BassStyle, type GuitarStyle, type BandNote, drumKitFor } from './band'
 import { writeMidi } from './midiFile'
 import type { AutoParam, Clip, InsertFx, InsertType, Note, Track, TrackType, View } from '../types'
 
@@ -757,7 +757,7 @@ const HANDLERS: Record<string, (a: Args) => unknown | Promise<unknown>> = {
       const style = (a.style ?? 'pop') as DrumStyle
       if (!DRUM_STYLES.some((d) => d.id === style)) throw new Error(`Drum style: ${DRUM_STYLES.map((d) => d.id).join(', ')}`)
       notes = drummer({ ...opts, style, real: a.realDrummer !== false, fills: [0, 4, 8].includes(Number(a.fills)) ? Number(a.fills) as 0 | 4 | 8 : 4 })
-      name = `Drummer (${DRUM_STYLES.find((d) => d.id === style)!.label})`; patch = { sound: 'drums', color: '#f43f5e' }
+      name = `Drummer (${DRUM_STYLES.find((d) => d.id === style)!.label})`; patch = { sound: 'drums', program: drumKitFor(style), color: '#f43f5e' }
     } else if (part === 'bass') {
       const style = (a.style ?? 'rootfifth') as BassStyle
       if (!BASS_STYLES.some((d) => d.id === style)) throw new Error(`Bass style: ${BASS_STYLES.map((d) => d.id).join(', ')}`)

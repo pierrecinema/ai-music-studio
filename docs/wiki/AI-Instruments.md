@@ -33,6 +33,13 @@ step through an **LCD** with ◀ ▶ or click it for the list. With the AI assis
 
 The song generator, the band and every MIDI track sound much better with the **sound packs**: recorded instruments instead of the simple synthesizer. Install them once in [[Settings]] → *Audio* → *Sound packs* (or with **Install** at the top of this page while none is installed): **Band** (a recorded drum kit with soft and hard hits, electric bass, electric, acoustic and nylon guitar: the AI band plays them, about 47 MB), **Salamander Grand Piano** (concert grand, 22 MB), **VSCO-2 Orchestra** (strings and brass, about 330 MB), **MuseScore General** (48 MB) and **GeneralUser GS** (28 MB). The best installed pack plays each instrument; the instrument list in the Studio shows which one. The song generator then picks a band for each genre (for example funk: clavinet, slap bass, brass section; jazz: alto sax, upright bass, piano, jazz kit; ballad: piano, strings, brushes) and sets a first mix: levels per part and a little room reverb. Any track can switch to another instrument in the Studio: *Channel → Instrument*.
 
+**Recorded drum kits** (1.0.223, part of the app, nothing to install): a **rock kit** and a **jazz kit** with several loudness levels per drum and
+takes that play in turn. Pop, Rock, Funk, Reggae and Metal songs and the drummer's acoustic styles play the rock kit; Jazz, Bossa nova and Ballad the
+jazz kit; the electronic genres keep their drum machines. In the Studio choose them for any MIDI track under *Drums*: *Rock kit (recorded)*, *Jazz kit
+(recorded)*. Songs from older versions keep their drums. For the drums of a sound pack or of
+your own SoundFont choose *Drum kit (standard)* there. Both kits are public domain (CC0): [Big Rusty Drums](https://github.com/sfzinstruments/karoryfer.big-rusty-drums)
+by Karoryfer Samples and [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) by Versilian Studios.
+
 **Your own SoundFont:** in the same place, *Add your own SoundFont…* takes a `.sf2` or `.sf3` file (for example Timbres Of Heaven). The app copies it, shows it in the list and plays its instruments first; the limit is 1.2 GB (SF3 is compressed). Files you add are not part of the app and are not shared.
 
 </details>
@@ -83,7 +90,7 @@ recording, *Take* another drummer, *Feel* at 30 % is exactly the timing that was
 drummer's own. *Swing* only changes recordings that are played straight. Only in 4/4. When you publish a song with it, name the source, see [[Rights on Your Tracks]].
 
 Each player becomes a new **MIDI track** with one clip: edit it in the [[Piano Roll]], move it, copy it. It plays with
-a built-in sound (drum kit, bass, clean or distorted guitar, 808): change it in **Channel → Instrument** to another
+a sound of the app (recorded drum kit, bass, clean or distorted guitar, 808): change it in **Channel → Instrument** to another
 built-in sound or any VST instrument. Swing set at the drummer also swings the bass and the guitar.
 
 The **singer** comes with the Vocal Editor (0.90).

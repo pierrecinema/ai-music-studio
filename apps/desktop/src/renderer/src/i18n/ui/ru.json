@@ -2822,5 +2822,12 @@
  "With a starting credit": "Со стартовым балансом",
  "The limit of this AI service is reached for now. Wait a minute or switch to another AI.": "Лимит этого ИИ-сервиса пока исчерпан. Подождите минуту или переключитесь на другой ИИ.",
  "This AI has no key yet. Enter one in Settings → AI; some services give a free key.": "У этого ИИ ещё нет ключа. Введите его в Настройки → AI; некоторые сервисы дают бесплатный ключ.",
- "Error": "Ошибка"
+ "Error": "Ошибка",
+ "Puts exactly what you hear into the Studio: same notes, same instrument, same sound. Nothing has to be rendered.": "Помещает в Студию ровно то, что вы слышите: те же ноты, тот же инструмент, тот же звук. Рендеринг не нужен.",
+ "Takes over the settings of this idea": "Берёт настройки этой идеи",
+ "Into the Studio as heard": "В Студию как есть",
+ "The whole band into the Studio": "Вся группа в Студию",
+ "Drummer, bass player and guitarist as three MIDI tracks, exactly as you hear them": "Барабанщик, басист и гитарист на трёх MIDI-дорожках, ровно как вы их слышите",
+ "Puts the short melody you hear into the Studio as an audio track. Nothing has to be rendered.": "Помещает короткую мелодию, которую вы слышите, в Студию как аудиодорожку. Рендеринг не нужен.",
+ "{what} is in the Studio: the recording you heard, as an audio track at bar 1.": "{what} в Студии: услышанная запись как аудиодорожка с такта 1."
 }

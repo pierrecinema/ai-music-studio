@@ -2805,5 +2805,12 @@
  "With a starting credit": "Avec un crédit de départ",
  "The limit of this AI service is reached for now. Wait a minute or switch to another AI.": "La limite de ce service d’IA est atteinte pour le moment. Attendez une minute ou passez à une autre IA.",
  "This AI has no key yet. Enter one in Settings → AI; some services give a free key.": "Cette IA n’a pas encore de clé. Saisissez-en une dans Paramètres → AI ; certains services en offrent une gratuite.",
- "Error": "Erreur"
+ "Error": "Erreur",
+ "Puts exactly what you hear into the Studio: same notes, same instrument, same sound. Nothing has to be rendered.": "Place dans le Studio exactement ce que vous entendez : mêmes notes, même instrument, même son. Aucun rendu nécessaire.",
+ "Takes over the settings of this idea": "Reprend les réglages de cette idée",
+ "Into the Studio as heard": "Dans le Studio tel quel",
+ "The whole band into the Studio": "Tout le groupe dans le Studio",
+ "Drummer, bass player and guitarist as three MIDI tracks, exactly as you hear them": "Batteur, bassiste et guitariste en trois pistes MIDI, exactement comme vous les entendez",
+ "Puts the short melody you hear into the Studio as an audio track. Nothing has to be rendered.": "Place la courte mélodie entendue dans le Studio en piste audio. Aucun rendu nécessaire.",
+ "{what} is in the Studio: the recording you heard, as an audio track at bar 1.": "{what} est dans le Studio : l’enregistrement entendu, en piste audio à la mesure 1."
 }

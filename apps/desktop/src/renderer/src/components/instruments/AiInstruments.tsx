@@ -22,7 +22,7 @@ import { GENRES, SECTION_LABEL, generateSong, hasRealDrummer, type Mode } from '
 import { Fader, G, LedDot, Meter, RollView, SkinKnob, VuMeter } from './gear'
 import type { Track } from '../../types'
 import { tr, trf } from '../../i18n/tr'
-import { ActBtn, Desk, Ideas, MUSICIANS, RenderState, StageView, aiRender, previewFile, previewParts, useAceStatus, usePreviewKey, type MemberId, type PreviewPart } from './Stage'
+import { ActBtn, Added, Desk, Ideas, MUSICIANS, RenderState, StageView, aiRender, previewFile, previewParts, useAceStatus, usePreviewKey, type MemberId, type PreviewPart } from './Stage'
 
 const KEY_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 const COL = { song: '#a855f7', drums: '#f43f5e', bass: '#3b82f6', guitar: '#f59e0b', band: '#fb7185', orch: '#22c55e', text: '#38bdf8' }
@@ -170,19 +170,19 @@ function SongGenerator(): React.ReactElement {
   const melody = song.parts.find((p) => p.id === 'melody') ?? song.parts[0]
   const chorus = song.sections.find((s) => s.kind === 'chorus' || s.kind === 'drop') ?? song.sections[0]
 
-  const make = (): void => {
-    if (setTempo) useProjectStore.getState().setBpm(bpm)
+  const make = (sg = song, tempo = bpm, of = g, how = mode): void => {
+    if (setTempo) useProjectStore.getState().setBpm(tempo)
     // from bar 1, under what is there (owner: a new song after the end of the project was out of sight and the new
     // tracks looked empty); older tracks can be muted or hidden
     const start = 0
-    const keyName = `${KEY_NAMES[key]}${mode === 'minor' ? 'm' : ''}`
-    for (const p of song.parts) addPartTrack(`${tr(p.name)} (${tr(g.label)}, ${keyName})`, p.sound, PART_COLORS[p.id], p.notes, start, song.bars * 4, { program: p.program, volume: p.volume })
-    if (markers) for (const s of song.sections) {
+    const keyName = `${KEY_NAMES[key]}${how === 'minor' ? 'm' : ''}`
+    for (const p of sg.parts) addPartTrack(`${tr(p.name)} (${tr(of.label)}, ${keyName})`, p.sound, PART_COLORS[p.id], p.notes, start, sg.bars * 4, { program: p.program, volume: p.volume })
+    if (markers) for (const s of sg.sections) {
       if ((useProjectStore.getState().project.markers ?? []).some((m) => m.end === undefined && Math.abs(m.beat - (start + s.bar * 4)) < 0.01)) continue
       const id = useProjectStore.getState().addMarker(start + s.bar * 4)
       useProjectStore.getState().updateMarker(id, { name: tr(SECTION_LABEL[s.kind]) })
     }
-    setNotice(trf('The song is in the Studio from bar {bar}: {n} MIDI tracks, {bars} bars. Every part can be edited in the Piano Roll and played by any instrument.', { bar: start / 4 + 1, n: song.parts.length, bars: song.bars }) + (real && recorded && parts.drums ? ' ' + creditText() : ''))
+    setNotice(trf('The song is in the Studio from bar {bar}: {n} MIDI tracks, {bars} bars. Every part can be edited in the Piano Roll and played by any instrument.', { bar: start / 4 + 1, n: sg.parts.length, bars: sg.bars }) + (real && hasRealDrummer(of.id) && parts.drums ? ' ' + creditText() : ''))
   }
 
   const playing = usePreviewKey()
@@ -198,12 +198,13 @@ function SongGenerator(): React.ReactElement {
   return (
     <Desk m={MUSICIANS[0]} hints={['Genre: the kind of song', 'Key and Major / Minor: the scale', 'Tempo: beats per minute', 'Take: another version of the same song', 'The switches below: which parts are made']}
       actions={<>
-        <ActBtn kind="play" onClick={() => void previewParts('song', chorusParts(song), 32)} title={tr('Hear the chorus of this song (8 bars)')}>{playing === 'song' ? '■ ' : '▶ '}{tr('Preview')}</ActBtn>
+        <ActBtn kind="play" onClick={() => void previewParts('song', chorusParts(song), 32, false, bpm)} title={tr('Hear the chorus of this song (8 bars)')}>{playing === 'song' ? '■ ' : '▶ '}{tr('Preview')}</ActBtn>
         <ActBtn kind="ai" onClick={makeIdeas} title={tr('Three songs to listen to: take the one you like')}>✦ {tr('3 ideas')}</ActBtn>
-        <Ideas ideas={ideas} label={(i) => i.label} playingKey={playing} onHear={(i, k) => void previewParts(k, chorusParts(ideaSong(i)), 32)}
+        <Ideas ideas={ideas} label={(i) => i.label} playingKey={playing} onHear={(i, k) => void previewParts(k, chorusParts(ideaSong(i)), 32, false, GENRES.find((x) => x.id === i.genre)!.bpm)}
+          onAdd={(i) => { const gg = GENRES.find((x) => x.id === i.genre)!; make(ideaSong(i), gg.bpm, gg, gg.mode) }}
           onTake={(i) => { const gg = GENRES.find((x) => x.id === i.genre)!; setGenre(gg.id); setMode(gg.mode); setBpm(gg.bpm); setTake(i.take) }} />
-        <ActBtn kind="add" onClick={make} disabled={!song.parts.length}>+ {tr('Create the song in the Studio')}</ActBtn>
-        {notice && <span style={{ fontSize: 11, color: '#86efac' }}>{notice}</span>}
+        <ActBtn kind="add" onClick={() => make()} disabled={!song.parts.length}>+ {tr('Create the song in the Studio')}</ActBtn>
+        <Added text={notice} />
       </>}>
     <section style={{ flexShrink: 0, borderRadius: 10, overflow: 'hidden', border: '1px solid #8c939c', boxShadow: '0 10px 24px rgba(0,0,0,0.45)', fontFamily: G.font }}
       title={tr('A whole song as MIDI: chords, melody, keys, bass, drums and guitar, with intro, verse, chorus and bridge.')}>
@@ -341,9 +342,9 @@ function Band({ only }: { only: BandMember }): React.ReactElement {
   const drumNotes = useMemo(() => drummer({ ...opts, style: drum.style, intensity: drum.intensity, fills: drum.fills, humanize: drum.humanize, swing: drum.swing, real: drum.real }), [bars, bpb, seed, drum])  // eslint-disable-line react-hooks/exhaustive-deps
   const bassNotes = useMemo(() => (chords.length ? bassist({ ...opts, style: bass.style, intensity: bass.intensity, chords, humanize: bass.humanize, swing: drum.swing }) : []), [bars, bpb, seed, bass, chords, drum.swing])  // eslint-disable-line react-hooks/exhaustive-deps
   const gtrNotes = useMemo(() => (chords.length ? guitarist({ ...opts, style: gtr.style, intensity: gtr.intensity, chords, humanize: gtr.humanize, swing: drum.swing }) : []), [bars, bpb, seed, gtr, chords, drum.swing])  // eslint-disable-line react-hooks/exhaustive-deps
-  const addDrums = (): void => addPartTrack(`${tr('Drummer')} (${tr(DRUM_STYLES.find((d) => d.id === drum.style)!.label)})`, 'drums', '#f43f5e', drumNotes, startBeat, beats, { program: drumKitFor(drum.style) })
-  const addBass = (): void => addPartTrack(`${tr('Bass player')} (${tr(BASS_STYLES.find((d) => d.id === bass.style)!.label)})`, bass.style === '808' ? '808' : 'bass', '#3b82f6', bassNotes, startBeat, beats)
-  const addGuitar = (): void => addPartTrack(`${tr('Guitarist')} (${tr(GUITAR_STYLES.find((d) => d.id === gtr.style)!.label)})`, gtr.distorted ? 'eguitar' : 'guitar', '#f59e0b', gtrNotes, startBeat, beats)
+  const addDrums = (): void => partTrack('drums')
+  const addBass = (): void => partTrack('bass')
+  const addGuitar = (): void => partTrack('guitar')
   const recorded = realDrummers(drum.style) > 0 && bpb === 4
   const needChords = (): boolean => {
     if (chords.length) return true
@@ -382,12 +383,24 @@ function Band({ only }: { only: BandMember }): React.ReactElement {
   }
   const ideaPart = (i: Idea): PreviewPart => partFor(only, i.drum ?? drum, i.bass ?? bass, i.gtr ?? gtr, i.seed)
   const takeIdea = (i: Idea): void => { if (i.drum) setDrum(i.drum); if (i.bass) setBass(i.bass); if (i.gtr) setGtr(i.gtr); setSeed(i.seed) }
-  const addMember = (): string | null => {
+  // the parts exactly as the preview plays them (partFor makes both), over all bars chosen here
+  const partTrack = (m: BandMember, i?: Idea): void => {
+    const d = i?.drum ?? drum, b = i?.bass ?? bass, g = i?.gtr ?? gtr, p = partFor(m, d, b, g, i?.seed ?? seed)
+    const [who, style, color] = m === 'drums' ? ['Drummer', DRUM_STYLES.find((x) => x.id === d.style)!.label, '#f43f5e']
+      : m === 'bass' ? ['Bass player', BASS_STYLES.find((x) => x.id === b.style)!.label, '#3b82f6'] : ['Guitarist', GUITAR_STYLES.find((x) => x.id === g.style)!.label, '#f59e0b']
+    addPartTrack(`${tr(who)} (${tr(style)})`, p.sound, color, p.notes, startBeat, beats, p.program === undefined ? undefined : { program: p.program })
+  }
+  const addMember = (i?: Idea): string | null => {
     if (only !== 'drums' && !needChords()) return null
-    if (only === 'drums') addDrums(); else if (only === 'bass') addBass(); else addGuitar()
+    partTrack(only, i)
     done(tr(only === 'drums' ? 'Drummer' : only === 'bass' ? 'Bass player' : 'Guitarist'), only === 'drums')
     const ts = useProjectStore.getState().project.tracks
     return ts[ts.length - 1]?.id ?? null
+  }
+  const addBand = (): void => {
+    if (!needChords()) return
+    for (const m of ['drums', 'bass', 'guitar'] as const) partTrack(m)
+    done(tr('The whole band'), true)
   }
   const renderPrompt = only === 'drums' ? `${tr(DRUM_STYLES.find((d) => d.id === drum.style)!.label)} drum kit, real drummer`
     : only === 'bass' ? `electric bass guitar, ${tr(BASS_STYLES.find((d) => d.id === bass.style)!.label)}`
@@ -397,12 +410,14 @@ function Band({ only }: { only: BandMember }): React.ReactElement {
       <ActBtn kind="play" onClick={() => void previewParts(key, [partFor(only)], previewBeats)} title={tr('Hear this musician with the settings in the middle (the first 4 bars)')}>{playing === key ? '■ ' : '▶ '}{tr('Preview')}</ActBtn>
       <ActBtn onClick={() => void previewParts('band-all', [partFor('drums'), partFor('bass'), partFor('guitar')], previewBeats)} title={tr('Drummer, bass player and guitarist together')}>{playing === 'band-all' ? '■ ' : '▶ '}{tr('The whole band')}</ActBtn>
       <ActBtn kind="ai" onClick={makeIdeas} title={tr('Three other ways to play it: listen, then take the one you like')}>✦ {tr('3 ideas')}</ActBtn>
-      <Ideas ideas={ideas} label={(i) => i.label} playingKey={playing} onHear={(i, k) => void previewParts(k, [ideaPart(i)], previewBeats)} onTake={takeIdea} />
-      <ActBtn kind="add" onClick={() => { addMember() }} title={tr('A new MIDI track in the Studio, played by the sound pack (or any instrument you choose)')}>+ {tr('Add to the song')}</ActBtn>
+      <Ideas ideas={ideas} label={(i) => i.label} playingKey={playing} onHear={(i, k) => void previewParts(k, [ideaPart(i)], previewBeats)} onAdd={(i) => { addMember(i) }} onTake={takeIdea} />
+      <ActBtn kind="add" onClick={() => { addMember() }} title={tr('Puts exactly what you hear into the Studio: same notes, same instrument, same sound. Nothing has to be rendered.')}>+ {tr('Into the Studio as heard')}</ActBtn>
+      <ActBtn kind="add" onClick={addBand} title={tr('Drummer, bass player and guitarist as three MIDI tracks, exactly as you hear them')}>+ {tr('The whole band into the Studio')}</ActBtn>
       <ActBtn kind="ai" disabled={!ace?.ace} onClick={() => { const id = addMember(); if (id) void aiRender(key, id, renderPrompt) }}
         title={ace?.ace ? tr('Adds the part and lets the music AI play it as a real-sounding recording') : tr('ACE-Step is not installed: Settings → AI Engines → "Music generator (ACE-Step)".')}>✦ {tr('Add and AI render (real sound)')}</ActBtn>
       {ace?.ace && !ace.cuda && <span style={{ fontSize: 10.5, color: '#fbbf24' }}>{tr('AI render without an NVIDIA card: several minutes per part.')}</span>}
       <RenderState k={key} />
+      <Added text={notice} />
     </>
   )
   const member = MUSICIANS.find((x) => x.id === only)!
@@ -512,7 +527,6 @@ function Band({ only }: { only: BandMember }): React.ReactElement {
           </div>
         </RackUnit>}
       </div>
-      {notice && <div style={{ fontSize: 11.5, color: G.dim }}>{notice}</div>}
     </div>
     </Desk>
   )
@@ -587,6 +601,13 @@ function Orchestra({ preset }: { preset: string }): React.ReactElement {
   const CY = '#38bdf8'
   const playingKey = usePreviewKey()
   type OIdea = { inst: AiInstrument; ex: typeof ex; label: string }
+  const [notice, setNotice] = useState<string | null>(null)
+  // the short melody of the preview is a finished recording: it goes into the Studio as it is
+  const addDemo = async (i: AiInstrument | undefined): Promise<void> => {
+    if (!i?.demo) return
+    const p = await placeAudio(i.demo, `${tr(i.name)} (AI)`, 0)
+    if (p) setError(p); else setNotice(trf('{what} is in the Studio: the recording you heard, as an audio track at bar 1.', { what: tr(i.name) }))
+  }
   const [ideas, setIdeas] = useState<OIdea[]>([])
   const makeIdeas = (): void => setIdeas([0, 1, 2].map(() => {
     const i = rnd(list.filter((x) => x.demo) .length ? list.filter((x) => x.demo) : list)
@@ -598,8 +619,10 @@ function Orchestra({ preset }: { preset: string }): React.ReactElement {
       actions={<>
         <ActBtn kind="play" disabled={!current?.demo} onClick={() => current?.demo && void previewFile(`orch-${current.id}`, current.demo)} title={tr('Hear this instrument (a short demo)')}>{playingKey === `orch-${current?.id}` ? '■ ' : '▶ '}{tr('Preview')}</ActBtn>
         <ActBtn kind="ai" onClick={makeIdeas} title={tr('Three instruments with a way of playing: listen, then take one')}>✦ {tr('3 ideas')}</ActBtn>
-        <Ideas ideas={ideas} label={(i) => i.label} playingKey={playingKey} onHear={(i, k) => { if (i.inst.demo) void previewFile(k, i.inst.demo) }} onTake={(i) => { setInst(i.inst.id); setEx(i.ex) }} />
+        <Ideas ideas={ideas} label={(i) => i.label} playingKey={playingKey} onHear={(i, k) => { if (i.inst.demo) void previewFile(k, i.inst.demo) }} onAdd={(i) => void addDemo(i.inst)} onTake={(i) => { setInst(i.inst.id); setEx(i.ex) }} />
         <ActBtn kind="add" disabled={!track || busy || !status?.ddsp} onClick={() => void run()} title={tr('The AI plays your MIDI track with this instrument: a new audio track in the Studio')}>✦ {tr('Render to a new track')}</ActBtn>
+        <ActBtn kind="add" disabled={!current?.demo} onClick={() => void addDemo(current)} title={tr('Puts the short melody you hear into the Studio as an audio track. Nothing has to be rendered.')}>+ {tr('Into the Studio as heard')}</ActBtn>
+        <Added text={notice} />
       </>}>
     <section style={{ flexShrink: 0, borderRadius: 6, overflow: 'hidden', border: '1px solid #0a1220', boxShadow: '0 10px 24px rgba(0,0,0,0.5)', fontFamily: G.font,
       background: 'repeating-linear-gradient(180deg, rgba(255,255,255,0.015) 0 1px, transparent 1px 3px), linear-gradient(180deg, #2a3c55 0%, #1b2a3f 100%)' }}

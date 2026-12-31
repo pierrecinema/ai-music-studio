@@ -2805,5 +2805,12 @@
  "With a starting credit": "赠送初始额度",
  "The limit of this AI service is reached for now. Wait a minute or switch to another AI.": "该 AI 服务的额度暂时用完。请等待一分钟或切换到其他 AI。",
  "This AI has no key yet. Enter one in Settings → AI; some services give a free key.": "此 AI 还没有密钥。请在 设置 → AI 中填写；有些服务提供免费密钥。",
- "Error": "错误"
+ "Error": "错误",
+ "Puts exactly what you hear into the Studio: same notes, same instrument, same sound. Nothing has to be rendered.": "将你听到的内容原样放入工作室：相同的音符、乐器和音色，无需渲染。",
+ "Takes over the settings of this idea": "采用此创意的设置",
+ "Into the Studio as heard": "原样放入工作室",
+ "The whole band into the Studio": "整个乐队放入工作室",
+ "Drummer, bass player and guitarist as three MIDI tracks, exactly as you hear them": "鼓手、贝斯手和吉他手作为三条 MIDI 轨道，与你听到的完全一致",
+ "Puts the short melody you hear into the Studio as an audio track. Nothing has to be rendered.": "将你听到的短旋律作为音频轨道放入工作室，无需渲染。",
+ "{what} is in the Studio: the recording you heard, as an audio track at bar 1.": "{what} 已放入工作室：你听到的录音，作为音频轨道位于第 1 小节。"
 }

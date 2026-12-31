@@ -1,3 +1,4 @@
+import { AiTab } from './AiTab'
 import { AudioTab } from './AudioTab'
 import { PluginsTab } from './PluginsTab'
 import logo from '../../assets/logo.png'
@@ -6,8 +7,6 @@ import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../../i18n'
 import { useUIStore, type Theme } from '../../stores/ui.store'
-import { useAIStore } from '../../stores/ai.store'
-import type { AIProvider } from '../../types'
 import { EnginesTab } from './EnginesTab'
 import { ShortcutsTab } from './ShortcutsTab'
 import { MidiTab } from './MidiTab'
@@ -27,73 +26,6 @@ const LANGUAGES = [
   { code: 'zh', label: '中文' },
   { code: 'ru', label: 'Русский' },
 ]
-
-const CLAUDE_MODELS = [
-  { id: 'claude-sonnet-5-5', label: 'Sonnet 5.5' },
-  { id: 'claude-opus-5-5', label: 'Opus 5.5' },
-  { id: 'claude-fable-5-1', label: 'Fable 5.1' },
-  { id: 'claude-haiku-5-5', label: 'Haiku 5.5' },
-  { id: 'claude-sonnet-4-6', label: 'Sonnet 4.6' },
-  { id: 'claude-opus-4-5', label: 'Opus 4.5' },
-  { id: 'claude-sonnet-4-5', label: 'Sonnet 4.5' },
-  { id: 'claude-haiku-4-5', label: 'Haiku 4.5' },
-]
-const OPENAI_MODELS = [
-  { id: 'gpt-4o', label: 'GPT-4o' },
-  { id: 'gpt-4o-mini', label: 'GPT-4o mini' },
-  { id: 'gpt-4-turbo', label: 'GPT-4 Turbo' },
-  { id: 'o1', label: 'o1' },
-  { id: 'o1-mini', label: 'o1-mini' },
-]
-// xAI's model names change often: "Other model ID" takes any current one from console.x.ai
-const GEMINI_MODELS = [
-  { id: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash (fast, free tier)' },
-  { id: 'gemini-3.5-pro', label: 'Gemini 3.5 Pro' },
-]
-const GROK_MODELS = [
-  { id: 'grok-4.1-fast', label: 'Grok 4.1 Fast' },
-  { id: 'grok-4.3', label: 'Grok 4.3' },
-]
-// any model pulled with "ollama pull <name>"
-const OLLAMA_MODELS = [
-  { id: 'llama3.2', label: 'Llama 3.2 (3B, small and quick)' },
-  { id: 'qwen2.5', label: 'Qwen 2.5 (7B)' },
-  { id: 'gemma3', label: 'Gemma 3' },
-  { id: 'mistral', label: 'Mistral (7B)' },
-]
-const CUSTOM = '__custom__'
-
-function ModelPicker({ models, value, onChange }: {
-  models: Array<{ id: string; label: string }>
-  value: string
-  onChange: (id: string) => void
-}): React.ReactElement {
-  const known = models.some(m => m.id === value)
-  const [custom, setCustom] = useState(!known)
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <select
-        value={custom ? CUSTOM : value}
-        onChange={e => {
-          if (e.target.value === CUSTOM) setCustom(true)
-          else { setCustom(false); onChange(e.target.value) }
-        }}
-        style={inputStyle}
-      >
-        {models.map(m => <option key={m.id} value={m.id}>{m.label} ({m.id})</option>)}
-        <option value={CUSTOM}>{tr('Other model ID…')}</option>
-      </select>
-      {custom && (
-        <input
-          value={value}
-          onChange={e => onChange(e.target.value.trim())}
-          placeholder={tr('exact model ID')}
-          style={inputStyle}
-        />
-      )}
-    </div>
-  )
-}
 
 // tab names translated through the tables (the older locale files lack the newer tabs)
 const TAB_EN: Partial<Record<string, string>> = { midi: 'MIDI', mcp: 'MCP', plugins: 'Plugins', engines: 'AI Engines', hardware: 'Hardware', models: 'Models', shortcuts: 'Shortcuts', audio: 'Audio', updates: 'Updates', help: 'Help', about: 'About' }
@@ -220,13 +152,15 @@ export function Settings(): React.ReactElement {
   const { t } = useTranslation()
   const { theme, setTheme, language, setLanguage } = useUIStore()
   const THEMES = THEME_LIST.map(([th, label, sw]) => [th, tr(label), sw] as [Theme, string, string[]])
-  const { provider, setProvider, claudeApiKey, setClaudeApiKey, openaiApiKey, setOpenaiApiKey, grokApiKey, setGrokApiKey, geminiApiKey, setGeminiApiKey, model, setModel, localUrl, setLocalUrl } = useAIStore()
   const [tab, setTab] = useState<SettingsTab>(() => {
-    const wanted = sessionStorage.getItem('ams-settings-tab') as SettingsTab | null
-    sessionStorage.removeItem('ams-settings-tab')
-    return wanted ?? 'general'
+    return (sessionStorage.getItem('ams-settings-tab') as SettingsTab | null) ?? 'general'
   })
-  const [showKey, setShowKey] = useState(false)
+  // another page asks for one tab, also while the settings are open already
+  useEffect(() => {
+    sessionStorage.removeItem('ams-settings-tab')
+    const h = (e: Event): void => { sessionStorage.removeItem('ams-settings-tab'); setTab((e as CustomEvent<SettingsTab>).detail) }
+    window.addEventListener('ams-settings-tab', h); return () => window.removeEventListener('ams-settings-tab', h)
+  }, [])
   const [uiScale, setUiScale] = useState(storedScale)
   useEffect(() => { const h = (e: Event): void => setUiScale((e as CustomEvent<number>).detail); window.addEventListener('ams-ui-scale', h); return () => window.removeEventListener('ams-ui-scale', h) }, [])
   const closeSettings = useUIStore((s) => s.closeSettings)
@@ -305,163 +239,7 @@ export function Settings(): React.ReactElement {
           </div>
         )}
 
-        {tab === 'ai' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-            <div style={sectionStyle}>{t('settings.ai')}</div>
-            <div>
-              <label style={labelStyle}>{t('settings.aiProvider')}</label>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {(['claude', 'openai', 'gemini', 'grok', 'ollama', 'local'] as AIProvider[]).map(p => (
-                  <button
-                    key={p}
-                    onClick={() => setProvider(p)}
-                    style={{
-                      padding: '8px 16px',
-                      borderRadius: 6,
-                      border: `1px solid ${provider === p ? 'var(--accent)' : 'var(--border)'}`,
-                      background: provider === p ? 'color-mix(in srgb, var(--accent) 15%, transparent)' : 'var(--bg-secondary)',
-                      color: provider === p ? 'var(--accent-light)' : 'var(--text-secondary)',
-                      cursor: 'pointer',
-                      fontSize: 13,
-                      fontWeight: provider === p ? 600 : 400
-                    }}
-                  >
-                    {p === 'claude' ? tr('Claude (Anthropic)') : p === 'openai' ? tr('ChatGPT (OpenAI)') : p === 'grok' ? tr('Grok (xAI)') : p === 'gemini' ? tr('Gemini (Google)') : p === 'ollama' ? tr('Ollama (free, on this PC)') : tr('Local server (LM Studio, KoboldCpp, llama.cpp)')}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {provider === 'claude' && (
-              <>
-                <div>
-                  <label style={labelStyle}>{t('settings.claudeKey')}</label>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <input
-                      type={showKey ? 'text' : 'password'}
-                      value={claudeApiKey}
-                      onChange={e => setClaudeApiKey(e.target.value)}
-                      placeholder={tr('sk-ant-...')}
-                      style={{ ...inputStyle, flex: 1 }}
-                    />
-                    <button onClick={() => setShowKey(s => !s)} style={smallBtnStyle}>{showKey ? tr('Hide') : tr('Show')}</button>
-                  </div>
-                </div>
-                <div>
-                  <label style={labelStyle}>{t('settings.model')}</label>
-                  <ModelPicker models={CLAUDE_MODELS} value={model} onChange={setModel} />
-                </div>
-              </>
-            )}
-
-            {provider === 'openai' && (
-              <>
-                <div>
-                  <label style={labelStyle}>{t('settings.openaiKey')}</label>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <input
-                      type={showKey ? 'text' : 'password'}
-                      value={openaiApiKey}
-                      onChange={e => setOpenaiApiKey(e.target.value)}
-                      placeholder={tr('sk-...')}
-                      style={{ ...inputStyle, flex: 1 }}
-                    />
-                    <button onClick={() => setShowKey(s => !s)} style={smallBtnStyle}>{showKey ? tr('Hide') : tr('Show')}</button>
-                  </div>
-                </div>
-                <div>
-                  <label style={labelStyle}>{t('settings.model')}</label>
-                  <ModelPicker models={OPENAI_MODELS} value={model} onChange={setModel} />
-                </div>
-              </>
-            )}
-
-            {provider === 'gemini' && (
-              <>
-                <div>
-                  <label style={labelStyle}>{tr('Gemini API key (Google)')}</label>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <input type={showKey ? 'text' : 'password'} value={geminiApiKey} onChange={e => setGeminiApiKey(e.target.value)}
-                      placeholder={tr('AIza...')} style={{ ...inputStyle, flex: 1 }} />
-                    <button onClick={() => setShowKey(s => !s)} style={smallBtnStyle}>{showKey ? tr('Hide') : tr('Show')}</button>
-                  </div>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6, lineHeight: 1.5 }}>
-                    {tr('Create a key at aistudio.google.com (Get API key). Google offers a free tier with limits per minute and\n                    per day. If a model name no longer exists, choose "Other model ID" and enter a current one.')}
-                  </div>
-                </div>
-                <div>
-                  <label style={labelStyle}>{t('settings.model')}</label>
-                  <ModelPicker models={GEMINI_MODELS} value={model} onChange={setModel} />
-                </div>
-              </>
-            )}
-
-            {provider === 'grok' && (
-              <>
-                <div>
-                  <label style={labelStyle}>{tr('Grok API key (xAI)')}</label>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <input type={showKey ? 'text' : 'password'} value={grokApiKey} onChange={e => setGrokApiKey(e.target.value)}
-                      placeholder={tr('xai-...')} style={{ ...inputStyle, flex: 1 }} />
-                    <button onClick={() => setShowKey(s => !s)} style={smallBtnStyle}>{showKey ? tr('Hide') : tr('Show')}</button>
-                  </div>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6, lineHeight: 1.5 }}>
-                    {tr('Create a key at console.x.ai. New xAI accounts have often received free starter credits; check your\n                    credit balance there. If a model name no longer exists, choose "Other model ID" and enter a current one.')}
-                  </div>
-                </div>
-                <div>
-                  <label style={labelStyle}>{t('settings.model')}</label>
-                  <ModelPicker models={GROK_MODELS} value={model} onChange={setModel} />
-                </div>
-              </>
-            )}
-
-            {provider === 'ollama' && (
-              <>
-                <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-                  <b>{tr('Completely free, no account, no key:')}</b> {tr('Ollama runs an AI model on your own PC.')}
-                  <ol style={{ margin: '6px 0 0 18px', padding: 0 }}>
-                    <li>{tr('Install Ollama from ollama.com (Windows installer).')}</li>
-                    <li>{tr('Open a command prompt once and type')} <code>{tr('ollama pull llama3.2')}</code> {tr('(about 2 GB).')}</li>
-                    <li>{tr('Keep Ollama running; choose the same model below.')}</li>
-                  </ol>
-                  {tr('Answers come slower than from the cloud on a PC without a strong graphics card, and small models know less.')}
-                </div>
-                <div>
-                  <label style={labelStyle}>{t('settings.model')}</label>
-                  <ModelPicker models={OLLAMA_MODELS} value={model} onChange={setModel} />
-                </div>
-              </>
-            )}
-
-            {provider === 'local' && (
-              <>
-                <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-                  <b>{tr('Free, on this PC, also on older AMD graphics cards:')}</b> {tr('any program that offers an OpenAI-compatible\n                  server works. LM Studio and KoboldCpp run models on the graphics card through')} <b>{tr('Vulkan')}</b>{tr(', which also works on\n                  cards that ROCm and CUDA do not support (for example an AMD Radeon R9 290 with 4 GB: small models of 1 to 3\n                  billion parameters, 4-bit GGUF files of up to about 2.5 GB).')}
-                  <ol style={{ margin: '6px 0 0 18px', padding: 0 }}>
-                    <li>{tr('Install LM Studio (lmstudio.ai) or KoboldCpp (github.com/LostRuins/koboldcpp, file koboldcpp.exe).')}</li>
-                    <li>{tr('Choose')} <b>{tr('Vulkan')}</b> {tr('as backend (LM Studio: runtime "Vulkan llama.cpp"; KoboldCpp: preset "Use Vulkan") and load a small GGUF model.')}</li>
-                    <li>{tr('Start the server (LM Studio: Developer → Start Server; KoboldCpp starts it by itself), then choose the address below.')}</li>
-                  </ol>
-                </div>
-                <div>
-                  <label style={labelStyle}>{tr('Server address')}</label>
-                  <input value={localUrl} onChange={e => setLocalUrl(e.target.value.trim())} placeholder={tr('http://127.0.0.1:1234/v1')} style={inputStyle} />
-                  <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
-                    {[['LM Studio', 'http://127.0.0.1:1234/v1'], ['KoboldCpp', 'http://127.0.0.1:5001/v1'], ['llama.cpp server', 'http://127.0.0.1:8080/v1']].map(([n, u]) => (
-                      <button key={n} onClick={() => setLocalUrl(u)} style={{ ...smallBtnStyle, fontWeight: localUrl === u ? 700 : 400 }}>{n}</button>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <label style={labelStyle}>{t('settings.model')}</label>
-                  <input value={model} onChange={e => setModel(e.target.value)} placeholder={tr('local-model')} style={inputStyle} />
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{tr('The model loaded in the server; most servers answer with the loaded model whatever name is given here.')}</div>
-                </div>
-              </>
-            )}
-          </div>
-        )}
+        {tab === 'ai' && <AiTab sectionStyle={sectionStyle} />}
 
         {tab === 'audio' && <AudioTab />}
 

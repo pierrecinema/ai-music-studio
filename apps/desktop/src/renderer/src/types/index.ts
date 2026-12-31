@@ -150,7 +150,7 @@ export interface AIInstrument {
   tags: string[]
 }
 
-export type AIProvider = 'claude' | 'openai' | 'grok' | 'gemini' | 'ollama' | 'local'
+export type { AIProvider } from '../lib/aiProviders'
 
 export interface AIMessage {
   role: 'user' | 'assistant'

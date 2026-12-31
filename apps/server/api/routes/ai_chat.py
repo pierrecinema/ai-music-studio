@@ -1,7 +1,9 @@
-"""AI chat route: Claude (Anthropic), ChatGPT (OpenAI), Grok (xAI) or a free local model through Ollama."""
+"""AI chat route: Claude (Anthropic), ChatGPT (OpenAI), every service in services/ai_providers.py, or a free local model."""
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Literal
+
+from services import ai_providers
 
 router = APIRouter()
 
@@ -33,12 +35,12 @@ class Message(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    provider: Literal["claude", "openai", "grok", "gemini", "ollama", "local"]
+    provider: str              # "claude", "openai", "ollama", "local", "custom" or a name in ai_providers.PROVIDERS
     apiKey: str
     model: str
     messages: list[Message]
     systemContext: str = ""
-    baseUrl: str = ""          # provider "local": an OpenAI-compatible server on this PC (LM Studio, KoboldCpp, llama.cpp)
+    baseUrl: str = ""          # "local": a server on this PC (LM Studio, KoboldCpp, llama.cpp); "custom": any other service
     musicEngine: str = ""      # the music model chosen in Create music: used when the AI makes a song
     tools: bool = True         # let the AI use the app (make songs, ...)
 
@@ -52,27 +54,29 @@ async def chat(req: ChatRequest):
     if req.systemContext:
         system += f"\n\nProject context: {req.systemContext}"
 
-    ctx = {"engine": req.musicEngine, "jobs": []}
+    ctx = {"engine": req.musicEngine, "jobs": [], "ran": 0}
     use_tools = req.tools
     try:
         if req.provider == "claude":
             text = await _claude_chat(req.apiKey, req.model, req.messages, system, ctx if use_tools else None)
         else:
-            key, base = {
-                "gemini": (req.apiKey, GEMINI_URL), "grok": (req.apiKey, XAI_URL),
-                "local": ("local", (req.baseUrl or LOCAL_URL).rstrip("/")), "ollama": ("ollama", OLLAMA_URL),
-            }.get(req.provider, (req.apiKey, None))
+            key, base = _address(req.provider, req.apiKey, req.baseUrl)
             model = req.model or ("local-model" if req.provider == "local" else req.model)
             try:
-                text = await _openai_chat(key, model, req.messages, system, base_url=base, ctx=ctx if use_tools else None)
-            except Exception as e:  # noqa: BLE001 - some local models cannot use tools: answer without them
-                if use_tools and req.provider in ("local", "ollama") and "tool" in str(e).lower():
+                text = await _openai_chat(key, model, req.messages, system, base_url=base, ctx=ctx if use_tools else None,
+                                          short=ai_providers.is_short(req.provider))
+            except Exception as e:  # noqa: BLE001 - some models cannot use tools: answer without them
+                if use_tools and req.provider not in ("openai", "gemini", "grok") and "tool" in _whole_error(e).lower() and not ctx["ran"]:
                     text = await _openai_chat(key, model, req.messages, system, base_url=base, ctx=None)
                 else:
                     raise
         return {"reply": text, "jobs": ctx["jobs"]}
+    except HTTPException:
+        raise
     except Exception as e:
         msg = _provider_error(e)
+        if getattr(e, "status_code", 0) in (413, 429) and req.provider not in ("ollama", "local"):
+            msg = f"{LIMIT_REACHED} ({msg})"
         if ctx["jobs"]:                      # a song was started before the error: the app still shows it
             return {"reply": f"The song has started (it shows below and lands in the Library). The AI could not finish its answer: {msg}",
                     "jobs": ctx["jobs"]}
@@ -84,6 +88,11 @@ async def chat(req: ChatRequest):
         elif req.provider == "ollama" and "not found" in msg.lower():
             msg = f"The model '{req.model}' is not on this PC yet. Open a command prompt and run: ollama pull {req.model}"
         raise HTTPException(500, msg)
+
+
+def _whole_error(e: Exception) -> str:
+    """Everything the error says: newer versions of the OpenAI package leave the code of the error out of its text."""
+    return f"{e} {getattr(e, 'code', '')} {getattr(e, 'body', '')}"
 
 
 def _provider_error(e: Exception) -> str:
@@ -99,10 +108,51 @@ def _provider_error(e: Exception) -> str:
     return f"{base}: {detail}" if detail and detail not in base else str(e)
 
 
-XAI_URL = "https://api.x.ai/v1"
-GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+LIMIT_REACHED = "The limit of this AI service is reached for now. Wait a minute or switch to another AI."
 OLLAMA_URL = "http://127.0.0.1:11434/v1"
 LOCAL_URL = "http://127.0.0.1:1234/v1"
+
+
+def _address(provider: str, key: str, base_url: str) -> tuple[str, str | None]:
+    """Key and address of a service that speaks OpenAI's format (None = OpenAI itself)."""
+    if provider == "local":
+        return "local", (base_url or LOCAL_URL).rstrip("/")
+    if provider == "ollama":
+        return "ollama", OLLAMA_URL
+    if provider == "custom":
+        base = base_url.strip().rstrip("/").removesuffix("/chat/completions")
+        if not base.startswith(("https://", "http://")):
+            raise HTTPException(400, "Enter the address of the service in Settings → AI. It starts with https://")
+        return key, base
+    if provider != "openai" and not ai_providers.url(provider):
+        raise HTTPException(400, f"Unknown AI service: {provider}")
+    return key, ai_providers.url(provider)
+
+
+class ModelsRequest(BaseModel):
+    provider: str
+    apiKey: str = ""
+    baseUrl: str = ""
+
+
+@router.post("/models")
+async def models(req: ModelsRequest):
+    """Checks a key: the models the service offers for it. Costs nothing."""
+    if not req.apiKey and req.provider not in ("ollama", "local"):
+        raise HTTPException(400, "API key required. Set it in Settings → AI.")
+    try:
+        if req.provider == "claude":
+            import anthropic
+            page = await anthropic.AsyncAnthropic(api_key=req.apiKey, timeout=20, max_retries=1).models.list(limit=100)
+            return {"models": [m.id for m in page.data]}
+        from openai import AsyncOpenAI
+        key, base = _address(req.provider, req.apiKey, req.baseUrl)
+        page = await AsyncOpenAI(api_key=key, base_url=base, timeout=20, max_retries=1).models.list()
+        return {"models": sorted({m.id.removeprefix("models/") for m in page.data})}
+    except HTTPException:
+        raise
+    except Exception as e:  # noqa: BLE001 - the answer of the service is what the user needs to see
+        raise HTTPException(400, _provider_error(e))
 
 
 # ── the app's tools for the AI (the same ones the MCP server offers) ─────────
@@ -142,6 +192,7 @@ def _tool_list() -> list[dict]:
 async def _run_tool(name: str, args: dict, ctx: dict) -> str:
     """Run one tool for the AI; the result goes back to it as text."""
     import json
+    ctx["ran"] = ctx.get("ran", 0) + 1
     try:
         if name == "generate_music":
             from api.routes.music_gen import generate_music, GenerateMusicRequest
@@ -186,19 +237,29 @@ async def _claude_chat(api_key: str, model: str, messages: list[Message], system
 
 
 async def _openai_chat(api_key: str, model: str, messages: list[Message], system: str, base_url: str | None = None,
-                       ctx: dict | None = None) -> str:
+                       ctx: dict | None = None, short: bool = False) -> str:
     import json
     from openai import AsyncOpenAI
-    client = AsyncOpenAI(api_key=api_key, base_url=base_url) if base_url else AsyncOpenAI(api_key=api_key)
+    # a service with small limits per minute asks to wait and try again: the client does that by itself
+    client = AsyncOpenAI(api_key=api_key, base_url=base_url, max_retries=5 if short else 2)
     msgs: list[dict] = [{"role": "system", "content": system}]
-    msgs.extend({"role": m.role, "content": m.content} for m in messages)
-    tools = [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["inputSchema"]}}
-             for t in _tool_list()] if ctx is not None else None
+    msgs.extend({"role": m.role, "content": m.content} for m in (messages[-8:] if short else messages))
+    every = _tool_list() if ctx is not None else []
+    shown = ai_providers.start_tools(every) if short else every
+    again = 0
     for _ in range(16):
         kw = {"model": model, "max_tokens": 1500, "messages": msgs}
-        if tools:
-            kw["tools"] = tools
-        response = await client.chat.completions.create(**kw)
+        if shown:
+            kw["tools"] = [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["inputSchema"]}}
+                           for t in shown]
+        try:
+            response = await client.chat.completions.create(**kw)
+        except Exception as e:  # noqa: BLE001
+            # Groq refuses an answer in which the model wrote a tool call wrongly: the next try is usually right
+            if "tool_use_failed" not in _whole_error(e) or again >= 2:
+                raise
+            again += 1
+            continue
         msg = response.choices[0].message
         calls = getattr(msg, "tool_calls", None) or []
         if not calls or ctx is None:
@@ -214,7 +275,13 @@ async def _openai_chat(api_key: str, model: str, messages: list[Message], system
                 args = json.loads(c.function.arguments or "{}")
             except ValueError:
                 args = {}
-            msgs.append({"role": "tool", "tool_call_id": c.id, "content": await _run_tool(c.function.name, args, ctx)})
+            if c.function.name == "more_tools":
+                shown, answer = ai_providers.add_topic(shown, every, str(args.get("topic", "")))
+            else:
+                answer = await _run_tool(c.function.name, args, ctx)
+                if short and len(answer) > 2500:
+                    answer = answer[:2500] + " … (shortened)"
+            msgs.append({"role": "tool", "tool_call_id": c.id, "content": answer})
     return "Done."
 
 

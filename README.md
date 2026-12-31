@@ -68,9 +68,11 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.227: a stereo widener is built in
+### New in 1.0.228: many AIs with a free key, side by side
 
-- **Stereo widener** in **Mastering** and as an effect in the **Studio:** six ways to make a sound wider, from gentle width for a finished song (safe in mono) to real stereo from a mono track, a small room or doubled guitars.
+- **AI assistant:** save the keys of several AIs and **switch between them with one click.** New: **Groq, OpenRouter, NVIDIA, Cohere, Z.ai** (free keys with limits), **Cerebras, Mistral, DeepSeek** and any other service that works like OpenAI's, besides Gemini, Claude, ChatGPT, Grok, Ollama and local servers.
+- **Settings → AI** shows all of them one below the other, with a tick on those that are set up, the link to create a key, and a check that costs nothing.
+- Since 1.0.227: a **stereo widener** in **Mastering** and as an effect in the **Studio,** with six ways from gentle width for a finished song to real stereo from a mono track.
 - Since 1.0.226: **own voice:** spoken and called out songs, such as a countdown or an announcement, are recognised and moved towards the height of your own voice.
 - Since 1.0.226: **the mastering equalizer has 12 or 34 bands** and 18 starting curves from Techno and House to Rock, Soul, Jazz and Classical.
 - Since 1.0.226: **the volume in the top bar** works for everything the app plays, with a **stereo level meter** from green to red.
@@ -305,7 +307,7 @@ Everything below works today, on your own PC, without an account. The menu on th
 | **✂ Stem Splitter** | Splits a song into vocals, drums, bass, piano, guitar and the rest (Demucs; fast vocals-plus-instrumental and 4-stem modes on AMD, Intel and NVIDIA graphics cards). The song as a waveform on top, **every stem in its own lane** with M, S, volume, *hear only this stem* and → MIDI / Studio / Mastering; remix export (karaoke without vocals, a version without drums); save to the Library or export every stem for any DAW. |
 | **♪ Audio → MIDI** | A whole song, or just its melody, bassline or drums, becomes editable MIDI: each part with the method that suits it (one-voice lines for vocals and bass, chords for piano and guitar, kick / snare / hi-hat for drums), on the bars and beats of the song, with its tempo, key and chords. A table shows every part with note preview, instrument and how sure the detection is; into the Studio with an optional chord track and chord markers. |
 | **◎ Mastering** | A full mastering workspace: an AI assistant that measures the song against the genre and suggests settings with reasons; EQ, dynamic EQ, compressor, multiband, saturation / exciter, stereo, true-peak limiter to a loudness target, master gain; cut, fade, normalise; LUFS / true peak / spectrum / goniometer before and after with same-loudness A/B; reference match; **album mastering** (several songs on one timeline, even loudness, transitions); export in 8 formats with metadata. |
-| **💬 AI Chat** (panel on the right) | A music assistant for chords, lyrics and ideas that can also use the app (make a track, add notes, change the tempo). Claude, ChatGPT, Gemini, Grok, Ollama or a local server (LM Studio, KoboldCpp, llama.cpp). |
+| **💬 AI Chat** (panel on the right) | A music assistant for chords, lyrics and ideas that can also use the app (make a track, add notes, change the tempo). Many services with a free key (Gemini, Groq, OpenRouter, NVIDIA, Cohere, Z.ai), Claude, ChatGPT, Grok, DeepSeek and others, Ollama or a local server (LM Studio, KoboldCpp, llama.cpp); switch between them at any time. |
 | **⚙ Settings** | Language (English, German, French, Spanish, Italian, Portuguese, Russian, Chinese), VST plugins, AI keys, **AI Engines** (install the local models with one click), hardware rating of your PC, models folder and disk space, shortcuts, audio (devices, ASIO, sample rate, buffer, test tone, CPU load, sound packs), MIDI devices with ready mappings and MIDI learn, three looks, updates. |
 
 **Also:** the top bar with File menu, transport, BPM, AUTO SYNC, metronome and time signature; a **setup assistant** that installs the AI engines for you on the first start; automatic updates; and an **MCP server** so AI agents can use the whole app (`http://127.0.0.1:38765/mcp`). It runs on the CPU and is faster on NVIDIA (CUDA) and AMD / Intel graphics cards (DirectML), also on 8 GB VRAM / 12 GB RAM PCs. [Every menu and function in detail: the wiki.](https://github.com/pierrecinema/ai-music-studio/wiki)
@@ -379,7 +381,7 @@ These menu items are dimmed in the app and open a *Coming soon* page.
 **Setup assistant** – on the first start: checks the computer, offers *Recommended*, *Everything* or *Studio only*, and installs with one click (it sets up its own Python if needed).
 
 <img src="docs/screenshots/ai-chat-v1.png" alt="AI Chat" width="100%">
-**AI Chat** – Claude, ChatGPT, Gemini, Grok or a local model as a music assistant that can also make songs and tracks.
+**AI Chat** – Gemini, Groq, Claude, ChatGPT and many more, or a local model, as a music assistant that can also make songs and tracks.
 
 ### Looks
 

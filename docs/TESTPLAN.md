@@ -2627,3 +2627,12 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 4. Nacheinander „Drei Bänder“, „Stereo aus Mono“, „Phase“, „Raum“ und „Verdoppler“ anklicken: Jede Art klingt anders, beim Wechsel knackt nichts.
 5. „Studio“: Bei einer Spur „FX“ → „+ Effekt…“ → „Stereo-Verbreiterer“. Dort die Art „Stereo aus Mono“ wählen, am besten bei einer Mono-Spur (Synth oder E-Piano): Sie wird breit.
 6. In Mastering exportieren: Die Datei klingt wie beim Abhören.
+
+## 293. Version 1.0.228: mehrere KIs nebeneinander, viele mit Gratis-Key
+
+1. „Einstellungen“ → „AI“: Alle Anbieter stehen untereinander. Wer schon einen Key hat (z. B. Gemini), hat einen grünen Haken und „Eingerichtet“.
+2. Bei „Groq“ auf „Key erstellen ↗“ klicken: Die Seite öffnet im Browser. Den Key kopieren und ins Feld einfügen: Der Haken wird grün.
+3. „Prüfen“ drücken: Darunter steht „Funktioniert: … Modelle“. Mit einem falschen Key steht dort der Grund in Rot.
+4. Rechts im AI-Assistenten oben auf den Namen der KI klicken: Alle eingerichteten KIs stehen zur Wahl. Umschalten und etwas fragen: Die gewählte KI antwortet.
+5. „Studio“ öffnen und schreiben: „Mach eine Spur mit einem Bass in A-Moll über 4 Takte“. Das mit Groq und mit Gemini versuchen.
+6. Unten in der Auswahl „+ Weitere KI einrichten…“: führt direkt zu „Einstellungen“ → „AI“.

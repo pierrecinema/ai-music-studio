@@ -30,16 +30,18 @@ Your VST3 and VST2 plugins, 64-bit and 32-bit (a 32-bit plugin runs in its own 3
 <details>
 <summary><b>AI</b> &nbsp;<sub>provider, key and model of the AI chat</sub></summary>
 
-Pick the provider for the [[AI Chat]], then fill in what it needs:
+Every AI service for the [[AI Chat]] stands here one below the other, in four groups: **with a free key** (Gemini, Groq, OpenRouter, NVIDIA, Cohere, Z.ai), **with a starting credit** (Cerebras, Mistral), **paid** (DeepSeek, Claude, ChatGPT, Grok, Other service) and **free on this PC, no key** (Ollama, Local server).
 
-| Provider | What you need |
+| Part of a row | What it does |
 |---|---|
-| **Ollama** | A local model, no account. Install Ollama, pull a model, enter the model name. Nothing leaves your computer. |
-| **Claude** | An API key from Anthropic and a model name. |
-| **ChatGPT** | An API key from OpenAI and a model name. |
-| **Gemini** | An API key from Google and a model name. |
-| **Grok** | An API key from xAI and a model name. |
-| **Local server** | Any server with an OpenAI-compatible address (address, optional key, model name). |
+| **Green tick** | this service is set up |
+| **Create a key ↗** | opens the page of the service where you create the key |
+| **Key field**, **Show** / **Hide** | paste the key here; it is shown as dots |
+| **Model** | the model that answers; **Other model ID…** takes any name |
+| **Check** | asks the service for its models: tells you at once whether the key works, and adds the models to the list. Costs nothing |
+| **Use this one** | the assistant answers with this AI (you can also switch at the top of the assistant) |
+
+You can save as many keys as you like. Details of every service: [[AI Chat]].
 
 Keys are stored on your computer only and sent to the chosen provider only.
 

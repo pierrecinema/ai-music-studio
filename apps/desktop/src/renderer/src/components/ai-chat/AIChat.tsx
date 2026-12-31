@@ -1,12 +1,22 @@
 import { tr, trf } from '../../i18n/tr'
 import React, { useState, useRef, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { apiKeyFor, PROVIDER_LABEL, useAIStore } from '../../stores/ai.store'
+import { apiKeyFor, baseUrlFor, modelFor, useAIStore } from '../../stores/ai.store'
 import { useProjectStore } from '../../stores/project.store'
 import { api } from '../../lib/api'
+import { openAISettings, ProviderSwitch } from './ProviderSwitch'
 import { useMusicJob } from '../../stores/musicJob.store'
 import { useUIStore } from '../../stores/ui.store'
 import { importAudioFiles } from '../timeline/Timeline'
+
+// sentences of the server that are translated here; the service's own words behind them stay as they are
+const KNOWN = ['The limit of this AI service is reached for now. Wait a minute or switch to another AI.']
+export function chatError(err: unknown): string {
+  let text = err instanceof Error ? err.message : String(err ?? '')
+  for (const k of KNOWN) if (text.includes(k)) return text.slice(text.indexOf(k)).replace(k, tr(k))
+  text = text.trim() || 'Unknown error'
+  return `${tr('Error')}: ${text}`
+}
 
 interface AIChatProps {
   compact?: boolean
@@ -14,9 +24,10 @@ interface AIChatProps {
 
 export function AIChat({ compact = false }: AIChatProps): React.ReactElement {
   const { t } = useTranslation()
-  const { provider, messages, isThinking, addMessage, setThinking, model } = useAIStore()
+  const { messages, isThinking, addMessage, setThinking } = useAIStore()
   const { project } = useProjectStore()
   const [input, setInput] = useState('')
+  const [noKey, setNoKey] = useState(false)
   const [chatJob, setChatJob] = useState<string | null>(null)
   const job = useMusicJob((s) => s.job)
   const shownJob = job && job.id === chatJob ? job : null
@@ -32,27 +43,29 @@ export function AIChat({ compact = false }: AIChatProps): React.ReactElement {
   const send = async () => {
     const text = input.trim()
     if (!text || isThinking) return
+    if (!apiKeyFor(useAIStore.getState())) { setNoKey(true); return }
+    setNoKey(false)
     setInput('')
     addMessage({ role: 'user', content: text })
     setThinking(true)
     try {
-      const apiKey = apiKeyFor(useAIStore.getState())
+      const ai = useAIStore.getState()
       let musicEngine = ''
       try { musicEngine = localStorage.getItem('ams-last-engine') ?? '' } catch { /* no storage */ }
       const r = await api.ai.chat({
-        provider,
-        apiKey,
-        model,
+        provider: ai.provider,
+        apiKey: apiKeyFor(ai),
+        model: modelFor(ai, ai.provider),
         messages: [...messages.map(m => ({ role: m.role, content: m.content })), { role: 'user', content: text }],
         systemContext: projectContext,
-        baseUrl: useAIStore.getState().localUrl,
+        baseUrl: baseUrlFor(ai),
         musicEngine
       })
       addMessage({ role: 'assistant', content: r.reply || '…' })
       // a song the AI started: its progress shows here and in the status bar, like one from Create music
       if (r.jobs.length) { setChatJob(r.jobs[r.jobs.length - 1]); useMusicJob.getState().track(r.jobs[r.jobs.length - 1]) }
     } catch (err: any) {
-      addMessage({ role: 'assistant', content: `Error: ${err.message ?? 'Unknown error'}` })
+      addMessage({ role: 'assistant', content: chatError(err) })
     } finally {
       setThinking(false)
     }
@@ -79,17 +92,7 @@ export function AIChat({ compact = false }: AIChatProps): React.ReactElement {
         <span style={{ fontSize: 16 }}>✦</span>
         <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>{t('aiChat.title')}</span>
         <div style={{ flex: 1 }} />
-        <div style={{
-          fontSize: 10,
-          padding: '2px 7px',
-          borderRadius: 10,
-          background: provider === 'claude' ? '#7c3aed22' : '#10a37f22',
-          color: provider === 'claude' ? 'var(--accent-light)' : '#10a37f',
-          border: `1px solid ${provider === 'claude' ? '#7c3aed44' : '#10a37f44'}`,
-          fontWeight: 600
-        }}>
-          {PROVIDER_LABEL[provider]}
-        </div>
+        <ProviderSwitch />
       </div>
 
       {/* Messages */}
@@ -134,6 +137,12 @@ export function AIChat({ compact = false }: AIChatProps): React.ReactElement {
             </div>
           </div>
         ))}
+        {noKey && (
+          <div style={{ margin: '4px 0', padding: '8px 10px', borderRadius: 8, border: '1px solid var(--accent)', background: 'var(--bg-primary)', fontSize: 12, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
+            {tr('This AI has no key yet. Enter one in Settings → AI; some services give a free key.')}
+            <button className="btn btn-primary" style={{ fontSize: 11 }} onClick={() => { setNoKey(false); openAISettings() }}>{tr('Settings')}</button>
+          </div>
+        )}
         {isThinking && (
           <div style={{ display: 'flex', gap: 4, padding: '8px 10px' }}>
             {[0, 1, 2].map(i => (

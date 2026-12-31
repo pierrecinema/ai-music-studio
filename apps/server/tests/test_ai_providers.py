@@ -1,0 +1,155 @@
+"""The AI services of the assistant: short tool list for small limits, wrong tool calls, limits, checking a key."""
+import asyncio
+import json
+import os
+import re
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from services import ai_providers as P  # noqa: E402
+
+SRC = os.path.join(os.path.dirname(__file__), "..", "..", "desktop", "src", "renderer", "src")
+
+
+def _tools():
+    from api.routes import ai_chat
+    from api.routes.mcp_server import APP_TOOLS, MCP_TOOLS
+    return [ai_chat.GENERATE_TOOL] + [t for t in MCP_TOOLS if t["name"] in ai_chat.CHAT_TOOL_NAMES] + APP_TOOLS
+
+
+def test_every_tool_can_be_reached_from_the_short_list():
+    names = {t["name"] for t in _tools()}
+    listed = set(P.CORE) | {n for g in P.GROUPS.values() for n in g}
+    assert listed == names
+
+
+def test_short_list_is_small_and_grows_by_topic():
+    tools = _tools()
+    short = P.start_tools(tools)
+    assert len(json.dumps(short)) < 0.3 * len(json.dumps(tools))
+    more, answer = P.add_topic(short, tools, "effects_and_automation")
+    assert "app_set_automation" in {t["name"] for t in more} and "app_set_automation" in answer
+    again, _ = P.add_topic(more, tools, "effects_and_automation")
+    assert len(again) == len(more)                       # no tool twice: a service refuses that
+    same, answer = P.add_topic(short, tools, "nonsense")
+    assert same == short and "Topics:" in answer
+
+
+def test_the_app_knows_the_same_services():
+    ts = open(os.path.join(SRC, "lib", "aiProviders.ts"), encoding="utf-8").read()
+    ids = set(re.findall(r"^  \{ id: '([a-z]+)'", ts, re.M))
+    assert ids == set(P.PROVIDERS) | {"claude", "openai", "ollama", "local", "custom"}
+
+
+class _Service(BaseHTTPRequestHandler):
+    script: list = []
+    seen: list = []
+
+    def log_message(self, *_a):
+        pass
+
+    def _send(self, code, body, headers=()):
+        raw = json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("content-type", "application/json")
+        for k, v in headers:
+            self.send_header(k, v)
+        self.send_header("content-length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def do_GET(self):  # noqa: N802
+        if self.headers.get("authorization") != "Bearer good":
+            return self._send(401, {"error": {"message": "Invalid API Key"}})
+        self._send(200, {"object": "list", "data": [{"id": "models/b", "object": "model"}, {"id": "a", "object": "model"}]})
+
+    def do_POST(self):  # noqa: N802
+        body = json.loads(self.rfile.read(int(self.headers["content-length"])))
+        type(self).seen.append(body)
+        code, answer = type(self).script.pop(0)
+        self._send(code, answer, [("retry-after-ms", "10")])
+
+
+def _say(text=None, calls=()):
+    msg = {"role": "assistant", "content": text}
+    if calls:
+        msg["tool_calls"] = [{"id": f"c{i}", "type": "function", "function": {"name": n, "arguments": json.dumps(a)}} for i, (n, a) in enumerate(calls)]
+    return 200, {"id": "x", "object": "chat.completion", "created": 1, "model": "m", "choices": [{"index": 0, "finish_reason": "stop", "message": msg}]}
+
+
+@pytest.fixture()
+def service(monkeypatch):
+    pytest.importorskip("openai")
+    from api.routes import ai_chat
+    srv = HTTPServer(("127.0.0.1", 0), _Service)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    _Service.script, _Service.seen = [], []
+    monkeypatch.setitem(P.PROVIDERS, "groq", {"url": f"http://127.0.0.1:{srv.server_port}/v1", "short": True})
+    monkeypatch.setattr(ai_chat, "_tool_list", _tools)
+    ran = []
+
+    async def run(name, args, ctx):
+        ctx["ran"] += 1
+        ran.append((name, args))
+        return "x" * 6000
+    monkeypatch.setattr(ai_chat, "_run_tool", run)
+    yield ai_chat, _Service, ran
+    srv.shutdown()
+
+
+def _ask(ai_chat, **kw):
+    req = ai_chat.ChatRequest(**{"provider": "groq", "apiKey": "good", "model": "m", "messages": [{"role": "user", "content": "hi"}], **kw})
+    return asyncio.run(ai_chat.chat(req))
+
+
+def test_fetches_more_tools_and_uses_them(service):
+    ai_chat, S, ran = service
+    S.script = [_say(calls=[("more_tools", {"topic": "effects_and_automation"})]),
+                (400, {"error": {"message": "Failed to call a function", "code": "tool_use_failed"}}),   # Groq does this
+                _say(calls=[("app_set_automation", {"track": "Bass"})]), _say("Done, the filter opens now.")]
+    assert _ask(ai_chat)["reply"] == "Done, the filter opens now."
+    assert ran == [("app_set_automation", {"track": "Bass"})]
+    first, last = ({t["function"]["name"] for t in b["tools"]} for b in (S.seen[0], S.seen[-1]))
+    assert "app_set_automation" not in first and "app_set_automation" in last
+    assert len(S.seen[-1]["messages"][-1]["content"]) < 2600
+
+
+def test_waits_when_the_service_asks_for_it_and_says_so_when_it_does_not_help(service):
+    ai_chat, S, _ran = service
+    busy = (429, {"error": {"message": "Rate limit reached for tokens per minute"}})
+    S.script = [busy, busy, _say("Hello")]
+    assert _ask(ai_chat)["reply"] == "Hello"
+    S.script = [busy] * 6
+    with pytest.raises(Exception) as e:
+        _ask(ai_chat)
+    assert e.value.detail.startswith(ai_chat.LIMIT_REACHED) and "tokens per minute" in e.value.detail
+
+
+def test_a_model_without_tools_still_answers(service):
+    ai_chat, S, _ran = service
+    S.script = [(404, {"error": {"message": "No endpoints found that support tool use"}}), _say("A minor, F, C, G")]
+    assert _ask(ai_chat)["reply"] == "A minor, F, C, G"
+    assert "tools" not in S.seen[-1]
+
+
+def test_key_check(service):
+    ai_chat, _S, _ran = service
+    ask = lambda **kw: asyncio.run(ai_chat.models(ai_chat.ModelsRequest(**{"provider": "groq", "apiKey": "good", **kw})))  # noqa: E731
+    assert ask() == {"models": ["a", "b"]}
+    with pytest.raises(Exception) as e:
+        ask(apiKey="bad")
+    assert e.value.status_code == 400 and "Invalid API Key" in e.value.detail
+    base = P.PROVIDERS["groq"]["url"]
+    assert ask(provider="custom", baseUrl=base + "/chat/completions") == {"models": ["a", "b"]}
+    for wrong in ("", "groq.com"):
+        with pytest.raises(Exception) as e:
+            ask(provider="custom", baseUrl=wrong)
+        assert e.value.status_code == 400
+    with pytest.raises(Exception) as e:
+        ask(provider="nobody")
+    assert "Unknown" in e.value.detail

@@ -1,4 +1,5 @@
 import { noteAction } from './lastActions'
+import type { AIProvider } from './aiProviders'
 const DEFAULT_BASE = 'http://127.0.0.1:38765'
 
 // The main process picks a free port, so ask it every time (cheap IPC call).
@@ -289,7 +290,7 @@ export const api = {
 
   ai: {
     chat: (body: {
-      provider: 'claude' | 'openai' | 'grok' | 'gemini' | 'ollama' | 'local'
+      provider: AIProvider
       apiKey: string
       model: string
       messages: Array<{ role: 'user' | 'assistant'; content: string }>
@@ -299,6 +300,9 @@ export const api = {
       tools?: boolean                // let the AI use the app (make songs, ...); default on
     }) => post<{ reply: string; jobs: string[] } | string>('/ai/chat', body)
       .then((r) => (typeof r === 'string' ? { reply: r, jobs: [] as string[] } : r)),
+
+    // checks a key: the models the service offers for it
+    models: (body: { provider: AIProvider; apiKey: string; baseUrl?: string }) => post<{ models: string[] }>('/ai/models', body),
 
     generateChords: (body: { key: string; mode: string; bars: number; style: string }) =>
       post<{ chords: string[]; notes: unknown[] }>('/ai/generate-chords', body),

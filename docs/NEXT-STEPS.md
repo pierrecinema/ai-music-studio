@@ -252,6 +252,18 @@ State at the end of 01.12.2026 (owner's tests on the Radeon R9 290, 4 GB, Vulkan
   the owner noted a small difference between his prompt in ACE Step Studio and ours; ideas after that: solver / shift, XL SFT-turbo mix model, LoRA test.
 - Linux/macOS builds of acestep.cpp are not offered yet (Windows only). CUDA build not made (Vulkan runs on NVIDIA too).
 
+## Better drum sound (owner, 31.12.2026: the real drummers sound "not so real and rather dull")
+
+- Measured (Rock, chorus): the drums have too little above 1 kHz with every sound source (built-in synthesizer, GeneralUser, Band pack). Two causes:
+  the kit itself (one or two layers, unprocessed) and the preview in AI Instruments, which plays all parts at full level and ignores `SongPart.volume`
+  (the rock guitar covers the drums; in the Studio the levels are right). Fix the preview together with the new kit.
+- Two recorded kits, both **CC0** (no source to name): `sfzinstruments/karoryfer.big-rusty-drums` (rock kit: 14 kick and 10 snare layers, 4 takes each,
+  close and overhead microphones) and `sfzinstruments/virtuosity_drums` (jazz kit, 4 layers, 4 takes, 6 microphones). Three listening examples were sent
+  to the owner on 31.12.2026 (as now / rock kit / jazz kit), waiting for the choice.
+- Plan after the choice: a workflow mixes the microphones to finished one-shots (layers brought to the same loudness, then an own velocity curve; per-drum
+  EQ, light bus compression), uploads them as a release file, new sound pack in `sound-pack.ts`, played first for drums; layers and takes in turn in
+  `drumKit()` of `soundbank.ts`. Idea: rock kit for Rock, Pop, Funk ..., jazz kit for Jazz, Bossa nova, Ballad.
+
 ## Linux (owner, 30.11.2026)
 
 - **#522, fixed in 1.0.222:** installation on distributions with Python 3.13+ only and `/tmp` in memory (Ubuntu 26.04). Checked with the real Linux app in a

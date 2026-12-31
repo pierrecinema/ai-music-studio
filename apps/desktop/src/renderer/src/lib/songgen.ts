@@ -14,7 +14,7 @@ export interface Genre {
   drums: DrumStyle; bass: BassStyle; guitar: GuitarStyle | null; keys: 'pad' | 'stabs' | 'arp' | 'rave' | 'none'
   swing?: number
   real?: DrumStyle                                          // the recorded drummers that suit the genre, when it is not the style in `drums`
-  drumVel?: number                                          // hits the drums harder (the cymbals of the jazz kit are very quiet)
+  drumVel?: number                                          // hits the drums harder (the jazz drummers play very softly)
   melodyIn?: SectionKind[]                                  // the melody plays only in these parts (default: everywhere but intro and outro)
   levels?: Partial<Record<'melody' | 'chords' | 'bass' | 'drums' | 'guitar', number>>   // track levels that differ from the usual ones
   sounds?: { drums?: 'kit808' | 'kit909'; bass?: 'acid' | '808'; keys?: 'rave'; melody?: 'rave' }   // built-in sounds that suit the genre
@@ -118,22 +118,22 @@ export interface SongPart {
 }
 
 // The instruments of each genre from the sound pack (General MIDI programs; 128 = standard drum kit, 128+25 = TR-808,
-// 128+24 = electronic kit, 128+32 = jazz kit; -1 = keep the built-in sound, like the 808 bass) and how much room each
+// 128+24 = electronic kit; 192 and 193 = the recorded rock and jazz kits of the app; -1 = keep the built-in sound, like the 808 bass) and how much room each
 // part gets. Without the pack the built-in sounds play.
 type Band = Record<SongPart['id'], number>
 const BANDS: Record<string, { p: Band; room?: Partial<Band> }> = {
-  pop: { p: { melody: 0, chords: 4, bass: 33, drums: 128, guitar: 25 } },
-  rock: { p: { melody: 29, chords: 16, bass: 34, drums: 128, guitar: 29 }, room: { melody: 0.15 } },
-  ballad: { p: { melody: 0, chords: 48, bass: 32, drums: 128 + 40, guitar: 24 }, room: { melody: 0.3, chords: 0.4 } },
+  pop: { p: { melody: 0, chords: 4, bass: 33, drums: 192, guitar: 25 } },
+  rock: { p: { melody: 29, chords: 16, bass: 34, drums: 192, guitar: 29 }, room: { melody: 0.15 } },
+  ballad: { p: { melody: 0, chords: 48, bass: 32, drums: 193, guitar: 24 }, room: { melody: 0.3, chords: 0.4 } },
   house: { p: { melody: 81, chords: 4, bass: 38, drums: 128 + 24, guitar: 27 } },
   techhouse: { p: { melody: 81, chords: 89, bass: 38, drums: 128 + 24, guitar: 27 } },
   afrohouse: { p: { melody: 12, chords: 4, bass: 33, drums: 128 + 24, guitar: 27 }, room: { melody: 0.28 } },
   trap: { p: { melody: 8, chords: 89, bass: -1, drums: 128 + 25, guitar: 24 }, room: { melody: 0.3 } },
-  funk: { p: { melody: 61, chords: 7, bass: 36, drums: 128, guitar: 28 }, room: { chords: 0.1 } },
+  funk: { p: { melody: 61, chords: 7, bass: 36, drums: 192, guitar: 28 }, room: { chords: 0.1 } },
   reggaeton: { p: { melody: 75, chords: 0, bass: 38, drums: 128 + 25, guitar: 24 } },
-  jazz: { p: { melody: 65, chords: 0, bass: 32, drums: 128 + 32, guitar: 26 }, room: { melody: 0.25 } },
-  reggae: { p: { melody: 22, chords: 16, bass: 33, drums: 128, guitar: 27 } },
-  metal: { p: { melody: 30, chords: 48, bass: 34, drums: 128 + 16, guitar: 30 }, room: { melody: 0.12 } }
+  jazz: { p: { melody: 65, chords: 0, bass: 32, drums: 193, guitar: 26 }, room: { melody: 0.25 } },
+  reggae: { p: { melody: 22, chords: 16, bass: 33, drums: 192, guitar: 27 } },
+  metal: { p: { melody: 30, chords: 48, bass: 34, drums: 192, guitar: 30 }, room: { melody: 0.12 } }
 }
 const LEVEL: Band = { melody: 0.78, chords: 0.55, bass: 0.82, drums: 0.85, guitar: 0.6 }
 function dress(genre: string, part: Omit<SongPart, 'volume'>): SongPart {

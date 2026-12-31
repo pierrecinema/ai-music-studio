@@ -3,6 +3,7 @@
 //   GeneralUser GS (SoundFont 2) and MuseScore General (SoundFont 3: Ogg Vorbis samples): every GM instrument
 //   Salamander Grand Piano (MP3), VSCO-2 orchestra (WAV) and Band (FLAC drums, MP3 bass and guitars): multisampled
 //   instruments, used first where they exist
+// Two recorded drum kits (rock and jazz, Ogg Vorbis, resources/drums) come with the app and need no pack.
 //
 // Each note is one or two AudioBufferSourceNodes (the zones that match key and velocity) with the zone's tuning,
 // loop, volume envelope, low-pass filter and pan. Works the same in live playback and in the offline export.
@@ -23,8 +24,9 @@ interface Zone {
   gen: Map<number, number>              // the instrument's generators (absolute)
   add: Map<number, number>              // the preset's generators (added)
   cutAtNoteOff?: boolean                // a one-shot that still stops (with its release) when the key goes up (piano)
+  take?: [number, number]               // recorded kits: take n of m; the takes of a key play in turn
 }
-export interface Sf2Preset { name: string; bank: number; program: number; zones: Zone[]; owner?: SoundBank; gain?: number }
+export interface Sf2Preset { name: string; bank: number; program: number; zones: Zone[]; owner?: SoundBank; gain?: number; curve?: number }
 export interface SoundBank { id: string; presets: Map<string, Sf2Preset>; samples: Sf2Sample[]; data?: Int16Array; raw?: Uint8Array; names: Array<{ bank: number; program: number; name: string }> }
 
 const RANGE = new Set([43, 44])
@@ -230,14 +232,60 @@ function drumKit(bank: SoundBank, files: string[]): void {
   bank.names.push({ bank: 128, program: 0, name: 'Band drum kit' })
 }
 
+// The recorded kits have program numbers of their own (above General MIDI's), so a song that was made with the kit of a
+// sound pack keeps its sound.
+export const ROCK_KIT = 192, JAZZ_KIT = 193
+const RECORDED: Record<number, { id: string; name: string; gain: number; standIn: number }> = {
+  [ROCK_KIT]: { id: 'rock', name: 'Rock kit (recorded)', gain: 1.9, standIn: 128 },
+  [JAZZ_KIT]: { id: 'jazz', name: 'Jazz kit (recorded)', gain: 1.6, standIn: 160 },
+}
+// keys without a recording of their own play the nearest drum of the kit
+const SAME_DRUM: Record<number, number[]> = { 35: [36], 43: [41], 45: [41], 47: [45, 48], 50: [48], 52: [57, 49], 55: [49], 57: [49], 59: [51] }
+
+/** the kits that come with the app, from their files "<kit>/<key>_<layer>_<take>.ogg" (scripts/drum-kits.py) */
+export function buildKits(files: string[]): SoundBank {
+  const bank: SoundBank = { id: 'kits', presets: new Map(), samples: [], names: [] }
+  for (const [program, kit] of Object.entries(RECORDED)) {
+    const keys = new Map<number, Map<number, number[]>>()                    // key -> layer -> samples
+    for (const file of [...files].sort()) {
+      const m = file.match(/^(\w+)\/(\d+)_(\d+)_(\d+)\.ogg$/)
+      if (!m || m[1] !== kit.id) continue
+      const key = Number(m[2]), layer = Number(m[3])
+      const layers = keys.get(key) ?? keys.set(key, new Map()).get(key)!
+      layers.set(layer, [...(layers.get(layer) ?? []), bank.samples.length])
+      bank.samples.push({ name: file, start: 0, end: 0, loopStart: 0, loopEnd: 0, rate: 0, root: key, correction: 0, type: 1, file })
+    }
+    if (!keys.size) continue
+    for (const [key, others] of Object.entries(SAME_DRUM)) {
+      const from = others.find((k) => keys.has(k))
+      if (!keys.has(Number(key)) && from !== undefined) keys.set(Number(key), keys.get(from)!)
+    }
+    const zones: Zone[] = []
+    for (const [key, layers] of keys) {
+      const list = [...layers.entries()].sort((a, b) => a[0] - b[0]).map((x) => x[1])
+      // the harder layers begin early: real drummers play many notes softly, and the soft layers are the dull ones
+      const edge = (i: number): number => Math.round(127 * Math.pow(i / list.length, 1 / 0.7))
+      list.forEach((takes, i) => takes.forEach((sample, t) => {
+        const gen = new Map<number, number>([[58, key], [38, Math.round(1200 * Math.log2(6))], [48, 0], [33, -12000], [34, -12000], [35, -12000], [36, -12000], [37, 0]])
+        if (key === 42 || key === 44 || key === 46) gen.set(57, 1)
+        zones.push({ keyLo: key, keyHi: key, velLo: edge(i) + 1, velHi: edge(i + 1), sample, gen, add: new Map(), take: [t, takes.length] })
+      }))
+    }
+    const p: Sf2Preset = { name: kit.name, bank: 128, program: Number(program) - 128, zones, owner: bank, gain: kit.gain, curve: 1.5 }
+    bank.presets.set(`128:${p.program}`, p)
+    bank.names.push({ bank: 128, program: p.program, name: p.name })
+  }
+  return bank
+}
+
 // ── the loaded banks ──────────────────────────────────────────────────────────────
 
 const banks = new Map<string, SoundBank>()
 const packDirs = new Map<string, string>()
 const listeners = new Set<() => void>()
-/** the first loaded bank (any pack installed), or null */
-export function soundBank(): SoundBank | null { return banks.values().next().value ?? null }
-export function loadedPacks(): string[] { return [...banks.keys()] }
+/** the first loaded sound pack, or null (the drum kits of the app are no pack) */
+export function soundBank(): SoundBank | null { return [...banks.values()].find((b) => b.id !== 'kits') ?? null }
+export function loadedPacks(): string[] { return [...banks.keys()].filter((k) => k !== 'kits') }
 export function setSoundBank(b: SoundBank | null, id?: string): void {
   if (b) banks.set(id ?? b.id, b)
   else if (id) banks.delete(id)
@@ -266,7 +314,11 @@ export function loadSoundPack(): Promise<boolean> {
           }
         } catch (e) { console.warn('[sounds]', p.id, e) }
       }
-      return banks.size > 0
+      if (st?.kits?.files.length && !banks.has('kits')) {
+        packDirs.set('kits', st.kits.dir)
+        setSoundBank(buildKits(st.kits.files), 'kits')
+      }
+      return soundBank() !== null
     } catch (e) {
       console.warn('[sounds]', e)
       return false
@@ -337,7 +389,9 @@ export async function preparePreset(p: Sf2Preset | null): Promise<void> {
 
 /** decodes the samples the given programs need before they are played */
 export async function prepareSounds(programs: Array<number | null>): Promise<void> {
-  await Promise.all([...new Set(programs)].filter((x): x is number => x !== null).map((p) => preparePreset(presetFor(p))))
+  const list = [...new Set(programs)].filter((x): x is number => x !== null)
+  if (list.some((p) => RECORDED[p])) list.push(128)              // for the drums the recorded kits do not have
+  await Promise.all([...new Set(list.map(presetFor))].map((p) => preparePreset(p)))
 }
 
 const tc = (t: number | undefined, dflt = -12000): number => Math.pow(2, (t ?? dflt) / 1200)        // timecents -> s
@@ -348,6 +402,8 @@ const val = (z: Zone, op: number, dflt = 0): number => (z.gen.get(op) ?? dflt) +
 const ORDER = ['salamander', 'vsco', 'band', 'musescore', 'generaluser']
 /** the preset for a General MIDI program (0-127) or a drum kit (128+), from the best installed pack */
 export function presetFor(program: number): Sf2Preset | null {
+  const kit = RECORDED[program]
+  if (kit) return banks.get('kits')?.presets.get(`128:${program - 128}`) ?? presetFor(kit.standIn)
   // the user's own SoundFonts play first (they chose to add them), then the installed packs in the order above
   for (const id of [...[...banks.keys()].filter((k) => k.startsWith('custom:')), ...ORDER, ...banks.keys()]) {
     const b = banks.get(id)
@@ -357,11 +413,19 @@ export function presetFor(program: number): Sf2Preset | null {
   }
   return null
 }
+/** what plays one key of a preset: a drum that a recorded kit does not have (a tambourine, a conga) comes from the drum kit of a sound
+ *  pack, or from the built-in drums (null) */
+export function presetForKey(p: Sf2Preset, pitch: number): Sf2Preset | null {
+  if (p.owner?.id !== 'kits' || p.zones.some((z) => pitch >= z.keyLo && pitch <= z.keyHi)) return p
+  const other = presetFor(128)
+  return other && other !== p && other.zones.some((z) => pitch >= z.keyLo && pitch <= z.keyHi) ? other : null
+}
 /** which pack plays a program (for the instrument list) */
 export function packOf(program: number): string | null { return presetFor(program)?.owner?.id ?? null }
 
 /** notes of the same exclusive class cut each other (open and closed hi-hat): per player */
 export type Choke = Map<number, Array<{ src: AudioScheduledSourceNode; g: GainNode }>>
+const turns = new WeakMap<object, Map<number, number>>()                   // per player: how often a key was hit
 
 export function playSampleNote(ctx: BaseAudioContext, dest: AudioNode, preset: Sf2Preset, pitch: number, velocity: number,
   when: number, duration: number, choke?: Choke): AudioScheduledSourceNode[] {
@@ -369,8 +433,16 @@ export function playSampleNote(ctx: BaseAudioContext, dest: AudioNode, preset: S
   if (!b) return []
   const vel = Math.max(1, Math.min(127, Math.round(velocity)))
   const out: AudioScheduledSourceNode[] = []
+  let turn = 0
+  if (preset.zones[0]?.take) {
+    const who = choke ?? preset
+    const t = turns.get(who) ?? turns.set(who, new Map()).get(who)!
+    turn = t.get(pitch) ?? 0
+    t.set(pitch, turn + 1)
+  }
   for (const z of preset.zones) {
     if (pitch < z.keyLo || pitch > z.keyHi || vel < z.velLo || vel > z.velHi) continue
+    if (z.take && turn % z.take[1] !== z.take[0]) continue
     const s = b.samples[z.sample]
     const buf = s && bufferOf(b, z.sample)
     if (!buf) continue
@@ -391,7 +463,7 @@ export function playSampleNote(ctx: BaseAudioContext, dest: AudioNode, preset: S
     }
     // volume: initial attenuation (cB, scaled 0.4 like FluidSynth for SoundFont files) and the velocity curve
     const att = Math.max(0, val(z, 48)) * 0.4
-    const peak = Math.pow(10, -att / 200) * Math.pow(vel / 127, 2) * 0.3 * (preset.gain ?? 1)
+    const peak = Math.pow(10, -att / 200) * Math.pow(vel / 127, preset.curve ?? 2) * 0.3 * (preset.gain ?? 1)
     const delay = tc(z.gen.has(33) || z.add.has(33) ? val(z, 33) : undefined)
     const attack = tc(z.gen.has(34) || z.add.has(34) ? val(z, 34) : undefined)
     const hold = tc(z.gen.has(35) || z.add.has(35) ? val(z, 35) : undefined)
@@ -496,7 +568,7 @@ export function reverbOf(program: number, own?: number): number {
 
 /** the pack instruments offered in the Studio's instrument list (General MIDI program; 128+ = drum kits) */
 export const PACK_INSTRUMENTS: Array<{ group: string; items: Array<[number, string]> }> = [
-  { group: 'Drums', items: [[128, 'Drum kit (standard)'], [136, 'Drum kit (room)'], [144, 'Drum kit (power)'], [152, 'Drum kit (electronic)'], [153, 'Drum kit (808/909)'], [160, 'Drum kit (jazz)'], [168, 'Drum kit (brushes)']] },
+  { group: 'Drums', items: [[ROCK_KIT, 'Rock kit (recorded)'], [JAZZ_KIT, 'Jazz kit (recorded)'], [128, 'Drum kit (standard)'], [136, 'Drum kit (room)'], [144, 'Drum kit (power)'], [152, 'Drum kit (electronic)'], [153, 'Drum kit (808/909)'], [160, 'Drum kit (jazz)'], [168, 'Drum kit (brushes)']] },
   { group: 'Keys', items: [[0, 'Grand piano'], [1, 'Bright piano'], [4, 'Electric piano (Rhodes)'], [5, 'Electric piano (FM)'], [7, 'Clavinet'], [11, 'Vibraphone'], [12, 'Marimba'], [16, 'Organ'], [19, 'Church organ']] },
   { group: 'Guitar and bass', items: [[24, 'Nylon guitar'], [25, 'Steel-string guitar'], [26, 'Jazz guitar'], [27, 'Clean electric guitar'], [28, 'Muted guitar'], [29, 'Overdrive guitar'], [30, 'Distortion guitar'], [32, 'Acoustic bass'], [33, 'Finger bass'], [34, 'Pick bass'], [36, 'Slap bass'], [38, 'Synth bass']] },
   { group: 'Orchestra', items: [[40, 'Violin'], [42, 'Cello'], [48, 'Strings'], [49, 'Slow strings'], [52, 'Choir'], [56, 'Trumpet'], [57, 'Trombone'], [60, 'French horn'], [61, 'Brass section'], [68, 'Oboe'], [71, 'Clarinet'], [73, 'Flute'], [46, 'Harp']] },

@@ -116,7 +116,7 @@ declare global {
       }
       fs: { readFile: (path: string) => Promise<Uint8Array>; size: (path: string) => Promise<number>; readRange: (path: string, start: number, length: number) => Promise<Uint8Array> }
       sounds?: {
-        status: () => Promise<{ installed: boolean; path: string; name: string; sizeMb: number; packs?: SoundPackInfo[] }>
+        status: () => Promise<{ installed: boolean; path: string; name: string; sizeMb: number; packs?: SoundPackInfo[]; kits?: { dir: string; files: string[] } }>
         install: (id?: string) => Promise<{ ok: boolean; error?: string }>
         remove: (id?: string) => Promise<boolean>
         addCustom: () => Promise<{ ok: boolean; id?: string; error?: string; canceled?: boolean }>

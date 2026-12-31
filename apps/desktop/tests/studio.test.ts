@@ -51,8 +51,8 @@ import { keyOf, profileFor, specialKey, keyLabel } from '../src/renderer/src/mid
 import { isInstrumentLike } from '../src/renderer/src/audio/vst/host'
 import { parseProject } from '../src/renderer/src/project/format'
 import { GENRES, generateSong, hasRealDrummer, romanChord, toMode } from '../src/renderer/src/lib/songgen'
-import { buildMultiBank, noteNumber } from '../src/renderer/src/audio/soundbank'
-import { bassist, bassRoot, chordName, detectChords, drummer, DRUM, DRUM_STYLES, realDrummers, fillChords, guitarist, guitarVoicing, parseChord, parseProgression, BASS_STYLES, GUITAR_STYLES } from '../src/renderer/src/lib/band'
+import { buildKits, buildMultiBank, JAZZ_KIT, noteNumber, PACK_INSTRUMENTS, playSampleNote, presetFor, presetForKey, reverbOf, ROCK_KIT, setSoundBank, soundBank } from '../src/renderer/src/audio/soundbank'
+import { bassist, bassRoot, chordName, detectChords, drummer, drumKitFor, DRUM, DRUM_STYLES, realDrummers, fillChords, guitarist, guitarVoicing, parseChord, parseProgression, BASS_STYLES, GUITAR_STYLES } from '../src/renderer/src/lib/band'
 import { analyze, BiquadBank, CompressorCore, crossover, LimiterCore, MultibandCore, StereoCore, truePeakTaps } from '../src/renderer/src/audio/master/dsp'
 import { HELP_TEXTS } from '../src/renderer/src/components/create/createHelpTexts'
 import { readdirSync, readFileSync } from 'fs'
@@ -750,6 +750,46 @@ check('plugins: null and nameless entries are left out', cleanPlugins([null, { i
   const kick = kit.zones.filter((z) => z.keyLo === 36)
   check('band pack: kick soft / hard by velocity, unpitched', kick.length === 2 && kick[0].gen.get(58) === 36 && b.samples[kick.find((z) => z.velHi === 127)!.sample].file === 'drums/drum_bass_hard.flac')
   check('band pack: hi-hats cut each other, missing samples are left out', kit.zones.some((z) => z.keyLo === 42 && z.gen.get(57) === 1) && !kit.zones.some((z) => z.keyLo === 45))
+}
+
+// ── the recorded drum kits that come with the app ──
+{
+  const root = join(process.cwd(), 'resources/drums')
+  const files = ['rock', 'jazz'].flatMap((k) => readdirSync(join(root, k)).map((f) => `${k}/${f}`))
+  const kits = buildKits(files)
+  const rock = kits.presets.get(`128:${ROCK_KIT - 128}`)!, jazz = kits.presets.get(`128:${JAZZ_KIT - 128}`)!
+  const at = (p: typeof rock, key: number, vel: number): string[] => p.zones.filter((z) => z.keyLo === key && vel >= z.velLo && vel <= z.velHi).map((z) => kits.samples[z.sample].file!)
+  check('drum kits: every file of both kits is used', !!rock && !!jazz && kits.samples.length === files.length && files.every((f) => [...rock.zones, ...jazz.zones].some((z) => kits.samples[z.sample].file === f)), files.length)
+  const KIT = [35, 36, 37, 38, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 55, 57, 59]
+  const holes = [rock, jazz].flatMap((p) => KIT.flatMap((k) => Array.from({ length: 127 }, (_, i) => i + 1).filter((v) => { const f = at(p, k, v); return !f.length || new Set(f.map((x) => x.split('_')[1])).size !== 1 }).map((v) => `${p.name} ${k}/${v}`)))
+  check('drum kits: every drum plays exactly one layer at every velocity', holes.length === 0, holes.slice(0, 5).join(', '))
+  check('drum kits: harder hits play harder layers, a key has takes that play in turn', at(rock, 38, 10)[0].startsWith('rock/38_1_') && at(rock, 38, 127)[0].startsWith('rock/38_5_') && at(rock, 38, 127).length > 1 && at(rock, 35, 90).join() === at(rock, 36, 90).join())
+  check('drum kits: the hi-hats cut each other', [42, 44, 46].every((k) => rock.zones.filter((z) => z.keyLo === k).every((z) => z.gen.get(57) === 1)) && !rock.zones.some((z) => z.keyLo === 49 && z.gen.has(57)))
+  check('drum kits: in the instrument list, with a little room like the other drums', [ROCK_KIT, JAZZ_KIT].every((n) => PACK_INSTRUMENTS[0].items.some(([x]) => x === n)) && reverbOf(ROCK_KIT) === reverbOf(128))
+
+  setSoundBank(null)
+  check('drum kits: without their files another kit stands in (none here)', presetFor(ROCK_KIT) === null)
+  setSoundBank(kits, 'kits')
+  check('drum kits: they are no sound pack, and an older song (program 128) does not change to them', soundBank() === null && presetFor(ROCK_KIT) === rock && presetFor(JAZZ_KIT) === jazz && presetFor(128) === null && presetFor(160) === null)
+  check('drum kits: a tambourine or conga comes from the built-in drums, or from the pack that has it', presetForKey(rock, 54) === null && presetForKey(rock, 38) === rock)
+  setSoundBank(buildMultiBank('band', ['drums/drum_bass_hard.flac', 'drums/drum_cowbell.flac']), 'band')
+  check('drum kits: the pack fills the gaps', presetForKey(rock, 56)?.owner?.id === 'band' && presetForKey(rock, 54) === null && presetForKey(rock, 36) === rock)
+
+  // the takes play in turn, and each player counts for itself
+  const heard: string[] = []
+  for (const s of kits.samples) s.buffer = { name: s.file, duration: 1, sampleRate: 44100 } as unknown as AudioBuffer
+  const param = (): object => new Proxy({ value: 0 }, { get: (t, k) => (k === 'value' ? t.value : () => {}), set: () => true })
+  const node = (): Record<string, unknown> => { const n: Record<string, unknown> = { gain: param(), playbackRate: param(), frequency: param(), Q: param(), pan: param(), start: () => {}, stop: () => {}, connect: (x: unknown) => x }; return n }
+  const fake = { createGain: node, createBiquadFilter: node, createStereoPanner: node, createBufferSource: () => { const n = node(); Object.defineProperty(n, 'buffer', { set: (b: { name: string }) => heard.push(b.name) }); return n } } as unknown as BaseAudioContext
+  const player = new Map(), other = new Map()
+  for (let i = 0; i < 5; i++) playSampleNote(fake, {} as AudioNode, rock, 38, 120, i, 0.2, player)
+  playSampleNote(fake, {} as AudioNode, rock, 38, 120, 9, 0.2, other)
+  check('drum kits: one sound per hit, the takes in turn', heard.join() === 'rock/38_5_1.ogg,rock/38_5_2.ogg,rock/38_5_3.ogg,rock/38_5_4.ogg,rock/38_5_1.ogg,rock/38_5_1.ogg', heard.join())
+  setSoundBank(null)
+
+  check('drum kits: the acoustic genres and drummers play them, the electronic ones do not', ['pop', 'rock', 'funk', 'reggae', 'metal'].every((g) => generateSong({ genre: g, key: 0 }).parts.find((p) => p.id === 'drums')!.program === ROCK_KIT)
+    && ['jazz', 'ballad'].every((g) => generateSong({ genre: g, key: 0 }).parts.find((p) => p.id === 'drums')!.program === JAZZ_KIT) && generateSong({ genre: 'house', key: 0 }).parts.find((p) => p.id === 'drums')!.program === 152
+    && drumKitFor('rock') === ROCK_KIT && drumKitFor('jazz') === JAZZ_KIT && drumKitFor('house') === undefined && drumKitFor('trap') === undefined)
 }
 
 // ── the mix assistant: roles, low-end share, suggestions, taking a gain change ──

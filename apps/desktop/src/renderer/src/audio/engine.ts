@@ -9,9 +9,9 @@ import { api } from '../lib/api'
 import { useAudioStore } from '../stores/audio.store'
 import { pastLock, useProjectStore } from '../stores/project.store'
 import type { AutoParam, AutoPoint, Clip, InsertFx, Project, Track } from '../types'
-import { playClick, playSynthNote, type Timbre } from './synth'
+import { isDrumSound, playClick, playSynthNote, type Timbre } from './synth'
 import { glideSources } from './glide'
-import { playSampleNote, preparePreset, prepareSounds, presetFor, programOf, roomReverb, reverbOf, type Choke, type Sf2Preset } from './soundbank'
+import { playSampleNote, preparePreset, prepareSounds, presetFor, presetForKey, programOf, roomReverb, reverbOf, type Choke, type Sf2Preset } from './soundbank'
 import { encodeWav, peakOf } from './wav'
 import { MAX_STRETCH_SECONDS, stretchBuffer } from './stretch'
 import { beatToSec, bpmAt, barAt, isDownbeat, secToBeat, tempoPoints } from './timemap'
@@ -212,6 +212,7 @@ export function projectEndBeat(p: Project): number {
 }
 
 function timbreOf(t: Track): Timbre {
+  if ((t.program ?? 0) >= 128 && !isDrumSound(t.sound)) return 'drums'
   if (t.sound) return t.sound
   const hint = `${t.name} ${t.instrumentId ?? ''}`
   if (/bass/i.test(hint)) return 'bass'
@@ -535,7 +536,7 @@ export function scheduleProject(
             const vel = Math.max(1, Math.min(127, Math.round(n.velocity)))
             midi.push([at, 0x90, n.pitch, vel], [at + dur, 0x80, n.pitch, 0])
           } else {
-            const e = { at, dur, pitch: n.pitch, vel: n.velocity, timbre, bus: noteBus, preset, choke, glideFrom: glides?.get(n) }
+            const e = { at, dur, pitch: n.pitch, vel: n.velocity, timbre, bus: noteBus, preset: preset && presetForKey(preset, n.pitch), choke, glideFrom: glides?.get(n) }
             if (live || offline) pending.push(e)
             else nodes.push(...noteOf(e))
           }
@@ -1141,7 +1142,8 @@ export async function previewNote(pitch: number, velocity = 100, track?: Track, 
   }
   if (hold && track?.instrument?.vst) return
   const program = track && !track.instrument ? programOf(track) : null
-  const preset = program === null ? null : presetFor(program)
+  const own = program === null ? null : presetFor(program)
+  const preset = own && presetForKey(own, pitch)
   if (preset) { await preparePreset(preset); playSampleNote(c, master!, preset, pitch, velocity, c.currentTime + 0.01, 0.6); return }
   playSynthNote(c, master!, pitch, velocity, c.currentTime + 0.01, 0.35, track ? timbreOf(track) : 'soft')
 }

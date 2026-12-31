@@ -153,6 +153,9 @@ function humanizeNotes(notes: BandNote[], o: PlayOptions, rand: () => number, bp
 export const DRUM = { kick: 36, rim: 37, snare: 38, clap: 39, hat: 42, pedal: 44, open: 46, tomLow: 45, tomMid: 47, tomHigh: 50, floor: 41,
   crash: 49, ride: 51, bell: 53, tamb: 54, cowbell: 56, shaker: 70, conga: 63, congaLow: 64, bongo: 60 } as const
 
+/** the recorded kit that suits a drum style (its program in audio/soundbank.ts); none for the electronic styles */
+export const drumKitFor = (style: DrumStyle): number | undefined =>
+  ['jazz', 'bossa', 'ballad'].includes(style) ? 193 : ['rock', 'pop', 'funk', 'metal', 'disco', 'reggae', 'hiphop'].includes(style) ? 192 : undefined
 export type DrumStyle = 'rock' | 'pop' | 'hiphop' | 'trap' | 'house' | 'techhouse' | 'afrohouse' | 'funk' | 'reggaeton' | 'dnb' | 'ballad' | 'jazz' | 'bossa' | 'metal' | 'disco' | 'reggae'
 export const DRUM_STYLES: Array<{ id: DrumStyle; label: string; bpm: number }> = [
   { id: 'rock', label: 'Rock', bpm: 120 }, { id: 'pop', label: 'Pop', bpm: 110 }, { id: 'hiphop', label: 'Hip-hop / boom bap', bpm: 90 },

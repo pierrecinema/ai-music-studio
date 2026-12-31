@@ -25,7 +25,7 @@ import { askText } from '../common/AskText'
 import { PluginOptions } from '../common/PluginOptions'
 import { ValueText } from '../common/ValueText'
 import { dbText, percentOf, rangeValueOf, volumeOf } from '../../lib/typedValue'
-import { useSoundPack } from '../../lib/useSoundPack'
+import { useSoundPack, useSounds } from '../../lib/useSoundPack'
 import { PACK_INSTRUMENTS, packOf } from '../../audio/soundbank'
 const PACK_NAMES: Record<string, string> = { salamander: 'Salamander', vsco: 'VSCO-2', musescore: 'MuseScore', generaluser: 'GeneralUser' }
 
@@ -556,8 +556,11 @@ export function InstrumentSelect({ track, style }: { track: Track; style?: React
   const updateTrack = useProjectStore((s) => s.updateTrack)
   const cur = track.instrument?.vst?.pluginId ?? ''
   const pack = useSoundPack()
+  useSounds()
+  // without a sound pack only the recorded drum kits that come with the app are there
+  const groups = pack ? PACK_INSTRUMENTS : PACK_INSTRUMENTS.map((g) => ({ ...g, items: g.items.filter(([n]) => packOf(n) === 'kits') })).filter((g) => g.items.length)
   return (
-    <select value={cur || (pack && track.program !== undefined ? `gm:${track.program}` : `builtin:${track.sound ?? ''}`)} style={style} title={tr('What plays the notes of this track')} onChange={(e) => {
+    <select value={cur || (track.program !== undefined && (pack || groups.some((g) => g.items.some(([n]) => n === track.program))) ? `gm:${track.program}` : `builtin:${track.sound ?? ''}`)} style={style} title={tr('What plays the notes of this track')} onChange={(e) => {
       const v = e.target.value
       e.target.blur()
       if (v.startsWith('gm:')) { updateTrack(track.id, { instrument: undefined, program: Number(v.slice(3)) }); return }
@@ -566,9 +569,9 @@ export function InstrumentSelect({ track, style }: { track: Track; style?: React
       if (!p) { updateTrack(track.id, { instrument: undefined }); return }
       setInstrument(track, p)
     }}>
-      {pack && PACK_INSTRUMENTS.map((g) => (
-        <optgroup key={g.group} label={`${tr('Sound pack')}: ${tr(g.group)}`}>
-          {g.items.map(([n, label]) => { const pk = packOf(n); return <option key={n} value={`gm:${n}`}>{tr(label)}{pk ? ` · ${PACK_NAMES[pk] ?? pk}` : ''}</option> })}
+      {groups.map((g) => (
+        <optgroup key={g.group} label={pack ? `${tr('Sound pack')}: ${tr(g.group)}` : tr(g.group)}>
+          {g.items.map(([n, label]) => { const pk = packOf(n); return <option key={n} value={`gm:${n}`}>{tr(label)}{pk && pk !== 'kits' ? ` · ${PACK_NAMES[pk] ?? pk}` : ''}</option> })}
         </optgroup>
       ))}
       <optgroup label={pack ? tr('Built-in sounds (the pack plays them with real instruments)') : tr('Built-in sounds')}>

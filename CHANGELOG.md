@@ -3,6 +3,14 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.223
+
+- **Two recorded drum kits come with the app: a rock kit and a jazz kit.** The real drummers of 1.0.221 played with real timing, but the drum sounds were dull. Now their hits sound like a real drum kit: up to five loudness levels per drum and several takes that play in turn, so two hits never sound exactly alike. Nothing to download, and the kits are public domain (CC0), so they need no credit.
+- **Song generator:** Pop, Rock, Funk, Reggae and Metal play the rock kit, Jazz and Ballad the jazz kit. The electronic genres keep their drum machines.
+- **Virtual band:** the drummer plays the rock kit for Rock, Pop, Hip-hop, Funk, Metal, Disco and Reggae, and the jazz kit for Jazz, Bossa nova and Ballad.
+- **Studio:** both kits are at the top of the instrument list of every MIDI track, also without a sound pack: *Rock kit (recorded)* and *Jazz kit (recorded)*. Songs you already made keep their drums; choose the new kit there if you want it.
+- **Fixed: the preview of the Song generator was not balanced.** It played every instrument equally loud, so the guitar covered the drums. It now has the same levels and the same room as the song in the Studio.
+
 ## 1.0.222
 
 - **Linux: fixed the installation of the AI engines on new distributions such as Ubuntu 26.04 (#522).** On systems with Python 3.13 or newer the app sets up its own Python 3.11. That failed when the temporary folder is in memory or on another drive, and the app went on with a Python that does not fit. The own Python is now set up correctly. It is also used when the system's Python cannot create environments (on Ubuntu the package *python3-venv* is separate).

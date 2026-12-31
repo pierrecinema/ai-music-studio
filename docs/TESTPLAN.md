@@ -2581,3 +2581,12 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 3. Einstellungen → AI-Engines → „Ausgewählte installieren“: Im Protokoll steht „Python 3.11.x is ready.“, danach läuft die Installation durch.
 4. Wer mit 1.0.221 eine halbe Installation hatte: nur nochmals „Ausgewählte installieren“. Im Protokoll steht „Rebuilding the environment“, danach läuft das AI-Backend.
 5. Nach der Installation gibt es im Ordner der Engines keinen Ordner „tmp“ mehr.
+
+## 288. Version 1.0.223: aufgenommene Schlagzeuge (Rock und Jazz)
+
+1. Links im Menü „AI-Instrumente“ öffnen, auf der Bühne „Komponist“ anklicken, im Generator Genre „Rock“ wählen, dann oben im dunklen Feld neben der Musiker-Karte „▶ Vorhören“: Das Schlagzeug klingt klar und wie ein echtes, und die Gitarre deckt es nicht mehr zu.
+2. Genre „Jazz“ und „Ballade“ vorhören: Hier spielt das weichere Jazz-Schlagzeug.
+3. „+ Song im Studio anlegen“, dann links „Studio“: Bei der Drums-Spur steht als Instrument „Rock-Schlagzeug (aufgenommen)“ bzw. „Jazz-Schlagzeug (aufgenommen)“. Abspielen klingt wie das Vorhören.
+4. In der Instrument-Liste einer MIDI-Spur stehen ganz oben bei „Drums“ beide Schlagzeuge, auch ohne installiertes Klang-Paket.
+5. Musiker „Schlagzeuger“ anklicken, Stil „Rock“, „▶ Vorhören“, danach Stil „Jazz“: Zwei verschiedene Schlagzeuge. Bei „House“ oder „Trap“ klingt es wie bisher.
+6. Ein altes Projekt mit Schlagzeug öffnen: Es klingt wie vorher.

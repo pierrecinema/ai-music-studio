@@ -28,7 +28,7 @@ export const MUSICIANS: Musician[] = [
 // ── preview: notes played through the project's sounds (the sound packs), heard at once ──
 
 type PNote = Omit<Note, 'id'>
-export interface PreviewPart { notes: PNote[]; sound?: Track['sound']; program?: number }
+export interface PreviewPart { notes: PNote[]; sound?: Track['sound']; program?: number; volume?: number; reverb?: number }   // volume, reverb: as on its track in the Studio
 
 const usePreview = create<{ key: string | null }>(() => ({ key: null }))
 export function usePreviewKey(): string | null { return usePreview((s) => s.key) }
@@ -45,9 +45,12 @@ export async function previewParts(key: string, parts: PreviewPart[], beats: num
     for (const p of parts) {
       const notes = p.notes.filter((n) => n.startTime < beats).map((n) => ({ ...n, id: nanoid(), duration: Math.min(n.duration, beats - n.startTime) }))
       if (!notes.length) continue
-      const t: Track = { id: 'preview', name: 'preview', type: 'midi', color: '#fff', volume: 0.8, pan: 0, muted: false, soloed: false, sound: p.sound, program: p.program,
+      const t: Track = { id: 'preview', name: 'preview', type: 'midi', color: '#fff', volume: 0.8, pan: 0, muted: false, soloed: false, sound: p.sound, program: p.program, reverb: p.reverb,
         clips: [{ id: 'c', startTime: 0, duration: beats, notes }] }
-      bufs.push(await eng.renderMidiGuide({ ...project, tracks: [t] }, t, 0, beats))
+      const buf = await eng.renderMidiGuide({ ...project, tracks: [t] }, t, 0, beats)
+      // a song sounds here as it does in the Studio: every part at the level of its track (the guitar covered the drums)
+      if (p.volume !== undefined) for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let k = 0; k < d.length; k++) d[k] *= p.volume }
+      bufs.push(buf)
     }
     if (usePreview.getState().key !== key || !bufs.length) { if (!bufs.length) usePreview.setState({ key: null }); return }
     const len = Math.max(...bufs.map((b) => b.length))

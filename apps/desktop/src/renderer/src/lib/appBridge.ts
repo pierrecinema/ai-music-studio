@@ -13,11 +13,15 @@ import { isInstrumentLike, type PluginInfo } from '../audio/vst/host'
 import { FREE_PLUGINS } from './freeCatalog'
 import { PACK_INSTRUMENTS, roomShown } from '../audio/soundbank'
 import { isDrumSound, TIMBRES } from '../audio/synth'
-import { INSERT_PARAMS, INSERT_LABEL, insertDefaults, RETURN_DEFAULTS } from '../audio/fx'
+import { AUTOMATABLE, fromUnit, toUnit, INSERT_PARAMS, INSERT_LABEL, insertDefaults, RETURN_DEFAULTS } from '../audio/fx'
 import { GENRES, generateSong, hasRealDrummer, SECTION_LABEL, type Mode } from './songgen'
 import { DRUM_CREDIT, DRUM_STYLES, realDrummers, BASS_STYLES, GUITAR_STYLES, drummer, bassist, guitarist, parseProgression, fillChords, detectChords, chordName,
   type DrumStyle, type BassStyle, type GuitarStyle, type BandNote, drumKitFor } from './band'
 import { writeMidi } from './midiFile'
+import { replacePart, valueAt } from '../audio/automation'
+import { clearRange, copyRange, deleteRange, insertRange } from './arrange'
+import { CHORD_RHYTHMS, DRUM_LANES, keyOfNotes, notesFromText, patternNotes, playChords, SHAPES, shapePoints, type ChordRhythm, type Shape } from './compose'
+import { noteStep } from './aiSteps'
 import type { AutoParam, Clip, InsertFx, InsertType, Note, Track, TrackType, View } from '../types'
 
 type Args = Record<string, any>   // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -161,6 +165,57 @@ function keyOf(v: unknown): { key: number; mode?: Mode } {
   const q = (m[3] ?? '').toLowerCase()
   return { key: k, mode: q ? (q.startsWith('m') && q !== 'maj' && q !== 'major' ? 'minor' : 'major') : undefined }
 }
+
+/** the automation lane a tool names: volume, pan, send:<return>, effect:<effect>:<setting>; the lane gets its name in the Studio */
+function autoParam(t: Track, ref: unknown): AutoParam {
+  let param = String(ref ?? 'volume')
+  if (/^send:/i.test(param)) param = `send:${returnOf(param.slice(5)).id}`
+  else if (/^(effect|fx):/i.test(param)) {
+    const [, which, key] = param.split(':')
+    const c = chainOf(t.id)
+    const f = fxOf(c, which)
+    const d = f.type === 'vst' ? undefined : INSERT_PARAMS[f.type].find((x) => x.key === key || x.label.toLowerCase() === String(key).toLowerCase())
+    if (f.type !== 'vst' && !d) throw new Error(`${fxName(f)} has no setting "${key}". Settings: ${INSERT_PARAMS[f.type].map((x) => x.key).join(', ')}`)
+    if (f.type !== 'vst' && !AUTOMATABLE[f.type]?.includes(d!.key)) throw new Error(`${fxName(f)}: only these settings can be automated: ${(AUTOMATABLE[f.type] ?? []).join(', ') || 'none'}`)
+    const k = d ? d.key : String(Number(key))
+    param = `fx:${f.id}:${k}`
+    // the lane's name in the Studio
+    c.save(c.list.map((x) => (x.id === f.id ? { ...x, paramNames: { ...(x.paramNames ?? {}), $: fxName(f), ...(d ? { [k]: d.label } : {}) } } : x)))
+  } else if (param !== 'volume' && param !== 'pan') throw new Error('param: volume, pan, send:<return name>, effect:<effect number or name>:<setting key or VST parameter index>')
+  return param as AutoParam
+}
+
+function putLane(t: Track, param: AutoParam, points: Array<{ beat: number; value: number }>): void {
+  useProjectStore.getState().setAutomation(t.id, param, points)
+  const lanes = new Set(fresh(t.id).autoLanes ?? [])
+  if (points.length) lanes.add(param); else lanes.delete(param)
+  useProjectStore.getState().updateTrack(t.id, { autoLanes: [...lanes] })
+}
+
+/** notes for a clip that starts at `beat`: on the named track, or on a new MIDI track */
+function placeNotes(a: Args, notes: BandNote[], beat: number, beats: number, fallback: Partial<Track> & { name: string }): Track {
+  if (a.track !== undefined && a.track !== null && a.track !== '') {
+    const t = trackOf(a.track)
+    if (t.type === 'audio' || t.type === 'group') throw new Error(`"${t.name}" is no MIDI track. Leave track out for a new one.`)
+    useProjectStore.getState().addClip(t.id, { startTime: beat, duration: beats, name: a.name ? String(a.name) : fallback.name, notes: notes.map((n) => ({ ...n, id: nanoid() })) })
+    return fresh(t.id)
+  }
+  const { name, ...rest } = fallback
+  const patch: Partial<Track> = { ...rest }
+  if (a.sound) { patch.sound = String(a.sound) as Track['sound']; patch.program = undefined }
+  if (num(a.program) !== undefined) patch.program = clamp(Math.round(Number(a.program)), 0, 255)
+  return addPartTrack(a.name ? String(a.name) : name, notes, beat, beats, patch)
+}
+
+/** every note of the MIDI tracks that carry harmony, at its place in the song */
+function harmonyNotes(ref?: unknown): Array<{ pitch: number; start: number; duration: number }> {
+  const only = ref !== undefined && ref !== null && ref !== '' ? trackOf(ref).id : null
+  return proj().tracks.filter((t) => (only ? t.id === only : !t.muted) && t.type !== 'audio' && !isDrumSound(t.sound) && (t.program ?? 0) < 128)
+    .flatMap((t) => t.clips.flatMap((c) => (c.notes ?? []).map((n) => ({ pitch: n.pitch, start: c.startTime + n.startTime, duration: n.duration }))))
+}
+
+const saying = (en: string, vars?: Record<string, string | number>): string => en.replace(/\{(\w+)\}/g, (_, k) => String(vars?.[k] ?? ''))
+let mixTips: import('../audio/mixAssist').MixSuggestion[] = []
 
 interface MidiJob { id: string; path: string; status: string; progress: number; text: string; error?: string; tracks?: string[]; summary?: Record<string, unknown>; opts: Args }
 let midiJob: MidiJob | null = null
@@ -582,36 +637,53 @@ const HANDLERS: Record<string, (a: Args) => unknown | Promise<unknown>> = {
   // ── automation ──
   set_automation: (a) => {
     const t = trackOf(a.track)
-    let param = String(a.param ?? 'volume')
-    if (/^send:/i.test(param)) param = `send:${returnOf(param.slice(5)).id}`
-    else if (/^(effect|fx):/i.test(param)) {
-      const [, ref, key] = param.split(':')
-      const c = chainOf(t.id)
-      const f = fxOf(c, ref)
-      const d = f.type === 'vst' ? undefined : INSERT_PARAMS[f.type].find((x) => x.key === key || x.label.toLowerCase() === String(key).toLowerCase())
-      if (f.type !== 'vst' && !d) throw new Error(`${fxName(f)} has no setting "${key}". Settings: ${INSERT_PARAMS[f.type].map((x) => x.key).join(', ')}`)
-      const k = d ? d.key : String(Number(key))
-      param = `fx:${f.id}:${k}`
-      // the lane's name in the Studio
-      c.save(c.list.map((x) => (x.id === f.id ? { ...x, paramNames: { ...(x.paramNames ?? {}), $: fxName(f), ...(d ? { [k]: d.label } : {}) } } : x)))
-    } else if (param !== 'volume' && param !== 'pan') throw new Error('param: volume, pan, send:<return name>, effect:<effect number or name>:<setting key or VST parameter index>')
+    const param = autoParam(t, a.param)
     const pts = (Array.isArray(a.points) ? a.points : []) as Array<{ bar?: number; beat?: number; value: number }>
     const lo = param === 'pan' ? -1 : 0
     const points = pts.map((p) => ({ beat: p.beat !== undefined ? Number(p.beat) : barToBeat(p.bar), value: clamp(Number(p.value), lo, 1) }))
-    useProjectStore.getState().setAutomation(t.id, param as AutoParam, points)
-    const lanes = new Set(fresh(t.id).autoLanes ?? [])
-    if (points.length) lanes.add(param as AutoParam); else lanes.delete(param as AutoParam)
-    useProjectStore.getState().updateTrack(t.id, { autoLanes: [...lanes] })
+    putLane(t, param, points)
     return { track: t.name, param, points: points.length }
+  },
+  automation_shape: (a) => {
+    const t = trackOf(a.track)
+    const shape = String(a.shape ?? 'ramp') as Shape
+    if (!SHAPES.includes(shape)) throw new Error(`shape: ${SHAPES.join(', ')}`)
+    const param = autoParam(t, a.param)
+    const from = barToBeat(a.startBar), to = barToBeat(a.endBar, Number(a.startBar ?? 1) + 4)
+    if (to <= from) throw new Error('endBar must be after startBar (the shape ends where endBar begins).')
+    // effects of the app: low and high are the setting's own values (Hz, dB); volume, send and VST 0..1, pan -1..1
+    const [, fxId, key] = param.startsWith('fx:') ? param.split(':') : []
+    const fx = fxId ? fresh(t.id).fx?.find((x) => x.id === fxId) : undefined
+    const def = fx && fx.type !== 'vst' ? INSERT_PARAMS[fx.type].find((x) => x.key === key) : undefined
+    const unit = (v: number): number => (def ? toUnit(fx!.type, key, clamp(v, def.min, def.max)) : v)
+    const old = t.automation?.[param] ?? []
+    // outside the shape everything stays as it is: the lane, or the fader and knob where there is no lane yet
+    const knob = param === 'volume' ? t.volume : param === 'pan' ? t.pan ?? 0 : param.startsWith('send:') ? t.sends?.[param.slice(5)] ?? 0 : def ? unit(fx!.p[key] ?? def.def) : 0.5
+    const now = valueAt(old, from, knob)
+    const least = param === 'pan' ? -1 : 0
+    const hi = clamp(num(a.high) !== undefined ? unit(Number(a.high)) : param === 'volume' ? now : 1, least, 1)
+    const lo = clamp(num(a.low) !== undefined ? unit(Number(a.low)) : shape === 'pulse' ? hi * 0.35 : 0, least, 1)
+    const every = num(a.every) ?? (shape === 'wave' ? bpb() : 1)
+    const base = old.length ? old : [{ beat: 0, value: knob }]
+    const points = replacePart(base, shapePoints(shape, from, to, lo, hi, every), from, to, knob, 0)
+    putLane(t, param, points)
+    return { track: t.name, param, shape, startBar: beatToBar(from), endBar: beatToBar(to), low: def ? fromUnit(fx!.type, key, lo) : lo, high: def ? fromUnit(fx!.type, key, hi) : hi, points: points.length }
   },
 
   // ── clips and notes ──
   add_notes: (a) => {
     const t = trackOf(a.track)
-    const notes = notesIn(a.notes)
-    if (!notes.length) throw new Error('No notes.')
+    let notes = notesIn(a.notes), length = 0
+    if (!notes.length && a.text) {
+      const r = notesFromText(String(a.text))
+      if (r.bad.length) throw new Error(`Not understood: ${r.bad.slice(0, 8).join(' ')}. Write notes like "A4:1 C5:0.5 -:0.5 E4+G4:2" (note:beats, - = rest).`)
+      const times = clamp(Math.round(Number(a.times ?? 1)), 1, 64)
+      length = r.length * times
+      notes = Array.from({ length: times }, (_, i) => r.notes.map((n) => ({ ...n, id: nanoid(), startTime: n.startTime + i * r.length }))).flat()
+    }
+    if (!notes.length) throw new Error('No notes: give notes or text.')
     const start = barToBeat(a.startBar)
-    const end = Math.max(...notes.map((n) => n.startTime + n.duration))
+    const end = Math.max(length, ...notes.map((n) => n.startTime + n.duration))
     const bar = bpb()
     const duration = num(a.bars) !== undefined ? Number(a.bars) * bar : Math.max(bar, Math.ceil(end / bar) * bar)
     useProjectStore.getState().addClip(t.id, { startTime: start, duration, name: a.name ? String(a.name) : 'MIDI clip', notes })
@@ -775,6 +847,100 @@ const HANDLERS: Record<string, (a: Args) => unknown | Promise<unknown>> = {
       creditWhenPublishing: part === 'drums' && a.realDrummer !== false && per === 4 && realDrummers((a.style ?? 'pop') as DrumStyle) ? DRUM_CREDIT : undefined }
   },
 
+  add_chords: (a) => {
+    const per = bpb(), beat = barToBeat(a.startBar)
+    const p = parseProgression(String(a.chords ?? ''), per, num(a.beatsPerChord) ?? per)
+    if (p.bad.length || !p.chords.length) throw new Error(`Chords not understood: ${p.bad.join(' ') || '(empty)'}. Write "Am F C G" or, with | for bars, "Am | F | C G". Known: major, m, 7, maj7, m7, dim, sus4, 5.`)
+    const last = p.chords[p.chords.length - 1]
+    const bars = clamp(Math.round(num(a.bars) ?? Math.ceil((last.beat + last.length) / per)), 1, 256)
+    const rhythm = String(a.rhythm ?? 'held') as ChordRhythm
+    if (!CHORD_RHYTHMS.includes(rhythm)) throw new Error(`rhythm: ${CHORD_RHYTHMS.join(', ')}`)
+    const chords = fillChords(p.chords, bars * per)
+    const notes = playChords(chords, rhythm, { centre: 60 + 12 * clamp(Math.round(Number(a.octave ?? 0)), -2, 2), velocity: num(a.velocity), bass: !!a.bass })
+    const t = placeNotes(a, notes, beat, bars * per, { name: 'Chords', sound: 'keys', color: '#22d3ee' })
+    return { track: t.name, startBar: beatToBar(beat), bars, rhythm, chords: chords.slice(0, 16).map(chordName), notes: notes.length }
+  },
+  add_pattern: (a) => {
+    const per = bpb(), beat = barToBeat(a.startBar)
+    const lanes = (a.lanes ?? {}) as Record<string, string>
+    const steps = clamp(Math.round(Number(a.stepsPerBar ?? 16)), 1, 64)
+    const longest = Math.max(1, ...Object.values(lanes).map((x) => String(x).replace(/[\s|]/g, '').length))
+    const bars = clamp(Math.round(num(a.bars) ?? Math.max(1, Math.ceil(longest / steps))), 1, 256)
+    const r = patternNotes(lanes, per / steps, bars * per)
+    if (r.bad.length || !r.notes.length) throw new Error(`${r.bad.length ? `Lane not understood: ${r.bad.join(', ')}. ` : 'No hits. '}Lanes are drums (${DRUM_LANES.join(', ')}) or notes like C2; steps: x hit, X accent, o soft, _ hold, - rest.`)
+    const drums = Object.keys(lanes).some((k) => !/^([A-Ha-h][#b]?-?\d|\d+)$/.test(k.trim()))
+    const t = placeNotes(a, r.notes, beat, bars * per, drums ? { name: 'Drums', sound: 'drums', color: '#f43f5e' } : { name: 'Pattern', sound: 'lead', color: '#a855f7' })
+    return { track: t.name, startBar: beatToBar(beat), bars, notes: r.notes.length }
+  },
+  get_harmony: (a) => {
+    const notes = harmonyNotes(a.track)
+    if (!notes.length) throw new Error('There are no MIDI notes with harmony in the song yet (audio has to go through app_audio_to_midi first).')
+    const end = Math.max(...notes.map((n) => n.start + n.duration))
+    const from = barToBeat(a.startBar), to = num(a.bars) !== undefined ? from + Number(a.bars) * bpb() : Math.min(from + 32 * bpb(), Math.ceil(end / bpb()) * bpb())
+    const here = notes.filter((n) => n.start < to && n.start + n.duration > from)
+    const k = keyOfNotes(here)
+    return { key: k ? `${KEYS[k.root]} ${k.mode}` : null, sure: k ? Math.round(k.sure * 100) / 100 : undefined,
+      chords: detectChords(here, from, to, bpb()).map((c) => ({ bar: beatToBar(c.beat), chord: chordName(c), bars: c.length / bpb() })) }
+  },
+
+  // ── arrangement: whole bars at once ──
+  arrange: (a) => {
+    const act = String(a.action ?? '')
+    const st = useProjectStore.getState()
+    const from = barToBeat(a.fromBar), to = barToBeat(a.toBar, Number(a.fromBar ?? 1) + 1)
+    const ids = Array.isArray(a.tracks) && a.tracks.length ? a.tracks.map((t: unknown) => trackOf(t).id) : undefined
+    const locked = proj().tracks.filter((t) => t.locked)
+    if ((act === 'insert' || act === 'delete') && locked.length) throw new Error(`Locked tracks cannot move along: ${locked.map((t) => t.name).join(', ')}. The user can unlock them with the lock in the track header.`)
+    if (act !== 'insert' && to <= from) throw new Error('toBar must be after fromBar (the part ends where toBar begins).')
+    let p = proj()
+    if (act === 'copy') {
+      if (num(a.atBar) === undefined) throw new Error('atBar: where the copy starts.')
+      const at = barToBeat(a.atBar), times = clamp(Math.round(Number(a.times ?? 1)), 1, 32)
+      const src = p
+      if (a.insert) { if (locked.length) throw new Error('Tracks are locked: use insert: false.'); if (at > from && at < to) throw new Error('atBar lies inside the part.'); p = insertRange(p, at, (to - from) * times) }
+      const by = a.insert && at <= from ? (to - from) * times : 0
+      for (let i = 0; i < times; i++) p = copyRange(p, from + by, to + by, at + i * (to - from), ids)
+      st.updateProject(p)
+      return { copied: `bars ${beatToBar(from)}-${beatToBar(to)}`, to: beatToBar(at), times, tracks: ids?.length ?? src.tracks.length }
+    }
+    if (act === 'insert') { const bars = Math.max(1, Math.round(Number(a.bars ?? 1))); st.updateProject(insertRange(p, from, bars * bpb())); return { inserted: bars, atBar: beatToBar(from) } }
+    if (act === 'delete') { st.updateProject(deleteRange(p, from, to)); return { deleted: `bars ${beatToBar(from)}-${beatToBar(to)}` } }
+    if (act === 'clear') { st.updateProject(clearRange(p, from, to, ids)); return { emptied: `bars ${beatToBar(from)}-${beatToBar(to)}`, tracks: ids?.length ?? p.tracks.length } }
+    throw new Error('action: copy, insert, delete or clear')
+  },
+
+  // ── the mix: measure it, take suggestions ──
+  mix_report: async (a) => {
+    const m = await import('../audio/mixAssist')
+    const r = await m.measureMix(proj(), () => undefined, saying)
+    const target = num(a.targetLufs) ?? -14
+    mixTips = m.suggest(r.stats, r.mix, target, saying)
+    const round = (v: number): number | null => (isFinite(v) ? Math.round(v * 10) / 10 : null)
+    return {
+      measuredSeconds: Math.round(r.seconds), mix: r.mix ? { lufs: round(r.mix.lufs), truePeakDb: round(r.mix.truePeak) } : null,
+      tracks: r.stats.map((x) => ({ name: x.name, role: x.role, loudnessInMixLufs: round(m.contribution(x)), shareBelow140Hz: Math.round(x.low * 100) / 100, volume: x.volume, pan: x.pan })),
+      suggestions: mixTips.map((x) => ({ id: x.id, do: x.text, why: x.why })), note: 'Measured without the effects of the tracks. Take suggestions with app_mix_apply.',
+    }
+  },
+  mix_apply: async (a) => {
+    if (!mixTips.length) throw new Error('There are no open suggestions: measure with app_mix_report first, or the mix is fine as it is.')
+    const m = await import('../audio/mixAssist')
+    const want = Array.isArray(a.ids) && a.ids.length ? mixTips.filter((x) => a.ids.includes(x.id)) : mixTips.filter((x) => x.kind !== 'info')
+    if (!want.length) throw new Error(`ids: ${mixTips.map((x) => x.id).join(', ')}`)
+    for (const x of want) m.applySuggestion(x)
+    mixTips = mixTips.filter((x) => !want.includes(x))
+    return { done: want.map((x) => x.text) }
+  },
+
+  // ── the library ──
+  list_library: async (a) => {
+    const { api } = await import('./api')
+    const q = String(a.search ?? '').toLowerCase()
+    const all = (await api.library.list()).tracks.filter((t) => t.exists && (!q || `${t.title} ${t.prompt} ${(t.tags ?? []).join(' ')} ${t.stem ?? ''}`.toLowerCase().includes(q)))
+    return { found: all.length, tracks: all.slice(0, clamp(Math.round(Number(a.limit ?? 15)), 1, 50)).map((t) => ({ title: t.title, path: t.path, seconds: Math.round(t.duration ?? 0), bpm: t.bpm ?? undefined, stem: t.stem, song: t.song, tags: t.tags?.length ? t.tags : undefined })),
+      note: 'Put one into the Studio with app_import_file (path).' }
+  },
+
   // ── transport ──
   set_bpm: (a) => HANDLERS.set_project({ bpm: a.bpm }),
   transport: async (a) => {
@@ -812,7 +978,8 @@ export function startAppBridge(): void {
           const hint = useProjectStore.getState().lockHint
           if (hint && hint !== refused) throw new Error(`The track "${hint.name}" is locked: nothing on it was changed. The user can unlock it with the lock in its header.`)
           body = { id: cmd.id, ok: true, result }
-        } catch (e) { body = { id: cmd.id, ok: false, error: (e as Error).message } }
+          noteStep(cmd.name, cmd.args ?? {}, result, true)
+        } catch (e) { body = { id: cmd.id, ok: false, error: (e as Error).message }; noteStep(cmd.name, cmd.args ?? {}, null, false) }
         await fetch(`${base}/mcp/app/result`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       } catch {
         await new Promise((res) => setTimeout(res, 3000))           // backend not running (yet): try again later

@@ -30,6 +30,9 @@ interface UIState {
   libraryTab: 'tracks' | 'stems' | 'samples'   // open tab of the Library (other views can open it on a tab)
   panelHeight: number   // the panel under the Studio (mixer, piano roll, ...): drag its top edge
   chatOpen: boolean     // the AI assistant panel on the right
+  studioChatOpen: boolean     // the assistant in the Studio: a window at the bottom centre, over everything
+  studioChatDock: 'float' | 'side'     // … or in the panel on the right, as in the other menus
+  setStudioChatDock: (d: 'float' | 'side') => void
   masterChatOpen: boolean     // the same panel in Mastering: closed until it is opened there, the equalizer needs the room
   aiTrackId?: string    // AI Instruments: the MIDI track to start with (set by the Channel tab)
   setChatOpen: (open: boolean) => void
@@ -54,8 +57,14 @@ interface UIState {
   setScroll: (x: number, y: number) => void
 }
 
-/** is the AI assistant panel open in the menu that is shown? */
-export const chatShown = (s: Pick<UIState, 'activeView' | 'chatOpen' | 'masterChatOpen'>): boolean => (s.activeView === 'mastering' ? s.masterChatOpen : s.chatOpen)
+/** the pages that show the Studio (the piano roll opens under it) */
+export const isStudio = (view: View): boolean => view === 'timeline' || view === 'piano-roll'
+type ChatState = Pick<UIState, 'activeView' | 'chatOpen' | 'masterChatOpen' | 'studioChatOpen'>
+const chatKey = (view: View): 'studioChatOpen' | 'masterChatOpen' | 'chatOpen' => (isStudio(view) ? 'studioChatOpen' : view === 'mastering' ? 'masterChatOpen' : 'chatOpen')
+/** is the AI assistant open in the menu that is shown? */
+export const chatShown = (s: ChatState): boolean => s[chatKey(s.activeView)]
+/** … and is it the window over the Studio (not the panel on the right)? */
+export const chatFloats = (s: ChatState & Pick<UIState, 'studioChatDock'>): boolean => isStudio(s.activeView) && s.studioChatDock === 'float'
 
 export const useUIStore = create<UIState>()(
   persist(
@@ -91,7 +100,10 @@ export const useUIStore = create<UIState>()(
       setCreatePrefill: (createPrefill) => set({ createPrefill }),
       chatOpen: true,
       masterChatOpen: false,
-      setChatOpen: (open) => set((s) => (s.activeView === 'mastering' ? { masterChatOpen: open } : { chatOpen: open })),
+      studioChatOpen: false,
+      studioChatDock: 'float',
+      setStudioChatDock: (studioChatDock) => set({ studioChatDock }),
+      setChatOpen: (open) => set((s) => ({ [chatKey(s.activeView)]: open })),
       setShortcutPreset: (shortcutPreset) => set({ shortcutPreset }),
       setCustomKeys: (customKeys) => set({ customKeys }),
       setPianoTool: (pianoTool) => set({ pianoTool }),

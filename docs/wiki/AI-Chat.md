@@ -1,10 +1,29 @@
 # AI Chat 💬
 
-> 📍 **In the app:** the assistant panel on the right of every page &nbsp;·&nbsp; [[Home]] &nbsp;·&nbsp; **click an option below** for the detailed description
+> 📍 **In the app:** the window at the bottom of the Studio, the panel on the right of the other pages &nbsp;·&nbsp; [[Home]] &nbsp;·&nbsp; **click an option below** for the detailed description
 
 ![AI Chat](https://raw.githubusercontent.com/pierrecinema/ai-music-studio/main/docs/screenshots/ai-chat-v1.png)
 
 The chat is the **assistant panel on the right** of every page (it is not in the left menu any more). Close it with the **×**; open it again with **✦ AI assistant** in the top bar. In [[Mastering]] it stays closed until you open it there (since 1.0.226), so that the equalizer has the whole width.
+
+### The AI window in the Studio (since 1.0.229)
+
+In the [[Studio]] the assistant is a **window at the bottom centre, over the tracks**. **✦ AI assistant** in the top bar opens it, **×** closes it. Drag it by its upper edge; a double-click there puts it back in the middle.
+
+| Button | What it does |
+| --- | --- |
+| **⚡ Actions** | ready-made tasks: build a song together, add drums, a bass line or chords, effects, an automation, a better mix, what is missing |
+| **+** | adds the selected track, the bars of the loop, or an audio or MIDI file to your question |
+| **the name of the AI** | switches between the AIs that are set up |
+| **⚙** | Settings → AI |
+| **the window with the bar at the right** | shows the assistant at the side, as in the other menus; the button in its header brings it back to the bottom |
+| **↑ / ■** | sends your question / stops the AI |
+
+**It builds in your project.** It knows the tracks, the selected track and clip, the playhead and the loop, so “this track” and “here” work. While it works, its steps are shown. When something is open, it asks a short question: click one of the answers or type your own. Below the answer, *… changes in the project* lists what it did, and **Take back** puts the project back to where it was before the answer (**Bring back** returns to it).
+
+What to ask, for example: “Build a house song with me”, “Put a filter on the pad that opens until bar 9”, “Copy the chorus to bar 33”, “Make the synth pump with the kick”, “Which key is this in? Add a bass that fits”, “Measure the mix and make it better”.
+
+How well it works depends on the model: large ones (Claude, ChatGPT, Gemini Pro) handle long orders best, small free ones do better with one task at a time.
 
 
 A music assistant for chords, lyrics, song structure, mixing tips and ideas, **that can use the app**: ask it to make a song ("make me an afro house track with female vocals") and it starts the music AI itself with the model chosen in Create music; the progress shows in the chat, and the finished song can go to the Studio with one click (it is in the Library too). It can also check a job, list LoRAs, split stems, master a track and suggest chords. Set up one or more AIs in [[Settings]] → AI:

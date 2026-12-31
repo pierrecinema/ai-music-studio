@@ -26,8 +26,12 @@ Tools: generate music, LoRAs, stems, Audio → MIDI, mastering, system info and 
 | Instruments | `app_set_instrument` (VST instrument such as `Dexed`, or a sound-pack program), `app_add_midi_effect` (for example `BlueArp`) |
 | Effects | `app_add_effect`, `app_set_effect`, `app_remove_effect` (built-in or VST, on a track or `master`), `app_plugin_params`, `app_set_plugin_param`, `app_open_plugin` |
 | Sends | `app_add_return`, `app_set_return`, `app_remove_return`, `app_set_send` |
-| Automation | `app_set_automation` (volume, pan, `send:<return>`, `effect:<effect>:<setting>`) |
-| Clips and notes | `app_add_notes`, `app_get_notes`, `app_set_notes`, `app_edit_notes` (transpose, quantize, velocity, length, delete), `app_edit_clip` (move, length, gain, fades), `app_split_clip`, `app_duplicate_clip`, `app_remove_clip` |
+| Automation | `app_set_automation` (volume, pan, `send:<return>`, `effect:<effect>:<setting>`), `app_automation_shape` (fade, ramp, swell, pulse like a sidechain, wave, gate between two bars) |
+| Writing music | `app_add_chords` ("Am F C G" in ten playing styles), `app_add_pattern` (beats and riffs as steps, `x---x---`), `app_add_notes` (also as text, `A4:1 C5:0.5`), `app_get_harmony` (key and chords of the song) |
+| Arrangement | `app_arrange` (copy, insert, delete or clear whole bars, with automation and markers) |
+| Mix | `app_mix_report` (loudness of every track, suggestions), `app_mix_apply` |
+| Library | `app_list_library` |
+| Clips and notes | `app_get_notes`, `app_set_notes`, `app_edit_notes` (transpose, quantize, velocity, length, delete), `app_edit_clip` (move, length, gain, fades), `app_split_clip`, `app_duplicate_clip`, `app_remove_clip` |
 | Audio → MIDI | `app_audio_to_midi` (a song into MIDI tracks, in the background), `app_audio_to_midi_status` |
 | Song | `app_generate_song` (song generator), `app_band_part` (drummer, bass player, guitarist; `realDrummer: false` for programmed drums), `app_add_marker`, `app_remove_marker`, `app_set_loop` |
 | Transport | `app_transport` (play, stop, pause, start, go to bar), `app_set_bpm` |

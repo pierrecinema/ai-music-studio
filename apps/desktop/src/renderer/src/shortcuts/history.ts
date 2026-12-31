@@ -59,6 +59,17 @@ export function redo(): boolean {
   return true
 }
 
+/** jumps to a state the project had: one step of its own, so Undo brings back what was there */
+export function goTo(project: Project): void {
+  const now = useProjectStore.getState().project
+  if (project === now) return
+  past.push(now)
+  if (past.length > LIMIT) past.shift()
+  future = []
+  restore(project)
+  useProjectStore.setState({ dirty: true })
+}
+
 // Called before every shortcut action: its change always becomes its own undo step
 export function markStep(): void {
   lastPush = 0

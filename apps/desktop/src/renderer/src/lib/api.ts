@@ -120,12 +120,13 @@ async function noted(failed: (status: string) => void, answer: Promise<Response>
   } catch (e) { failed('no answer'); throw e }
 }
 
-async function post<T>(path: string, body: unknown): Promise<T> {
+async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
   const failed = noteAction('POST', path, body)
   const r = await noted(failed, reach(`${await baseUrl()}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),
+    signal
   }))
   if (!r.ok) {
     const err = await r.json().catch(() => ({ detail: r.statusText }))
@@ -298,8 +299,10 @@ export const api = {
       baseUrl?: string               // provider 'local': the address of the server on this PC
       musicEngine?: string           // the music model of Create music: used when the AI makes a song
       tools?: boolean                // let the AI use the app (make songs, ...); default on
-    }) => post<{ reply: string; jobs: string[] } | string>('/ai/chat', body)
-      .then((r) => (typeof r === 'string' ? { reply: r, jobs: [] as string[] } : r)),
+      id?: string                    // names the question, for stop()
+    }, signal?: AbortSignal) => post<{ reply: string; jobs: string[]; choices?: string[] } | string>('/ai/chat', body, signal)
+      .then((r) => (typeof r === 'string' ? { reply: r, jobs: [] as string[], choices: undefined } : r)),
+    stop: (id: string) => post<{ ok: boolean }>('/ai/stop', { id }),
 
     // checks a key: the models the service offers for it
     models: (body: { provider: AIProvider; apiKey: string; baseUrl?: string }) => post<{ models: string[] }>('/ai/models', body),

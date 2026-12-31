@@ -99,6 +99,8 @@ The meter of the project (also used by the grid and the metronome). Later change
 
 Appears at the top right while the assistant panel on the right is closed; it opens the panel again ([[AI Chat]]).
 
+In the [[Studio]] it opens as a window at the bottom centre, over the tracks (since 1.0.229); in the other menus as the panel on the right. See [[AI Chat]].
+
 </details>
 
 <details>

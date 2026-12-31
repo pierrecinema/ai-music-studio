@@ -113,6 +113,7 @@ html, body, #root {
 }
 
 .app-main {
+  position: relative;           /* the AI window of the Studio floats inside it */
   flex: 1;
   min-width: 0;                 /* a wide toolbar wraps instead of pushing the effect rack and the AI panel out of the window */
   overflow: hidden;

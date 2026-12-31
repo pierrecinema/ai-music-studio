@@ -157,6 +157,7 @@ export interface AIMessage {
   content: string
   choices?: string[]          // the AI asked back: answers to click
   steps?: Array<{ kind: string; what: string; ok: boolean }>   // what it changed in the project (lib/aiSteps.ts)
+  failed?: boolean            // no answer but an error of the service: "Try again" stands below it
   timestamp: number
 }
 

@@ -109,6 +109,8 @@ async def chat(req: ChatRequest):
         msg = NO_ANSWER if _took_too_long(e) else _provider_error(e)
         if getattr(e, "status_code", 0) in (413, 429) and req.provider not in ("ollama", "local"):
             msg = f"{LIMIT_REACHED} ({msg})"
+        elif getattr(e, "status_code", 0) in BUSY and req.provider not in ("ollama", "local", "custom"):
+            msg = f"{OVERLOADED} ({msg})"
         if ctx["jobs"]:                      # a song was started before the error: the app still shows it
             return {"reply": f"The song has started (it shows below and lands in the Library). The AI could not finish its answer: {msg}",
                     "jobs": ctx["jobs"]}
@@ -144,6 +146,13 @@ def _provider_error(e: Exception) -> str:
 
 LIMIT_REACHED = "The limit of this AI service is reached for now. Wait a minute or switch to another AI."
 NO_ANSWER = "This AI did not answer in time. Its server may be overloaded: try again later, or choose another model or another AI."
+OVERLOADED = "The server of this AI is overloaded right now. The app has already tried several times. Try again in a moment or go on with another AI."
+EMPTY_ANSWER = "This AI sent an empty answer. Try again or go on with another AI."
+NO_WORDS = "The AI is finished, but wrote nothing about it. Look at what has changed in the project."
+NUDGE = ("Your last answer was empty. If something of my request is still missing, do it now with the tools; "
+         "otherwise tell me in one or two short sentences what you did.")
+BUSY = (500, 502, 503, 504, 529)       # the server of the service has a problem of its own, mostly for moments only
+BUSY_WAITS = (4, 10, 20)               # seconds between the tries
 OLLAMA_URL = "http://127.0.0.1:11434/v1"
 LOCAL_URL = "http://127.0.0.1:1234/v1"
 
@@ -154,6 +163,20 @@ def _patience(provider: str) -> float:
     if provider in ("ollama", "local", "custom"):
         return 600
     return 300 if ai_providers.is_short(provider) else 180
+
+
+async def _ask_service(call, wait: float, ctx: dict | None):
+    """One request to a service. While its server is overloaded the app waits and tries again instead of giving up."""
+    for pause in (*BUSY_WAITS, None):
+        try:
+            return await asyncio.wait_for(call(), wait)
+        except Exception as e:  # noqa: BLE001 - everything else is for the caller
+            if pause is None or getattr(e, "status_code", 0) not in BUSY:
+                raise
+            for _ in range(4):                      # in pieces: Stop works while waiting
+                await asyncio.sleep(pause / 4)
+                if _is_stopped(ctx):
+                    raise
 
 
 def _took_too_long(e: Exception) -> bool:
@@ -290,20 +313,34 @@ def _asked(text: str, args: dict, ctx: dict) -> str:
     return "\n\n".join(x for x in (text.strip(), question if question not in text else "") if x)
 
 
+def _nothing_said(ctx: dict | None) -> str:
+    """An empty answer even after asking again: fine when the AI did something, otherwise an error with a way on."""
+    if ctx and ctx.get("ran"):
+        return NO_WORDS
+    raise RuntimeError(EMPTY_ANSWER)
+
+
 async def _claude_chat(api_key: str, model: str, messages: list[Message], system: str, ctx: dict | None = None) -> str:
     import anthropic
     client = anthropic.AsyncAnthropic(api_key=api_key)
     msgs: list[dict] = [{"role": m.role, "content": m.content} for m in messages]
     tools = [{"name": t["name"], "description": t["description"], "input_schema": t["inputSchema"]} for t in _tool_list()] if ctx is not None else None
+    empty = 0
     for _ in range(STEPS):
         if _is_stopped(ctx):
             return STOPPED
         kw = {"model": model, "max_tokens": 4000, "system": system, "messages": msgs}
         if tools:
             kw["tools"] = tools
-        response = await client.messages.create(**kw)
+        response = await _ask_service(lambda: client.messages.create(**kw), _patience("claude"), ctx)       # noqa: B023
         uses = [b for b in response.content if getattr(b, "type", "") == "tool_use"]
         said = "".join(getattr(b, "text", "") for b in response.content if getattr(b, "type", "") == "text")
+        if not uses and not said.strip():
+            if empty < 2:
+                empty += 1
+                msgs.append({"role": "user", "content": NUDGE})
+                continue
+            return _nothing_said(ctx)
         if not uses or ctx is None:
             return said
         msgs.append({"role": "assistant", "content": [b.model_dump() for b in response.content]})
@@ -329,19 +366,19 @@ async def _openai_chat(api_key: str, model: str, messages: list[Message], system
     msgs.extend({"role": m.role, "content": m.content} for m in (messages[-8:] if short else messages))
     every = _tool_list() if ctx is not None else []
     shown = ai_providers.start_tools(every) if short else every
-    again, limit = 0, "max_tokens"
+    # a service with small limits counts the longest possible answer as used
+    again, empty, limit, longest = 0, 0, "max_tokens", 1500 if short else 4000
     for _ in range(STEPS):
         if _is_stopped(ctx):
             return STOPPED
-        # a service with small limits counts the longest possible answer as used
-        kw = {"model": model, limit: 1500 if short else 4000, "messages": msgs}
+        kw = {"model": model, limit: longest, "messages": msgs}
         if shown:
             kw["tools"] = [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["inputSchema"]}}
                            for t in shown]
         if effort:
             kw["reasoning_effort"] = effort
         try:
-            response = await asyncio.wait_for(client.chat.completions.create(**kw), wait)      # trying again included
+            response = await _ask_service(lambda: client.chat.completions.create(**kw), wait, ctx)      # noqa: B023
         except Exception as e:  # noqa: BLE001
             if effort and getattr(e, "status_code", 0) == 400 and any(w in _whole_error(e).lower() for w in ("reasoning", "thinking")):
                 effort = None              # this model has no such setting
@@ -356,6 +393,16 @@ async def _openai_chat(api_key: str, model: str, messages: list[Message], system
             continue
         msg = response.choices[0].message
         calls = getattr(msg, "tool_calls", None) or []
+        said = (msg.content or "").strip()
+        if response.choices[0].finish_reason == "length" and longest < 6000 and (calls or not said):
+            longest *= 2                   # thinking used up the space: the answer or the tool call was cut off
+            continue
+        if not calls and not said:
+            if empty < 2:
+                empty += 1
+                msgs.append({"role": "user", "content": NUDGE})
+                continue
+            return _nothing_said(ctx)
         if not calls or ctx is None:
             return msg.content or ""
         # the assistant turn goes back exactly as it came, extra fields included: Gemini 3 attaches a "thought

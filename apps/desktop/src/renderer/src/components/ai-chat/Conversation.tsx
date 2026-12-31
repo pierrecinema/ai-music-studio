@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { tr, trf } from '../../i18n/tr'
 import type { AIStep } from '../../lib/aiSteps'
-import { useAIStore } from '../../stores/ai.store'
+import { providerInfo } from '../../lib/aiProviders'
+import { readyProviders, useAIStore } from '../../stores/ai.store'
 import { useAssistant } from '../../stores/assistant.store'
 import { useMusicJob } from '../../stores/musicJob.store'
 import { useProjectStore } from '../../stores/project.store'
@@ -40,7 +41,8 @@ function Working(): React.ReactElement | null {
 export function Conversation(): React.ReactElement {
   const messages = useAIStore((s) => s.messages)
   const isThinking = useAIStore((s) => s.isThinking)
-  const { noKey, setNoKey, jobId, steps, before, after, send, takeBack } = useAssistant()
+  const ai = useAIStore()
+  const { noKey, setNoKey, jobId, steps, before, after, send, retry, takeBack } = useAssistant()
   const project = useProjectStore((s) => s.project)
   const job = useMusicJob((s) => s.job)
   const shownJob = job && job.id === jobId ? job : null
@@ -71,9 +73,13 @@ export function Conversation(): React.ReactElement {
                 {msg.steps.map((s, k) => <div key={k} style={stepLine}>✓ {stepText(s)}</div>)}
               </details>
             )}
-            {last && !isThinking && (!!msg.choices?.length || canTakeBack) && (
+            {last && !isThinking && (!!msg.choices?.length || msg.failed || canTakeBack) && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {msg.choices?.map((c) => <button key={c} className="btn btn-primary" style={{ fontSize: 11 }} onClick={() => send(c)}>{c}</button>)}
+                {msg.failed && <button className="btn btn-primary" style={{ fontSize: 11 }} onClick={() => retry()}>↻ {trf('Try again with {ai}', { ai: tr(providerInfo(ai.provider).short) })}</button>}
+                {msg.failed && readyProviders(ai).filter((p) => p !== ai.provider).map((p) => (
+                  <button key={p} className="btn btn-ghost" style={{ fontSize: 11 }} title={tr('The same question to this AI. It answers from now on.')} onClick={() => retry(p)}>{trf('Go on with {ai}', { ai: tr(providerInfo(p).short) })}</button>
+                ))}
                 {canTakeBack && <button className="btn btn-ghost" style={{ fontSize: 11 }} onClick={takeBack}
                   title={tr('The project as it was before this answer. Your own Undo (Ctrl+Z) works as well.')}>{undone ? `↷ ${tr('Bring back')}` : `↶ ${tr('Take back')}`}</button>}
               </div>

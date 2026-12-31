@@ -2768,7 +2768,6 @@
  "Create a key": "Criar uma chave",
  "Enter a key first": "Insira primeiro uma chave",
  "Free level with limits per minute and per day. A good first choice for working in the Studio.": "Nível grátis com limites por minuto e por dia. Uma boa primeira escolha para trabalhar no Estúdio.",
- "Free, on this PC, no key": "Grátis, neste PC, sem chave",
  "From Europe. Whether a new account can be used for free here depends on its plan: Mistral has changed this several times.": "Da Europa. Se uma conta nova pode ser usada aqui de graça depende do plano: a Mistral mudou isso várias vezes.",
  "GLM 4.7 Flash (free)": "GLM 4.7 Flash (grátis)",
  "GLM 4.7 Flash is free, the larger models cost money.": "O GLM 4.7 Flash é grátis, os modelos maiores são pagos.",
@@ -2931,5 +2930,19 @@
  "It works: {n} models, \"{m}\" answers after {s} s": "Funciona: {n} modelos, \"{m}\" responde em {s} s",
  "The key is right, but the model \"{m}\" gives no answer. Choose another one.": "A chave está certa, mas o modelo \"{m}\" não responde. Escolha outro.",
  "This AI did not answer in time. Its server may be overloaded: try again later, or choose another model or another AI.": "Esta IA não respondeu a tempo. O servidor dela pode estar sobrecarregado: tente mais tarde ou escolha outro modelo ou outra IA.",
- "Asks the service for its models, and the chosen model for one word.": "Pede ao serviço os seus modelos e uma palavra ao modelo escolhido."
+ "Asks the service for its models, and the chosen model for one word.": "Pede ao serviço os seus modelos e uma palavra ao modelo escolhido.",
+ "FREE": "GRÁTIS",
+ "CREDIT": "CRÉDITO",
+ "PAID": "PAGO",
+ "On this PC, no key": "Neste PC, sem chave",
+ "Creating the key costs nothing. Each service has limits per minute, day or month.": "Criar a chave não custa nada. Cada serviço tem limites por minuto, dia ou mês.",
+ "Runs without internet and without limits, but needs a fast computer.": "Funciona sem internet e sem limites, mas precisa de um computador rápido.",
+ "Free only at first or only with some plans, then paid.": "Grátis só no começo ou só em alguns planos, depois pago.",
+ "You pay the service for what you use.": "Você paga ao serviço o que usar.",
+ "The server of this AI is overloaded right now. The app has already tried several times. Try again in a moment or go on with another AI.": "O servidor desta IA está sobrecarregado agora. O app já tentou várias vezes. Tente de novo daqui a pouco ou continue com outra IA.",
+ "This AI sent an empty answer. Try again or go on with another AI.": "Esta IA enviou uma resposta vazia. Tente de novo ou continue com outra IA.",
+ "The AI is finished, but wrote nothing about it. Look at what has changed in the project.": "A IA terminou, mas não escreveu nada sobre isso. Veja o que mudou no projeto.",
+ "Try again with {ai}": "De novo com {ai}",
+ "Go on with {ai}": "Continuar com {ai}",
+ "The same question to this AI. It answers from now on.": "A mesma pergunta para esta IA. Ela responde a partir de agora."
 }

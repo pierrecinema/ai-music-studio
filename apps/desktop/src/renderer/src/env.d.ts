@@ -65,6 +65,7 @@ declare global {
     api: {
       platform?: string                             // "win32" | "linux" | "darwin"
       windowButtons: {                              // Linux: the page draws the window buttons itself
+        colors: (signs: string, light: boolean) => Promise<void>       // Windows: the signs of its own buttons
         press: (what: 'minimize' | 'maximize' | 'close' | 'state') => Promise<boolean>
         onMaximized: (cb: (on: boolean) => void) => () => void
       }

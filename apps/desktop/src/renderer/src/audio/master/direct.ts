@@ -7,6 +7,8 @@ import { BiquadBank, CompressorCore, DynEqCore, LimiterCore, MultibandCore, Satu
 import type { Chain } from './chain'
 
 export const DIRECT_GEQ_FREQS = [30, 60, 120, 250, 500, 1000, 2000, 3500, 6000, 10000, 14000, 18000]
+export const DIRECT_GEQ_FREQS_34 = [20, 25, 30, 37, 46, 57, 70, 86, 105, 130, 160, 200, 250, 300, 375, 460, 570, 700, 865, 1070, 1300, 1600, 2000, 2500,
+  3000, 3750, 4600, 5700, 7000, 8600, 10500, 13000, 16000, 20000]
 const GEQ_RANGE = 12
 const BLOCK = 128                                     // the block of the live chain: the cores smooth their settings per block
 
@@ -72,10 +74,10 @@ function buildStages(chain: Chain, sr: number): Stage[] | null {
     if (slot.type === 'vst') { if (slot.p.vst) return null; continue }
     if (!slot.on) continue                                                 // a switched-off slot passes the sound through
     if (slot.type === 'geq') {
-      const coefs: Coef[] = []
+      const coefs: Coef[] = [], freqs = slot.p.g.length === DIRECT_GEQ_FREQS_34.length ? DIRECT_GEQ_FREQS_34 : DIRECT_GEQ_FREQS
       slot.p.g.forEach((g, i) => {
         const gg = Math.max(-GEQ_RANGE, Math.min(GEQ_RANGE, g ?? 0))
-        if (gg !== 0) coefs.push(biquadCoef('peaking', DIRECT_GEQ_FREQS[i], slot.p.q, gg, sr))
+        if (gg !== 0) coefs.push(biquadCoef('peaking', freqs[i], slot.p.q, gg, sr))
       })
       const out = Math.pow(10, (slot.p.outDb ?? 0) / 20)
       if (coefs.length || out !== 1) stages.push(biquadStage(coefs, out))

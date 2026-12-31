@@ -1,10 +1,11 @@
-import { useUIStore } from '../../stores/ui.store'
+import { chatShown, useUIStore } from '../../stores/ui.store'
 import { tr } from '../../i18n/tr'
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAudioStore } from '../../stores/audio.store'
 import { useProjectStore } from '../../stores/project.store'
-import { masterLevel, pause, play, stopByChoice } from '../../audio/engine'
+import { pause, play, stopByChoice } from '../../audio/engine'
+import { meterFall, meterLength, outputLevels, useListenVolume } from '../../audio/listen'
 import { startAnyRecording } from '../../audio/midiRecord'
 import { nextWriteMode, useAutoWrite } from '../../audio/autoWrite'
 import { setStopMode, stopMode, type StopMode } from '../../audio/transport'
@@ -33,32 +34,41 @@ function WindowButtons(): React.ReactElement {
   )
 }
 
-// Level meter of the master output: real peaks from the audio engine, with a short fall-back
-function LevelMeter(): React.ReactElement {
-  const [level, setLevel] = useState(0)
-  const { isPlaying } = useAudioStore()
-
+// The volume you listen at and, above it, how loud it is, left and right, from green to red: for everything that plays in the app
+function Volume(): React.ReactElement {
+  const { volume, setVolume } = useListenVolume()
+  const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (!isPlaying) { setLevel(0); return }
-    let raf = 0
-    let held = 0
-    const loop = (): void => {
-      held = Math.max(masterLevel(), held * 0.9)
-      setLevel(held)
-      raf = requestAnimationFrame(loop)
+    const shown = [0, 0]
+    let raf = 0, last = performance.now()
+    const draw = (now: number): void => {
+      const seconds = Math.min(0.2, (now - last) / 1000)
+      last = now
+      outputLevels().forEach((p, side) => {
+        const next = meterFall(shown[side], meterLength(p), seconds)
+        const bar = box.current?.children[side] as HTMLElement | undefined
+        if (bar && next !== shown[side]) bar.style.setProperty('--level', next.toFixed(3))
+        shown[side] = next
+      })
+      raf = requestAnimationFrame(draw)
     }
-    raf = requestAnimationFrame(loop)
+    raf = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(raf)
-  }, [isPlaying])
-
-  const bars = 8
+  }, [])
   return (
-    <div title={tr('Master level')} style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 18, padding: '0 4px' }}>
-      {Array.from({ length: bars }, (_, i) => {
-        const on = level * bars > i + 0.2
-        const hot = i >= bars - 1 ? 'var(--red)' : i >= bars - 3 ? 'var(--yellow)' : 'var(--green)'
-        return <div key={i} style={{ width: 3, height: `${30 + (i / bars) * 70}%`, background: on ? hot : 'var(--bg-elevated)', borderRadius: 1 }} />
-      })}
+    <div className="tb-section tb-volume">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="var(--text-muted)">
+        <path d="M1 5h3l4-3v10l-4-3H1V5z"/>
+        <path d="M9.5 4.5c1 1 1.5 1.5 1.5 2.5s-.5 1.5-1.5 2.5" stroke="var(--text-muted)" strokeWidth="1.2" fill="none" strokeLinecap="round"/>
+        <path d="M11.5 2.5c1.5 1.5 2 3 2 4.5s-.5 3-2 4.5" stroke="var(--text-secondary)" strokeWidth="1.2" fill="none" strokeLinecap="round" opacity="0.5"/>
+      </svg>
+      <div className="tb-loud">
+        <div className="tb-meter" ref={box} title={tr('Level, left and right')}><i /><i /></div>
+        <input type="range" min={0} max={1} step={0.01} value={volume} aria-label={tr('Volume')}
+          title={tr('Volume of everything the app plays. It does not change your song: an export uses the master fader of the mixer.')}
+          onChange={(e) => setVolume(parseFloat(e.target.value))} onDoubleClick={() => setVolume(1)} />
+      </div>
+      <span className="tb-percent">{Math.round(volume * 100)}%</span>
     </div>
   )
 }
@@ -95,12 +105,12 @@ const STOP_LABEL: Record<StopMode, string> = {
 }
 
 export function TopBar(): React.ReactElement {
-  const chatOpen = useUIStore((s) => s.chatOpen)
+  const chatOpen = useUIStore(chatShown)
   const setChatOpen = useUIStore((s) => s.setChatOpen)
   const { t } = useTranslation()
   const {
     isPlaying, isRecording, bpm, loading,
-    setBpm, masterVolume, setMasterVolume,
+    setBpm,
     toggleMetronome, metronomeEnabled
   } = useAudioStore()
   const project = useProjectStore((s) => s.project)
@@ -142,7 +152,7 @@ export function TopBar(): React.ReactElement {
   }
 
   return (
-    <header className="app-topbar" style={{ padding: '0 8px', gap: 0 }}>
+    <header className={`app-topbar${window.api?.platform === 'win32' ? ' windows' : ''}`} style={{ padding: '0 8px', gap: 0 }}>
 
       {/* Logo — no-drag region */}
       <div className="tb-section" style={{ marginRight: 4 }}>
@@ -300,11 +310,6 @@ export function TopBar(): React.ReactElement {
         </button>
       </div>
 
-      {/* Level meters */}
-      <div className="tb-section" style={{ marginLeft: 4 }}>
-        <LevelMeter />
-      </div>
-
       {/* Spacer */}
       <div style={{ flex: 1, WebkitAppRegion: 'drag' } as React.CSSProperties} />
 
@@ -322,28 +327,13 @@ export function TopBar(): React.ReactElement {
       )}
 
       {/* Project name */}
-      <div className="tb-section" style={{ color: 'var(--text-muted)', fontSize: 11 }}>
+      <div className="tb-section tb-project">
         {dirty ? '• ' : ''}{project.name === 'Untitled Project' ? tr('Untitled Project') : project.name}
       </div>
 
       <div className="tb-divider" />
 
-      {/* Master volume */}
-      <div className="tb-section tb-volume">
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="var(--text-muted)">
-          <path d="M1 5h3l4-3v10l-4-3H1V5z"/>
-          <path d="M9.5 4.5c1 1 1.5 1.5 1.5 2.5s-.5 1.5-1.5 2.5" stroke="var(--text-muted)" strokeWidth="1.2" fill="none" strokeLinecap="round"/>
-          <path d="M11.5 2.5c1.5 1.5 2 3 2 4.5s-.5 3-2 4.5" stroke="var(--text-secondary)" strokeWidth="1.2" fill="none" strokeLinecap="round" opacity="0.5"/>
-        </svg>
-        <input
-          type="range" min={0} max={1} step={0.01}
-          value={masterVolume}
-          onChange={e => setMasterVolume(parseFloat(e.target.value))}
-        />
-        <span style={{ fontSize: 10, color: 'var(--text-muted)', minWidth: 28, textAlign: 'right' }}>
-          {Math.round(masterVolume * 100)}%
-        </span>
-      </div>
+      <Volume />
 
       {stopMenu && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 3000 }} onMouseDown={() => setStopMenu(null)} onContextMenu={(e) => { e.preventDefault(); setStopMenu(null) }}>
@@ -361,8 +351,8 @@ export function TopBar(): React.ReactElement {
         </div>
       )}
 
-      {/* Right window drag padding (Windows draws its buttons there) */}
-      {window.api?.platform === 'linux' ? <WindowButtons /> : <div style={{ width: 80, WebkitAppRegion: 'drag' } as React.CSSProperties} />}
+      {/* Windows draws its own buttons over the page: the room they need */}
+      {window.api?.platform === 'linux' ? <WindowButtons /> : <div className="tb-native" />}
     </header>
   )
 }

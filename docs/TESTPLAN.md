@@ -2607,3 +2607,14 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 4. „Echter Schlagzeuger“ ausschalten und Schritt 2 wiederholen: Auch hier klingt jeder Take anders.
 5. Stil „Trap“, „Tech House“ und „Metal“: jeweils drei Takes anhören, jeder ist anders.
 6. „Bassist“ und „Gitarrist“ anklicken: Auch dort ändert „Take“ das, was gespielt wird.
+
+## 291. Version 1.0.226: Countdown mit deiner Stimme, Equalizer mit 34 Bändern, Lautstärke oben
+
+1. Links im Menü „Bibliothek“ öffnen, einen Song abspielen: Oben rechts in der Leiste schlagen zwei Reihen (links und rechts) von Grün bis Rot aus.
+2. Den Regler darunter ziehen: Der Song wird sofort leiser oder lauter. Doppelklick auf den Regler: wieder 100 %.
+3. Dasselbe in „Mastering“ und „Stems“ mit einem laufenden Song.
+4. „Einstellungen“ → „Darstellung“: nacheinander die drei Designs wählen. Die drei Fensterknöpfe oben rechts (Minimieren, Vollbild, Schliessen) haben die Farbe der Leiste.
+5. „Mastering“ öffnen und einen Song laden: Der AI-Assistent ist zu, der Equalizer nutzt die ganze Breite. Über der Kurve stehen 18 Vorlagen.
+6. „Techno“ anklicken, dann neben dem Titel auf „34“: Die Kurve bleibt, es sind jetzt 34 Fader. Auf „12“: Die alten Fader sind wieder da.
+7. Bei laufendem Song zwischen „12“ und „34“ wechseln: Der Klang bleibt praktisch gleich.
+8. „Musik erstellen“: den Countdown nochmals mit deiner Stimme erstellen (gleicher Prompt, gleiche Lyrics). Die Stimme liegt jetzt tiefer und näher bei dir. Das Protokoll sagt „spoken or called out: moved by … semitones“.

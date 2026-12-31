@@ -565,7 +565,7 @@ def _revoice(job: dict, wav: str, req: GenerateMusicRequest, label: str, warning
         revoice.revoice(wav, req.singer_voice, req.singer_steps or revoice.default_steps,
                         lambda p, t: _stage(job, "finish", f"{label}{name} sings: {t}", int(p * 10), 1000),
                         lambda: bool(job.get("cancel")), words=_style_words(req.prompt, req.tags),
-                        new_song=not req.key and not req.source_track)
+                        new_song=not req.key and not req.source_track, lyrics=req.lyrics or "")
     except Exception as e:  # noqa: BLE001
         warnings.append(f"The song could not be sung by {name}: {e} The song keeps the voice of the music model.")
     return wav
@@ -1730,7 +1730,7 @@ def _run_revoice(job_id: str, req: RevoiceRequest, voices: list[str]) -> None:
 
                 try:
                     mixed = revoice.sing_with(v, vocals, music, sr, (lambda: revoice.preview_steps(req.steps)) if req.mode == "preview" else req.steps, excerpt, report, lambda: bool(job.get("cancel")),
-                                              words=_style_words(meta.get("prompt", ""), meta.get("tags")))
+                                              words=_style_words(meta.get("prompt", ""), meta.get("tags")), lyrics=meta.get("lyrics") or "")
                 except Exception as e:  # noqa: BLE001 - the other voices are still tried
                     if job.get("cancel"):
                         break

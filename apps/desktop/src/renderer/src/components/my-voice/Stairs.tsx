@@ -124,6 +124,7 @@ export function Stairs({ notes, speaking, device, takes, level, onLevel, onTake,
     audio.current?.pause()
     if (!list.length) return
     const a = new Audio(list[0].url)
+    void applyOutput(a)
     audio.current = a
     a.onended = () => { if (audio.current === a) hearTakes(list.slice(1)) }
     void a.play()

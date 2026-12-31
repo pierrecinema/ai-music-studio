@@ -2726,5 +2726,15 @@
  "Room": "Ambiente",
  "A little room around the instrument. 0 %: dry. For other sounds add the effect Reverb below.": "Un po’ di ambiente intorno allo strumento. 0 %: asciutto. Per altri suoni aggiungi sotto l’effetto riverbero.",
  "Another take: another groove and other fills. A running preview goes on with the new take.": "Nuova take: un altro groove e altri fill. Un’anteprima in corso continua con la nuova take.",
- "The take before": "La take precedente"
+ "The take before": "La take precedente",
+ "Level, left and right": "Livello, sinistra e destra",
+ "Volume of everything the app plays. It does not change your song: an export uses the master fader of the mixer.": "Volume di tutto ciò che l'app riproduce. Non cambia il tuo brano: per l'esportazione conta il fader master del mixer.",
+ "EQUALIZER · 34 BANDS": "EQUALIZZATORE · 34 BANDE",
+ "34 bands": "34 bande",
+ "Equalizer (12 or 34 bands)": "Equalizzatore (12 o 34 bande)",
+ "Classical": "Classica",
+ "Latin": "Latin",
+ "Trance": "Trance",
+ "Hip-hop": "Hip-hop",
+ "12 bands to shape the sound quickly, 34 narrow bands to work on single spots. Your curve is taken over; from 34 to 12 only its rough shape is left.": "12 bande per modellare rapidamente il suono, 34 bande strette per lavorare su singoli punti. La tua curva viene ripresa; da 34 a 12 resta solo la sua forma generale."
 }

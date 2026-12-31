@@ -254,6 +254,14 @@ State at the end of 01.12.2026 (owner's tests on the Radeon R9 290, 4 GB, Vulkan
 
 ## Linux (owner, 30.11.2026)
 
+- **Installation fails on new distributions (#522, found 31.12.2026, fix proposed to the owner):** with Python 3.13+ only and `/tmp` in memory
+  (Ubuntu 26.04) `installStandalonePython()` cannot move the unpacked Python into the app's data (`renameSync` across drives: EXDEV). The error is
+  not logged, `installGroups()` goes on with Python 3.14, `python3 -m venv` fails without `ensurepip` and leaves a half environment, and the backend
+  then ends with "No module named 'fastapi'". Fix: unpack next to the target folder (or copy), stop with the reason instead of going on, do not take a
+  half environment for a finished one, new text for Python in the setup window. Workaround (tested): start the AppImage with `TMPDIR=~/ams-tmp`.
+- Seen at the same time: Electron 29 draws no window buttons on Linux (`titleBarOverlay`), so there is no minimise / maximise / close; the report
+  header says "Windows:" on every system.
+
 - Supporter: UncleAndy (PRs #201 merged as #204, #203 open, third PR with build / release workflow / Nix files follows). He tests Linux himself; the owner has no Linux machine.
 - Rules agreed: **Windows stays the main release** and starts as today. The Linux build is an **extra, separate job** that attaches its AppImage to the same release: if it fails, Windows is still out. The in-app updater stays Windows-only until that exists.
 - Linux code stays behind the platform switch (`apps/desktop/src/main/platform.ts`). Every Linux PR that touches Windows code paths (like the two installer fixes: unzip, torchvision) is read in the diff and tested on Windows before the merge.

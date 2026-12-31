@@ -4,6 +4,8 @@
 // Everything here is deterministic for a given seed, so a part can be made again the same way.
 import type { Note } from '../types'
 import grooves from './drum-grooves.json'
+import { BASS_LINES, GUITAR_LINES, lineOf } from './bandLines'
+import { BAND_FILLS, CLUB_FILLS, MORE_GROOVES, patternBar } from './drumPatterns'
 
 export type Quality = 'maj' | 'min' | '7' | 'maj7' | 'min7' | 'dim' | 'sus4' | '5'
 export interface Chord { root: number; quality: Quality; beat: number; length: number }   // root 0..11 (C = 0), beats
@@ -188,10 +190,14 @@ const GROOVES: Record<DrumStyle, { base: Lane[]; busy: Lane[]; hat: 'eighths' | 
   reggae: { base: [[DRUM.kick, [8], 108], [DRUM.rim, [8], 95]], busy: [[DRUM.open, [14], 65]], hat: 'eighths' },
 }
 
+const CLUB: DrumStyle[] = ['house', 'techhouse', 'afrohouse', 'trap', 'reggaeton', 'dnb'], FOUR_FLOOR: DrumStyle[] = ['house', 'techhouse', 'afrohouse', 'disco']
+/** how many different grooves the programmed drummer has for a style */
+export const drumGrooves = (style: DrumStyle): number => MORE_GROOVES[style].length + 1
+
 export interface DrumOptions extends PlayOptions {
   style: DrumStyle; fills?: 0 | 4 | 8; crashOnFirst?: boolean
   real?: boolean                  // play recordings of real drummers where the style has them (see realDrummers)
-  take?: number                   // which drummer plays (default: the seed), so that all parts of a song have the same one
+  take?: number                   // which drummer or groove plays (default: the seed), so that all parts of a song have the same one
 }
 
 // ── real drummers ──
@@ -200,20 +206,44 @@ export interface DrumOptions extends PlayOptions {
 
 interface GrooveTake { id: string; bpm: number; swung: boolean; phrases: Array<{ fill: boolean; bars: number[][] }> }
 const REAL_TAKES = grooves.styles as unknown as Record<string, GrooveTake[]>
-// house is played by the disco drummer (a straight kick on all four beats)
-const REAL_STYLE: Partial<Record<DrumStyle, string>> = { rock: 'rock', pop: 'pop', hiphop: 'hiphop', funk: 'funk', disco: 'disco', house: 'disco', ballad: 'ballad', jazz: 'jazz', bossa: 'bossa', reggae: 'reggae' }
-/** how many recorded drummers a style has (0: it is played from patterns) */
-export const realDrummers = (style: DrumStyle): number => REAL_TAKES[REAL_STYLE[style] ?? '']?.length ?? 0
+const REAL_STYLES: DrumStyle[] = ['rock', 'pop', 'hiphop', 'funk', 'disco', 'house', 'ballad', 'jazz', 'bossa', 'reggae']
+interface Player { take: GrooveTake; four?: boolean; gain?: number }   // gain: brings a very quiet or loud recording near the others of its style
+/** the players of a style. There are few recordings of disco and none of house: straight pop and funk drummers join in, with the
+ *  kick on all four beats; pop has straight rock drummers too */
+const power = (t: GrooveTake): number => { let sum = 0, bars = 0; for (const p of t.phrases) for (const b of p.bars) { bars++; for (let k = 2; k < b.length; k += 3) sum += b[k] ** 2 } return Math.sqrt(sum / bars) }
+const levelled = (list: Player[]): Player[] => {
+  const middle = list.map((x) => power(x.take)).sort((a, b) => a - b)[Math.floor(list.length / 2)]
+  return list.map((x) => ({ ...x, gain: Math.max(0.85, Math.min(1.5, middle / power(x.take))) }))
+}
+const PLAYERS: Partial<Record<DrumStyle, Player[]>> = Object.fromEntries(REAL_STYLES.map((style): [DrumStyle, Player[]] => {
+  const straight = (name: string, bpm: number): GrooveTake[] => REAL_TAKES[name].filter((t) => !t.swung && t.bpm >= bpm)
+  if (style === 'disco' || style === 'house') return [style, levelled([...REAL_TAKES.disco.map((take) => ({ take })), ...[...straight('funk', 95), ...straight('pop', 95)].map((take) => ({ take, four: true }))])]
+  return [style, levelled([...REAL_TAKES[style], ...(style === 'pop' ? straight('rock', 105).slice(2, 7) : [])].map((take) => ({ take })))]
+}))
+/** how many takes of recorded drummers a style has (0: it is played from patterns) */
+export const realDrummers = (style: DrumStyle): number => PLAYERS[style]?.length ?? 0
 /** CC BY 4.0 asks everybody who publishes a song with these drums to name the source */
 export const DRUM_CREDIT = 'Drum grooves: Groove MIDI Dataset, Google LLC, CC BY 4.0 (adapted)'
 
+const loudness = (p: { bars: number[][] }): number => { let sum = 0, n = 0; for (const b of p.bars) for (let k = 2; k < b.length; k += 3) { sum += b[k]; n++ } return sum / Math.max(1, n) }
+/** a bar with the kick on all four beats instead of its own kicks */
+function onFour(bar: number[]): number[] {
+  const hits: number[][] = [0, 1, 2, 3].map((beat) => [beat * grooves.ticks, DRUM.kick, 108])
+  for (let k = 0; k < bar.length; k += 3) if (bar[k + 1] !== DRUM.kick) hits.push([bar[k], bar[k + 1], bar[k + 2]])
+  return hits.sort((a, b) => a[0] - b[0]).flat()
+}
+
 function realDrummer(o: DrumOptions): BandNote[] {
-  const takes = REAL_TAKES[REAL_STYLE[o.style]!]
+  const players = PLAYERS[o.style]!
   const seed = Math.max(0, Math.round(o.seed ?? 1)), who = Math.max(0, Math.round(o.take ?? seed))
-  const take = takes[who % takes.length]
-  const vary = Math.floor(seed / takes.length)                      // the same drummer again: other bars of the groove and other fills
+  const { take, four, gain = 1 } = players[who % players.length]
+  const lap = Math.floor(who / players.length)                      // all have played: another phrase of theirs, every second time on the ride instead of the hats
+  const vary = Math.floor(seed / players.length)                    // the same drummer again: other bars of the groove and other fills
   const intensity = Math.max(0, Math.min(1, o.intensity ?? 0.5))
-  const phrase = take.phrases[take.phrases.length > 2 ? (intensity < 0.5 ? 0 : intensity < 0.75 ? 1 : 2) : intensity < 0.6 ? 0 : take.phrases.length - 1]
+  const wanted = take.phrases.length > 2 ? (intensity < 0.5 ? 0 : intensity < 0.75 ? 1 : 2) : intensity < 0.6 ? 0 : take.phrases.length - 1
+  const phrase = take.phrases[(wanted + lap) % take.phrases.length]
+  const level = gain * (lap ? loudness(take.phrases[wanted]) / loudness(phrase) : 1)   // as loud as the phrase that belongs to this intensity
+  const onRide = lap % 2 === 1 && !take.phrases.some((p) => p.bars.some((b) => b.some((v, k) => k % 3 === 1 && v === DRUM.ride)))
   const fills = [phrase, ...take.phrases.filter((p) => p !== phrase)].filter((p) => p.fill).map((p) => p.bars[7])
   const crash = !['jazz', 'bossa', 'reggae'].includes(o.style)      // those keep the cymbals of the recording
   const loose = Math.min(1.6, Math.max(0, o.humanize ?? 0.3) / 0.3) // Feel: 0 on the grid, 30 % as it was played, more is looser
@@ -228,7 +258,8 @@ function realDrummer(o: DrumOptions): BandNote[] {
     if (i > 0 && i < 7) i = 1 + ((i - 1 + vary) % 6)
     if (i === 0 && (bar > 0 || !accent) && crash) i = accent ? 0 : 2  // bar 1 of a phrase waits for the crash on its first beat
     if (i === 7 && phrase.fill) i = 3
-    const notes = fillHere ? fills[(filled++ + vary) % fills.length] : phrase.bars[i]
+    const recorded = fillHere ? fills[(filled++ + vary) % fills.length] : phrase.bars[i]
+    const notes = four ? onFour(recorded) : recorded
     const b0 = bar * 4
     if (accent && crash) out.push({ pitch: DRUM.crash, startTime: b0, duration: 0.25, velocity: Math.round(82 + 28 * intensity) })
     for (let k = 0; k < notes.length; k += 3) {
@@ -236,10 +267,11 @@ function realDrummer(o: DrumOptions): BandNote[] {
       const exact = Math.round(at * grid) / grid
       const late = swing > 0 && Math.round(exact * 4) % 2 === 1 && Math.abs(exact * 4 - Math.round(exact * 4)) < 1e-6 ? swing * 0.0833 : 0
       const startTime = Math.max(0, b0 + exact + late + (at - exact) * loose)
-      const velocity = Math.max(1, Math.min(127, Math.round(notes[k + 2] * (0.88 + 0.2 * intensity))))
-      const twin = out.slice(-40).find((n) => n.pitch === notes[k + 1] && Math.abs(n.startTime - startTime) < 0.04)
+      const velocity = Math.max(1, Math.min(127, Math.round(notes[k + 2] * level * (0.88 + 0.2 * intensity))))
+      const pitch = onRide && notes[k + 1] === DRUM.hat ? DRUM.ride : notes[k + 1]
+      const twin = out.slice(-40).find((n) => n.pitch === pitch && Math.abs(n.startTime - startTime) < 0.04)
       if (twin) twin.velocity = Math.max(twin.velocity, velocity)
-      else out.push({ pitch: notes[k + 1], startTime, duration: 0.25, velocity })
+      else out.push({ pitch, startTime, duration: 0.25, velocity })
     }
   }
   return out.sort((a, b) => a.startTime - b.startTime || a.pitch - b.pitch)
@@ -251,6 +283,13 @@ export function drummer(o: DrumOptions): BandNote[] {
   const bpb = o.beatsPerBar ?? 4
   const steps = Math.round(bpb * 4)
   const g = GROOVES[o.style]
+  // which take: 1 is the groove above, then come the ones of drumPatterns.ts, then they start again with other fills
+  const who = Math.max(0, Math.round(o.take ?? o.seed ?? 1) - 1)
+  const more = MORE_GROOVES[o.style]
+  const lines = who % (more.length + 1) ? more[(who % (more.length + 1)) - 1] : null
+  const club = CLUB.includes(o.style)
+  const fillList = club ? CLUB_FILLS : BAND_FILLS
+  let filled = 0
   const intensity = Math.max(0, Math.min(1, o.intensity ?? 0.5))
   const out: BandNote[] = []
   const hit = (pitch: number, beat: number, vel: number, dur = 0.25): void => { out.push({ pitch, startTime: beat, duration: dur, velocity: Math.max(1, Math.min(127, Math.round(vel))) }) }
@@ -258,8 +297,18 @@ export function drummer(o: DrumOptions): BandNote[] {
     const b0 = bar * bpb
     const fillHere = !!o.fills && (bar + 1) % o.fills === 0
     const fillFrom = fillHere ? steps - (intensity > 0.6 ? 8 : 4) : steps
+    const accent1 = (bar === 0 && o.crashOnFirst !== false) || (bar > 0 && !!o.fills && bar % o.fills === 0)
+    if (lines) {
+      // another take: its own groove
+      for (const [key, s, vel] of patternBar(lines, bar, steps, intensity)) {
+        if (s >= fillFrom || (accent1 && s === 0 && key === DRUM.crash)) continue
+        const loudHat = key === DRUM.hat && intensity > 0.85 && o.style === 'rock' ? DRUM.ride : key
+        if (key === DRUM.hat && o.style === 'trap' && intensity > 0.5 && s === 14 && rand() < 0.3) hit(key, b0 + 3.625, vel * 0.9, 0.125)
+        hit(loudHat, b0 + s / 4, vel * (0.85 + 0.2 * intensity))
+      }
+    }
     // hats / ride
-    for (let s = 0; s < Math.min(steps, fillFrom); s++) {
+    for (let s = 0; !lines && s < Math.min(steps, fillFrom); s++) {
       const beatPos = b0 + s / 4
       const accent = s % 4 === 0 ? 1 : 0.75
       if (g.hat === 'eighths' && s % 2 === 0) hit(intensity > 0.85 && o.style === 'rock' ? DRUM.ride : DRUM.hat, beatPos, 82 * accent + 10 * intensity)
@@ -278,7 +327,7 @@ export function drummer(o: DrumOptions): BandNote[] {
         if (s % 8 === 7) hit(DRUM.ride, beatPos, 65)
       }
     }
-    const lanes = [...g.base, ...(intensity >= 0.6 ? g.busy : [])]
+    const lanes = lines ? [] : [...g.base, ...(intensity >= 0.6 ? g.busy : [])]
     for (const [pitch, list, vel] of lanes) {
       for (const s of list) if (s < fillFrom && s < steps) hit(pitch, b0 + s / 4, vel * (0.85 + 0.2 * intensity))
     }
@@ -293,20 +342,34 @@ export function drummer(o: DrumOptions): BandNote[] {
       if (o.style !== 'jazz') hit(DRUM.crash, b0, 105)
     }
     if (fillHere) {
+      const n = steps - fillFrom
+      const kind = (who + filled++) % (fillList.length + 1)
+      if (kind) {
+        for (const [key, s, vel] of patternBar(fillList[kind - 1].map((l) => l.replace('|', '')), 0, 8, Math.max(0.3, intensity)))
+          if (s >= 8 - n) hit(key, b0 + (steps - 8 + s) / 4, vel * (0.8 + 0.25 * intensity) * (0.85 + 0.15 * (s / 8)), 0.25)
+        if (club && FOUR_FLOOR.includes(o.style) && !fillList[kind - 1].some((l) => l[0] === 'k')) hit(DRUM.kick, b0 + fillFrom / 4, 110)
+        continue
+      }
       // a fill: snare, then down the toms, louder towards the end
       const toms = [DRUM.snare, DRUM.snare, DRUM.tomHigh, DRUM.tomHigh, DRUM.tomMid, DRUM.tomMid, DRUM.tomLow, DRUM.floor]
-      const n = steps - fillFrom
       for (let k = 0; k < n; k++) {
         const s = fillFrom + k
         if (intensity < 0.4 && k % 2 === 1) continue
         const which = toms[Math.min(toms.length - 1, Math.floor((k / n) * toms.length))]
-        hit(o.style === 'house' || o.style === 'techhouse' || o.style === 'afrohouse' || o.style === 'trap' ? (k % 2 ? DRUM.snare : DRUM.clap) : which, b0 + s / 4, 80 + 35 * (k / n))
+        hit(CLUB.includes(o.style) && o.style !== 'reggaeton' && o.style !== 'dnb' ? (k % 2 ? DRUM.snare : DRUM.clap) : which, b0 + s / 4, 80 + 35 * (k / n))
       }
-      if (['house', 'techhouse', 'afrohouse', 'disco'].includes(o.style)) for (const s of [0, 4, 8, 12]) if (s >= fillFrom) hit(DRUM.kick, b0 + s / 4, 110)
+      if (FOUR_FLOOR.includes(o.style)) for (const s of [0, 4, 8, 12]) if (s >= fillFrom) hit(DRUM.kick, b0 + s / 4, 110)
     }
   }
   out.sort((a, b) => a.startTime - b.startTime || a.pitch - b.pitch)
   return humanizeNotes(out, o, rand)
+}
+
+/** the kicks of a take of the trap drummer in one bar, in beats: the 808 plays with them */
+function trapKicks(take: number, bar: number, intensity: number): number[] {
+  const who = Math.max(0, Math.round(take) - 1) % drumGrooves('trap')
+  if (!who) return intensity > 0.6 ? [0, 1.75, 2.75, 3.5] : [0, 1.75, 2.75]
+  return patternBar(MORE_GROOVES.trap[who - 1], bar, 16, intensity).filter(([key]) => key === DRUM.kick).map(([, s]) => s / 4)
 }
 
 // ── bass player ──────────────────────────────────────────────────────────────
@@ -319,7 +382,7 @@ export const BASS_STYLES: Array<{ id: BassStyle; label: string }> = [
   { id: 'afro', label: 'Afro house (syncopated)' }, { id: 'acid', label: 'Acid (303 sequence, slides and accents)' },
 ]
 
-export interface BassOptions extends PlayOptions { style: BassStyle; chords: Chord[]; octave?: number }
+export interface BassOptions extends PlayOptions { style: BassStyle; chords: Chord[]; octave?: number; take?: number }   // take: as for the drummer (the 808 plays with its kick)
 
 /** the root of the chord as a bass note: E1 .. D#2 (octave 1, like the open strings of a bass) or an octave higher */
 export function bassRoot(root: number, octave = 1): number {
@@ -343,6 +406,7 @@ export function bassist(o: BassOptions): BandNote[] {
   // is held into the next one: the synthesizer glides from one pitch to the other).
   type AcidStep = { iv: number; accent: boolean; slide: boolean } | null
   let acid: AcidStep[] | null = null
+  const line = lineOf(BASS_LINES[o.style], o.take ?? o.seed ?? 1)
   const acidPattern = (): AcidStep[] => {
     if (acid) return acid
     const tones = [0, 0, 0, 12, 3, 7, 10, 12, 0, 5]            // the root appears most often
@@ -363,6 +427,11 @@ export function bassist(o: BassOptions): BandNote[] {
     const nextRoot = next ? bassRoot(next.root, oct) : r
     const b = c.beat, L = c.length
     const v = 95 + 20 * intensity
+    if (line) {
+      const pitch: Record<string, number> = { R: r, O: r + 12, F: fifth, T: third, S: r + 10 }
+      for (let t = 0; t < L; t += bpb) for (const n of line) if (n.at < bpb && t + n.at < L && !(n.soft && intensity < 0.3)) play(pitch[n.sign], b + t + n.at, Math.min(n.length, L - t - n.at), v * (n.soft ? 0.75 : 1))
+      return
+    }
     switch (o.style) {
       case 'acid': {
         const pat = acidPattern()
@@ -414,8 +483,8 @@ export function bassist(o: BassOptions): BandNote[] {
         break
       case '808': {
         // long notes on the kicks of a trap beat (0, 1.75, 2.75), gliding down to the next root
-        const hits = intensity > 0.6 ? [0, 1.75, 2.75, 3.5] : [0, 1.75, 2.75]
         for (let t = 0; t < L; t += 4) {
+          const hits = trapKicks(o.take ?? o.seed ?? 1, Math.floor((b + t) / 4), intensity)
           hits.forEach((d, k) => {
             if (t + d >= L) return
             const end = k + 1 < hits.length ? hits[k + 1] : 4
@@ -471,7 +540,7 @@ export function guitarVoicing(c: Pick<Chord, 'root' | 'quality'>, power = false)
   return out
 }
 
-export interface GuitarOptions extends PlayOptions { style: GuitarStyle; chords: Chord[] }
+export interface GuitarOptions extends PlayOptions { style: GuitarStyle; chords: Chord[]; take?: number }
 
 export function guitarist(o: GuitarOptions): BandNote[] {
   const rand = rng((o.seed ?? 1) + 202)
@@ -489,10 +558,22 @@ export function guitarist(o: GuitarOptions): BandNote[] {
     const list = up ? [...notes].reverse().slice(0, Math.max(3, notes.length - 2)) : notes
     list.forEach((p, k) => play(p, beat + k * 0.028, dur - k * 0.028, vel * (up ? 0.8 : 1) - k * 2))
   }
+  const line = lineOf(GUITAR_LINES[o.style], o.take ?? o.seed ?? 1)
   chords.forEach((c) => {
     const v = 80 + 25 * intensity
     const voice = guitarVoicing(c, o.style === 'power')
     const b = c.beat, L = c.length
+    if (line) {
+      const chord = o.style === 'jazz' ? voice.slice(1, 4) : o.style === 'power' ? voice : voice.slice(-3), strings = o.style === 'afro' ? voice.slice(-4) : voice
+      for (let t = 0; t < L; t += bpb) for (const n of line) {
+        if (n.at >= bpb || t + n.at >= L || (n.soft && intensity < 0.3)) continue
+        const at = b + t + n.at, dur = Math.min(n.length, L - t - n.at), vel = v * (n.soft ? 0.75 : 1)
+        if (n.sign === 'D' || n.sign === 'U') strum(voice, at, dur, vel, n.sign === 'U')
+        else if (/\d/.test(n.sign)) play(strings[Math.min(Number(n.sign), strings.length - 1)], at, o.style === 'afro' ? 0.2 : Math.max(dur, 0.9), vel - 8)
+        else for (const p of chord) play(p, at, n.sign === 'P' && n.soft ? 0.12 : dur, vel)
+      }
+      return
+    }
     switch (o.style) {
       case 'strum': {
         // D - D U - U D U : the classic pop strum in eighths

@@ -2598,3 +2598,12 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 3. „Komponist“ → „+ Song im Studio anlegen“, links „Studio“, die Drums-Spur anklicken: Unten links bei „Spur“ steht unter dem Instrument der Regler „Raum“ auf 0 %.
 4. „Raum“ auf 50 % ziehen und abspielen: Etwas Raum ist zu hören. Doppelklick auf den Regler: wieder 0 %.
 5. Ein Projekt öffnen, das mit einer älteren Version gespeichert wurde: Es klingt wie vorher, und „Raum“ steht bei den Instrumenten auf einem hohen Wert. Auf 0 % ziehen: trocken.
+
+## 290. Version 1.0.225: Jeder Take spielt etwas anderes
+
+1. Links im Menü „AI-Instrumente“ öffnen, „Schlagzeuger“ anklicken, Stil „Rock“, „▶ Vorhören“ drücken.
+2. Während es spielt, rechts oben im Feld „BANDLAB“ auf „Take 1 ›“ drücken: Es spielt sofort Take 2 mit einem anderen Groove. Weiter bis Take 6: Jeder klingt anders.
+3. „‹“ links daneben: zurück zum Take davor.
+4. „Echter Schlagzeuger“ ausschalten und Schritt 2 wiederholen: Auch hier klingt jeder Take anders.
+5. Stil „Trap“, „Tech House“ und „Metal“: jeweils drei Takes anhören, jeder ist anders.
+6. „Bassist“ und „Gitarrist“ anklicken: Auch dort ändert „Take“ das, was gespielt wird.

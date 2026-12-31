@@ -364,6 +364,11 @@ function Band({ only }: { only: BandMember }): React.ReactElement {
     return { notes: chords.length ? guitarist({ ...o, style: g.style, intensity: g.intensity, chords, humanize: g.humanize, swing: d.swing }) : [], sound: g.distorted ? 'eguitar' : 'guitar' }
   }
   const previewBeats = Math.min(beats, bpb * 4)
+  const changeTake = (n: number): void => {
+    setSeed(n)
+    if (playing === key) void previewParts(key, [partFor(only, drum, bass, gtr, n)], previewBeats, true)
+    else if (playing === 'band-all') void previewParts('band-all', (['drums', 'bass', 'guitar'] as const).map((m) => partFor(m, drum, bass, gtr, n)), previewBeats, true)
+  }
   type Idea = { drum?: typeof drum; bass?: typeof bass; gtr?: typeof gtr; seed: number; label: string }
   const [ideas, setIdeas] = useState<Idea[]>([])
   useEffect(() => setIdeas([]), [only])
@@ -421,7 +426,8 @@ function Band({ only }: { only: BandMember }): React.ReactElement {
           {src === 'typed' && <select value={perChord} onChange={(e) => setPerChord(Number(e.target.value))} style={{ background: '#2a2c31', color: '#e5e7eb', border: '1px solid #000', borderRadius: 3, fontSize: 11, height: 26 }}>
             <option value={bpb}>{tr('1 bar per chord')}</option><option value={bpb * 2}>{tr('2 bars per chord')}</option><option value={bpb / 2}>{tr('half a bar per chord')}</option></select>}
           <span style={{ flex: src === 'typed' ? 0 : 1 }} />
-          <Btn look="lab" onClick={() => setSeed(seed + 1)} title={tr('Another take: the players play the part a little differently')}>{trf('Take {n}', { n: seed })}</Btn>
+          <Btn look="lab" disabled={seed <= 1} onClick={() => changeTake(seed - 1)} title={tr('The take before')}>‹</Btn>
+          <Btn look="lab" onClick={() => changeTake(seed + 1)} title={tr('Another take: another groove and other fills. A running preview goes on with the new take.')}>{trf('Take {n}', { n: seed })} ›</Btn>
           <Btn look="lab" onClick={() => { if (!needChords()) { addDrums(); done(tr('Drummer'), true); return } addDrums(); addBass(); addGuitar(); done(tr('The band'), true) }}>{tr('Add the whole band')}</Btn>
         </div>
         <div style={{ padding: 6, display: 'flex', flexDirection: 'column', gap: 8 }}>

@@ -277,13 +277,13 @@ export function generateSong(o: SongOptions): Song {
   const drums = (s: Section & { bar: number }, intensity: number): BandNote[] => {
     const fills = s.bars >= 8 ? 8 : 4
     const played = real ? drummer({ style: g.real ?? g.drums, real: true, take: seed, bars: s.bars, intensity, fills, seed: seed + s.bar, humanize: 0.3, swing: g.swing })
-      : drummer({ style: g.drums, bars: s.bars, intensity, fills, seed: seed + s.bar, humanize: 0.25, swing: g.swing })
+      : drummer({ style: g.drums, take: seed, bars: s.bars, intensity, fills, seed: seed + s.bar, humanize: 0.25, swing: g.swing })
     return g.drumVel ? played.map((n) => ({ ...n, velocity: Math.min(127, Math.round(n.velocity * g.drumVel!)) })) : played
   }
   if (want.melody) parts.push(dress(g.id, { id: 'melody', name: 'Melody', sound: g.sounds?.melody ?? 'lead', notes: melodyFor(chords, sections, o.key, mode, g, rand) }))
   if (want.chords && g.keys !== 'none') parts.push(dress(g.id, { id: 'chords', name: 'Keys', sound: g.sounds?.keys ?? 'keys', notes: keysFor(chords, g.keys, sections) }))
-  if (want.bass) parts.push(dress(g.id, { id: 'bass', name: 'Bass', sound: g.sounds?.bass ?? (g.bass === '808' ? '808' : 'bass'), notes: bySection((s, i, c) => bassist({ style: g.bass, bars: s.bars, chords: c, intensity: i, seed: seed + s.bar, humanize: 0.15, swing: g.swing })) }))
+  if (want.bass) parts.push(dress(g.id, { id: 'bass', name: 'Bass', sound: g.sounds?.bass ?? (g.bass === '808' ? '808' : 'bass'), notes: bySection((s, i, c) => bassist({ style: g.bass, take: seed, bars: s.bars, chords: c, intensity: i, seed: seed + s.bar, humanize: 0.15, swing: g.swing })) }))
   if (want.drums) parts.push(dress(g.id, { id: 'drums', name: 'Drums', sound: g.sounds?.drums ?? 'drums', notes: bySection((s, i) => s.kind === 'intro' && g.id !== 'house' && g.id !== 'techhouse' && g.id !== 'afrohouse' && g.id !== 'acid' ? [] : drums(s, i)) }))
-  if (want.guitar && g.guitar) parts.push(dress(g.id, { id: 'guitar', name: 'Guitar', sound: g.guitar === 'power' ? 'eguitar' : 'guitar', notes: bySection((s, i, c) => s.kind === 'intro' ? [] : guitarist({ style: g.guitar!, bars: s.bars, chords: c, intensity: i, seed: seed + s.bar, swing: g.swing })) }))
+  if (want.guitar && g.guitar) parts.push(dress(g.id, { id: 'guitar', name: 'Guitar', sound: g.guitar === 'power' ? 'eguitar' : 'guitar', notes: bySection((s, i, c) => s.kind === 'intro' ? [] : guitarist({ take: seed, style: g.guitar!, bars: s.bars, chords: c, intensity: i, seed: seed + s.bar, swing: g.swing })) }))
   return { bpm, bars: total, sections, chords, parts }
 }

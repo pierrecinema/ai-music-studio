@@ -207,7 +207,6 @@
  "Analyse & suggest": "Анализ и предложения",
  "Analyse the master again": "Проанализировать мастер ещё раз",
  "Analyzing...": "Анализ...",
- "Another take: the players play the part a little differently": "Ещё один дубль: музыканты сыграют партию немного иначе",
  "Another version: other chords, melody and grooves": "Другая версия: другие аккорды, мелодия и грувы",
  "Answers come slower than from the cloud on a PC without a strong graphics card, and small models know less.": "Ответы приходят медленнее, чем из облака, на ПК без мощной видеокарты, а маленькие модели знают меньше.",
  "Any": "Любой",
@@ -2742,5 +2741,7 @@
  "Rock kit (recorded)": "Рок-барабаны (запись)",
  "Jazz kit (recorded)": "Джазовые барабаны (запись)",
  "Room": "Комната",
- "A little room around the instrument. 0 %: dry. For other sounds add the effect Reverb below.": "Немного помещения вокруг инструмента. 0 %: сухой звук. Для других звучаний добавьте ниже эффект реверберации."
+ "A little room around the instrument. 0 %: dry. For other sounds add the effect Reverb below.": "Немного помещения вокруг инструмента. 0 %: сухой звук. Для других звучаний добавьте ниже эффект реверберации.",
+ "Another take: another groove and other fills. A running preview goes on with the new take.": "Ещё один дубль: другой грув и другие сбивки. Идущее прослушивание сразу переходит на новый дубль.",
+ "The take before": "Предыдущий дубль"
 }

@@ -52,7 +52,9 @@ import { isInstrumentLike } from '../src/renderer/src/audio/vst/host'
 import { parseProject } from '../src/renderer/src/project/format'
 import { GENRES, generateSong, hasRealDrummer, romanChord, toMode } from '../src/renderer/src/lib/songgen'
 import { buildKits, buildMultiBank, JAZZ_KIT, noteNumber, PACK_INSTRUMENTS, playSampleNote, presetFor, presetForKey, formerRoom, roomLevels, ROCK_KIT, setSoundBank, soundBank } from '../src/renderer/src/audio/soundbank'
-import { bassist, bassRoot, chordName, detectChords, drummer, drumKitFor, DRUM, DRUM_STYLES, realDrummers, fillChords, guitarist, guitarVoicing, parseChord, parseProgression, BASS_STYLES, GUITAR_STYLES } from '../src/renderer/src/lib/band'
+import { BASS_LINES, GUITAR_LINES } from '../src/renderer/src/lib/bandLines'
+import { BAND_FILLS, CLUB_FILLS, LANE_KEY, MORE_GROOVES } from '../src/renderer/src/lib/drumPatterns'
+import { bassist, bassRoot, chordName, drumGrooves, detectChords, drummer, drumKitFor, DRUM, DRUM_STYLES, realDrummers, fillChords, guitarist, guitarVoicing, parseChord, parseProgression, BASS_STYLES, GUITAR_STYLES } from '../src/renderer/src/lib/band'
 import { analyze, BiquadBank, CompressorCore, crossover, LimiterCore, MultibandCore, StereoCore, truePeakTaps } from '../src/renderer/src/audio/master/dsp'
 import { HELP_TEXTS } from '../src/renderer/src/components/create/createHelpTexts'
 import { readdirSync, readFileSync } from 'fs'
@@ -601,6 +603,31 @@ check('search by stem name and several words', matchesQuery(stemT, 'vocals midni
     }
     check(`real drummer ${st.id}: ${realDrummers(st.id)} takes play a clean part`, bad.length === 0 && seen.size >= realDrummers(st.id) * 3, bad.slice(0, 4).join('; ') + ` ${seen.size} different`)
   }
+  // every take is another part (up to 1.0.224 the patterns, the bass and the guitar played the same notes in every take)
+  const heard = (notes: Array<{ pitch: number; startTime: number }>): Set<string> => new Set(notes.map((n) => `${n.pitch}@${Math.round(n.startTime * 4)}`))
+  const differ = (a: Set<string>, b: Set<string>): number => { const both = [...a].filter((x) => b.has(x)).length; return 1 - both / (a.size + b.size - both) }
+  const same: string[] = []
+  const progression = parseProgression('Am F C G Am F C G', 4, 4).chords
+  const compare = (what: string, takes: number, make: (seed: number) => Array<{ pitch: number; startTime: number }>): void => {
+    const list = Array.from({ length: takes }, (_, i) => heard(make(i + 1)))
+    list.forEach((a, i) => list.slice(0, i).forEach((b, j) => { if (differ(a, b) < 0.08) same.push(`${what}: takes ${j + 1} and ${i + 1}`) }))
+  }
+  for (const st of DRUM_STYLES) {
+    compare(`drums ${st.id}`, drumGrooves(st.id), (seed) => drummer({ style: st.id, bars: 8, intensity: 0.5, fills: 4, seed }))
+    if (realDrummers(st.id)) compare(`real drums ${st.id}`, Math.max(8, realDrummers(st.id)), (seed) => drummer({ style: st.id, bars: 8, intensity: 0.5, fills: 4, seed, real: true }))
+  }
+  for (const st of BASS_STYLES) compare(`bass ${st.id}`, 5, (seed) => bassist({ style: st.id, bars: 8, chords: progression, seed }))
+  for (const st of GUITAR_STYLES) compare(`guitar ${st.id}`, 5, (seed) => guitarist({ style: st.id, bars: 8, chords: progression, seed }))
+  check('takes: every take of the drummer, the bass player and the guitarist is another part', same.length === 0, same.slice(0, 5).join('; '))
+  check('takes: at least 7 grooves for every drum style, 8 for the ones without recordings', DRUM_STYLES.every((d) => drumGrooves(d.id) >= (realDrummers(d.id) ? 7 : 8)))
+  const odd = [...Object.entries(MORE_GROOVES).flatMap(([id, list]) => list.flat().map((l) => [id, l, 16])), ...[...BAND_FILLS, ...CLUB_FILLS].flat().map((l) => ['fill', l, 8])]
+    .filter(([, l, unit]) => { const m = /^\+?(\S) ([X\-x~.|]+)$/.exec(l as string); const n = m?.[2].replace(/\|/g, '').length ?? 0; return !m || !LANE_KEY[m[1]] || n === 0 || n % 8 !== 0 || n % (unit as number) !== 0 })
+  check('takes: every lane is whole bars with a drum we have', odd.length === 0 && Object.values(LANE_KEY).every(([k]) => Object.values(DRUM).includes(k as never)), odd.map((x) => x.join(' ')).slice(0, 3).join('; '))
+  check('takes: every bass and guitar line is one bar', [...Object.values(BASS_LINES), ...Object.values(GUITAR_LINES)].flat().every((l) => l!.replace(/\|/g, '').length === 16))
+  const four = (['house', 'techhouse', 'disco'] as const).flatMap((id) => [false, true].flatMap((real) => Array.from({ length: 12 }, (_, i) => ({ id, i, d: drummer({ style: id, bars: 4, seed: i + 1, humanize: 0, real }) }))))
+  check('takes: house, tech house and disco keep the kick on all four beats', four.every(({ d }) => Array.from({ length: 16 }, (_, b) => b).every((b) => d.some((n) => n.pitch === DRUM.kick && Math.abs(n.startTime - b) < 0.13))), four.filter(({ d }) => !Array.from({ length: 16 }, (_, b) => b).every((b) => d.some((n) => n.pitch === DRUM.kick && Math.abs(n.startTime - b) < 0.13))).map((x) => `${x.id} ${x.i + 1}`).join(', '))
+  const trap = (seed: number): boolean => { const kicks = drummer({ style: 'trap', bars: 2, seed, humanize: 0, fills: 0 }).filter((n) => n.pitch === DRUM.kick).map((n) => n.startTime); return bassist({ style: '808', bars: 2, seed, humanize: 0, chords: parseProgression('Am F', 4, 4).chords }).every((n) => kicks.includes(n.startTime)) }
+  check('takes: the 808 plays with the kick of the same take', [1, 2, 3, 4, 5, 6, 7, 8].every(trap), [1, 2, 3, 4, 5, 6, 7, 8].filter((x) => !trap(x)).join(','))
   const played = drummer({ style: 'rock', bars: 8, seed: 3, real: true })
   check('real drummer: the same seed plays the same part, another seed another one', JSON.stringify(played) === JSON.stringify(drummer({ style: 'rock', bars: 8, seed: 3, real: true })) && JSON.stringify(played) !== JSON.stringify(drummer({ style: 'rock', bars: 8, seed: 4, real: true })))
   check('real drummer: Feel 0 puts every hit on the grid, 30 % keeps the timing of the recording', drummer({ style: 'rock', bars: 8, seed: 3, real: true, humanize: 0 }).every((n) => Math.abs(n.startTime * 24 - Math.round(n.startTime * 24)) < 1e-6) && played.some((n) => Math.abs(n.startTime * 24 - Math.round(n.startTime * 24)) > 0.05))

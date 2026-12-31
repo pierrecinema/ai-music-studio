@@ -2,6 +2,15 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 
 const api = {
+  platform: process.platform,
+  windowButtons: {
+    press: (what: 'minimize' | 'maximize' | 'close' | 'state'): Promise<boolean> => ipcRenderer.invoke('window:button', what),
+    onMaximized: (cb: (on: boolean) => void) => {
+      const h = (_: unknown, on: boolean): void => cb(on)
+      ipcRenderer.on('window:maximized', h)
+      return () => ipcRenderer.removeListener('window:maximized', h)
+    }
+  },
   server: {
     getUrl: () => ipcRenderer.invoke('server:url'),
     isReady: () => ipcRenderer.invoke('server:ready'),

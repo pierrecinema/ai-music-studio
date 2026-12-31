@@ -3,6 +3,14 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.222
+
+- **Linux: fixed the installation of the AI engines on new distributions such as Ubuntu 26.04 (#522).** On systems with Python 3.13 or newer the app sets up its own Python 3.11. That failed when the temporary folder is in memory or on another drive, and the app went on with a Python that does not fit. The own Python is now set up correctly. It is also used when the system's Python cannot create environments (on Ubuntu the package *python3-venv* is separate).
+- **Linux: a half-finished installation is repaired.** If you had this error, open Settings → AI Engines and press *Install selected* once more; you do not have to delete anything. When a step fails, the app now says why, and the AI backend is no longer started again and again.
+- **Linux: big downloads are no longer unpacked in memory.** The installation uses a folder next to the engines for its temporary files and empties it afterwards.
+- **Linux: the window has buttons to minimize, maximize and close.** They were missing until now.
+- The setup assistant and Settings → AI Engines no longer ask Linux users to install Python by hand when the app can set it up itself.
+
 ## 1.0.221
 
 - **Real drummers in the Song generator and the virtual band.** The drums are now recordings of real drummers, with their own timing, quiet ghost notes and fills, instead of the same programmed bar again and again. There are 27 recordings for Rock, Pop, Hip-hop, House, Funk, Ballad, Jazz, Bossa nova, Disco and Reggae. One drummer plays the whole song, calmer in the verse and louder in the chorus, and every *Take* sounds different. It stays MIDI, so you can edit every hit. Switch *Real drummer* off to get the programmed patterns.

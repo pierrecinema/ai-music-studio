@@ -40,11 +40,8 @@ function createWindow(): void {
     backgroundColor: '#0f0f0f',
     icon: join(__dirname, '../../resources/icon.png'),
     titleBarStyle: 'hidden',
-    titleBarOverlay: {
-      color: '#1a1a1a',
-      symbolColor: '#ffffff',
-      height: 32
-    },
+    // Linux: Electron draws no window buttons there, the page has its own (TopBar)
+    ...(process.platform === 'linux' ? {} : { titleBarOverlay: { color: '#1a1a1a', symbolColor: '#ffffff', height: 32 } }),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false,
@@ -68,6 +65,9 @@ function createWindow(): void {
   mainWindow.on('move', saveSoon)
   mainWindow.on('maximize', saveSoon)
   mainWindow.on('unmaximize', saveSoon)
+  const tellMaximized = (): void => { const w = mainWindow; if (w && !w.isDestroyed()) w.webContents.send('window:maximized', w.isMaximized()) }
+  mainWindow.on('maximize', tellMaximized)
+  mainWindow.on('unmaximize', tellMaximized)
   // the window is gone: forget it, so a later start of the app opens a new one instead of showing nothing
   mainWindow.on('closed', () => { mainWindow = null })
   // the page crashed (blank window): load it again instead of leaving an empty window
@@ -187,6 +187,15 @@ app.whenReady().then(async () => {
   registerFreePluginHandlers()
   registerSoundPackHandlers()
   registerPluginPresetHandlers()
+  // the window buttons of the page (Linux)
+  ipcMain.handle('window:button', (_, what: 'minimize' | 'maximize' | 'close' | 'state') => {
+    const w = mainWindow
+    if (!w || w.isDestroyed()) return false
+    if (what === 'minimize') w.minimize()
+    else if (what === 'close') w.close()
+    else if (what === 'maximize') { if (w.isMaximized()) w.unmaximize(); else w.maximize() }
+    return w.isDestroyed() ? false : w.isMaximized()
+  })
   ipcMain.handle('app:close-confirmed', () => { allowClose = true; mainWindow?.close() })
   // Windows: after a message box (alert / confirm) or a plugin window, text fields of the page took no more typing
   // until the window was left and entered again. Blur and focus the window to give the page the keyboard back.

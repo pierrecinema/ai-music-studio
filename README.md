@@ -68,11 +68,13 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.221: real drummers
+### New in 1.0.222: Linux
 
-- **Real drummers** play in the **Song generator** and the **virtual band** (🎻 AI Instruments): recordings with their own timing, ghost notes and fills for Rock, Pop, Hip-hop, House, Funk, Ballad, Jazz, Bossa nova, Disco and Reggae. It stays MIDI, and *Real drummer* off brings the programmed patterns back.
+- **Linux: the AI engines install on new distributions such as Ubuntu 26.04.** The app sets up its own Python 3.11 there, and repairs an installation that stopped halfway.
+- **Linux: the window has buttons to minimize, maximize and close.**
+- Since 1.0.221: **real drummers** play in the **Song generator** and the **virtual band** (🎻 AI Instruments): recordings with their own timing, ghost notes and fills for Rock, Pop, Hip-hop, House, Funk, Ballad, Jazz, Bossa nova, Disco and Reggae. It stays MIDI, and *Real drummer* off brings the programmed patterns back.
 - Drum recordings: [Groove MIDI Dataset](https://magenta.tensorflow.org/datasets/groove), Google LLC, CC BY 4.0. When you publish a song with them, name this source.
-- **Jazz songs** of the Song generator: the drums can be heard properly now.
+- Since 1.0.221: **jazz songs** of the Song generator: the drums can be heard properly.
 - Since 1.0.220: **the song waveform** at the bottom of the **Mixer** is much higher, and the log shows the time of each step and the graphics memory in use.
 - Since 1.0.219: **Punch out** puts the end of the recording range at the playhead, as Punch in does with its start.
 - Since 1.0.219: **Loop, Punch in and Punch out** are also next to the song waveform in the Mixer, and the range is shown in the waveform.

@@ -2735,5 +2735,8 @@
  "The drums are recordings of real drummers, with their timing, ghost notes and fills. Off: programmed patterns. Every take has another drummer or another part of the groove.": "Барабаны — записи живых барабанщиков, с их таймингом, тихими призрачными нотами и сбивками. Выключено: запрограммированные паттерны. В каждом дубле другой барабанщик или другая часть грува.",
  "There are no recordings of real drummers for this genre: the drums are programmed patterns.": "Для этого жанра нет записей живых барабанщиков: барабаны играют запрограммированные паттерны.",
  "Recordings of real drummers, with their timing, ghost notes and fills ({n} for this style; Take changes the drummer). Off: programmed patterns.": "Записи живых барабанщиков, с их таймингом, тихими призрачными нотами и сбивками ({n} для этого стиля; «Дубль» меняет барабанщика). Выключено: запрограммированные паттерны.",
- "There are no recordings of real drummers for this style: the drums are programmed patterns.": "Для этого стиля нет записей живых барабанщиков: барабаны играют запрограммированные паттерны."
+ "There are no recordings of real drummers for this style: the drums are programmed patterns.": "Для этого стиля нет записей живых барабанщиков: барабаны играют запрограммированные паттерны.",
+ "Minimize window": "Свернуть окно",
+ "Maximize window": "Развернуть окно",
+ "Close window": "Закрыть окно"
 }

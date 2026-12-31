@@ -114,7 +114,7 @@ export function SetupWizard({ status, onClose, onFinish }: { status: EngineStatu
                 {row('Processor', status.cpu || '—', null)}
                 {row('Memory', status.ramGb ? `${status.ramGb} GB RAM${status.ramGb < 12 ? ` · ${tr('little for the music AI; the rest runs fine')}` : ''}` : '—', status.ramGb ? status.ramGb >= 12 : null)}
                 {row('Free space', free !== null ? `${free} GB` : '—', free !== null ? free >= 15 : null)}
-                {row('Python', status.pythonOk ? trf('Python {v} is there', { v: status.pythonVersion ?? '' }) : status.platform === 'win32' ? (status.pythonFound ? trf('Python {v} is too new for the AI: the app sets up its own Python 3.11 (nothing to do)', { v: status.pythonVersion ?? '' }) : tr('Not installed: the app sets up its own Python 3.11 (nothing to do)')) : tr(status.pythonHint || 'Not installed'), status.pythonOk ? true : null)}
+                {row('Python', status.pythonOk ? trf('Python {v} is there', { v: status.pythonVersion ?? '' }) : status.ownPython ? (status.pythonFound ? trf('Python {v} is too new for the AI: the app sets up its own Python 3.11 (nothing to do)', { v: status.pythonVersion ?? '' }) : tr('Not installed: the app sets up its own Python 3.11 (nothing to do)')) : tr(status.pythonHint || 'Not installed'), status.pythonOk ? true : null)}
               </div>
               <span style={{ flex: 1 }} />
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>

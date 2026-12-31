@@ -2370,7 +2370,7 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 
 1. Bibliothek → einen Song mit Meiner Stimme tauschen: geht wie bisher.
 2. (Installation mit Python 3.12, #489) Beim ersten Tausch steht einmal „Repairing the singer's packages“, danach klappt der Tausch.
-3. Einstellungen → KI-Engines → AI Instruments ankreuzen → Auswahl installieren: Es kommt keine Meldung „failed: aiinst“.
+3. Einstellungen → KI-Engines → AI Instruments ankreuzen → „Ausgewählte installieren“: Es kommt keine Meldung „failed: aiinst“.
 4. (Mac, topcheese, #481) Einen Song mit Meiner Stimme erstellen: Er wird mit der eigenen Stimme gesungen. Auch das Training läuft durch.
 5. (RTX 2080 Ti, topcheese, #471) ACE-Step 1.5 (nicht schnell), Länge 60 Sekunden oder mehr: Der Song wird fertig, eventuell mit einem Hinweis auf 32-Bit-Zahlen.
 
@@ -2569,3 +2569,15 @@ Voraussetzung: ein ElevenLabs-Konto mit deiner geklonten Stimme und ein API-Schl
 5. Genre „Jazz“: Ride-Becken und Hi-Hat sind im Vergleich zu früher deutlich zu hören.
 6. „+ Song im Studio anlegen“: Unter dem Knopf steht die Quelle, die man beim Veröffentlichen nennen muss.
 7. Musiker „Schlagzeuger“ anklicken: Neben dem Stil steht der Knopf „Echter Schlagzeuger“. „Intensität“ wählt einen ruhigeren oder volleren Teil, „Fills“ 4 / 8 / keine wirkt, neuer Stil „Reggae“.
+
+## 287. Version 1.0.222: Linux (#522)
+
+Windows: nur kurz prüfen, dass die App startet, oben rechts die Fensterknöpfe wie immer da sind und Einstellungen → AI-Engines die installierten Engines zeigt.
+
+Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
+
+1. App starten: Oben rechts sind die Knöpfe zum Minimieren, Maximieren und Schließen, alle drei wirken.
+2. Einrichtung: In der Zeile „Python“ steht, dass die App ihr eigenes Python 3.11 einrichtet (nichts zu tun).
+3. Einstellungen → AI-Engines → „Ausgewählte installieren“: Im Protokoll steht „Python 3.11.x is ready.“, danach läuft die Installation durch.
+4. Wer mit 1.0.221 eine halbe Installation hatte: nur nochmals „Ausgewählte installieren“. Im Protokoll steht „Rebuilding the environment“, danach läuft das AI-Backend.
+5. Nach der Installation gibt es im Ordner der Engines keinen Ordner „tmp“ mehr.

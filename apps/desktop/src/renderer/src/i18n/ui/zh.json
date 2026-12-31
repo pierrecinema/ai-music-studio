@@ -2718,5 +2718,8 @@
  "The drums are recordings of real drummers, with their timing, ghost notes and fills. Off: programmed patterns. Every take has another drummer or another part of the groove.": "鼓声来自真人鼓手的录音，保留了他们的节奏感、幽灵音和过门。关闭：使用编写的节奏型。每一遍换一位鼓手或换一段律动。",
  "There are no recordings of real drummers for this genre: the drums are programmed patterns.": "这个流派没有真人鼓手的录音：鼓使用编写的节奏型。",
  "Recordings of real drummers, with their timing, ghost notes and fills ({n} for this style; Take changes the drummer). Off: programmed patterns.": "真人鼓手的录音，保留了他们的节奏感、幽灵音和过门（此风格有 {n} 位；换“第 n 遍”可更换鼓手）。关闭：使用编写的节奏型。",
- "There are no recordings of real drummers for this style: the drums are programmed patterns.": "这个风格没有真人鼓手的录音：鼓使用编写的节奏型。"
+ "There are no recordings of real drummers for this style: the drums are programmed patterns.": "这个风格没有真人鼓手的录音：鼓使用编写的节奏型。",
+ "Minimize window": "最小化窗口",
+ "Maximize window": "最大化窗口",
+ "Close window": "关闭窗口"
 }

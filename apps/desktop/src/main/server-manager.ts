@@ -7,7 +7,7 @@ import { is } from '@electron-toolkit/utils'
 import { hasVenv, venvPython, serverDir, hasDml, dmlPython, hasDr, drPython, drRepo, hasAce15, ace15Python, ace15Repo, ace15Checkpoints, hasSep, sepPython, sepModels, hasDdsp, ddspPython, hasSinger, singerPython, singerModels, hasVoiceChange, seedvcDir } from './engines'
 import { acecppDir, acecppModels, hasAceCpp } from './acecpp'
 import { backendModelEnv } from './settings'
-import { isWindows } from './platform'
+import { environmentUnfinished, isWindows } from './platform'
 
 export const DEFAULT_PORT = 38765
 
@@ -104,7 +104,9 @@ export class ServerManager {
 ===== backend start ${new Date().toISOString()} (v${app.getVersion()}, ${why}) =====
 `)
     } catch { /* logging must never stop the app */ }
+    let last = ''                                  // the end of what it said, to know why it ended
     const sink = (d: Buffer): void => {
+      last = (last + d.toString()).slice(-4000)
       try { appendFileSync(log, d.toString()) } catch { /* ignore */ }
     }
     this.process.stdout?.on('data', (d) => { sink(d); console.log('[Server]', d.toString().trim()) })
@@ -119,6 +121,10 @@ export class ServerManager {
       // 3: the backend ended itself because a model did not react to Cancel (music_gen _hard_cancel)
       const how = code === 3 ? 'after a Cancel' : `after a crash, exit code ${code ?? 'none'}`
       this.note(`backend ended on its own: ${how}`)
+      if (code === 1 && environmentUnfinished(last)) {
+        this.note('the AI engines are not installed completely: open Settings → AI Engines and press "Install selected"')
+        return
+      }
       this.why = `again ${how}`
       const now = Date.now()
       this.restarts = this.restarts.filter((t) => now - t < 60000)

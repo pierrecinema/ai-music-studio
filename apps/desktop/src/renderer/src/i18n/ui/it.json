@@ -2718,5 +2718,8 @@
  "The drums are recordings of real drummers, with their timing, ghost notes and fills. Off: programmed patterns. Every take has another drummer or another part of the groove.": "La batteria viene da registrazioni di batteristi reali, con il loro timing, le ghost note e i fill. Disattivato: pattern programmati. Ogni take ha un altro batterista o un’altra parte del groove.",
  "There are no recordings of real drummers for this genre: the drums are programmed patterns.": "Per questo genere non ci sono registrazioni di batteristi reali: la batteria usa pattern programmati.",
  "Recordings of real drummers, with their timing, ghost notes and fills ({n} for this style; Take changes the drummer). Off: programmed patterns.": "Registrazioni di batteristi reali, con il loro timing, le ghost note e i fill ({n} per questo stile; Take cambia il batterista). Disattivato: pattern programmati.",
- "There are no recordings of real drummers for this style: the drums are programmed patterns.": "Per questo stile non ci sono registrazioni di batteristi reali: la batteria usa pattern programmati."
+ "There are no recordings of real drummers for this style: the drums are programmed patterns.": "Per questo stile non ci sono registrazioni di batteristi reali: la batteria usa pattern programmati.",
+ "Minimize window": "Riduci la finestra a icona",
+ "Maximize window": "Ingrandisci la finestra",
+ "Close window": "Chiudi la finestra"
 }

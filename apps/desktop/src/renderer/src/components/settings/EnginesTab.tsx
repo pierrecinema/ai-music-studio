@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { tr } from '../../i18n/tr'
+import { tr, trf } from '../../i18n/tr'
 
 interface Group { id: string; name: string; desc: string; note?: string; recommended?: boolean }
 
@@ -93,7 +93,7 @@ export function EnginesTab(): React.ReactElement {
 
       {status && !status.pythonFound && (
         <div style={{ color: 'var(--yellow)', fontSize: 12 }}>
-          {tr('Python 3.10 to 3.12 was not found.')} {status.pythonHint && tr(status.pythonHint)}
+          {status.ownPython ? tr('Not installed: the app sets up its own Python 3.11 (nothing to do)') : <>{tr('Python 3.10 to 3.12 was not found.')} {status.pythonHint && tr(status.pythonHint)}</>}
         </div>
       )}
       {status && status.pythonFound && (
@@ -103,7 +103,7 @@ export function EnginesTab(): React.ReactElement {
       )}
       {status?.pythonVersion && Number(status.pythonVersion.split('.')[1]) >= 13 && (
         <div style={{ color: 'var(--yellow)', fontSize: 11 }}>
-          {tr('Python')} {status.pythonVersion} {tr('is very new: some engines (PyTorch, basic-pitch, Whisper) may fail to install. Python 3.11 is recommended.')} {status.pythonHint && tr(status.pythonHint)}
+          {status.ownPython ? trf('Python {v} is too new for the AI: the app sets up its own Python 3.11 (nothing to do)', { v: status.pythonVersion }) : <>{tr('Python')} {status.pythonVersion} {tr('is very new: some engines (PyTorch, basic-pitch, Whisper) may fail to install. Python 3.11 is recommended.')} {status.pythonHint && tr(status.pythonHint)}</>}
         </div>
       )}
 

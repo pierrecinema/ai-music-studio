@@ -102,6 +102,9 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
     fit on 4 GB. Called with `--model --vae --max-seq 8192 --request x.json --out x.wav`; the request has style, lyrics, abc, duration, lm_seed, seed. 32 steps by default; others use 8 (two to four times
     less work in that part): compare by ear. Time on the owner's card: unknown until tried. Licence of the weights CC BY-NC 4.0: say "non-commercial use only" at the choice and at the result, leave it out of a paid version.
 
+42. **Setup assistant should ask for the folders (#560, not decided yet):** the engines folder (Settings → AI Engines) and the models folder (Settings → Models) can be changed, but the setup assistant
+    (`SetupWizard.tsx`) does not show them, so the first download goes to the system drive. Idea: one line with the folder, the free space and a button "Choose…" before the installation, for both at once.
+
 ## Settings tutorial: content (owner, 28.12.2026)
 
 All 14 pages in Settings, in this order. Style as in the voice cloner video (rack look, zoom on the button that is pressed).

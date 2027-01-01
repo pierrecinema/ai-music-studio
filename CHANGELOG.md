@@ -3,6 +3,13 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.237
+
+- **Lyrics check** in Create, below the lyrics: it tells you before the song is made when the text is too long for the chosen length (then words or whole parts get lost), when there is very little text, when a part such as `[Chorus]` has no words, and when a line is much longer than its neighbours. Most hints can be put right with one click.
+- **Words that may be sung wrong:** numbers, symbols, abbreviations and English words with two pronunciations ("live", "read") are pointed out, in English and German with a suggestion to click.
+- **Better lyrics from the AI** (✨ beside Lyrics): the amount of text now follows the length of the song, the verse no longer gives away the chorus, repeated choruses are written out, and in a duet the AI writes who sings.
+- Fixed: the line numbers beside the lyrics no longer slip when a long line wraps.
+
 ## 1.0.236
 
 - **Duets:** in Create, **Voice** has a fourth choice, **Duet**: a man and a woman in one song. They take turns in the verses and sing the choruses together; below **Voice per part** you can choose for every part who sings.

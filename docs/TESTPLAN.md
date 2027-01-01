@@ -2708,3 +2708,13 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 4. „Stimme je Abschnitt“ aufklappen: Strophe 1 „Mann“, Strophe 2 „Frau“, Refrain „Beide zusammen“ stehen schon so da und lassen sich ändern.
 5. Anhören: Passt die Höhe jeder Stimme, klingt der gemeinsame Refrain nach zwei Personen, sind beide gleich laut?
 6. Nur „Sänger“ auf die eigene Stimme stellen, „Sängerin“ auf „Keiner: das Musikmodell singt“: Die Frau bleibt die Stimme des Musikmodells.
+
+## 302. Version 1.0.237: Songtext-Check
+
+1. „Musik erstellen“, Ansicht „Studio“: einen ganzen Songtext einfügen und rechts bei „Länge“ 30 eintragen. Unter dem Songtext steht jetzt gelb „Songtext-Check: … Hinweise“. Darauf klicken.
+2. Beim Hinweis „Zu viel Text für 30 Sekunden“ auf „… s einstellen“ klicken: Die Länge rechts ändert sich, der Hinweis verschwindet.
+3. Unten im Text eine Zeile „[Chorus]“ ohne Text anfügen: Der Check meldet sie, „Text einsetzen“ kopiert den Refrain hinein.
+4. Sprache „English“, im Text „1999“, „&“ und „live“ schreiben: Der Check schlägt eine andere Schreibweise vor, ein Klick setzt sie ein.
+5. Auf „Zeile …“ klicken: Die Zeile wird im Text markiert. Die Zeilennummern links stimmen auch bei langen Zeilen.
+6. Länge 60 eintragen, Stil schreiben und neben „Songtext“ auf ✨ klicken: Der Text der KI soll zur kurzen Länge passen.
+7. Einen Song mit „liv“ oder „lyve“ statt „live“ machen: Wird das Wort so gesungen wie gewünscht?

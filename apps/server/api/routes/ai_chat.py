@@ -1,5 +1,6 @@
 """AI chat route: Claude (Anthropic), ChatGPT (OpenAI), every service in services/ai_providers.py, or a free local model."""
 import asyncio
+import re
 import time
 
 from fastapi import APIRouter, HTTPException
@@ -106,11 +107,7 @@ async def chat(req: ChatRequest):
     except HTTPException:
         raise
     except Exception as e:
-        msg = NO_ANSWER if _took_too_long(e) else _provider_error(e)
-        if getattr(e, "status_code", 0) in (413, 429) and req.provider not in ("ollama", "local"):
-            msg = f"{LIMIT_REACHED} ({msg})"
-        elif getattr(e, "status_code", 0) in BUSY and req.provider not in ("ollama", "local", "custom"):
-            msg = f"{OVERLOADED} ({msg})"
+        msg = _explain(e, req.provider)
         if ctx["jobs"]:                      # a song was started before the error: the app still shows it
             return {"reply": f"The song has started (it shows below and lands in the Library). The AI could not finish its answer: {msg}",
                     "jobs": ctx["jobs"]}
@@ -144,6 +141,40 @@ def _provider_error(e: Exception) -> str:
     return f"{base}: {detail}" if detail and detail not in base else str(e)
 
 
+def _explain(e: Exception, provider: str) -> str:
+    """What the user can do about it, then the words of the service."""
+    if _took_too_long(e):
+        return NO_ANSWER
+    msg, code = _provider_error(e), getattr(e, "status_code", 0)
+    if provider in ("ollama", "local"):
+        return msg
+    if code in (413, 429):
+        if "insufficient_quota" in _whole_error(e) or re.search(r"limit: 0\b", msg):
+            return f"{NO_CREDIT} ({msg[:300]})"
+        if _used_up(e):
+            wait, which = _named_wait(e), re.search(r"limit: (\d+), model: ([\w./-]+)", msg)
+            again = f" {AVAILABLE_AGAIN} {int(wait // 3600)} h {int(wait % 3600 // 60)} min." if wait else ""
+            return f"{DAY_LIMIT}{again} ({which[2]}: {which[1]})" if which else f"{DAY_LIMIT}{again} ({msg[:300]})"
+        return f"{LIMIT_REACHED} ({msg})"
+    return f"{OVERLOADED} ({msg})" if code in BUSY and provider != "custom" else msg
+
+
+def _named_wait(e: Exception) -> float | None:
+    """The seconds a service names in its message: "Please retry in 4h54m20.5s", "try again in 7m12s", "in 450ms"."""
+    m = re.search(r"(?:retry|try again) in ((?:[\d.]+(?:ms|h|m|s))+)", _whole_error(e))
+    unit = {"ms": 0.001, "s": 1, "m": 60, "h": 3600}
+    return sum(float(n) * unit[u] for n, u in re.findall(r"([\d.]+)(ms|h|m|s)", m[1])) if m else None
+
+
+def _used_up(e: Exception) -> bool:
+    """A limit that waiting a minute does not help against: the one per day."""
+    text = re.sub(r"[\s_-]", "", _whole_error(e).lower())
+    return "perday" in text or "(tpd)" in text or "(rpd)" in text or (_named_wait(e) or 0) > 300
+
+
+DAY_LIMIT = "The daily limit of this AI is reached. Go on with another model or another AI."
+AVAILABLE_AGAIN = "Available again in:"
+NO_CREDIT = "This AI or this model is not free with your key. Choose another model or another AI, or load credit there."
 LIMIT_REACHED = "The limit of this AI service is reached for now. Wait a minute or switch to another AI."
 NO_ANSWER = "This AI did not answer in time. Its server may be overloaded: try again later, or choose another model or another AI."
 OVERLOADED = "The server of this AI is overloaded right now. The app has already tried several times. Try again in a moment or go on with another AI."
@@ -166,15 +197,24 @@ def _patience(provider: str) -> float:
 
 
 async def _ask_service(call, wait: float, ctx: dict | None):
-    """One request to a service. While its server is overloaded the app waits and tries again instead of giving up."""
-    for pause in (*BUSY_WAITS, None):
+    """One request to a service. While its server is overloaded the app waits and tries again instead of giving up.
+    A limit per minute is waited for as long as the service says (Gemini writes the time only into its message)."""
+    busy, full = list(BUSY_WAITS), 3
+    while True:
         try:
             return await asyncio.wait_for(call(), wait)
         except Exception as e:  # noqa: BLE001 - everything else is for the caller
-            if pause is None or getattr(e, "status_code", 0) not in BUSY:
+            code, pause = getattr(e, "status_code", 0), None
+            if code in BUSY and busy:
+                pause = busy.pop(0)
+            elif code == 429 and full and not _used_up(e):
+                named, full = _named_wait(e), full - 1
+                pause = named + 1 if named is not None and named <= 65 else None
+            if pause is None:
                 raise
-            for _ in range(4):                      # in pieces: Stop works while waiting
-                await asyncio.sleep(pause / 4)
+            end = time.monotonic() + pause
+            while (left := end - time.monotonic()) > 0:      # in pieces: Stop works while waiting
+                await asyncio.sleep(min(left, 1))
                 if _is_stopped(ctx):
                     raise
 
@@ -239,7 +279,7 @@ async def _with_answer(req: ModelsRequest, offered: list[str]) -> dict:
             key, base = _address(req.provider, req.apiKey, req.baseUrl)
             await _openai_chat(key, req.model, ask, "Answer with one word.", base_url=base, effort=ai_providers.effort(req.provider), wait=wait)
     except Exception as e:  # noqa: BLE001 - the answer of the service is what the user needs to see
-        return {"models": offered, "answer": {"ok": False, "error": NO_ANSWER if _took_too_long(e) else _provider_error(e)}}
+        return {"models": offered, "answer": {"ok": False, "error": _explain(e, req.provider)}}
     return {"models": offered, "answer": {"ok": True, "seconds": round(time.monotonic() - begin, 1)}}
 
 

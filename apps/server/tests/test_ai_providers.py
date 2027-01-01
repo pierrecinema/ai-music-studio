@@ -204,6 +204,45 @@ def test_an_overloaded_service_is_tried_again_in_the_middle_of_the_work(service,
     assert e.value.detail.startswith(ai_chat.OVERLOADED) and "high demand" in e.value.detail
 
 
+GEMINI_429 = ("You exceeded your current quota, please check your plan and billing details. * Quota exceeded for metric: "
+              "generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: {n}, model: gemini-3.6-flash, "
+              "description: Generate content requests per {span} limit exceeded on Free Tier. Please retry in {wait}.")
+
+
+def _quota(n, span, wait):
+    return 429, {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": GEMINI_429.format(n=n, span=span, wait=wait)}}
+
+
+def test_a_limit_per_minute_is_waited_for_and_one_per_day_is_named(service, monkeypatch):
+    ai_chat, S, _ran = service
+    monkeypatch.setattr(ai_chat, "_address", lambda p, key, base: (key, P.PROVIDERS["groq"]["url"]))
+    gemini = lambda: _ask(ai_chat, provider="gemini")  # noqa: E731
+    S.script = [_quota(5, "minute", "0.2s")] * 3 + [_say("Done")]                # three tries of the client, then the named time
+    assert gemini()["reply"] == "Done"
+    S.script = [_quota(20, "day", "4h54m20.546949858s")] * 9
+    with pytest.raises(Exception) as e:
+        gemini()
+    assert e.value.detail == f"{ai_chat.DAY_LIMIT} {ai_chat.AVAILABLE_AGAIN} 4 h 54 min. (gemini-3.6-flash: 20)" and len(S.script) == 6
+    S.script = [_quota(0, "day", "20s")] * 9
+    with pytest.raises(Exception) as e:
+        gemini()
+    assert e.value.detail.startswith(ai_chat.NO_CREDIT)
+
+
+@pytest.mark.parametrize("text,seconds,day", [
+    ("Rate limit reached for model `openai/gpt-oss-120b` on tokens per minute (TPM): Limit 8000, Used 7900. Please try again in 7.66s.", 7.66, False),
+    ("Rate limit reached on tokens per day (TPD): Limit 200000. Please try again in 7m12.5s.", 432.5, True),
+    ("Please try again in 450ms.", 0.45, False),
+    ("Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day", None, True),
+    ("Rate limit exceeded: free-models-per-min.", None, False),
+])
+def test_reads_the_limits_of_the_services(text, seconds, day):
+    from api.routes import ai_chat
+    wait = ai_chat._named_wait(Exception(text))
+    assert (wait is None) == (seconds is None) and (wait is None or abs(wait - seconds) < 1e-6)
+    assert ai_chat._used_up(Exception(text)) is day
+
+
 def test_stop_works_while_waiting_for_an_overloaded_service(service, monkeypatch):
     ai_chat, S, _ran = service
     monkeypatch.setattr(ai_chat, "BUSY_WAITS", (0.2, 60))
@@ -231,8 +270,9 @@ def test_an_empty_answer_is_asked_for_again(service):
 
 def test_the_app_translates_the_sentences_of_the_server():
     from api.routes import ai_chat
-    ts = open(os.path.join(SRC, "stores", "assistant.store.ts"), encoding="utf-8").read()
-    for text in (ai_chat.LIMIT_REACHED, ai_chat.STOPPED, ai_chat.MANY_STEPS, ai_chat.NO_ANSWER, ai_chat.OVERLOADED, ai_chat.EMPTY_ANSWER, ai_chat.NO_WORDS):
+    ts = open(os.path.join(SRC, "lib", "aiErrors.ts"), encoding="utf-8").read()
+    for text in (ai_chat.LIMIT_REACHED, ai_chat.STOPPED, ai_chat.MANY_STEPS, ai_chat.NO_ANSWER, ai_chat.OVERLOADED, ai_chat.EMPTY_ANSWER, ai_chat.NO_WORDS,
+                 ai_chat.DAY_LIMIT, ai_chat.AVAILABLE_AGAIN, ai_chat.NO_CREDIT):
         assert text in ts, text
 
 

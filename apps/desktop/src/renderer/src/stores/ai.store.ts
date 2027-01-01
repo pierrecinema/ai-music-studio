@@ -49,7 +49,11 @@ export const readyProviders = (s: Pick<AIState, 'provider' | 'keys' | 'customUrl
 /** Before version 5 every service had its own two fields (claudeApiKey, claudeModel, ...). */
 export function migrateAI(persisted: unknown, version: number): Partial<AIState> {
   const old = (persisted ?? {}) as Record<string, unknown>
-  if (version >= 5) return old as Partial<AIState>
+  if (version >= 5) {                                       // Google answers for 3.5 Flash with 3.6 Flash: say so
+    const models = { ...(old.models as PerProvider | undefined) }
+    if (models.gemini === 'gemini-3.5-flash') models.gemini = 'gemini-3.6-flash'
+    return { ...(old as Partial<AIState>), models }
+  }
   const text = (k: string): string => (typeof old[k] === 'string' ? (old[k] as string) : '')
   const provider: AIProvider = isAIProvider(old.provider) ? old.provider : 'claude'
   const keys: PerProvider = {}, models: PerProvider = {}
@@ -99,7 +103,7 @@ export const useAIStore = create<AIState>()(
     }),
     {
       name: 'ams-ai',
-      version: 5,
+      version: 6,
       migrate: (persisted, version) => migrateAI(persisted, version) as AIState,
       partialize: (s) => ({
         provider: s.provider, keys: s.keys, models: s.models, localUrl: s.localUrl, customUrl: s.customUrl, pcUsed: s.pcUsed

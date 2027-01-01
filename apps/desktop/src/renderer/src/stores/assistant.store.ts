@@ -5,6 +5,7 @@ import { nanoid } from 'nanoid'
 import { api } from '../lib/api'
 import { projectContext } from '../lib/aiContext'
 import { conversation, doneBefore } from '../lib/aiConversation'
+import { chatError, serverText, STOPPED } from '../lib/aiErrors'
 import { onStep, type AIStep } from '../lib/aiSteps'
 import { tr } from '../i18n/tr'
 import { providerInfo, type AIProvider } from '../lib/aiProviders'
@@ -15,20 +16,6 @@ import { useMusicJob } from './musicJob.store'
 import { useProjectStore } from './project.store'
 import { useUIStore } from './ui.store'
 import type { AIMessage, Project } from '../types'
-
-// sentences of the server that are translated here; the service's own words behind them stay as they are
-const KNOWN = ['The limit of this AI service is reached for now. Wait a minute or switch to another AI.',
-  'Stopped. What was done so far stays in the project.', 'That was a long piece of work. If something is still missing, write that it should go on.',
-  'This AI did not answer in time. Its server may be overloaded: try again later, or choose another model or another AI.',
-  'The server of this AI is overloaded right now. The app has already tried several times. Try again in a moment or go on with another AI.',
-  'This AI sent an empty answer. Try again or go on with another AI.',
-  'The AI is finished, but wrote nothing about it. Look at what has changed in the project.']
-const known = (text: string): string => { const k = KNOWN.find((x) => text.includes(x)); return k ? text.slice(text.indexOf(k)).replace(k, tr(k)) : text }
-export function chatError(err: unknown): string {
-  const text = (err instanceof Error ? err.message : String(err ?? '')).trim()
-  if (KNOWN.some((k) => text.includes(k))) return known(text)
-  return `${tr('Error')}: ${text || 'Unknown error'}`
-}
 
 interface Assistant {
   noKey: boolean                         // the chosen AI has no key: the conversation says where to enter one
@@ -43,7 +30,7 @@ interface Assistant {
   send: (text: string) => boolean
   setNext: (text: string | null) => void
   /** the last question once more after an error, to the same AI or to another one */
-  retry: (ai?: AIProvider) => void
+  retry: (ai?: AIProvider, model?: string) => void
   stop: () => void
   /** the project as it was before the last answer, or with it again */
   takeBack: () => void
@@ -66,11 +53,12 @@ export const useAssistant = create<Assistant>()((set, get) => ({
     ask()
     return true
   },
-  retry: (to) => {
-    const { messages, isThinking, setProvider, dropFailed } = useAIStore.getState()
+  retry: (to, model) => {
+    const { messages, isThinking, setProvider, setModel, dropFailed } = useAIStore.getState()
     const last = messages[messages.length - 1]
     if (isThinking || !last?.failed) return
     if (to) setProvider(to)
+    if (to && model) setModel(to, model)
     if (!apiKeyFor(useAIStore.getState())) { set({ noKey: true }); return }
     if (!last.steps?.length) dropFailed()              // with changes in the project it stays, they are listed there
     ask()
@@ -109,12 +97,12 @@ function ask(): void {
         provider: ai.provider, apiKey: apiKeyFor(ai), model: modelFor(ai, ai.provider), messages, baseUrl: baseUrlFor(ai), musicEngine, id: me.id,
         systemContext: projectContext(before, { selectedTrackId: st.selectedTrackId, selectedClipId: st.selectedClipId, beat: useAudioStore.getState().currentBeat, page: useUIStore.getState().activeView }) + done
       }, me.stop.signal)
-      answer = { role: 'assistant', content: known(r.reply || '…'), choices: r.choices?.length ? r.choices : undefined }
+      answer = { role: 'assistant', content: serverText(r.reply || '…'), choices: r.choices?.length ? r.choices : undefined }
       // a song the AI started: its progress shows here and in the status bar, like one from Create music
       const job = r.jobs[r.jobs.length - 1]
       if (job) { set({ jobId: job }); useMusicJob.getState().track(job) }
     } catch (err) {
-      answer = me.stop.signal.aborted ? { role: 'assistant', content: tr(KNOWN[1]) } : { role: 'assistant', content: chatError(err), failed: true }
+      answer = me.stop.signal.aborted ? { role: 'assistant', content: tr(STOPPED) } : { role: 'assistant', content: chatError(err), failed: true }
     }
     off()
     if (running === me) running = null

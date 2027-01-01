@@ -30,6 +30,7 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
 10. **(built in 1.0.230)** **The assistant takes the next order while it still works** and does it afterwards (owner, 31.12.2026). Gemini was slow (level of thinking now "low"), Kimi on NVIDIA did not answer at all (reports in NVIDIA's forum say the same: the list of models answers, the chat hangs), so *Check* asks the model itself.
 11. **(built in 1.0.231)** **Settings → AI: the free services in a group of their own** (owner, 31.12.2026): framed groups, free ones first (`OFFERS` in `AiTab.tsx`, `offer` in `aiProviders.ts`).
 12. **(built in 1.0.231)** **An overloaded AI** (owner, 31.12.2026: Gemini answered 503 "high demand" in the middle of the questions for a song): tries again by itself (`_ask_service` in `ai_chat.py`), then buttons for the same or another AI (`retry` in `assistant.store.ts`); empty answers ("…") are asked for again.
+13. **(built in 1.0.232)** **Gemini's free level** (owner's test, 1.1.2027: 58 s for a beat, then "20 requests per day" for gemini-3.6-flash, to which Google also sends 3.5 Flash): Flash-Lite is the default, a daily limit has its own message with the time (`_explain`, `_used_up` in `ai_chat.py`), a limit per minute is waited for. Open: how good Flash-Lite is in the Studio (owner tests).
 
 ## Settings tutorial: content (owner, 28.12.2026)
 

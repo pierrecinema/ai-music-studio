@@ -3,6 +3,14 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.232
+
+- **Gemini with many more free requests:** Google only allows about 20 free requests a day for its larger Flash models, and every step the AI takes in the Studio counts as one. **Gemini 3.5 Flash-Lite**, with far more free requests, is now the first choice; Gemini 3.6 and 3.8 Flash stay in the list. A model you have chosen yourself stays chosen.
+- **The daily limit has its own message:** it says that the limit of the day is reached and after how many hours the AI is available again, instead of "wait a minute". One click goes on with Gemini Flash-Lite or with another AI you have set up.
+- **Limits per minute no longer stop the AI in the middle of its work:** the app waits as long as the service asks for and goes on by itself.
+- **Models that are not free with your key** are named as such.
+- Settings → AI tells you roughly how many free requests OpenRouter and Cohere allow.
+
 ## 1.0.231
 
 - **Settings → AI shows at a glance what is free:** the services stand in clearly marked groups, everything that costs nothing first: with a free key (Gemini, Groq, OpenRouter, NVIDIA, Cohere, Z.ai) and on your own PC (Ollama, local server). Services with a starting credit (Cerebras, Mistral) and paid ones follow below. Your keys stay as they are.

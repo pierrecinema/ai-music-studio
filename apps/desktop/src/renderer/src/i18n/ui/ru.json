@@ -3174,5 +3174,15 @@
  "turning the music into sound": "Музыка превращается в слышимый звук",
  "choosing new chords for the vocals": "Подбираются новые аккорды к вокалу",
  "taking out what the model sings itself": "Удаляется то, что поёт сама модель",
- "saving and converting": "Сохранение и преобразование"
+ "saving and converting": "Сохранение и преобразование",
+ "YuE2 for remixes (AMD / Intel / NVIDIA graphics cards, Vulkan, non-commercial)": "YuE2 для ремиксов (видеокарты AMD / Intel / NVIDIA, Vulkan, некоммерческое)",
+ "The model for real remixes: a new track in the style you choose, played from the chords of your song, with your original vocals mixed into it. For graphics cards of any make from 4 GB. Adds \"YuE2\" to the models in Create → Remix.": "Модель для настоящих ремиксов: новый трек в выбранном стиле, сыгранный по аккордам вашей песни, с вашим оригинальным вокалом в миксе. Для видеокарт любых производителей от 4 ГБ. Добавляет «YuE2» к моделям в «Создать → Remix».",
+ "About 3.2 GB: the program (yue2.cpp, MIT) and the model YuE2 (CC BY-NC 4.0: what you make with it is for non-commercial use only).": "Около 3,2 ГБ: программа (yue2.cpp, MIT) и модель YuE2 (CC BY-NC 4.0: всё, что с ней сделано, только для некоммерческого использования).",
+ "YuE2 makes remixes only so far. Choose another model for a song.": "YuE2 пока делает только ремиксы. Для песни выберите другую модель.",
+ "Plays a new track from the chords of the song, up to 5:30. How fast it is depends on your graphics card: try 60 seconds first. It uses no LoRA.": "Играет новый трек по аккордам песни, до 5:30. Скорость зависит от видеокарты: сначала попробуйте 60 секунд. LoRA не использует.",
+ "starting YuE2": "запуск YuE2",
+ "Made with YuE2: this remix is for non-commercial use only (licence of the model, CC BY-NC 4.0).": "Сделано с YuE2: этот ремикс только для некоммерческого использования (лицензия модели, CC BY-NC 4.0).",
+ "YuE2 makes remixes of up to 5:30: this one was made that long.": "YuE2 делает ремиксы до 5:30: этот сделан такой длины.",
+ "YuE2 cannot use a LoRA: the song was made without it.": "YuE2 не умеет использовать LoRA: песня сделана без неё.",
+ "YuE2 (non-commercial)": "YuE2 (некоммерческое)"
 }

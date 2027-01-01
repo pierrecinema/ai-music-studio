@@ -3157,5 +3157,15 @@
  "turning the music into sound": "正在将音乐转换为可听的声音",
  "choosing new chords for the vocals": "正在为人声选择新和弦",
  "taking out what the model sings itself": "正在去除模型自己演唱的部分",
- "saving and converting": "正在保存并转换"
+ "saving and converting": "正在保存并转换",
+ "YuE2 for remixes (AMD / Intel / NVIDIA graphics cards, Vulkan, non-commercial)": "YuE2 混音专用(AMD / Intel / NVIDIA 显卡,Vulkan,非商业用途)",
+ "The model for real remixes: a new track in the style you choose, played from the chords of your song, with your original vocals mixed into it. For graphics cards of any make from 4 GB. Adds \"YuE2\" to the models in Create → Remix.": "真正做混音的模型:按你选择的风格,根据歌曲的和弦演奏一首新曲目,并把你的原唱混入其中。适用于任何品牌、4 GB 以上的显卡。会在“创建 → 混音”的模型中加入“YuE2”。",
+ "About 3.2 GB: the program (yue2.cpp, MIT) and the model YuE2 (CC BY-NC 4.0: what you make with it is for non-commercial use only).": "约 3.2 GB:程序(yue2.cpp,MIT)和 YuE2 模型(CC BY-NC 4.0:用它制作的内容仅限非商业用途)。",
+ "YuE2 makes remixes only so far. Choose another model for a song.": "YuE2 目前只能做混音。创作歌曲请选择其他模型。",
+ "Plays a new track from the chords of the song, up to 5:30. How fast it is depends on your graphics card: try 60 seconds first. It uses no LoRA.": "根据歌曲的和弦演奏新曲目,最长 5:30。速度取决于你的显卡:请先试 60 秒。不使用 LoRA。",
+ "starting YuE2": "正在启动 YuE2",
+ "Made with YuE2: this remix is for non-commercial use only (licence of the model, CC BY-NC 4.0).": "由 YuE2 制作:此混音仅限非商业用途(模型许可证 CC BY-NC 4.0)。",
+ "YuE2 makes remixes of up to 5:30: this one was made that long.": "YuE2 的混音最长 5:30:此混音已按该长度制作。",
+ "YuE2 cannot use a LoRA: the song was made without it.": "YuE2 不能使用 LoRA:歌曲是在没有它的情况下制作的。",
+ "YuE2 (non-commercial)": "YuE2(非商业用途)"
 }

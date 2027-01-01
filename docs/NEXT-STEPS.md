@@ -97,10 +97,9 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
     the permission are there. Waits for the owner's text about how the song was made.
 
 41. **Remix with YuE2 (1.1.2027):** the owner heard sample 11 (YuE2) next to sample 4 (Flash), same song, tech house: "YuE2 is much better". One sample so far, and its voice was mixed lower than in sample 4.
-    Facts for building it in, like Flash (`acemusic_cpp.py`, `flashcpp.ts`, `acemusic-cpp.yml`): program `ServeurpersoCom/yue2.cpp` (MIT, Vulkan, commit 6958f1e); files `Serveurperso/YuE2-GGUF`:
-    `YuE2-3B-Q5_K_M.gguf` 2.62 GB and `YuE2-Vae-F32.gguf` 0.53 GB. Only one half of the model is on the card at a time; with `--max-seq 8192` the authors measured 3.8 GB for Q8 (65 s of music), so Q5 should
-    fit on 4 GB. Called with `--model --vae --max-seq 8192 --request x.json --out x.wav`; the request has style, lyrics, abc, duration, lm_seed, seed. 32 steps by default; others use 8 (two to four times
-    less work in that part): compare by ear. Time on the owner's card: unknown until tried. Licence of the weights CC BY-NC 4.0: say "non-commercial use only" at the choice and at the result, leave it out of a paid version.
+    **Built in with 1.0.259** ("YuE2 einbauen", 1.1.2027): `services/yue2_cpp.py`, `yuecpp.ts`, workflow `yue2-cpp.yml`; remixes only. The score comes from `acemusic_cpp.remix_score`, the vocals are mixed in
+    `club_remix.under_the_band` (5 dB below the band, as in the sample). Open: the time on the owner's card; fewer steps than 32 (`STEPS`), by ear; other genres; songs with YuE2. Weights CC BY-NC 4.0: a paid
+    version of the app leaves it out.
 
 42. **Setup assistant should ask for the folders (#560, not decided yet):** the engines folder (Settings → AI Engines) and the models folder (Settings → Models) can be changed, but the setup assistant
     (`SetupWizard.tsx`) does not show them, so the first download goes to the system drive. Idea: one line with the folder, the free space and a button "Choose…" before the installation, for both at once.

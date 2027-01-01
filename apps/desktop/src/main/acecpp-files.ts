@@ -66,8 +66,10 @@ export async function findBuild(fetchPage: (page: number) => Promise<Release[]>,
 
 export const modelUrl = (file: string): string => `https://huggingface.co/${MODEL_REPO}/resolve/main/${encodeURIComponent(file)}`
 
-/** The fast engine alone needs no Python, but the AI backend that lists and starts the engines is a Python program:
+/** the engines that are a program with model files, without Python */
+export const CPP_GROUPS = ['acecpp', 'flashcpp', 'yuecpp']
+/** The fast engines alone need no Python, but the AI backend that lists and starts the engines is a Python program:
  *  without its environment ("core") nothing in Create works. So the Python-free path is only for a PC that has the
  *  environment already; otherwise the normal path runs, which sets it up first. */
-export const installsOnlyAceCpp = (groups: string[], hasPythonEnv: boolean): boolean =>
-  groups.length > 0 && groups.every((g) => g === 'acecpp') && hasPythonEnv
+export const installsOnlyCpp = (groups: string[], hasPythonEnv: boolean): boolean =>
+  groups.length > 0 && groups.every((g) => CPP_GROUPS.includes(g)) && hasPythonEnv

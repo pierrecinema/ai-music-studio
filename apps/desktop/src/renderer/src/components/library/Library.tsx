@@ -22,7 +22,7 @@ const muted: React.CSSProperties = { fontSize: 11, color: 'var(--text-muted)' }
 const mmss = (s: number | null): string => (s == null ? '?' : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`)
 const ENGINE: Record<string, string> = {
   'ace-step': 'ACE-Step', 'musicgen-small': 'MusicGen small', 'musicgen-medium': 'MusicGen medium', 'musicgen-large': 'MusicGen large',
-  'audioldm2-music': 'AudioLDM 2', musicldm: 'MusicLDM', diffrhythm: 'DiffRhythm', 'ace-music-cpp': 'ACE Music v1 Flash', 'ace-step-1.5': 'ACE-Step 1.5', 'ace-step-cpp': 'ACE-Step 1.5 Turbo (fast)', 'ace-step-cpp-xl': 'ACE-Step 1.5 XL Turbo (fast)', 'ace-music-flash': 'ACE Music v1 Flash'
+  'audioldm2-music': 'AudioLDM 2', musicldm: 'MusicLDM', diffrhythm: 'DiffRhythm', 'ace-music-cpp': 'ACE Music v1 Flash', 'yue2-cpp': 'YuE2 (non-commercial)', 'ace-step-1.5': 'ACE-Step 1.5', 'ace-step-cpp': 'ACE-Step 1.5 Turbo (fast)', 'ace-step-cpp-xl': 'ACE-Step 1.5 XL Turbo (fast)', 'ace-music-flash': 'ACE Music v1 Flash'
 }
 
 const chip: React.CSSProperties = { fontSize: 10, padding: '1px 7px', borderRadius: 10, background: 'var(--bg-hover)', color: 'var(--text-secondary)', border: '1px solid var(--border-mid)', cursor: 'pointer' }
@@ -266,7 +266,7 @@ export function Library(): React.ReactElement {
               </div>
             )}
             <div style={muted}>
-              {t.loop_bars ? `loop ${t.loop_bars} bars · ` : ''}{mmss(t.duration)} · {t.bpm ? `${Math.round(t.bpm)} BPM · ` : ''}{t.trimmed ? `cut ${t.trimmed.toFixed(2)} s to beat 1 · ` : ''}{ENGINE[t.engine] ?? (t.engine || t.source)} · {new Date(t.created * 1000).toLocaleString()}{t.seed ? ` · seed ${t.seed}` : ''}
+              {t.loop_bars ? `loop ${t.loop_bars} bars · ` : ''}{mmss(t.duration)} · {t.bpm ? `${Math.round(t.bpm)} BPM · ` : ''}{t.trimmed ? `cut ${t.trimmed.toFixed(2)} s to beat 1 · ` : ''}{tr(ENGINE[t.engine] ?? '') || (t.engine || t.source)} · {new Date(t.created * 1000).toLocaleString()}{t.seed ? ` · seed ${t.seed}` : ''}
             </div>
           </div>
         </div>
@@ -329,7 +329,7 @@ export function Library(): React.ReactElement {
               </div>
             ))}
             <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 11, color: 'var(--text-muted)' }}>
-              <span>{ENGINE[t.engine] ?? (t.engine || t.source)}{t.bpm ? ` · ${Math.round(t.bpm)} BPM` : ''}</span>
+              <span>{tr(ENGINE[t.engine] ?? '') || (t.engine || t.source)}{t.bpm ? ` · ${Math.round(t.bpm)} BPM` : ''}</span>
               {t.settings ? (
                 <button className="btn btn-primary" style={{ fontSize: 11 }}
                   title={tr('Open Create music with every setting this song was made with: change what you want and render again (same seed).')}
@@ -343,7 +343,7 @@ export function Library(): React.ReactElement {
               // what the song was made with, at a glance (the full set opens in Create music)
               <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '2px 14px', flexWrap: 'wrap', fontSize: 11, color: 'var(--text-muted)' }}>
                 <b style={{ textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: 10.5 }}>{tr('Settings')}</b>
-                {settingLines(t.settings).map(([k, v]) => <span key={k}>{tr(k)}: <span style={{ color: 'var(--text-secondary)' }}>{v}</span></span>)}
+                {settingLines(t.settings).map(([k, v]) => <span key={k}>{tr(k)}: <span style={{ color: 'var(--text-secondary)' }}>{k === 'Model' ? tr(v) : v}</span></span>)}
               </div>
             )}
           </div>

@@ -96,8 +96,9 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'fs'
 import { pluginFolders } from '../src/main/plugin-folders'
 import { parseWindowState, pickWindowState } from '../src/main/window-state'
 import { readKnob, stepsOf, unseen, type Rel } from '../src/renderer/src/midi/relative'
+import { YUE_BUILD, YUE_GB, YUE_MODELS, YUE_PROGRAM_URL, yueModelUrl } from '../src/main/yuecpp-files'
 import { FLASH_BUILD, FLASH_GB, FLASH_MODELS, FLASH_PROGRAM_URL, flashModelUrl } from '../src/main/flashcpp-files'
-import { ACECPP_BUILD, PROGRAM_URL, findBuild, pickBuild, planModels, installsOnlyAceCpp } from '../src/main/acecpp-files'
+import { ACECPP_BUILD, PROGRAM_URL, findBuild, pickBuild, planModels, installsOnlyCpp } from '../src/main/acecpp-files'
 import { scanSegment } from '../src/renderer/src/audio/dsp/scanSegment'
 import { createAnalyzer, analyze as analyzeWhole } from '../src/renderer/src/audio/master/dsp'
 import { convertPcm, etaText, parseWavHeader, wavSupported, wavFloatHeader } from '../src/renderer/src/audio/wavStream'
@@ -1035,6 +1036,10 @@ check('plugins: null and nameless entries are left out', cleanPlugins([null, { i
   const flashYml = readFileSync(join(process.cwd(), '../../.github/workflows/acemusic-cpp.yml'), 'utf-8')
   check('ACE Music v1 Flash: the app fetches the program that the workflow builds', FLASH_PROGRAM_URL.includes(`acemusic-cpp-${/default: '(\w{8})/.exec(flashYml)?.[1]}-${/BUILD: (\d+)/.exec(flashYml)?.[1]}/`) && flashYml.includes(`BUILD: ${FLASH_BUILD} `))
   check('ACE Music v1 Flash: three model files, as large as the page says', FLASH_MODELS.length === 3 && Math.round(FLASH_MODELS.reduce((n, f) => n + f.bytes, 0) / 1e8) / 10 === FLASH_GB && flashModelUrl(FLASH_MODELS[0].name).startsWith('https://huggingface.co/'))
+  const yueYml = readFileSync(join(process.cwd(), '../../.github/workflows/yue2-cpp.yml'), 'utf-8')
+  check('YuE2: the app fetches the program that the workflow builds', YUE_PROGRAM_URL.includes(`yue2-cpp-${/default: '(\w{8})/.exec(yueYml)?.[1]}-${/BUILD: (\d+)/.exec(yueYml)?.[1]}/`) && yueYml.includes(`BUILD: ${YUE_BUILD} `) && YUE_PROGRAM_URL.endsWith('/yue2-windows-x64.zip') && yueYml.includes('yue2-windows-x64.zip'))
+  check('YuE2: two model files, as large as the page says, of a fixed version', YUE_MODELS.length === 2 && Math.round(YUE_MODELS.reduce((n, f) => n + f.bytes, 0) / 1e8) / 10 === YUE_GB && /resolve\/\w{40}\/YuE2-3B/.test(yueModelUrl(YUE_MODELS[0].name)))
+  check('YuE2: the details of a song say that it is not for commercial use, and no steps', JSON.stringify(settingLines({ engine: 'yue2-cpp', steps: 27 })) === JSON.stringify([['Model', 'YuE2 (non-commercial)']]))
   check('remix: how close to the song', remixRequest(club).remix_freedom === 0 && remixRequest({ ...club, remixFreedom: 3 }).remix_freedom === 3)
   const four = ['vocals', 'drums', 'bass', 'other']
   const withGuitar = withStem('htdemucs_ft', four, 'guitar')
@@ -1323,7 +1328,7 @@ check('plugins: null and nameless entries are left out', cleanPlugins([null, { i
     planModels(repo.filter((f) => !/xl-turbo/.test(f))).missing.length === 0 && planModels(repo.filter((f) => !/xl-turbo/.test(f))).notes.length === 1 &&
     planModels(repo.filter((f) => !/^vae/.test(f))).missing.includes('VAE'))
 check('fast engine alone: Python-free path only when the Python environment exists',
-  installsOnlyAceCpp(['acecpp'], true) && !installsOnlyAceCpp(['acecpp'], false) && !installsOnlyAceCpp(['acecpp', 'torch'], true) && !installsOnlyAceCpp([], true))
+  installsOnlyCpp(['acecpp'], true) && installsOnlyCpp(['yuecpp', 'flashcpp'], true) && !installsOnlyCpp(['yuecpp'], false) && !installsOnlyCpp(['acecpp', 'torch'], true) && !installsOnlyCpp([], true))
 check('hardware rings: colour by load, used percentage',
   loadColor(10) === 'var(--green)' && loadColor(70) === 'var(--yellow)' && loadColor(85) === 'var(--orange)' && loadColor(97) === 'var(--red)' && loadColor(NaN) === 'var(--text-muted)' &&
   usedPercent(1.9, 4) === 47.5 && usedPercent(5, 4) === 100 && usedPercent(null, 4) === null && usedPercent(1, 0) === null && usedPercent(1, null) === null)

@@ -68,9 +68,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.258: VST instruments sound clean while playing
+### New in 1.0.259: YuE2, a model for real remixes
 
-- **VST instruments** no longer sound distorted in the Studio, also in a loop, and no note hangs after Stop.
+- **YuE2 for remixes:** a new track in the style you choose, played from the chords of your song, with your original vocals mixed into it. For AMD, Intel and NVIDIA cards from 4 GB (Windows): install it in **Settings → AI Engines** (3.2 GB). For **non-commercial use only** (licence of the model).
+- Since 1.0.258: **VST instruments** no longer sound distorted in the Studio, also in a loop, and no note hangs after Stop.
 - Since 1.0.257: **Plugins** no longer sound distorted while playing when a large audio buffer is set, and effects such as *Surge XT Effects* are in the effect lists.
 - Since 1.0.256: **ACE Music v1 Flash** no longer stands at 91 % for minutes: one bar covers the whole song, and the time left follows the speed of your computer.
 - Since 1.0.255: **No more part markers** (*Intro*, *Verse* …) in the Studio, also in older projects. Markers you set yourself stay.

@@ -436,7 +436,7 @@ def _prepare_loop(req: GenerateMusicRequest, warnings: list[str]) -> None:
 
 def _compose_prompt(req: GenerateMusicRequest) -> str:
     parts = [req.prompt.strip()] if req.prompt.strip() else []
-    if parts and req.engine in ("ace-step-cpp", "ace-step-cpp-xl", "ace-music-cpp"):
+    if parts and req.engine in ("ace-step-cpp", "ace-step-cpp-xl", "ace-music-cpp", "yue2-cpp"):
         # the fast engines: the typical features of the named genre are added (services/style_boost.py)
         from services.style_boost import boost_style
         from services.club_remix import style_text
@@ -444,7 +444,7 @@ def _compose_prompt(req: GenerateMusicRequest) -> str:
         parts = [remix if remix != parts[0] else boost_style(parts[0])]
     if req.acapella:
         parts.insert(0, ACAPELLA_TAGS)
-    elif req.instrumental and req.engine in ("ace-step-cpp", "ace-step-cpp-xl", "ace-music-cpp"):
+    elif req.instrumental and req.engine in ("ace-step-cpp", "ace-step-cpp-xl", "ace-music-cpp", "yue2-cpp"):
         # the fast engines get "[Instrumental]" as lyrics: the style stays first and clean, one word says it again
         # (four "no vocals, no singing ..." tags in front pushed the genre out of the way: techno came out as pop)
         if "instrumental" not in ", ".join(parts).lower():
@@ -1351,12 +1351,14 @@ def _ace15_lora(req: "GenerateMusicRequest", warnings: list[str]) -> dict | None
 def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
     """ACE-Step 1.5 turbo: songs with vocals, also on the CPU, in its own environment. With the engines
     'ace-step-cpp' / 'ace-step-cpp-xl' the same job runs on acestep.cpp (Vulkan / CUDA, fast)."""
-    from services import acecpp, acemusic_cpp
+    from services import acecpp, acemusic_cpp, yue2_cpp
     from services.music_engines import generate_ace15
-    flash = req.engine == acemusic_cpp.ENGINE_ID          # another model, the same job
+    yue = req.engine == yue2_cpp.ENGINE_ID
+    flash = yue or req.engine == acemusic_cpp.ENGINE_ID   # another model, the same job: it does not hear the song, it gets a score
+    other = yue2_cpp if yue else acemusic_cpp
     cpp = flash or acecpp.is_cpp_engine(req.engine)
     if cpp:
-        generate_ace15 = lambda *a, **k: (acemusic_cpp if flash else acecpp).generate(*a, engine=req.engine, cancelled=lambda: bool(_jobs[job_id].get("cancel")),  # noqa: E731
+        generate_ace15 = lambda *a, **k: (other if flash else acecpp).generate(*a, engine=req.engine, cancelled=lambda: bool(_jobs[job_id].get("cancel")),  # noqa: E731
                                                          free_card=req.remix_vocals == "keep" or not req.instrumental and not req.preview and bool(_lead(req) or _vocal_voices(req)), **k)
     job = _jobs[job_id]
     warnings: list[str] = []
@@ -1365,7 +1367,10 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
         warnings.append("Length 'Auto' uses 60 s with this engine (plus a few seconds for a clean ending).")
     lora = None if flash else _ace15_lora(req, warnings)
     if flash and req.loras:
-        warnings.append("ACE Music v1 Flash cannot use a LoRA: the song was made without it.")
+        warnings.append(f"{other.NAME} cannot use a LoRA: the song was made without it.")
+    if yue and not (req.source_track and req.source_task == "cover" and req.remix_vocals):
+        job.update(status="error", error=yue2_cpp.REMIX_ONLY, warnings=warnings, results=[])
+        return
     source: dict | None = None             # a remix / cover of a song: the Turbo models work from the source audio
     if req.source_track:
         if req.source_task != "cover":
@@ -1393,14 +1398,18 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
             from services import beats, club_remix
             try:
                 if flash and req.remix_vocals == "sing":
-                    raise RuntimeError("ACE Music v1 Flash cannot sing the song anew. Choose “Keep the original” or “No vocals”, or another model.")
+                    raise RuntimeError(f"{other.NAME} cannot sing the song anew. Choose “Keep the original” or “No vocals”, or another model.")
                 if req.remix_vocals == "keep" and not cpp:
                     raise RuntimeError("Keeping the original vocals needs the fast ACE-Step engine. Choose ACE-Step 1.5 fast as the model.")
                 say = lambda text: _stage(job, "prepare", text)  # noqa: E731
                 beats.ensure(stage=say)
+                long = req.duration or (source.get("source_seconds") or 0 if yue else 0)
+                if yue and long > yue2_cpp.LONGEST:
+                    warnings.append("YuE2 makes remixes of up to 5:30: this one was made that long.")
+                    req.duration = yue2_cpp.LONGEST
                 plan = club_remix.prepare(req.source_track, req.remix_vocals, req.bpm, req.duration, str(out_dir / f"remix_{job_id}.wav"), say, semitones=req.remix_pitch,
                                           style=req.prompt, power=req.remix_power, freedom=(max(2, req.remix_freedom) if flash else req.remix_freedom) if req.remix_vocals != "sing" else 0)
-                plan["voice_db"] = req.remix_voice
+                plan["voice_db"], plan["band"] = req.remix_voice, yue
             except Cancelled:
                 raise
             except Exception as e:  # noqa: BLE001 - said in plain words, the job must not stay "running"
@@ -1424,7 +1433,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
             wavs = [str(out_dir / f"song_{job_id}_{i + 1}.wav") for i in range(total)]
             label = lambda i: f"Song {i + 1} of {total}: " if total > 1 else ""  # noqa: E731
             current = {"i": 0}
-            _stage(job, "load", f"{label(0)}starting {'ACE Music v1 Flash' if flash else 'ACE-Step 1.5'}")
+            _stage(job, "load", f"{label(0)}starting {other.NAME if flash else 'ACE-Step 1.5'}")
             # ACE-Step 1.5 renders exactly the length asked for and then simply stops, often in the middle of the
             # music ("the last few seconds are missing"): it gets a few seconds more, and the end is faded below.
             # A voice preview is the voice alone (a cappella), singing the same lines in every take, at once (no intro)
@@ -1489,6 +1498,8 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
             stop_watch.set()
             for f in (plan["files"] if plan else []):
                 Path(f).unlink(missing_ok=True)
+    if yue:
+        warnings.append(yue2_cpp.RIGHTS)
     job.update(status="done", engine=req.engine if cpp else "ace-step-1.5", audio_file=results[0]["audio_file"], results=results,
                duration=results[0]["duration"], warnings=warnings, finished=time.time(),
                stage="done", stage_text="Done", step=None, step_total=None)
@@ -1588,7 +1599,7 @@ async def cancel_score(job_id: str):
 def _run_engine_job(job_id: str, req: GenerateMusicRequest) -> None:
     if req.engine == "ace-music-flash":
         return _run_acemusic_job(job_id, req)
-    if req.engine in ("ace-step-1.5", "ace-step-cpp", "ace-step-cpp-xl", "ace-music-cpp"):
+    if req.engine in ("ace-step-1.5", "ace-step-cpp", "ace-step-cpp-xl", "ace-music-cpp", "yue2-cpp"):
         return _run_ace15_job(job_id, req)
     if req.engine == "diffrhythm":
         return _run_dr_job(job_id, req)

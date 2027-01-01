@@ -7,9 +7,10 @@ import { app } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { enginesDirSetting, enginesRoot, modelsDir } from './settings'
 import { hasAceCpp, installAceCpp } from './acecpp'
-import { hasFlash, installFlash } from './flashcpp'
+import { flash } from './flashcpp'
+import { yue } from './yuecpp'
 import { installVoiceCpp } from './voicecpp'
-import { installsOnlyAceCpp } from './acecpp-files'
+import { installsOnlyCpp } from './acecpp-files'
 import { lowSpaceMessage, torchSpaceNeededGb } from './diskSpace'
 import { fixedPython, LINUX_TARGET, MAC_TARGET, pickPythonAsset, PBS_RELEASE_API, type ReleaseAsset, type ReleaseInfo } from './macPythonLogic'
 export { fixedPython, LINUX_TARGET, MAC_TARGET }
@@ -438,7 +439,8 @@ export async function getStatus(serverReady: boolean): Promise<EngineStatus> {
   installed.voicechange = hasVoiceChange()
   installed.ace15 = hasAce15()
   installed.acecpp = hasAceCpp()
-  installed.flashcpp = hasFlash()
+  installed.flashcpp = flash.has()
+  installed.yuecpp = yue.has()
   installed.separator = hasSep()
   installed.aiinst = hasDdsp()
   return {
@@ -1023,6 +1025,23 @@ async function installDml(py: PythonCmd | null, log: (l: string) => void): Promi
   return code === 0 ? { ok: true } : { ok: false, error: 'Installing the graphics card add-on failed (see log).' }
 }
 
+/** the engines that are a program with model files; what could not be installed, and why (it is in the log, too) */
+async function installCpp(groups: string[], log: (l: string) => void): Promise<{ group: string; error: string }[]> {
+  const engines: [string, string, () => Promise<{ ok: boolean; error?: string }>][] = [
+    ['acecpp', 'ACE-Step fast', () => installAceCpp(log)],
+    ['flashcpp', 'ACE Music v1 Flash', () => flash.install(diskFreeGb(), log)],
+    ['yuecpp', 'YuE2 for remixes', () => yue.install(diskFreeGb(), log)]
+  ]
+  const errors: { group: string; error: string }[] = []
+  for (const [group, name, install] of engines) {
+    if (!groups.includes(group)) continue
+    log(`=== ${group} (${name}: AMD / Intel / NVIDIA graphics cards) ===`)
+    const r = await install()
+    if (!r.ok) { errors.push({ group, error: r.error ?? 'failed' }); log(r.error ?? 'failed') }
+  }
+  return errors
+}
+
 export async function installGroups(groups: string[], torchVariant: string, log: (l: string) => void): Promise<{ ok: boolean; error?: string }> {
   clearInstallTemp()
   try { return await installGroupsNow(groups, torchVariant, log) } finally { clearInstallTemp() }
@@ -1040,11 +1059,9 @@ async function installGroupsNow(
   // the fast ACE-Step engine (acestep.cpp) is a program with model files: no Python needed for the engine itself, but
   // the AI backend is a Python program: without its environment Create shows every engine as not installed. So this
   // short path is only for a PC that has the environment; otherwise the normal path below sets it up first.
-  if (installsOnlyAceCpp(groups, hasVenv())) {
-    log('=== acecpp (ACE-Step fast: AMD / Intel / NVIDIA graphics cards) ===')
-    const r = await installAceCpp(log)
-    if (!r.ok) log(r.error ?? 'failed')
-    return r
+  if (installsOnlyCpp(groups, hasVenv())) {
+    const errors = await installCpp(groups, log)
+    return errors.length ? { ok: false, error: errors.map((e) => e.error).join(' ') } : { ok: true }
   }
   // (Linux: also when the system's Python cannot make environments, see makesEnvironments)
   const pyMinor = py ? Number(py.version.split('.')[1]) : 0
@@ -1185,16 +1202,7 @@ async function installGroupsNow(
     const r = await installAce15(py, torchVariant, log)
     if (!r.ok) { failed.push('ace15'); log(r.error ?? 'failed') }
   }
-  if (groups.includes('acecpp')) {
-    log('=== acecpp (ACE-Step fast: AMD / Intel / NVIDIA graphics cards) ===')
-    const r = await installAceCpp(log)
-    if (!r.ok) { failed.push('acecpp'); log(r.error ?? 'failed') }
-  }
-  if (groups.includes('flashcpp')) {
-    log('=== flashcpp (ACE Music v1 Flash: AMD / Intel / NVIDIA graphics cards) ===')
-    const r = await installFlash(diskFreeGb(), log)
-    if (!r.ok) { failed.push('flashcpp'); log(r.error ?? 'failed') }
-  }
+  failed.push(...(await installCpp(groups, log)).map((e) => e.group))
   if (groups.includes('aiinst')) {
     log('=== aiinst (AI Instruments: MIDI-DDSP, 13 orchestral instruments on the processor) ===')
     const r = await installDdsp(py, log)

@@ -617,10 +617,55 @@ def in_tracks(music: np.ndarray, sr: int, near: str, split=None, report=lambda t
     return [(name, stems[k]) for k, name in TRACKS.items() if k in stems]
 
 
+BELOW = 5.0             # dB the vocals lie under a band that is played for them (the owner liked it in the sample of 1.1.2027)
+
+
+def steady_grid(music: np.ndarray, sr: int, where: np.ndarray, beat: float) -> np.ndarray:
+    """The music with its beats (`where`, seconds) on the grid. One that keeps its tempo is only moved, and stretched evenly when it is a little
+    too fast or slow: it stays as it was played. Any other is brought there beat by beat."""
+    k = np.arange(len(where))
+    pace, first = np.polyfit(k, where, 1)
+    if np.percentile(np.abs(where - first - pace * k), 95) > 0.03:
+        return to_grid(music, sr, where, beat)
+    if abs(pace / beat - 1) * beat * len(k) > 0.02:                      # 20 ms apart at the end
+        music, first = stretch(music, sr, beat / pace), first * beat / pace
+    at = int(round(first * sr))
+    return music[at:] if at >= 0 else np.concatenate([np.zeros((-at, music.shape[1]), np.float32), music])
+
+
+def under_the_band(dry: np.ndarray, fx: np.ndarray, music: np.ndarray, sr: int, below: float = BELOW) -> tuple[np.ndarray, np.ndarray]:
+    """The vocals (and their echoes) `below` dB under the music where words are heard (300 Hz to 5 kHz), following how loud it is, with loud and soft
+    words closer together and a little room around them: they belong to the track instead of lying on top of it. The music stays as it is."""
+    from scipy.ndimage import gaussian_filter1d, uniform_filter1d
+    from scipy.signal import butter, fftconvolve, sosfilt
+    mid = butter(2, [300, 5000], "band", fs=sr, output="sos")
+    level = lambda x, win: np.sqrt(uniform_filter1d((sosfilt(mid, x.mean(1)) ** 2).astype(np.float64), int(win * sr)) + 1e-12)  # noqa: E731
+    high = butter(2, 110, "high", fs=sr, output="sos")
+    dry, fx = sosfilt(high, dry, axis=0), 0.6 * sosfilt(high, fx, axis=0)
+    now = level(dry + fx, 0.25)
+    sung = now > max(1e-5, 0.03 * now.max())
+    if now.max() < 1e-5:
+        return dry.astype(np.float32), fx.astype(np.float32)
+    curve = np.minimum(1, np.sqrt(np.percentile(now[sung], 60) / np.maximum(now, 1e-6)))
+    now = level((dry + fx) * curve[:, None], 0.25)
+    step = sr // 100
+    follow = gaussian_filter1d((level(music, 4.0) / np.sqrt((now[sung] ** 2).mean()) * 10 ** (-below / 20))[::step], 60)
+    follow = np.interp(np.arange(len(dry)), np.arange(len(follow)) * step, follow)
+    curve = (curve * np.maximum(follow, 0.6 * np.percentile(follow, 90)))[:, None]
+    dry, fx = dry * curve, fx * curve
+    t = np.arange(int(1.1 * sr)) / sr
+    room = np.random.default_rng(1).normal(size=(len(t), 2)) * np.exp(-6.5 * t)[:, None]
+    room = sosfilt(butter(2, [250, 6000], "band", fs=sr, output="sos"), room, axis=0)
+    room /= np.sqrt((room ** 2).sum(0))
+    fx = fx + 0.22 * np.stack([fftconvolve((dry + fx)[:, c], room[:, c])[: len(dry)] for c in (0, 1)], 1)
+    return dry.astype(np.float32), fx.astype(np.float32)
+
+
 def finish(music_wav: str, plan: dict, tracker=None, without=None, split=None, report=lambda text: None) -> dict[str, str]:
     """The new music exactly on the grid, and with keep the original vocals on it in place of the model's own singing. The music itself stays as
     the model made it. Writes over `music_wav`. Returns the tracks it is made of (name → file, all from bar 1 and as loud as in the remix), for
-    the Studio."""
+    the Studio. plan["band"]: a model that plays from the score of the remix, without singing and with drums of its own (YuE2): its music stays
+    exactly as it is, and the vocals are mixed under it."""
     if plan["mode"] == "sing":
         return {}
     import soundfile as sf
@@ -638,7 +683,8 @@ def finish(music_wav: str, plan: dict, tracker=None, without=None, split=None, r
     if music.shape[1] == 1:
         music = np.repeat(music, 2, 1)
     heard = (tracker or beats.track)(music.mean(1), sr)
-    if plan["mode"] == "keep":
+    band = bool(plan.get("band"))
+    if plan["mode"] == "keep" and not band:
         report("taking out what the model sings itself")
         music, sr = (without or without_singing)(music_wav) or (music, sr)
     total = int(round(plan["bars"] * bar * sr))
@@ -646,8 +692,21 @@ def finish(music_wav: str, plan: dict, tracker=None, without=None, split=None, r
     if where is None and heard:                                          # it began on another beat of the bar: the "one" that is heard counts
         where = ca.own_beats(heard["beats"], heard.get("one") or 0, beat, plan["seconds"])
     if where is not None:
-        music = to_grid(music, sr, where, beat)
+        music = (steady_grid if band else to_grid)(music, sr, where, beat)
     music = np.pad(music, ((0, max(0, total - len(music))), (0, 0)))[:total]
+    if band:
+        pieces: list = []
+        if plan["mode"] == "keep":
+            voice, vsr = sf.read(plan["voice"], dtype="float32", always_2d=True)
+            pieces = ca.vocals(even(resample(voice, vsr, sr) if vsr != sr else voice, sr), sr, bar, plan["plan"])
+            pieces = list(zip(("Vocals", "Vocal effects"), under_the_band(*pieces, music, sr, BELOW - plan.get("voice_db", 0))))
+        out = sum((x for _, x in pieces), music)
+        gain = ca.loudness_gain(out, sr)
+        tracks = write(pieces + (in_tracks(music, sr, music_wav, split, report) or [("Music", music)]), gain)
+        loud = np.abs(out * gain)
+        out = np.where(loud > 0.8, np.sign(out) * (0.8 + 0.18 * np.tanh((loud - 0.8) / 0.18)), out * gain)
+        sf.write(music_wav, ready(out.astype(np.float32), sr), sr, subtype="PCM_16")
+        return tracks
     if plan.get("song") and ca.notes(music, sr)[0] < NO_CHORDS:
         music = with_chords(music, sr, plan)
     drums = drums_for(music, sr, plan) if plan.get("kit") else None

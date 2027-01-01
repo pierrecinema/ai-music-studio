@@ -3157,5 +3157,15 @@
  "turning the music into sound": "Convertendo a música em som audível",
  "choosing new chords for the vocals": "Escolhendo novos acordes para a voz",
  "taking out what the model sings itself": "Removendo o que o próprio modelo canta",
- "saving and converting": "Salvando e convertendo"
+ "saving and converting": "Salvando e convertendo",
+ "YuE2 for remixes (AMD / Intel / NVIDIA graphics cards, Vulkan, non-commercial)": "YuE2 para remixes (placas de vídeo AMD / Intel / NVIDIA, Vulkan, não comercial)",
+ "The model for real remixes: a new track in the style you choose, played from the chords of your song, with your original vocals mixed into it. For graphics cards of any make from 4 GB. Adds \"YuE2\" to the models in Create → Remix.": "O modelo para remixes de verdade: uma faixa nova no estilo que você escolher, tocada a partir dos acordes da sua música, com o seu vocal original mixado nela. Para placas de vídeo de qualquer marca a partir de 4 GB. Adiciona “YuE2” aos modelos em Criar → Remix.",
+ "About 3.2 GB: the program (yue2.cpp, MIT) and the model YuE2 (CC BY-NC 4.0: what you make with it is for non-commercial use only).": "Cerca de 3,2 GB: o programa (yue2.cpp, MIT) e o modelo YuE2 (CC BY-NC 4.0: o que você fizer com ele é só para uso não comercial).",
+ "YuE2 makes remixes only so far. Choose another model for a song.": "Por enquanto o YuE2 só faz remixes. Escolha outro modelo para uma música.",
+ "Plays a new track from the chords of the song, up to 5:30. How fast it is depends on your graphics card: try 60 seconds first. It uses no LoRA.": "Toca uma faixa nova a partir dos acordes da música, até 5:30. A velocidade depende da sua placa de vídeo: experimente 60 segundos primeiro. Não usa LoRA.",
+ "starting YuE2": "iniciando o YuE2",
+ "Made with YuE2: this remix is for non-commercial use only (licence of the model, CC BY-NC 4.0).": "Feito com YuE2: este remix é só para uso não comercial (licença do modelo, CC BY-NC 4.0).",
+ "YuE2 makes remixes of up to 5:30: this one was made that long.": "O YuE2 faz remixes de até 5:30: este foi feito com essa duração.",
+ "YuE2 cannot use a LoRA: the song was made without it.": "O YuE2 não pode usar um LoRA: a música foi feita sem ele.",
+ "YuE2 (non-commercial)": "YuE2 (não comercial)"
 }

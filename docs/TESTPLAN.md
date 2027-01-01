@@ -2893,3 +2893,13 @@ Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit 
 2. „Loop“ über zwei Takte einschalten und einige Durchgänge laufen lassen: Klingt es auch an der Nahtstelle sauber?
 3. Mitten in einer Note auf Stopp drücken: Ist sofort Ruhe?
 4. Während der Song läuft auf dem MIDI-Keyboard mitspielen: Hört man die Noten, und hören sie beim Loslassen auf?
+
+## 326. Version 1.0.259: Remix mit YuE2
+
+1. „Einstellungen → AI-Engines“: alle Häkchen wegnehmen, nur „YuE2 für Remixe (…)“ anhaken, „Ausgewählte installieren“ drücken (3,2 GB).
+2. „Erstellen → Remix“: Song wählen, rechts bei „Modell“ YuE2 nehmen. Steht darunter „Nur nicht-kommerzielle Nutzung“?
+3. „Original behalten“, Tech House, rechts Länge 60, „Remix erstellen“: Wie lange dauert es, und läuft der Balken durch?
+4. Klingt der Track wie ein echter Remix, und sitzt die Stimme im Track statt darüber?
+5. „→ Studio“: Sind Gesang, Gesangs-Effekte und die Spuren der Musik einzeln da?
+6. Auf „Einfach“ wechseln, solange YuE2 gewählt ist: Steht da, dass YuE2 nur Remixe macht?
+7. „Einfach“, Modell „ACE Music v1 Flash“, mit Songtext und rechts Sprache „English“: Wird der Song fertig (vorher brach er sofort ab)?

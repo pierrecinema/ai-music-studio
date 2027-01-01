@@ -7,7 +7,8 @@ import { ServerManager } from './server-manager'
 import { seedvcDir } from './engines'
 import { updateVoiceCpp } from './voicecpp'
 import { updateAceCpp } from './acecpp'
-import { updateFlash } from './flashcpp'
+import { flash } from './flashcpp'
+import { yue } from './yuecpp'
 import { pathWithToolDirs, projectFromArgv } from './platform'
 import { registerIpcHandlers } from './ipc-handlers'
 import { setupUpdater } from './updater'
@@ -217,7 +218,8 @@ app.whenReady().then(async () => {
   void serverManager.start()
   void updateVoiceCpp(seedvcDir())
   void updateAceCpp()
-  void updateFlash()
+  void flash.update()
+  void yue.update()
 
   createWindow()
 

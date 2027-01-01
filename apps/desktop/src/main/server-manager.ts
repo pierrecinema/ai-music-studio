@@ -6,7 +6,8 @@ import { app } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { hasVenv, venvPython, serverDir, hasDml, dmlPython, hasDr, drPython, drRepo, hasAce15, ace15Python, ace15Repo, ace15Checkpoints, hasSep, sepPython, sepModels, hasDdsp, ddspPython, hasSinger, singerPython, singerModels, hasVoiceChange, seedvcDir } from './engines'
 import { acecppDir, acecppModels, hasAceCpp } from './acecpp'
-import { flashDir, flashModels, hasFlash } from './flashcpp'
+import { flash } from './flashcpp'
+import { yue } from './yuecpp'
 import { backendModelEnv } from './settings'
 import { environmentUnfinished, isWindows } from './platform'
 
@@ -87,7 +88,7 @@ export class ServerManager {
     this.process = spawn(python, ['-u', join(serverDir(), 'main.py')], {
       cwd: serverDir(),
       // downloads (ACE-Step, Whisper, Demucs ...) go to the models folder chosen in Settings → Models
-      env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', AMS_PORT: String(this.port), AMS_PARENT_PID: String(process.pid), ...backendModelEnv(), ...(hasDml() ? { AMS_DML_PYTHON: dmlPython() } : {}), ...(hasDr() ? { AMS_DR_PYTHON: drPython(), AMS_DR_REPO: drRepo() } : {}), ...(hasAce15() ? { AMS_ACE15_PYTHON: ace15Python(), AMS_ACE15_REPO: ace15Repo(), AMS_ACE15_CKPT: ace15Checkpoints() } : {}), ...(hasSep() ? { AMS_SEP_PYTHON: sepPython(), AMS_SEP_MODELS: sepModels() } : {}), ...(hasDdsp() ? { AMS_DDSP_PYTHON: ddspPython() } : {}), ...(hasSinger() ? { AMS_SINGER_PYTHON: singerPython(), AMS_SINGER_MODELS: singerModels() } : {}), ...(hasVoiceChange() ? { AMS_SEEDVC_DIR: seedvcDir() } : {}), ...(hasAceCpp() ? { AMS_ACECPP_DIR: acecppDir(), AMS_ACECPP_MODELS: acecppModels() } : {}), ...(hasFlash() ? { AMS_FLASHCPP_DIR: flashDir(), AMS_FLASHCPP_MODELS: flashModels() } : {}) },
+      env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', AMS_PORT: String(this.port), AMS_PARENT_PID: String(process.pid), ...backendModelEnv(), ...(hasDml() ? { AMS_DML_PYTHON: dmlPython() } : {}), ...(hasDr() ? { AMS_DR_PYTHON: drPython(), AMS_DR_REPO: drRepo() } : {}), ...(hasAce15() ? { AMS_ACE15_PYTHON: ace15Python(), AMS_ACE15_REPO: ace15Repo(), AMS_ACE15_CKPT: ace15Checkpoints() } : {}), ...(hasSep() ? { AMS_SEP_PYTHON: sepPython(), AMS_SEP_MODELS: sepModels() } : {}), ...(hasDdsp() ? { AMS_DDSP_PYTHON: ddspPython() } : {}), ...(hasSinger() ? { AMS_SINGER_PYTHON: singerPython(), AMS_SINGER_MODELS: singerModels() } : {}), ...(hasVoiceChange() ? { AMS_SEEDVC_DIR: seedvcDir() } : {}), ...(hasAceCpp() ? { AMS_ACECPP_DIR: acecppDir(), AMS_ACECPP_MODELS: acecppModels() } : {}), ...(flash.has() ? { AMS_FLASHCPP_DIR: flash.dir(), AMS_FLASHCPP_MODELS: flash.models() } : {}), ...(yue.has() ? { AMS_YUE2_DIR: yue.dir(), AMS_YUE2_MODELS: yue.models() } : {}) },
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
       // its own process group: the model workers are children of the backend, and only the group can be

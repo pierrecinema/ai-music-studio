@@ -126,6 +126,84 @@ export class VstLink {
   }
 }
 
+export interface RouteLink {
+  instance: number
+  monitor: boolean           // the notes you play (Piano Roll, MIDI keyboard), not the song
+  order: number              // counts up: a later one is the next pass of a loop, or the song started again
+  last: number               // when its last block came (ms)
+  over: boolean              // stopped, or the next pass has taken over: it never plays again
+  reset: boolean             // wants the plugin reset with its first block that is played
+  kept: number[][]           // parameter changes that came before its turn
+  extra: number[][]          // notes played by hand, for its next block
+}
+
+/** One plugin makes one sound at a time. Several nodes can hang on the same copy of a plugin: the one for notes played by hand,
+ *  the song, the next pass of a loop, one that has just been stopped. When each of them had its blocks processed, every node got
+ *  only every second piece of the sound (a click every 512 samples, and notes that never ended; #428). So one of them leads, the others
+ *  play silence: the song before the hand (whose notes join the song's), and the next pass of a loop from its first sound on.
+ *  Self-contained like VstLink: the audio worker is built from its source text. */
+export class VstRouter {
+  leader: Map<number, RouteLink>
+  sounding: Map<number, Set<number>>       // the notes each plugin is holding
+
+  constructor() { this.leader = new Map(); this.sounding = new Map() }
+
+  /** the events (and the reset) a block goes to the plugin with; null: not its turn, it plays silence */
+  route(l: RouteLink, block: Float32Array[], events: number[][], reset: boolean, now: number): { events: number[][]; reset: boolean } | null {
+    l.last = now
+    if (reset) l.reset = true
+    let cur = this.leader.get(l.instance)
+    if (cur && cur !== l && now - cur.last > 1000) cur = undefined          // its node is gone
+    let list = events
+    if (cur !== l) {
+      const starts = events.some((e) => ((e[1] & 0xf0) === 0x90 && e[3] > 0) || (e[1] === 0xf5 && e[2] > 0)) || block.some((c) => c.some((x) => x !== 0))
+      const turn = !l.over && (!cur || cur.over || (cur.monitor ? !l.monitor || l.order > cur.order : !l.monitor && l.order > cur.order && starts))
+      if (!turn) {
+        if (!l.monitor) { for (const e of events) if (e[1] === 0xf4) l.kept = l.kept.filter((k) => k[2] !== e[2]).concat([[0, e[1], e[2], e[3]]]) }
+        else if (cur) for (const e of events) if (e[1] < 0xf0) cur.extra.push(e)
+        return null
+      }
+      // the notes of the one before end here
+      list = [...(this.sounding.get(l.instance) ?? [])].map((n) => [0, 0x80 | (n >> 7), n & 127, 0]).concat(l.kept, events)
+      l.kept = []
+      if (cur) {
+        if (!cur.monitor) { if (!cur.over) l.reset = false; cur.over = true }   // the next pass of a loop: what still rings may ring
+        l.extra = cur.extra.concat(l.extra)
+        cur.extra = []
+      }
+      this.leader.set(l.instance, l)
+    }
+    if (l.extra.length) { list = list.concat(l.extra).sort((a, b) => a[0] - b[0]); l.extra = [] }
+    const held = this.sounding.get(l.instance) ?? new Set<number>()
+    this.sounding.set(l.instance, held)
+    for (const e of list) {
+      const kind = e[1] & 0xf0, note = ((e[1] & 15) << 7) | e[2]
+      if (kind === 0x90 && e[3] > 0) held.add(note)
+      else if (kind === 0x80 || kind === 0x90) held.delete(note)
+    }
+    const first = l.reset
+    l.reset = false
+    return { events: list, reset: first }
+  }
+
+  /** a node has stopped for good: the events that silence its plugin (null: another one plays it now) */
+  stop(l: RouteLink): number[][] | null {
+    const mine = this.leader.get(l.instance) === l && !l.over
+    l.over = true
+    if (!mine) return null
+    this.leader.delete(l.instance)
+    // not every plugin listens to "all notes off": each note is ended by itself, too
+    const held = [...(this.sounding.get(l.instance) ?? [])].map((n) => [0, 0x80 | (n >> 7), n & 127, 0])
+    this.sounding.delete(l.instance)
+    const all: number[][] = [[0, 0xf5, 0, 0]]
+    for (let ch = 0; ch < 16; ch++) for (const cc of [64, 120, 123]) all.push([0, 0xb0 | ch, cc, 0])   // pedal up, sound off, notes off
+    return held.concat(all)
+  }
+
+  /** a node is gone */
+  drop(l: RouteLink): void { if (this.leader.get(l.instance) === l) this.leader.delete(l.instance) }
+}
+
 /** Blocks of headroom for the way to the plugin host and back, for a sound card that takes `buffer` samples at once. The audio thread
  *  makes a whole buffer in one go, and no answer can arrive meanwhile: with less headroom than that, every buffer had a silent part
  *  (at 4096 samples more than half of it; #428). One block to fill, and one of time, come on top. */

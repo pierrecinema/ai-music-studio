@@ -2886,3 +2886,10 @@ Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit 
 1. „Einstellungen → Audio“: „Puffergröße“ auf 4096 stellen. Ein Projekt mit einem VST-Instrument (zum Beispiel Dexed oder Surge XT) abspielen: Klingt es sauber und im Takt mit den anderen Spuren?
 2. Wieder auf „Automatisch (klein)“: Klingt es gleich und immer noch im Takt?
 3. Auf einer Audiospur „+ Effekt…“ öffnen: Steht „Surge XT Effects“ bei den VST-Plugins (wenn installiert)?
+
+## 325. Version 1.0.258: VST-Instrumente sauber beim Abspielen
+
+1. Im Studio auf einer MIDI-Spur mit Noten ein VST-Instrument neu auswählen und gleich auf Abspielen drücken: Klingt es so sauber wie der Export?
+2. „Loop“ über zwei Takte einschalten und einige Durchgänge laufen lassen: Klingt es auch an der Nahtstelle sauber?
+3. Mitten in einer Note auf Stopp drücken: Ist sofort Ruhe?
+4. Während der Song läuft auf dem MIDI-Keyboard mitspielen: Hört man die Noten, und hören sie beim Loslassen auf?

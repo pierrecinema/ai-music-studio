@@ -63,7 +63,7 @@ import { measureBalance, PROFILES, suggest, bassWidth } from '../src/renderer/sr
 import { defaultChain } from '../src/renderer/src/audio/master/chain'
 import { applyEdits, applyOp, copyPart, fadeShape } from '../src/renderer/src/audio/master/edit'
 import { checkSong, repair, setting, type Spot } from '../src/renderer/src/audio/master/check'
-import { VstLink, blocksAhead, packBlock, unpackBlock } from '../src/renderer/src/audio/vst/link'
+import { type RouteLink, VstLink, VstRouter, blocksAhead, packBlock, unpackBlock } from '../src/renderer/src/audio/vst/link'
 import { paramEvents, fxParamOf } from '../src/renderer/src/audio/automation'
 import { buildMap, comboTaken, eventToCombo } from '../src/renderer/src/shortcuts/registry'
 import { parseMidi, writeMidi } from '../src/renderer/src/lib/midiFile'
@@ -497,6 +497,28 @@ check('search by stem name and several words', matchesQuery(stemT, 'vocals midni
     return zero + l.underruns
   })
   check('vst link: no gaps with any buffer of the sound card', silent.every((x) => x === 0) && blocksAhead(0, 512, 3) === 3 && blocksAhead(NaN, 512, 3) === 3 && blocksAhead(512, 512, 3) === 3, JSON.stringify(silent))
+  // several nodes on one copy of a plugin: only one of them has its blocks processed (#428)
+  const r = new VstRouter(), zero = [new Float32Array(8)], sound = [new Float32Array(8).fill(0.5)]
+  const node = (order: number, monitor = false): RouteLink => ({ instance: 7, monitor, order, last: 0, over: false, reset: false, kept: [], extra: [] })
+  const hand = node(1, true), song = node(2), next = node(3), start = [0, 0xf5, 120, 0]
+  check('vst router: the hand plays while the song is stopped', r.route(hand, zero, [[0, 0x90, 60, 100]], true, 0)?.reset === true)
+  const s1 = r.route(song, zero, [start, [4, 0x90, 64, 100]], true, 10)
+  check('vst router: the song takes over, the note by hand ends', !!s1 && s1.reset && JSON.stringify(s1.events[0]) === JSON.stringify([0, 0x80, 60, 0]) && s1.events.length === 3, JSON.stringify(s1))
+  check('vst router: the hand is silent now, its notes join the song', r.route(hand, zero, [[2, 0x90, 72, 90]], false, 11) === null
+    && JSON.stringify(r.route(song, zero, [[5, 0x80, 64, 0]], false, 12)?.events) === JSON.stringify([[2, 0x90, 72, 90], [5, 0x80, 64, 0]]))
+  check('vst router: the next pass of a loop waits for its first sound', r.route(next, zero, [[3, 0xf4, 2, 0.5]], true, 13) === null && !!r.route(song, zero, [], false, 14))
+  const n1 = r.route(next, zero, [start], false, 15)
+  check('vst router: then it leads, with the settings sent before, and without a reset', !!n1 && !n1.reset && n1.events.some((e) => e[1] === 0xf4 && e[0] === 0 && e[3] === 0.5) && n1.events.some((e) => e[1] === 0x80 && e[2] === 72), JSON.stringify(n1))
+  check('vst router: the pass before never plays again', r.route(song, sound, [[0, 0x90, 50, 100]], false, 16) === null && r.stop(song) === null)
+  r.route(next, zero, [[0, 0x90, 55, 100]], false, 17)
+  const end = r.stop(next)
+  check('vst router: stop ends every note by itself', !!end && end.some((e) => e[1] === 0x80 && e[2] === 55) && end.some((e) => e[1] === 0xb0 && e[2] === 123) && r.route(next, sound, [], false, 18) === null)
+  check('vst router: after the song the hand plays again', !!r.route(hand, zero, [], false, 19))
+  // an effect: the node whose sound has begun
+  const fx1 = { ...node(4), instance: 8 }, fx2 = { ...node(5), instance: 8 }
+  check('vst router: effects follow the sound', !!r.route(fx1, sound, [], true, 20) && r.route(fx2, zero, [], true, 21) === null && !!r.route(fx1, sound, [], false, 22) && r.route(fx2, sound, [], false, 23)?.reset === false && r.route(fx1, sound, [], false, 24) === null)
+  r.drop(fx2)
+  check('vst router: a node that is gone frees the plugin', !!r.route({ ...node(6), instance: 8 }, zero, [], true, 25) && !r.leader.has(99))
   // answers that never come: silence and counted, no drift afterwards
   const lost = new VstLink({ block: 256, delay: 512, send: () => {} })
   const o2 = [new Float32Array(128), new Float32Array(128)]

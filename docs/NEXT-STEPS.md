@@ -85,14 +85,22 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
 
 38. **Remix, where we stopped (1.1.2027):** samples with ACE Music v1 Flash, same song. Owner: his own tech house remix "has something of its own, not bad at all", reggae "not bad either",
     rock "good track, but not as a remix, the original voice far too loud". Mixed again with the voice about 5 dB lower, following the loudness of the band, a little room (rock, reggae).
-    Open: his verdict on those two and on *Mega much freedom*, the log of his Flash remix (why 23:50), the YuE2 sample. If he likes the mix: build it into the remix; if Flash holds in more
+    Open: his verdict on those two and on *Mega much freedom*, the log of his Flash remix (why 23:50), the YuE2 sample (made, sample 11, tech house with the same voice and mix; exactly 126 BPM, quiet start, drop after about 38 s). If he likes the mix: build it into the remix; if Flash holds in more
     styles: suggest it as the first choice for remixes. The waiting time bothers him: short excerpts (60 s) for tests, and look for ways to be faster.
 
 39. **Fixed in 1.0.257 (#428): VST plugins sounded distorted with a large audio buffer.** `VST_BLOCKS_AHEAD` is fixed at 3 blocks (1536 samples); with a buffer of 2048 a quarter and with 4096 about 63 % of the
     sound is silence, because no answer of the plugin host can come inside one buffer. Measured with `VstLink` and seen in the user's recording (66 ms silent, 33 ms sound). Exports are right.
     Now the headroom follows the buffer of the AudioContext (`headroom` in `vst/host.ts`), also where the other tracks are lined up. Measured in a browser: 165 of 258 blocks missing before, none now.
+    **The main cause was another one (fixed in 1.0.258):** the keyboard channel of a track (`makeMonitor`), the song and the next pass of a loop hung on the same copy of a plugin, and each had its blocks
+    processed in turn. `VstRouter` in `vst/link.ts` lets one of them lead. Measured with a simulated synth in the real Studio: 521 clicks in 3.5 s before, 1 now; a note kept sounding after Stop before, none now.
 40. **Demo page:** the piano piece from #428 is called *Glass Keys*, name as with *Signal Lost*; prompt, settings (ACE Music v1 Flash, 150 s, 65 BPM, D minor, instrumental, seed 866441329) and
     the permission are there. Waits for the owner's text about how the song was made.
+
+41. **Remix with YuE2 (1.1.2027):** the owner heard sample 11 (YuE2) next to sample 4 (Flash), same song, tech house: "YuE2 is much better". One sample so far, and its voice was mixed lower than in sample 4.
+    Facts for building it in, like Flash (`acemusic_cpp.py`, `flashcpp.ts`, `acemusic-cpp.yml`): program `ServeurpersoCom/yue2.cpp` (MIT, Vulkan, commit 6958f1e); files `Serveurperso/YuE2-GGUF`:
+    `YuE2-3B-Q5_K_M.gguf` 2.62 GB and `YuE2-Vae-F32.gguf` 0.53 GB. Only one half of the model is on the card at a time; with `--max-seq 8192` the authors measured 3.8 GB for Q8 (65 s of music), so Q5 should
+    fit on 4 GB. Called with `--model --vae --max-seq 8192 --request x.json --out x.wav`; the request has style, lyrics, abc, duration, lm_seed, seed. 32 steps by default; others use 8 (two to four times
+    less work in that part): compare by ear. Time on the owner's card: unknown until tried. Licence of the weights CC BY-NC 4.0: say "non-commercial use only" at the choice and at the result, leave it out of a paid version.
 
 ## Settings tutorial: content (owner, 28.12.2026)
 

@@ -7,6 +7,7 @@ import { app } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { enginesDirSetting, enginesRoot, modelsDir } from './settings'
 import { hasAceCpp, installAceCpp } from './acecpp'
+import { hasFlash, installFlash } from './flashcpp'
 import { installVoiceCpp } from './voicecpp'
 import { installsOnlyAceCpp } from './acecpp-files'
 import { lowSpaceMessage, torchSpaceNeededGb } from './diskSpace'
@@ -437,6 +438,7 @@ export async function getStatus(serverReady: boolean): Promise<EngineStatus> {
   installed.voicechange = hasVoiceChange()
   installed.ace15 = hasAce15()
   installed.acecpp = hasAceCpp()
+  installed.flashcpp = hasFlash()
   installed.separator = hasSep()
   installed.aiinst = hasDdsp()
   return {
@@ -1187,6 +1189,11 @@ async function installGroupsNow(
     log('=== acecpp (ACE-Step fast: AMD / Intel / NVIDIA graphics cards) ===')
     const r = await installAceCpp(log)
     if (!r.ok) { failed.push('acecpp'); log(r.error ?? 'failed') }
+  }
+  if (groups.includes('flashcpp')) {
+    log('=== flashcpp (ACE Music v1 Flash: AMD / Intel / NVIDIA graphics cards) ===')
+    const r = await installFlash(diskFreeGb(), log)
+    if (!r.ok) { failed.push('flashcpp'); log(r.error ?? 'failed') }
   }
   if (groups.includes('aiinst')) {
     log('=== aiinst (AI Instruments: MIDI-DDSP, 13 orchestral instruments on the processor) ===')

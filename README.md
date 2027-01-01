@@ -68,11 +68,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.250: effects and automation in real time
+### New in 1.0.251: a second music model for every graphics card
 
-- **Built-in effects** are heard at once while you turn a knob, with the mouse or a MIDI controller.
-- **Record** corrects an automation curve where you move the knob, and makes one where there is none.
-- **Nearly every setting** of the built-in effects can have a curve, also those of the mastering units.
+- **ACE Music v1 Flash** runs on AMD, Intel and NVIDIA cards from 4 GB (Windows): songs with vocals, and remixes with all new music under the original vocals. A test: install it in **Settings → AI Engines** (4.4 GB). Music model by [ACE Music](https://acemusic.ai).
+- Since 1.0.250: **Effects and automation in real time:** built-in effects are heard while you turn a knob, and **Record** corrects or makes automation curves.
 - Since 1.0.249: **MIDI controllers:** a knob or fader linked to a track, a send or a plugin follows your hand almost at once.
 - Since 1.0.248: **Remix in its tracks** (drums, bass, guitar, piano, synths next to the vocals), several tracks marked with Ctrl+click in the Studio, and a higher waveform for Stems.
 - Since 1.0.247: **Remix with much more freedom:** four steps from *Closer to the song* to *Mega much freedom*, where even the chords are new. The bass goes out before a drop and comes back with it. Long songs are faster on older graphics cards.

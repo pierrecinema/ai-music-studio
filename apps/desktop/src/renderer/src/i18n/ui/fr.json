@@ -3130,5 +3130,11 @@
  "Delete {n} tracks": "Supprimer {n} pistes",
  "Ctrl+click: mark several tracks · Shift+click: all up to this one": "Ctrl+clic : marquer plusieurs pistes · Maj+clic : toutes jusqu'à celle-ci",
  "Separating on the processor": "Séparation sur le processeur",
- "Separating on the graphics card": "Séparation sur la carte graphique"
+ "Separating on the graphics card": "Séparation sur la carte graphique",
+ "Music model by": "Modèle musical de",
+ "A test: how fast it is depends on your graphics card. It uses no LoRA.": "Un test : la vitesse dépend de ta carte graphique. Il n'utilise pas de LoRA.",
+ "This model cannot sing the song anew. Choose “Keep the original” or “No vocals”.": "Ce modèle ne peut pas rechanter la chanson. Choisis « Garder l’original » ou « Sans voix ».",
+ "ACE Music v1 Flash (AMD / Intel / NVIDIA graphics cards, Vulkan, test)": "ACE Music v1 Flash (cartes graphiques AMD / Intel / NVIDIA, Vulkan, test)",
+ "Another music model for songs with vocals and for remixes, for graphics cards of any make from 4 GB. Adds \"ACE Music v1 Flash\" to the models in Create.": "Un autre modèle musical pour les chansons avec chant et les remix, pour les cartes graphiques de toutes marques à partir de 4 Go. Ajoute « ACE Music v1 Flash » aux modèles dans Créer.",
+ "About 4.4 GB: the program (acemusic.cpp, MIT) and the model by ACE Music (acemusic.ai, ACE Music v1 Flash Community License: free to use, the credit \"ACE Music\" is needed).": "Environ 4,4 Go : le programme (acemusic.cpp, MIT) et le modèle d'ACE Music (acemusic.ai, ACE Music v1 Flash Community License : utilisation gratuite, la mention « ACE Music » est obligatoire)."
 }

@@ -55,6 +55,12 @@ ENGINES: list[EngineInfo] = [
                "ACE Music v1 Flash Community License (free to use; credit \"ACE Music\" with a link to acemusic.ai)",
                True, 600, 8, 8, "needs an NVIDIA graphics card with 8 GB or more", True, "ACE-Music/ACE-Music-V1-Flash",
                "Install the ACE Music app from https://github.com/ACE-Music/ACE-Music-V1-Flash/releases/latest and start it."),
+    EngineInfo("ace-music-cpp", "ACE Music v1 Flash (AMD / Intel / NVIDIA, vocals, test)", "built-in",
+               "Another music model than ACE-Step, for songs with vocals in 30 languages and for remixes, up to 10 minutes. It runs on "
+               "graphics cards of any make from 4 GB (Vulkan). New in the app and not yet tried on many cards: feedback welcome.",
+               "ACE Music v1 Flash Community License (free to use; credit \"ACE Music\" with a link to acemusic.ai); acemusic.cpp: MIT",
+               True, 600, 8, 4, "very slow without a graphics card", False, "Serveurperso/ACE-Music-V1-Flash-GGUF",
+               "Install it in Settings → AI Engines → ACE Music v1 Flash."),
     EngineInfo("stable-audio-open", "Stable Audio Open (1.1B)", "planned",
                "Sound effects, loops and short music up to 47 s. Needs a free Hugging Face account to accept the licence.",
                "Stability AI Community licence", False, 47, 12, 8, "very slow on a CPU", True,
@@ -150,6 +156,15 @@ def rate(e: EngineInfo, m: Machine) -> dict:
                                     "processor, which is slow.")
         elif status != "unavailable":
             status, why = "slow", "Not installed yet: Settings → AI Engines → ACE-Step fast (Vulkan / CUDA)."
+    if e.id == "ace-music-cpp":
+        from services import acemusic_cpp
+        there = acemusic_cpp.installed()
+        if status != "unavailable":
+            status, why = ("ready", "Runs on your graphics card (Vulkan); on a PC without one it falls back to the processor, which is very slow.") if there else \
+                ("slow", "Not installed yet: Settings → AI Engines → ACE Music v1 Flash.")
+        d = asdict(e)
+        d.update(status=status, reason=why, usable=there and status != "unavailable", accel="gpu" if there else "", installed=there)
+        return d
     if e.id == "ace-music-flash":
         from services import acemusic_ext
         st = acemusic_ext.status()

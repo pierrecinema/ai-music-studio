@@ -2820,3 +2820,12 @@ Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit 
 3. Lautstärke am Controller anlernen (Strg+M, dann den Regler bewegen). Auf Aufnahme (●) drücken und während der Song läuft drehen, dann stoppen: Ist eine Lautstärke-Kurve da?
 4. An den Anfang gehen, noch einmal Aufnahme, nur an einer Stelle drehen: Ist die Kurve nur dort geändert?
 5. Ohne Aufnahme abspielen und drehen: Hört man den Regler, und bleibt die Kurve danach gleich?
+
+## 316. Version 1.0.251: das andere Musikmodell (ACE Music v1 Flash) auf jeder Grafikkarte
+
+1. „Einstellungen → AI-Engines“: „ACE Music v1 Flash (Grafikkarten von AMD / Intel / NVIDIA …)“ ankreuzen und installieren (etwa 4,4 GB). Steht danach „installiert“ da?
+2. In „Erstellen“ oben rechts auf „Remix“, rechts bei „Modell“ „ACE Music v1 Flash (AMD / Intel / NVIDIA …)“ wählen.
+3. Einen Song mit Gesang wählen, Stil „Tech House“, „Original behalten“, 60 Sekunden, „Viel Freiheit“, und erstellen. Wie lange dauert es, und wie klingt es?
+4. Dasselbe mit „Mega viel Freiheit“.
+5. Einen normalen Song mit Text erstellen: Singt es den Text?
+6. Falls es abbricht: das Log schicken („Einstellungen → Hilfe“).

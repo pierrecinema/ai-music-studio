@@ -34,6 +34,7 @@ interface Props {
   seconds: string                // '' = as long as the song
   onSeconds: (v: string) => void
   plainOnly: boolean             // ACE-Step v1: no tempo, length or original vocals
+  flash: boolean                 // ACE Music v1 Flash: does not hear the song, only its chords, and cannot sing it anew
   canKeep: boolean               // the fast engine: the only one that can make music around the original vocals
   better: string                 // the XL model, when the smaller one is chosen ('' = nothing better here)
   onUseBetter: () => void
@@ -187,6 +188,7 @@ export function RemixWizard(p: Props): React.ReactElement {
     const s = REMIX_STYLES.find((x) => x.name === name)
     if (s && !p.plainOnly) p.onBpm(String(s.bpm))
   }
+  const freedom = p.flash ? Math.max(2, p.freedom) : p.freedom          // ACE Music v1 Flash gets only the chords of the song
   const ready = p.canCreate && !p.busy && !!p.song && p.canCover && !p.tooSmall && !(p.vocals === 'keep' && !p.canKeep)
   const vocalNames = { keep: tr('Keep the original'), sing: tr('New voice'), none: tr('No vocals') }
   const summary = [style ? styleName(style) : '', p.plainOnly ? '' : p.bpm ? `${p.bpm} BPM` : tr('Tempo of the song'), p.plainOnly ? '' : p.seconds ? clock(Number(p.seconds)) : tr('Length of the song'), vocalNames[p.vocals]].filter(Boolean).join(', ')
@@ -246,11 +248,11 @@ export function RemixWizard(p: Props): React.ReactElement {
               <div role="group" aria-label={tr('How close to the song')} style={{ ...box, display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <b style={{ fontSize: 13 }}>{tr('How close to the song')}</b>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {FREEDOM.map(([name], v) => (
-                    <button key={name} className={`btn ${p.freedom === v ? 'btn-primary' : 'btn-ghost'}`} style={{ flex: '1 1 40%', justifyContent: 'center' }} aria-pressed={p.freedom === v} onClick={() => p.onFreedom(v)}>{tr(name)}</button>
+                  {FREEDOM.map(([name], v) => (!p.flash || v >= 2) && (
+                    <button key={name} className={`btn ${freedom === v ? 'btn-primary' : 'btn-ghost'}`} style={{ flex: '1 1 40%', justifyContent: 'center' }} aria-pressed={freedom === v} onClick={() => p.onFreedom(v)}>{tr(name)}</button>
                   ))}
                 </div>
-                <span style={hint}>{tr((FREEDOM[p.freedom] ?? FREEDOM[0])[1])}</span>
+                <span style={hint}>{tr((FREEDOM[freedom] ?? FREEDOM[0])[1])}</span>
               </div>
             )}
           {!p.plainOnly && p.vocals !== 'sing' && (
@@ -262,7 +264,7 @@ export function RemixWizard(p: Props): React.ReactElement {
           <div style={{ ...box, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <b style={{ fontSize: 13 }}>{tr('Vocals')}</b>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {(['keep', 'sing', 'none'] as const).map((id) => (
+              {(['keep', 'sing', 'none'] as const).filter((id) => id !== 'sing' || !p.flash || p.vocals === 'sing').map((id) => (
                 <button key={id} className="btn btn-ghost" aria-pressed={p.vocals === id} onClick={() => p.onVocals(id)}
                   style={{ fontSize: 11.5, padding: '3px 10px', ...(p.vocals === id ? { color: 'var(--accent-light)', borderColor: 'var(--accent)' } : {}) }}>{vocalNames[id]}</button>
               ))}
@@ -286,7 +288,8 @@ export function RemixWizard(p: Props): React.ReactElement {
                   : tr('Install it in Settings → AI Engines → ACE-Step fast.')}
               </div>
             )}
-            {p.vocals === 'sing' && (
+            {p.vocals === 'sing' && p.flash && <div style={warn}>{tr('This model cannot sing the song anew. Choose “Keep the original” or “No vocals”.')}</div>}
+            {p.vocals === 'sing' && !p.flash && (
               <>
                 <textarea value={p.lyrics} onChange={(e) => p.onLyrics(e.target.value)} rows={3} style={{ width: '100%', resize: 'vertical' }}
                   placeholder={tr('Lyrics of the song (the voice is sung again from them; leave empty to let the model decide)')} />

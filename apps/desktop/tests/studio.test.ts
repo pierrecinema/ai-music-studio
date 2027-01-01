@@ -94,6 +94,7 @@ import { environmentUnfinished, ownPythonPossible, projectFromArgv, pathWithTool
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'fs'
 import { pluginFolders } from '../src/main/plugin-folders'
 import { parseWindowState, pickWindowState } from '../src/main/window-state'
+import { FLASH_BUILD, FLASH_GB, FLASH_MODELS, FLASH_PROGRAM_URL, flashModelUrl } from '../src/main/flashcpp-files'
 import { ACECPP_BUILD, PROGRAM_URL, findBuild, pickBuild, planModels, installsOnlyAceCpp } from '../src/main/acecpp-files'
 import { scanSegment } from '../src/renderer/src/audio/dsp/scanSegment'
 import { createAnalyzer, analyze as analyzeWhole } from '../src/renderer/src/audio/master/dsp'
@@ -971,6 +972,9 @@ check('plugins: null and nameless entries are left out', cleanPlugins([null, { i
   check('remix: the preview is a wave form with drops louder than the intro', look.length === 900 && look.every((v) => v >= 0 && v <= 1) && loudness(300, 420) > 1.5 * loudness(0, 60) && new Set(look.slice(300, 340)).size > 1)
   check('remix: the preview has parts for every length', [16, 32, 60, 72, 96, 160].every((n) => remixForm(n).reduce((s, [, b]) => s + b, 0) === n) && previewWave([], 0, 0, 60, 120).length === 0)
   check('remix: the volume goes along with the original vocals only', remixRequest({ ...club, remixVoice: -4 }).remix_voice === -4 && remixRequest({ ...club, remixVoice: -4, remixVocals: 'none' }).remix_voice === 0)
+  const flashYml = readFileSync(join(process.cwd(), '../../.github/workflows/acemusic-cpp.yml'), 'utf-8')
+  check('ACE Music v1 Flash: the app fetches the program that the workflow builds', FLASH_PROGRAM_URL.includes(`acemusic-cpp-${/default: '(\w{8})/.exec(flashYml)?.[1]}-${/BUILD: (\d+)/.exec(flashYml)?.[1]}/`) && flashYml.includes(`BUILD: ${FLASH_BUILD} `))
+  check('ACE Music v1 Flash: three model files, as large as the page says', FLASH_MODELS.length === 3 && Math.round(FLASH_MODELS.reduce((n, f) => n + f.bytes, 0) / 1e8) / 10 === FLASH_GB && flashModelUrl(FLASH_MODELS[0].name).startsWith('https://huggingface.co/'))
   check('remix: how close to the song', remixRequest(club).remix_freedom === 0 && remixRequest({ ...club, remixFreedom: 3 }).remix_freedom === 3)
   const four = ['vocals', 'drums', 'bass', 'other']
   const withGuitar = withStem('htdemucs_ft', four, 'guitar')

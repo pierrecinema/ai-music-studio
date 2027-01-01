@@ -68,9 +68,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.256: a progress bar you can trust
+### New in 1.0.257: VST plugins sound clean with every buffer size
 
-- **ACE Music v1 Flash** no longer stands at 91 % for minutes: one bar covers the whole song, and the time left follows the speed of your computer.
+- **Plugins** no longer sound distorted while playing when a large audio buffer is set, and effects such as *Surge XT Effects* are in the effect lists.
+- Since 1.0.256: **ACE Music v1 Flash** no longer stands at 91 % for minutes: one bar covers the whole song, and the time left follows the speed of your computer.
 - Since 1.0.255: **No more part markers** (*Intro*, *Verse* …) in the Studio, also in older projects. Markers you set yourself stay.
 - Since 1.0.254: **Linked knobs are heard at once:** every value goes straight to the sound, also in big projects and on older computers.
 - Since 1.0.253: **Press Ctrl+M in the Studio or the Mixer:** every fader, effect setting and automation lane that can be linked gets a frame. Click one, turn a knob on your MIDI device, click the next. Endless knobs work too, and **Record** writes the movements into curves that you see grow.

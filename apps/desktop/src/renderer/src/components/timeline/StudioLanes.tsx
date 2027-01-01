@@ -1,7 +1,7 @@
 // Extra lanes of the Studio: automation (Ableton automation lanes / Cubase automation tracks), the tempo
 // track, take lanes for comping, and the return tracks with their effects.
 import { usePluginsStore } from '../../stores/plugins.store'
-import { isInstrumentLike, onVstChange, vstStateOf, type PluginInfo, showVstEditor, vstFailure, vstParams, vstApplyState, vstStateNow, type VstParam } from '../../audio/vst/host'
+import { isEffectLike, isInstrumentLike, onVstChange, vstStateOf, type PluginInfo, showVstEditor, vstFailure, vstParams, vstApplyState, vstStateNow, type VstParam } from '../../audio/vst/host'
 import { liveSampleRate, warmInstrument } from '../../audio/engine'
 import { TIMBRES } from '../../audio/synth'
 import React, { useEffect, useRef, useState } from 'react'
@@ -221,7 +221,7 @@ export function FxAddSelect({ track, style, onSet }: { track: Track; style?: Rea
   const updateTrack = onSet ? (_: string, patch: { fx: InsertFx[] }): void => onSet(patch.fx) : useProjectStore.getState().updateTrack
   const all = usePluginsStore((s) => s.plugins)
   const off = usePluginsStore((s) => s.off)
-  const plugins = all.filter((p) => !isInstrumentLike(p) && !off.includes(p.id))
+  const plugins = all.filter((p) => isEffectLike(p) && !off.includes(p.id))
   // on a MIDI track the VST instruments are offered here too: picking one makes it the track's instrument
   const instruments = track.type === 'midi' && !onSet ? all.filter((p) => isInstrumentLike(p) && !off.includes(p.id)) : []
   const loadedList = usePluginsStore((s) => s.loaded)
@@ -285,7 +285,7 @@ export function FxReplaceSelect({ track, fx, style }: { track: Track; fx: Insert
   const all = usePluginsStore((s) => s.plugins)
   const off = usePluginsStore((s) => s.off)
   if (track.id === '__master__') return null
-  const plugins = all.filter((p) => !isInstrumentLike(p) && !off.includes(p.id))
+  const plugins = all.filter((p) => isEffectLike(p) && !off.includes(p.id))
   const oldName = fx.type === 'vst' ? fx.vst?.name ?? tr('VST plugin') : tr(INSERT_LABEL[fx.type])
   const swap = (v: string): void => {
     let next: InsertFx

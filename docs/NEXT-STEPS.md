@@ -77,8 +77,7 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
     The way through the plugin host is no faster today: `AudioOut` keeps at least 1536 samples waiting (about 35 ms) plus blocks of 512. Idea: blocks of 128 and a small
     buffer that grows only after dropouts, with *Windows Audio (Low Latency / Exclusive Mode)*.
 
-36. **Wishes from #428 (1.1.2027), not decided yet:** *Surge XT Effects* counts as an instrument because `isInstrumentLike` looks for "surge" in the name, so it is missing
-    among the effects; Vital, Surge XT and Collective sound dirty (asked: is the export clean too, sample rate, buffer); random velocity and a pencil for the velocity lane;
+36. **Wishes from #428 (1.1.2027), not decided yet:** (done in 1.0.257: *Surge XT Effects* among the effects, distorted plugins) random velocity and a pencil for the velocity lane;
     sustain pedal in the Piano Roll; curves for the master fader and for the dry / wet amount of every effect; one look for the knobs; score (MIDI, ABC, sheet music) from the
     Library for songs made from a score; the whole song as one MIDI file. Confirmed there: score first works on an RTX 5060 with 8 GB (3 minutes of music in about 3 minutes).
 
@@ -89,9 +88,9 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
     Open: his verdict on those two and on *Mega much freedom*, the log of his Flash remix (why 23:50), the YuE2 sample. If he likes the mix: build it into the remix; if Flash holds in more
     styles: suggest it as the first choice for remixes. The waiting time bothers him: short excerpts (60 s) for tests, and look for ways to be faster.
 
-39. **Bug (#428): VST plugins sound distorted with a large audio buffer.** `VST_BLOCKS_AHEAD` is fixed at 3 blocks (1536 samples); with a buffer of 2048 a quarter and with 4096 about 63 % of the
+39. **Fixed in 1.0.257 (#428): VST plugins sounded distorted with a large audio buffer.** `VST_BLOCKS_AHEAD` is fixed at 3 blocks (1536 samples); with a buffer of 2048 a quarter and with 4096 about 63 % of the
     sound is silence, because no answer of the plugin host can come inside one buffer. Measured with `VstLink` and seen in the user's recording (66 ms silent, 33 ms sound). Exports are right.
-    Fix: the headroom has to follow the buffer of the AudioContext (`baseLatency`), also in `vstDelay`, which lines up the other tracks. Workaround: buffer 512 or automatic.
+    Now the headroom follows the buffer of the AudioContext (`headroom` in `vst/host.ts`), also where the other tracks are lined up. Measured in a browser: 165 of 258 blocks missing before, none now.
 40. **Demo page:** the piano piece from #428 is called *Glass Keys*, name as with *Signal Lost*; prompt, settings (ACE Music v1 Flash, 150 s, 65 BPM, D minor, instrumental, seed 866441329) and
     the permission are there. Waits for the owner's text about how the song was made.
 

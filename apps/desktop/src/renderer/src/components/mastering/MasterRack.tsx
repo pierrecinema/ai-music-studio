@@ -5,7 +5,7 @@ import { usePluginsStore } from '../../stores/plugins.store'
 import { onVstChange, showVstEditor, vstFailure } from '../../audio/vst/host'
 import { masterPlayer } from '../../audio/master/player'
 import type { VstRef } from '../../types'
-import { isInstrumentLike } from '../../audio/vst/host'
+import { isEffectLike } from '../../audio/vst/host'
 import React, { useState } from 'react'
 import { SLOT_LABEL, TARGETS, WIDEN_METHODS, defaultChain, slotDefaults, type BandParams, type Chain, type Slot, type SlotType } from '../../audio/master/chain'
 import { useMasteringStore } from '../../stores/mastering.store'
@@ -276,7 +276,7 @@ export function MasterRack({ chain, onChange, target, onTarget, onReachTarget, r
     const id = `${type}${Date.now().toString(36)}`
     onChange({ ...chain, slots: [...chain.slots, slotDefaults(type, id)] })
   }
-  const plugins = usePluginsStore((st) => st.plugins.filter((p) => !isInstrumentLike(p) && !st.off.includes(p.id)))
+  const plugins = usePluginsStore((st) => st.plugins.filter((p) => isEffectLike(p) && !st.off.includes(p.id)))
   const pluginsLoaded = usePluginsStore((st) => st.loaded)
   React.useEffect(() => { if (!pluginsLoaded) void usePluginsStore.getState().load() }, [pluginsLoaded])
   const addPlugin = (pid: string): void => {

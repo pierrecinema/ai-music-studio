@@ -4,13 +4,14 @@ import * as kernels from './kernels'
 import { analyze } from '../master/dsp'
 import { scanSegment } from './scanSegment'
 import { measureBalance, measureSong } from '../master/assistant'
+import { checkSong } from '../master/check'
 
 type Req = { id: number; kind: string; args: unknown[] }
 
 const ctx = self as unknown as Worker
 
 // the pure kernels plus the whole-file analysis, which is what actually froze the window
-const table = { ...kernels, analyze, measureBalance, measureSong, scanSegment }
+const table = { ...kernels, analyze, measureBalance, measureSong, checkSong, scanSegment }
 
 ctx.onmessage = (e: MessageEvent<Req>): void => {
   const { id, kind, args } = e.data

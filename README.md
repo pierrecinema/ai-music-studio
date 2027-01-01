@@ -68,9 +68,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.240: the built-in voices sing in the right key
+### New in 1.0.241: Mastering checks your song
 
-- **Vocal Editor:** the built-in voices sing the notes you entered. If the melody is far too high or too low for a voice, the whole song moves by full octaves and stays in key.
+- **Check the song:** Mastering marks the spots that may be a problem (tone balance, bass in mono, phase, loudness, peaks, clicks), explains each one and lets you hear it and put right just that spot. Nothing is changed by itself.
+- Since 1.0.240: **Vocal Editor:** the built-in voices sing the notes you entered. If the melody is far too high or too low for a voice, the whole song moves by full octaves and stays in key.
 - Since 1.0.239: **Lyrics check:** the hints are shown at once below the lyrics, with buttons that put them right.
 - Since 1.0.238: **Duets with chosen voices:** in parts for both, the man and the woman now sing an octave apart, so that you hear two people, and the woman's voice stays in her range.
 - Since 1.0.237: **Lyrics check:** before the song is made, the app tells you when the text does not fit the length, when a part has no words and which words may be sung wrong. Most hints can be put right with one click. The AI that writes lyrics now fits them to the length of the song.

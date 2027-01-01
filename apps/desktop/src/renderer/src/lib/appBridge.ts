@@ -805,11 +805,6 @@ const HANDLERS: Record<string, (a: Args) => unknown | Promise<unknown>> = {
     const keyName = `${KEYS[k.key]}${mode === 'minor' ? 'm' : ''}`
     const COLORS: Record<string, string> = { melody: '#a855f7', chords: '#22d3ee', bass: '#3b82f6', drums: '#f43f5e', guitar: '#f59e0b' }
     const made = song.parts.map((p) => addPartTrack(`${p.name} (${g.label}, ${keyName})`, p.notes, start, song.bars * 4, { sound: p.sound, color: COLORS[p.id], program: p.program, volume: p.volume }).name)
-    if (a.markers !== false) for (const s of song.sections) {
-      if ((proj().markers ?? []).some((m) => m.end === undefined && Math.abs(m.beat - (start + s.bar * 4)) < 0.01)) continue
-      const id = useProjectStore.getState().addMarker(start + s.bar * 4)
-      useProjectStore.getState().updateMarker(id, { name: SECTION_LABEL[s.kind] })
-    }
     return { genre: g.label, key: keyName, bpm, bars: song.bars, tracks: made, sections: song.sections.map((s) => `${SECTION_LABEL[s.kind]} bar ${s.bar + 1}`), chords: song.chords.slice(0, 16).map(chordName), ...credit }
   },
   band_part: (a) => {

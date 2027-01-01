@@ -63,7 +63,7 @@ the chorus; another *Take* has another drummer or another part of the groove. Sw
 When you publish a song with these drums, name the source, see [[Rights on Your Tracks]].
 
 **Make the song in the Studio** adds one MIDI track per part after what is already in the project, sets the project
-tempo (switch) and puts a marker at each part (switch). The chords of a part stay the same each time it comes back;
+tempo (switch). The chords of a part stay the same each time it comes back;
 the melody follows them and sits higher in the chorus; the band plays louder in the chorus and the drop.
 **Acid / Rave** (132 BPM, minor) plays with the built-in sounds *Drum machine 909*, *Acid bass (303 style)* and *Rave synth*: the bass is one repeating bar of sixteenth steps with accents and slides, transposed by the chord; for the real 303 sound put it on the free JC-303 plugin ([[Settings]] → *Plugins*). **🎲 Take** makes another version. Every part can be edited in the [[Piano Roll]] and played by any built-in sound or
 VST instrument, or by the AI orchestra below.

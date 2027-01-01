@@ -3,6 +3,7 @@
 // the decoded original (undo = drop the last step). Pure functions on Float32Arrays, so they can be tested.
 import { analyze } from './dsp'
 import { offloadAnalyze } from '../dsp/offload'
+import { blockPeaks, findClicks } from './check'
 
 export type FadeCurve = 'linear' | 'smooth' | 'log'
 
@@ -13,7 +14,12 @@ export type EditOp =
   | { type: 'silence'; start: number; end: number }                      // make a part silent
   | { type: 'insertSilence'; at: number; seconds: number }
   | { type: 'fade'; start: number; end: number; dir: 'in' | 'out'; curve: FadeCurve }
-  | { type: 'gain'; start: number; end: number; db: number }
+  | { type: 'gain'; start: number; end: number; db: number; soft?: number }   // soft: seconds the change takes at both ends
+  // proposals of "Check the song" (check.ts), each for one spot, with a short soft change at both ends
+  | { type: 'eq'; start: number; end: number; hz: number; q: number; db: number }
+  | { type: 'width'; start: number; end: number; below: number | null; amount: number }   // stereo width (0..1) below a frequency, or of everything
+  | { type: 'peaks'; start: number; end: number; ceilingDb: number }
+  | { type: 'declick'; start: number; end: number }
   | { type: 'normalize'; start: number; end: number; mode: 'peak' | 'lufs'; target: number }
   | { type: 'level'; start: number; end: number; amount: number }          // even out slow loudness differences (0..1)
   | { type: 'dc' }
@@ -29,6 +35,10 @@ export const OP_LABEL = (op: EditOp): string => {
     case 'insertSilence': return `Insert ${op.seconds.toFixed(2)} s silence at ${t(op.at)}`
     case 'fade': return `Fade ${op.dir} ${t(op.start)}–${t(op.end)} (${op.curve})`
     case 'gain': return `Gain ${op.db > 0 ? '+' : ''}${op.db} dB ${t(op.start)}–${t(op.end)}`
+    case 'eq': return `EQ ${Math.round(op.hz)} Hz ${op.db} dB ${t(op.start)}–${t(op.end)}`
+    case 'width': return `Width ${Math.round(op.amount * 100)} % ${t(op.start)}–${t(op.end)}`
+    case 'peaks': return `Peaks to ${op.ceilingDb} dB ${t(op.start)}–${t(op.end)}`
+    case 'declick': return `Remove clicks ${t(op.start)}–${t(op.end)}`
     case 'normalize': return `Normalise to ${op.target} ${op.mode === 'peak' ? 'dBFS' : 'LUFS'}`
     case 'level': return `Level out ${Math.round(op.amount * 100)} % ${t(op.start)}–${t(op.end)}`
     case 'dc': return 'Remove DC offset'
@@ -93,6 +103,61 @@ export function levelGains(ch: Chans, sr: number, amount: number): Float32Array 
   return sm
 }
 
+/** 0..1: how much of a change is heard at sample i of a spot; no soft change where the song itself begins or ends */
+const share = (i: number, a: number, b: number, n: number, r: number): number =>
+  (r ? Math.min(a === 0 ? 1 : Math.min(1, (i - a) / r), b === n ? 1 : Math.min(1, (b - 1 - i) / r)) : 1)
+
+/** low pass forwards and backwards: no shift in time, so it can be taken away from the signal */
+function lowBoth(x: Float32Array, hz: number, sr: number): Float32Array {
+  const w = (2 * Math.PI * hz) / sr, al = Math.sin(w) / Math.SQRT2, cs = Math.cos(w), a0 = 1 + al
+  const k = [(1 - cs) / 2 / a0, (1 - cs) / a0, (1 - cs) / 2 / a0, (-2 * cs) / a0, (1 - al) / a0]
+  const y = Float32Array.from(x), n = y.length
+  for (const back of [false, true]) {
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0
+    for (let j = 0; j < n; j++) { const i = back ? n - 1 - j : j, v = y[i], o = k[0] * v + k[1] * x1 + k[2] * x2 - k[3] * y1 - k[4] * y2; x2 = x1; x1 = v; y2 = y1; y1 = o; y[i] = o }
+  }
+  return y
+}
+
+/** writes new samples into from..to (a click) so that they continue the sound around them: the values that fit best to a
+ *  linear prediction learned from the samples before and after */
+export function fillGap(x: Float32Array, from: number, to: number): void {
+  const P = 32, M = 800
+  const s = Math.max(0, from - M), e = Math.min(x.length, to + 1 + M), n = e - s, g0 = from - s, g1 = to - s, g = g1 - g0 + 1
+  if (g0 < P + 1 || g1 > n - P - 2) return
+  const y = Float64Array.from(x.subarray(s, e))
+  for (let i = g0; i <= g1; i++) y[i] = y[g0 - 1] + ((y[g1 + 1] - y[g0 - 1]) * (i - g0 + 1)) / (g + 1)
+  const ac = new Float64Array(P + 1)
+  for (let k = 0; k <= P; k++) for (let i = k; i < n; i++) ac[k] += y[i] * y[i - k]
+  ac[0] = ac[0] * 1.00001 + 1e-9
+  const c = new Float64Array(P + 1); c[0] = 1                       // Levinson-Durbin
+  let err = ac[0]
+  for (let i = 1; i <= P; i++) {
+    let r = ac[i]
+    for (let j = 1; j < i; j++) r += c[j] * ac[i - j]
+    const k = -r / err, old = Float64Array.from(c)
+    for (let j = 1; j < i; j++) c[j] = old[j] + k * old[i - j]
+    c[i] = k; err *= 1 - k * k
+  }
+  // least squares: the prediction error of every sample that touches the gap is as small as possible
+  const m = Array.from({ length: g }, () => new Float64Array(g + 1))
+  for (let i = g0; i <= g1 + P; i++) {
+    let known = 0
+    const row = new Float64Array(g)
+    for (let k = 0; k <= P; k++) { const j = i - k; if (j >= g0 && j <= g1) row[j - g0] = c[k]; else known += c[k] * y[j] }
+    for (let p = 0; p < g; p++) if (row[p]) { for (let q = 0; q < g; q++) m[p][q] += row[p] * row[q]; m[p][g] -= row[p] * known }
+  }
+  for (let p = 0; p < g; p++) {
+    let top = p
+    for (let q = p + 1; q < g; q++) if (Math.abs(m[q][p]) > Math.abs(m[top][p])) top = q
+    ;[m[p], m[top]] = [m[top], m[p]]
+    if (Math.abs(m[p][p]) < 1e-12) return
+    for (let q = p + 1; q < g; q++) { const f = m[q][p] / m[p][p]; if (f) for (let k = p; k <= g; k++) m[q][k] -= f * m[p][k] }
+  }
+  for (let p = g - 1; p >= 0; p--) { let v = m[p][g]; for (let q = p + 1; q < g; q++) v -= m[p][q] * m[q][g]; m[p][g] = v / m[p][p] }
+  for (let p = 0; p < g; p++) x[from + p] = m[p][g]
+}
+
 /** One step applied to the audio; returns new arrays (the input is not changed).
  *
  *  Asynchronous because normalising to a loudness has to measure the whole file first, and that measurement costs
@@ -137,7 +202,46 @@ export async function applyOp(ch: Chans, sr: number, op: EditOp): Promise<Chans>
       if (op.type === 'silence') { for (const x of out) x.fill(0, a, b); return out }
       if (op.type === 'gain') {
         const g = Math.pow(10, op.db / 20)
-        for (const x of out) for (let i = a; i < b; i++) x[i] *= g
+        const r = Math.round((op.soft ?? 0) * sr)
+        for (const x of out) for (let i = a; i < b; i++) x[i] *= 1 + (g - 1) * share(i, a, b, n, r)
+        return out
+      }
+      if (op.type === 'eq') {
+        // a bell filter, run a little before the spot so that it has settled, and mixed in over 60 ms
+        const w = (2 * Math.PI * Math.min(op.hz, sr * 0.45)) / sr, A = Math.pow(10, op.db / 40), al = Math.sin(w) / (2 * op.q), c = -2 * Math.cos(w), a0 = 1 + al / A
+        const k = [(1 + al * A) / a0, c / a0, (1 - al * A) / a0, c / a0, (1 - al / A) / a0], r = Math.round(0.06 * sr)
+        for (const x of out) {
+          let x1 = 0, x2 = 0, y1 = 0, y2 = 0
+          for (let i = Math.max(0, a - r); i < b; i++) {
+            const v = x[i], y = k[0] * v + k[1] * x1 + k[2] * x2 - k[3] * y1 - k[4] * y2
+            x2 = x1; x1 = v; y2 = y1; y1 = y
+            if (i >= a) x[i] = v + (y - v) * share(i, a, b, n, r)
+          }
+        }
+        return out
+      }
+      if (op.type === 'width') {
+        if (out.length < 2) return out
+        const [L, R] = out, r = Math.round(0.06 * sr), side = new Float32Array(b - a)
+        for (let i = a; i < b; i++) side[i - a] = (L[i] - R[i]) * 0.5
+        const part = op.below == null ? side : lowBoth(side, op.below, sr)       // the part of the side signal that is turned down
+        for (let i = a; i < b; i++) { const d = part[i - a] * (1 - op.amount) * share(i, a, b, n, r); L[i] -= d; R[i] += d }
+        return out
+      }
+      if (op.type === 'peaks') {
+        // only the moments above the ceiling are turned down, over about 60 ms
+        const pk = blockPeaks(out, a, b), lim = Math.pow(10, op.ceilingDb / 20)
+        const need = Array.from(pk, (v) => (v > lim ? lim / v : 1))
+        const low = need.map((_, i) => Math.min(...need.slice(Math.max(0, i - 2), i + 3)))
+        const sm = low.map((_, i) => (low[Math.max(0, i - 1)] + low[i] * 2 + low[Math.min(low.length - 1, i + 1)]) / 4)
+        for (const x of out) for (let i = a; i < b; i++) {
+          const pos = (i - a) / 1024 - 0.5, j = Math.max(0, Math.min(sm.length - 1, Math.floor(pos))), f = Math.max(0, Math.min(1, pos - j))
+          x[i] *= sm[j] + (sm[Math.min(sm.length - 1, j + 1)] - sm[j]) * f
+        }
+        return out
+      }
+      if (op.type === 'declick') {
+        for (const x of out) for (const at of findClicks(x, sr, a, b)) fillGap(x, at - Math.round(sr * 0.0003), at + Math.round(sr * 0.0005))
         return out
       }
       if (op.type === 'level') {

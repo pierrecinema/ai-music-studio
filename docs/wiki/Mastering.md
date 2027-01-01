@@ -63,6 +63,26 @@ Drag in the waveform to mark a region, then in the **Edit** bar:
 </details>
 
 <details>
+<summary><b>Check the song</b> &nbsp;<sub>🔍 marks the spots that may be a problem and explains them</sub></summary>
+
+Press **🔍 Check the song** at the top right. After a few seconds the list **Spots found** is on the right and the spots are numbered in the waveform. Red: should be put right. Yellow: listen and decide.
+
+| Area | What is found |
+|---|---|
+| **Tone balance** | one frequency is much louder than in the rest of the song for at least 3 seconds |
+| **Bass and mono** | the bass below 120 Hz gets quieter when left and right are put together (club, phone) |
+| **Phase** | left and right work against each other above the bass |
+| **Loudness** | a loud part is quieter than the loudest one |
+| **Peaks** | the wave goes above 0 dB between the samples (true peak) |
+| **Clicks** | a few samples jump out of the wave |
+
+Choose a spot to see what the problem is, how it can be fixed, and a small graph. **Hear the spot** plays only this part in a loop, **Hear in mono** puts left and right together while listening. **Apply only here** changes just that spot by the value you set (with a soft change at both ends), **Take back** undoes it, **Leave as it is** ticks it off. **Check again** looks once more, with your corrections.
+
+Nothing is changed by itself: a solo or a quiet intro can be meant like that. The corrections are steps of **Edit** and are part of the export; the original file stays as it is. The check looks at the song before the chain. Songs that are too long for the memory cannot be checked.
+
+</details>
+
+<details>
 <summary><b>Assistant</b> &nbsp;<sub>✨ Analyse & suggest measures the song:</sub></summary>
 
 ![The assistant: measurements against the genre and its suggestions](https://raw.githubusercontent.com/pierrecinema/ai-music-studio/main/docs/screenshots/mastering-assistant-v1.png)

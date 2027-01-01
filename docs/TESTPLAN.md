@@ -2812,3 +2812,11 @@ Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit 
 2. Strg+M drücken, dann den Drehregler am Controller bewegen: Er ist jetzt angelernt.
 3. Den Regler langsam und dann schnell drehen, erst im Stillstand, dann während der Song läuft: Folgen Regler und Lautstärke sofort und gleichmässig?
 4. Ganz auf- und ganz zudrehen: Stimmt die Endstellung?
+
+## 315. Version 1.0.250: Regler in Echtzeit, Kurven aufzeichnen
+
+1. Im Studio eine Spur mit Ton wählen, bei „+ Effekt…“ den „Filter“ einsetzen und den Song laufen lassen.
+2. Am Filter „Frequenz“ drehen: Hört man es sofort, ohne Aussetzer?
+3. Lautstärke am Controller anlernen (Strg+M, dann den Regler bewegen). Auf Aufnahme (●) drücken und während der Song läuft drehen, dann stoppen: Ist eine Lautstärke-Kurve da?
+4. An den Anfang gehen, noch einmal Aufnahme, nur an einer Stelle drehen: Ist die Kurve nur dort geändert?
+5. Ohne Aufnahme abspielen und drehen: Hört man den Regler, und bleibt die Kurve danach gleich?

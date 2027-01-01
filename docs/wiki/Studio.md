@@ -113,13 +113,15 @@ The line in the accent colour shows where the song plays. **Click or double-clic
 
 **Pencil (✎ in the lane, since 1.0.180):** hold the mouse button and draw the curve freely. Only the part you draw over is replaced, the lane before and after it stays. Click ✎ again to edit single points.
 
+**Record automation with the Record button (since 1.0.250):** while **●** is on and the song plays, every fader and knob you move is recorded, with the mouse or a MIDI controller. An existing curve is corrected only where you moved it; where there is none, a new one is made and stays where you left the knob. Without recording, a MIDI knob is heard while you turn it, and the curve then goes on unchanged.
+
 **Record automation (A next to the Record button, since 1.0.180):** press Play and move a control; its movement is written into its lane, which opens by itself. It works with volume, pan, sends, the settings of the built-in effects and **the knobs in the window of a VST effect or instrument** on a track, in the Studio, the [[Mixer]], the *Channel* panel and with MIDI faders and knobs that are linked to them. Click **A** to change the mode:
 - **Touch:** records while you move or hold the control. When you let go, the lane goes on as before.
 - **Latch:** records from the first movement until you stop; the control stays where you left it.
 
 Recording again replaces that part, Ctrl+Z takes it back. Loading a preset in a plugin (many knobs at once) is not recorded. Plugins on the master have no lanes. The normal Record button records sound and notes, not controls.
 
-Faders and pan knobs **move with their lane** while the song plays. While a lane has points, its control is locked unless you record automation.
+Faders and pan knobs **move with their lane** while the song plays. While a lane has points, its control on the screen is locked unless you record (● or A).
 
 **Effect and plugin parameters:** **Automate…** next to a built-in effect (EQ, compressor, filter, delay / reverb mix) or a plugin's *Open* (effects lane, effect rack, Channel → Instrument) lists its knobs; pick one and its lane opens under the track. Or in the selector of a lane, *Plugin parameter → <plugin>: choose a parameter…* lists every automatable parameter of a VST effect or instrument on the track (with a search box). The lane starts at the plugin's current value; draw it like volume. Playback and export follow it exactly.
 

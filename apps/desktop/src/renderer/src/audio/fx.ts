@@ -25,14 +25,17 @@ function impulse(ctx: BaseAudioContext, seconds: number): AudioBuffer {
       d[i] = lp * Math.pow(1 - t, 3.2) * (i < ctx.sampleRate * 0.012 ? i / (ctx.sampleRate * 0.012) : 1)
     }
   }
+  if (irCache.size > 12) irCache.delete(irCache.keys().next().value!)       // a knob that is turned tries many lengths
   irCache.set(key, buf)
   return buf
 }
 
 // input -> effect -> output (the effect is 100 % wet: the dry sound stays on the track itself)
-export function makeEffect(ctx: BaseAudioContext, r: ReturnTrack, secPerBeat: number): { input: AudioNode; output: AudioNode } {
+export function makeEffect(ctx: BaseAudioContext, r: ReturnTrack, secPerBeat: number): { input: AudioNode; output: AudioNode; knobs: Knobs; live?: (key: string, v: number) => void } {
   const input = ctx.createGain()
   const output = ctx.createGain()
+  const knobs: Knobs = {}
+  let live: ((key: string, v: number) => void) | undefined
   if (r.effect === 'delay') {
     const delay = ctx.createDelay(4)
     delay.delayTime.value = Math.min(3.9, Math.max(0.01, (r.delayBeats ?? 0.75) * secPerBeat))
@@ -44,14 +47,36 @@ export function makeEffect(ctx: BaseAudioContext, r: ReturnTrack, secPerBeat: nu
     input.connect(delay)
     delay.connect(tone).connect(fb).connect(delay)
     tone.connect(output)
+    knobs.beats = [[delay.delayTime, (v) => Math.min(3.9, Math.max(0.01, v * secPerBeat))]]
+    knobs.feedback = [[fb.gain, (v) => Math.min(0.9, Math.max(0, v))]]
   } else {
-    const conv = ctx.createConvolver()
-    conv.buffer = impulse(ctx, Math.min(8, Math.max(0.3, r.decay ?? 2.2)))
+    const hall = (seconds: number): { conv: ConvolverNode; level: GainNode } => {
+      const conv = ctx.createConvolver(), level = ctx.createGain()
+      conv.buffer = impulse(ctx, Math.min(8, Math.max(0.3, seconds)))
+      conv.connect(level).connect(output)
+      return { conv, level }
+    }
+    let now = hall(r.decay ?? 2.2)
     const pre = ctx.createDelay(0.2)
     pre.delayTime.value = 0.02                        // pre-delay keeps the dry sound clear
-    input.connect(pre).connect(conv).connect(output)
+    input.connect(pre).connect(now.conv)
+    // another length is another hall: the new one fades in while the old one fades out, at most every 80 ms
+    let wanted = 0, timer = 0
+    live = (key, v) => {
+      if (key !== 'decay') return
+      wanted = v
+      if (timer) return
+      timer = window.setTimeout(() => {
+        timer = 0
+        const old = now, t = ctx.currentTime
+        now = hall(wanted)
+        now.level.gain.value = 0; now.level.gain.setTargetAtTime(1, t, 0.02); pre.connect(now.conv)
+        old.level.gain.setTargetAtTime(0, t, 0.03)
+        window.setTimeout(() => { try { pre.disconnect(old.conv); old.level.disconnect() } catch { /* gone */ } }, 300)
+      }, 80)
+    }
   }
-  return { input, output }
+  return { input, output, knobs, live }
 }
 
 export const RETURN_DEFAULTS: Record<ReturnTrack['effect'], Partial<ReturnTrack>> = {
@@ -140,11 +165,11 @@ export function insertDefaults(type: InsertType): Record<string, number> {
 
 const dbToGain = (db: number): number => Math.pow(10, db / 20)
 
+// settings that cannot follow a lane: a method or a switch, and those that need a new filter or hall
+const NOT_A_LANE = new Set(['filter.mode', 'widen.mode', 'stereo.monoBelow', 'reverb.decay'])
 /** the settings of built-in effects that automation lanes can move */
-export const AUTOMATABLE: Partial<Record<InsertType, string[]>> = {
-  eq: ['low', 'mid', 'high'], compressor: ['threshold', 'ratio', 'attack', 'release', 'makeup'],
-  filter: ['freq', 'q'], delay: ['mix'], reverb: ['mix'],
-}
+export const AUTOMATABLE: Partial<Record<InsertType, string[]>> = Object.fromEntries((Object.keys(INSERT_PARAMS) as InsertType[]).filter((t) => t !== 'vst')
+  .map((t) => [t, INSERT_PARAMS[t].map((d) => d.key).filter((k) => !NOT_A_LANE.has(`${t}.${k}`))]))
 /** a lane value 0..1 as the setting's own value (frequencies on a log scale) and back */
 export function fromUnit(type: InsertType, key: string, v: number): number {
   const d = INSERT_PARAMS[type].find((x) => x.key === key)
@@ -159,11 +184,22 @@ export function toUnit(type: InsertType, key: string, value: number): number {
   return (value - d.min) / (d.max - d.min)
 }
 
-type Setter = (value: number, time: number) => void
-// automation events [context time, 0xF4, key, value 0..1] into the setters of an effect
-const automator = (type: InsertType, set: Record<string, Setter>) => (events: Array<[number, number, number | string, number]>): void => {
-  for (const [t, , key, v] of events) set[String(key)]?.(fromUnit(type, String(key), v), t)
-}
+/** where a setting acts: the AudioParams it moves, and its value there */
+type Knobs = Record<string, Array<[AudioParam, (v: number) => number]>>
+const same = (v: number): number => v
+
+/** a setting moved by hand (heard at once), or a whole lane of it: [context time, 0xF4, key, value 0..1] */
+const moving = (ctx: BaseAudioContext, type: InsertType, knobs: Knobs, other?: (key: string, v: number) => void): Pick<Insert, 'live' | 'automate'> => ({
+  live: (key, v) => {
+    const t = ctx.currentTime
+    for (const [prm, f] of knobs[key] ?? []) { prm.cancelScheduledValues(t); prm.setTargetAtTime(f(v), t, key === 'mode' ? 0.0001 : key === 'beats' ? 0.05 : 0.012) }
+    other?.(key, v)
+  },
+  automate: (events) => {
+    for (const key of new Set(events.map((e) => String(e[2])))) for (const [prm] of knobs[key] ?? []) prm.cancelScheduledValues(ctx.currentTime)
+    for (const [t, , key, v] of events) for (const [prm, f] of knobs[String(key)] ?? []) prm.setValueAtTime(f(fromUnit(type, String(key), v)), Math.max(0, t))
+  },
+})
 
 export interface Insert {
   input: AudioNode
@@ -172,6 +208,7 @@ export interface Insert {
   automate?: (events: Array<[number, number, number | string, number]>) => void
   hold?: (params: number[]) => void
   setWet?: (v: number) => void                     // the amount of the effect, live
+  live?: (key: string, v: number) => void          // one setting of a built-in effect, heard at once
 }
 
 /** delay, reverb and saturation bring their own Mix setting; all others are mixed with the dry sound around them */
@@ -225,25 +262,28 @@ function buildInsert(ctx: BaseAudioContext, fx: InsertFx, secPerBeat: number): I
     const mid = ctx.createBiquadFilter(); mid.type = 'peaking'; mid.frequency.value = 1000; mid.Q.value = 0.8; mid.gain.value = p.mid
     const hi = ctx.createBiquadFilter(); hi.type = 'highshelf'; hi.frequency.value = 8000; hi.gain.value = p.high
     input.connect(lo).connect(mid).connect(hi).connect(output)
-    const at = (prm: AudioParam): Setter => (v, t) => prm.setValueAtTime(v, Math.max(0, t))
-    return { input, output, automate: automator('eq', { low: at(lo.gain), mid: at(mid.gain), high: at(hi.gain) }) }
+    return { input, output, ...moving(ctx, 'eq', { low: [[lo.gain, same]], mid: [[mid.gain, same]], high: [[hi.gain, same]] }) }
   } else if (fx.type === 'compressor') {
     const c = ctx.createDynamicsCompressor()
     c.threshold.value = p.threshold; c.ratio.value = p.ratio; c.knee.value = 6
     c.attack.value = p.attack / 1000; c.release.value = p.release / 1000
     const makeup = ctx.createGain(); makeup.gain.value = dbToGain(p.makeup)
     input.connect(c).connect(makeup).connect(output)
-    const at = (prm: AudioParam, f = (v: number): number => v): Setter => (v, t) => prm.setValueAtTime(f(v), Math.max(0, t))
-    return { input, output, automate: automator('compressor', { threshold: at(c.threshold), ratio: at(c.ratio), attack: at(c.attack, (v) => v / 1000), release: at(c.release, (v) => v / 1000), makeup: at(makeup.gain, dbToGain) }) }
+    const ms = (v: number): number => v / 1000
+    return { input, output, ...moving(ctx, 'compressor', { threshold: [[c.threshold, same]], ratio: [[c.ratio, same]], attack: [[c.attack, ms]], release: [[c.release, ms]], makeup: [[makeup.gain, dbToGain]] }) }
   } else if (fx.type === 'limiter' || fx.type === 'saturation' || fx.type === 'stereo' || fx.type === 'widen' || fx.type === 'dyneq' || isUnit(fx.type)) {
     // AudioWorklet processors of the Mastering page; loadWorklets(ctx) runs before the project is scheduled
     try {
       const params = fx.type === 'stereo' ? { width: p.width, balance: p.balance } : p
+      const keys = INSERT_PARAMS[fx.type].map((d) => d.key).filter((k) => k !== 'monoBelow').slice(0, 16)
       const extra: Record<string, unknown> = fx.type === 'limiter' ? { tp: truePeakTaps(), lookaheadMs: 5 } : {}
       if (fx.type === 'stereo') extra.hp = p.monoBelow > 0 ? crossover(ctx.sampleRate, p.monoBelow).high : null
       const node = new AudioWorkletNode(ctx, 'ams-fx', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit',
-        processorOptions: { kind: fx.type, params, ...extra } })
+        processorOptions: { kind: fx.type, params, knobs: keys, ...extra } })
       input.connect(node).connect(output)
+      const knobs: Knobs = {}
+      keys.forEach((k, i) => { const prm = node.parameters.get(`p${i}`)!; prm.value = p[k]; knobs[k] = [[prm, same]] })
+      return { input, output, ...moving(ctx, fx.type, knobs, (k, v) => { if (k === 'monoBelow') node.port.postMessage({ hp: v > 0 ? crossover(ctx.sampleRate, v).high : null }) }) }
     } catch {
       input.connect(output)                            // worklets not loaded (should not happen): pass the sound through
     }
@@ -251,7 +291,7 @@ function buildInsert(ctx: BaseAudioContext, fx: InsertFx, secPerBeat: number): I
     const f = ctx.createBiquadFilter()
     f.type = p.mode >= 0.5 ? 'highpass' : 'lowpass'; f.frequency.value = p.freq; f.Q.value = p.q
     input.connect(f).connect(output)
-    return { input, output, automate: automator('filter', { freq: (v, t) => f.frequency.setValueAtTime(v, Math.max(0, t)), q: (v, t) => f.Q.setValueAtTime(v, Math.max(0, t)) }) }
+    return { input, output, ...moving(ctx, 'filter', { freq: [[f.frequency, same]], q: [[f.Q, same]] }, (k, v) => { if (k === 'mode') f.type = v >= 0.5 ? 'highpass' : 'lowpass' }) }
   } else {
     const dry = ctx.createGain(); dry.gain.value = 1 - p.mix * 0.5
     const wet = ctx.createGain(); wet.gain.value = p.mix
@@ -260,7 +300,7 @@ function buildInsert(ctx: BaseAudioContext, fx: InsertFx, secPerBeat: number): I
       ? { id: fx.id, name: '', effect: 'delay', volume: 1, muted: false, pan: 0, delayBeats: p.beats, feedback: p.feedback }
       : { id: fx.id, name: '', effect: 'reverb', volume: 1, muted: false, pan: 0, decay: p.decay }, secPerBeat)
     input.connect(send.input); send.output.connect(wet).connect(output)
-    return { input, output, automate: automator(fx.type, { mix: (v, t) => { wet.gain.setValueAtTime(v, Math.max(0, t)); dry.gain.setValueAtTime(1 - v * 0.5, Math.max(0, t)) } }) }
+    return { input, output, ...moving(ctx, fx.type, { ...send.knobs, mix: [[wet.gain, same], [dry.gain, (v) => 1 - v * 0.5]] }, send.live) }
   }
   return { input, output }
 }

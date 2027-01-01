@@ -1179,7 +1179,7 @@
  "One knob: more loudness with tamed peaks. For Windows 10/11 and macOS 15 or newer.": "Ein Regler: lauter, mit gezähmten Spitzen. Für Windows 10/11 und macOS 15 oder neuer.",
  "Follows its automation lane. To record a movement, switch on automation recording (A next to Record) and press Play.": "Folgt der Automationsspur. Um eine Bewegung aufzunehmen: Automation aufnehmen einschalten (A neben Record) und Play drücken.",
  "Pencil: draw the curve freely with the mouse held down. Click again to edit single points.": "Stift: die Kurve mit gedrückter Maustaste frei zeichnen. Nochmals klicken, um einzelne Punkte zu bearbeiten.",
- "Record automation: off. Click for Touch": "Automation aufnehmen: aus. Klicken für Touch",
+ "Record automation: off. Click for Touch. While the Record button is on, moved knobs and faders are always recorded": "Automation aufnehmen: aus. Klicken für Touch. Solange der Aufnahme-Knopf an ist, werden bewegte Regler immer aufgezeichnet",
  "Touch: while the song plays, moving a fader or knob is recorded as long as you move or hold it. Click for Latch": "Touch: Während der Song läuft, wird ein bewegter Regler aufgenommen, solange du ihn bewegst oder hältst. Klicken für Latch",
  "Latch: recorded from the first movement until you stop. Click to switch off": "Latch: Aufnahme ab der ersten Bewegung bis Stopp. Klicken zum Ausschalten",
  "To report on GitHub, first write in one sentence what you did and what happened. Without it we cannot help.": "Um auf GitHub zu melden, schreib zuerst in einem Satz, was du gemacht hast und was passiert ist. Ohne das können wir nicht helfen.",

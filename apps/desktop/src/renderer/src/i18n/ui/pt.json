@@ -1146,7 +1146,7 @@
  "One knob: more loudness with tamed peaks. For Windows 10/11 and macOS 15 or newer.": "Um único botão: mais volume com os picos controlados. Para Windows 10/11 e macOS 15 ou mais recente.",
  "Follows its automation lane. To record a movement, switch on automation recording (A next to Record) and press Play.": "Segue a sua faixa de automação. Para gravar um movimento, ative a gravação de automação (A ao lado de Gravar) e pressione Play.",
  "Pencil: draw the curve freely with the mouse held down. Click again to edit single points.": "Lápis: desenhe a curva livremente com o botão do mouse pressionado. Clique de novo para editar pontos.",
- "Record automation: off. Click for Touch": "Gravar automação: desligado. Clique para Touch",
+ "Record automation: off. Click for Touch. While the Record button is on, moved knobs and faders are always recorded": "Gravar automação: desligado. Clique para Touch. Enquanto o botão Gravar está ligado, os controles que você mexe são sempre gravados",
  "Touch: while the song plays, moving a fader or knob is recorded as long as you move or hold it. Click for Latch": "Touch: enquanto a música toca, o movimento de um controle é gravado enquanto você o move ou segura. Clique para Latch",
  "Latch: recorded from the first movement until you stop. Click to switch off": "Latch: grava do primeiro movimento até parar. Clique para desligar",
  "New name of the voice:": "Novo nome da voz:",

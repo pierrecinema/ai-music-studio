@@ -13,9 +13,12 @@ function workletSource(): string {
     `const UNITS = {${Object.entries(UNIT_CORES).map(([k, c]) => `${k}: (${c.toString()})`).join(',\n')}};\n`,
     `
 class AmsFx extends AudioWorkletProcessor {
+  // p0..p15: the settings named in options.knobs; -1e9: not used (the Mastering page sends messages instead)
+  static get parameterDescriptors() { return Array.from({ length: 16 }, (_, i) => ({ name: 'p' + i, defaultValue: -1e9, automationRate: 'k-rate' })) }
   constructor(options) {
     super()
     const o = options.processorOptions || {}
+    this.knobs = o.knobs || []; this.was = this.knobs.map(() => -1e9)
     this.kind = o.kind
     const sr = sampleRate
     if (o.kind === 'limiter') this.core = new LimiterCore({ sr, channels: 2, tp: o.tp, lookaheadMs: o.lookaheadMs })
@@ -45,7 +48,11 @@ class AmsFx extends AudioWorkletProcessor {
       c.set(m)
     } else if (c.set) c.set(m)
   }
-  process(inputs, outputs) {
+  process(inputs, outputs, params) {
+    for (let i = 0; i < this.knobs.length; i++) {
+      const v = params['p' + i][0]
+      if (v !== this.was[i] && v > -1e8) { this.was[i] = v; this.apply({ [this.knobs[i]]: v }) }
+    }
     const inp = inputs[0], out = outputs[0]
     if (!inp || !inp.length) { if (this.kind === 'meter') return true; for (const o of out) o.fill(0); return true }
     if (this.off && ++this.idle > 60) {

@@ -1146,7 +1146,7 @@
  "One knob: more loudness with tamed peaks. For Windows 10/11 and macOS 15 or newer.": "只有一个旋钮：更响亮，同时控制峰值。适用于 Windows 10/11 和 macOS 15 或更高版本。",
  "Follows its automation lane. To record a movement, switch on automation recording (A next to Record) and press Play.": "跟随自动化轨道。要录制动作，请打开自动化录制（录音按钮旁的 A）并按播放。",
  "Pencil: draw the curve freely with the mouse held down. Click again to edit single points.": "铅笔：按住鼠标自由绘制曲线。再次点击可编辑单个点。",
- "Record automation: off. Click for Touch": "录制自动化：关闭。点击切换到 Touch",
+ "Record automation: off. Click for Touch. While the Record button is on, moved knobs and faders are always recorded": "录制自动化：关闭。点击切换到 Touch。录音按钮打开时，移动的旋钮和推子始终会被录下",
  "Touch: while the song plays, moving a fader or knob is recorded as long as you move or hold it. Click for Latch": "Touch：播放时，移动或按住控件期间的动作会被录制。点击切换到 Latch",
  "Latch: recorded from the first movement until you stop. Click to switch off": "Latch：从第一次动作开始录制，直到停止。点击关闭",
  "New name of the voice:": "声音的新名称：",

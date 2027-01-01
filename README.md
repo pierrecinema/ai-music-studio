@@ -68,9 +68,12 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.249: MIDI knobs without delay
+### New in 1.0.250: effects and automation in real time
 
-- **MIDI controllers:** a knob or fader linked to a track, a send or a plugin now follows your hand almost at once, also while the song plays.
+- **Built-in effects** are heard at once while you turn a knob, with the mouse or a MIDI controller.
+- **Record** corrects an automation curve where you move the knob, and makes one where there is none.
+- **Nearly every setting** of the built-in effects can have a curve, also those of the mastering units.
+- Since 1.0.249: **MIDI controllers:** a knob or fader linked to a track, a send or a plugin follows your hand almost at once.
 - Since 1.0.248: **Remix in its tracks** (drums, bass, guitar, piano, synths next to the vocals), several tracks marked with Ctrl+click in the Studio, and a higher waveform for Stems.
 - Since 1.0.247: **Remix with much more freedom:** four steps from *Closer to the song* to *Mega much freedom*, where even the chords are new. The bass goes out before a drop and comes back with it. Long songs are faster on older graphics cards.
 - Since 1.0.246: **Remix:** choose how close the new music stays to the song: *Closer to the song* or *More freedom*. The original vocals stay in both.

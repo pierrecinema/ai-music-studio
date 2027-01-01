@@ -248,6 +248,7 @@ class GenerateMusicRequest(BaseModel):
     score: str = Field("", max_length=200_000)   # ACE Music v1 Flash: follow this score (ABC notation) instead of writing one
     remix_vocals: str = ""                  # a remix as a club version (services/club_remix.py): keep | sing | none; "" = the plain cover
     remix_power: int = Field(60, ge=0, le=100)       # how hard the remix is: 0 relaxed .. 100 peak time
+    remix_free: bool = False                         # the new music follows the song less (club_remix.FREER)
     remix_voice: float = Field(0, ge=-12, le=6)      # keep: the original vocals this many dB louder or quieter than set by ear
     remix_pitch: int = Field(0, ge=-12, le=12)       # keep: the original vocals this many semitones higher or lower
     timbre_reference: str | None = None
@@ -1404,7 +1405,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
             if req.remix_vocals == "sing":       # the model plays from the song at its new tempo and length
                 source = {"source_audio": plan["heard"], "source_strength": req.source_strength, "source_seconds": plan["seconds"]}
             else:                                # it plays the song anew as a club track; the original vocals join it in club_remix.finish
-                source = {"source_audio": plan["heard"], "source_strength": club_remix.CLOSENESS, "form": plan["lyrics"],
+                source = {"source_audio": plan["heard"], "source_strength": club_remix.FREER if req.remix_free else club_remix.CLOSENESS, "form": plan["lyrics"],
                           "source_seconds": plan["seconds"] + club_remix.EXTRA_BARS * 240 / plan["tempo"]}
             req.bpm, req.key = plan["bpm"], req.key or plan["key"]
             req.instrumental = req.remix_vocals != "sing"

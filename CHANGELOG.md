@@ -3,6 +3,10 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.246
+
+- **Remix: closer to the song or more freedom.** The Remix page has a new choice *How close to the song*. **Closer to the song** is what the app did so far: the new music follows the melody and the chords. With **More freedom** the music goes its own way more; the vocals may then fit a little less. Both take the same time.
+
 ## 1.0.245
 
 - **Change both voices of a finished duet.** *Library → Change the voice* now has a box *Duet: both voices* for every duet: choose one voice for the man and one for the woman, and press **Whole duet**. The song is not made again, only the singing changes. One of the two can also stay as it is.

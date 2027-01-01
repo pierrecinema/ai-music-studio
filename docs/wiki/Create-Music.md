@@ -196,6 +196,8 @@ Next to *Loops*: this page makes a **club version** (or any other version) of a 
 5. **Your own prompt** (optional): more words for the music, for example *with saxophone, dark, a warm bass*. English words work best.
 6. **Make remix.** The result appears in the takes list with the buttons for the [[Studio]], [[Mastering]] and the Library.
 
+**How close to the song** (since 1.0.246): with **Closer to the song** the new music follows the melody and the chords of the song. With **More freedom** it goes its own way more and sounds less like the original; the vocals may then fit a little less. Tip: make both with the same seed and compare.
+
 **On the beat:** the app follows every beat of the song (model "Beat This!", 83 MB, downloaded with the first remix) and puts it exactly on the beat of the remix, also when the song gets a little faster or slower.
 
 **How it is made** (with the original vocals and without vocals): the app finds the verse and the chorus of the song (the chorus is what is sung strongly and comes back) and lays the song out as a club track, at the new tempo. The ACE-Step model you have chosen then plays all of it anew in your style (since 1.0.214), so the new music fits the vocals from the start. The app puts it exactly on the beat, takes the model's own singing out and arranges the original vocals into it: a hint of the chorus in the intro, chopped faster and faster in the build-up, the chorus in the drops, more room in the break, echoes at the ends of the lines. Their level is set by ear. If the new music has no beat of its own, the **drums of the style** join in.

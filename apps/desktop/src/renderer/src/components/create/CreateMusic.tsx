@@ -823,7 +823,7 @@ export function CreateMusic(): React.ReactElement {
             <header style={panelHead}><Lbl name={tr("Remix")} help={hp("Song")} /></header>
             <RemixWizard
               songPicker={<FilePick value={p.sourceTrack} onChange={(v) => set('sourceTrack', v)} placeholder={tr("Choose a song…")} />}
-              song={p.sourceTrack} power={p.remixPower} onPower={(v) => set('remixPower', v)}
+              song={p.sourceTrack} power={p.remixPower} onPower={(v) => set('remixPower', v)} free={p.remixFree} onFree={(v) => set('remixFree', v)}
               prompt={p.prompt} onPrompt={(v) => set('prompt', v)} pitch={p.remixPitch} onPitch={(v) => set('remixPitch', v)}
               level={p.remixVoice} onLevel={(v) => set('remixVoice', v)}
               strength={p.sourceStrength} onStrength={(v) => set('sourceStrength', v)}

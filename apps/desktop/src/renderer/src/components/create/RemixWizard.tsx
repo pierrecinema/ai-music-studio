@@ -17,6 +17,8 @@ interface Props {
   onLevel: (v: number) => void
   power: number                  // 0 relaxed … 100 peak time
   onPower: (v: number) => void
+  free: boolean                  // the new music follows the song less
+  onFree: (v: boolean) => void
   strength: number
   onStrength: (v: number) => void
   engineName: string
@@ -233,6 +235,17 @@ export function RemixWizard(p: Props): React.ReactElement {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0, flex: '1 1 250px' }}>
           {p.plainOnly ? <div style={box}><span style={hint}>{tr('ACE-Step v1 keeps the tempo and the length of the song. The fast models and ACE-Step 1.5 can change both.')}</span></div>
             : p.vocals !== 'sing' && (
+              <div role="group" aria-label={tr('How close to the song')} style={{ ...box, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <b style={{ fontSize: 13 }}>{tr('How close to the song')}</b>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {([false, true] as const).map((v) => (
+                    <button key={String(v)} className={`btn ${p.free === v ? 'btn-primary' : 'btn-ghost'}`} style={{ flex: '1 1 100px', justifyContent: 'center' }} aria-pressed={p.free === v} onClick={() => p.onFree(v)}>{v ? tr('More freedom') : tr('Closer to the song')}</button>
+                  ))}
+                </div>
+                <span style={hint}>{p.free ? tr('The new music goes its own way more. The vocals may fit it a little less.') : tr('The new music follows the melody and the chords of the song.')}</span>
+              </div>
+            )}
+          {!p.plainOnly && p.vocals !== 'sing' && (
               <label style={{ ...box, display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <span style={{ display: 'flex', justifyContent: 'space-between' }}><b style={{ fontSize: 13 }}>{tr('Power')}</b><span style={hint}>{p.power} % · {tr(powerWord(p.power))}</span></span>
                 <input type="range" min={0} max={100} step={5} value={p.power} onChange={(e) => p.onPower(Number(e.target.value))} style={{ width: '100%' }} />

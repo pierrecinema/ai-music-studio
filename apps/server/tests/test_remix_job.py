@@ -4,8 +4,8 @@ import pytest
 pytest.importorskip("fastapi")
 
 
-@pytest.mark.parametrize("mode,form", [("keep", "[Drop]"), ("none", "[Drop]"), ("sing", None)])
-def test_the_remix_job(tmp_path, monkeypatch, mode, form):
+@pytest.mark.parametrize("mode,form,free", [("keep", "[Drop]", False), ("keep", "[Drop]", True), ("none", "[Drop]", False), ("sing", None, True)])
+def test_the_remix_job(tmp_path, monkeypatch, mode, form, free):
     from api.routes import music_gen as mg
     from services import acecpp, beats, club_remix, library
     song = tmp_path / "song.wav"
@@ -26,13 +26,14 @@ def test_the_remix_job(tmp_path, monkeypatch, mode, form):
     monkeypatch.setattr(mg, "_keep", lambda *a: {"audio_file": "x.flac", "title": "t"})
     monkeypatch.setattr(beats, "ensure", lambda **k: None)                  # no download in a test
     monkeypatch.setattr(library, "add_stems", lambda stems, title, **k: [{"stem": n, "path": n + ".flac"} for n in stems] if k["bpm"] == 122.0 else [])
-    req = mg.GenerateMusicRequest(engine="ace-step-cpp", prompt="afro house", source_track=str(song), remix_vocals=mode, bpm=122, duration=90, instrumental=True)
+    req = mg.GenerateMusicRequest(engine="ace-step-cpp", prompt="afro house", source_track=str(song), remix_vocals=mode, remix_free=free, bpm=122, duration=90, instrumental=True)
     mg._jobs["t"] = {"id": "t", "status": "queued", "warnings": [], "results": []}
     mg._run_ace15_job("t", req)
     job = mg._jobs.pop("t")
     assert job["status"] == "done", job
     s = asked["song"]
-    secs, close = (90.0, req.source_strength) if mode == "sing" else (90 + 2 * 240 / 122, club_remix.CLOSENESS)       # two bars longer than needed
+    secs, close = (90.0, req.source_strength) if mode == "sing" else (90 + 2 * 240 / 122, club_remix.FREER if free else club_remix.CLOSENESS)       # two bars longer than needed
+    assert acecpp.cover_params(club_remix.FREER) == ("cover", 0.25) and acecpp.cover_params(club_remix.CLOSENESS) == ("cover", 0.5)
     assert (s["source_audio"], s["source_strength"], s["bpm"], s["key"], s.get("form")) == (plan["heard"], close, 122, "D minor", form) and s["seconds"] == pytest.approx(secs)
     assert ("instrumental" in s["caption"], "vocal hook" in s["caption"]) == {"keep": (False, True), "none": (True, False)}.get(mode, (False, False))
     assert (asked["bpm"], asked["secs"]) == (122, 90)

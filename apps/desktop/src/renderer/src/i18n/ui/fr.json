@@ -3117,5 +3117,10 @@
  "Whole duet": "Duo entier",
  "stays as in the song": "reste comme dans le morceau",
  "This song is a duet: the man and the woman each get their own voice. The music stays as it is.": "Ce morceau est un duo : l'homme et la femme reçoivent chacun leur voix. La musique reste telle quelle.",
- "Make the whole song with these voices. It is saved in the Library.": "Faire tout le morceau avec ces voix. Il est enregistré dans la bibliothèque."
+ "Make the whole song with these voices. It is saved in the Library.": "Faire tout le morceau avec ces voix. Il est enregistré dans la bibliothèque.",
+ "How close to the song": "Proximité avec le morceau",
+ "More freedom": "Plus de liberté",
+ "Closer to the song": "Plus proche du morceau",
+ "The new music goes its own way more. The vocals may fit it a little less.": "La nouvelle musique prend plus son propre chemin. La voix peut s'y accorder un peu moins bien.",
+ "The new music follows the melody and the chords of the song.": "La nouvelle musique suit la mélodie et les accords du morceau."
 }

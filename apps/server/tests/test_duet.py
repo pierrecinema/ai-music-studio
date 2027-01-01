@@ -21,7 +21,7 @@ def test_how_the_music_model_sings_it():
     model = ["model:male", "model:male+model:female", "model:female", "model:male+model:female"]
     assert duet.singers(NAMES, model, "", SEX) == ["male", "both", "female", "both"]
     # changed voices: by their sex; together: one singer, so that it can be changed; with the model's own singer: that one
-    assert duet.singers(NAMES, ["a", "a+b", "b", "a+model:female"], "a", SEX) == ["male", "male", "female", "female"]
+    assert duet.singers(NAMES, ["a", "a+b", "b", "a+model:female"], "a", SEX) == ["male", "female", "female", "female"]
     assert duet.singers(NAMES, [], "", SEX) == ["", "", "female", ""]                     # only what the lyrics say
     assert duet.singers(NAMES, [], "a", SEX) == ["male"] * 4                              # one voice sings everything
     assert duet.is_duet(["male", "female"]) and duet.is_duet(["both"]) and not duet.is_duet(["male", "", "male"])
@@ -50,7 +50,7 @@ def test_the_request():
     old = revoice.voice_gender
     revoice.voice_gender = lambda v: ""                                               # online voices that say nothing about themselves
     try:
-        assert m._singers(r) == ["male", "male", "female", "female"]
+        assert m._singers(r) == ["male", "female", "female", "female"]
         assert "both singing" not in m._compose_prompt(r) and "duet" in m._compose_prompt(r)
     finally:
         revoice.voice_gender = old
@@ -74,6 +74,40 @@ def test_a_voice_gets_singing_in_its_range(monkeypatch):
     assert revoice.sex_shift("woman", x, 1, "90s rap") == 7 and revoice.sex_shift("man", x, 1, "90s rap") is None
 
 
+def test_together_an_octave_apart(monkeypatch):
+    info = {"man": {"gender": "male", "f0": 110}, "woman": {"gender": "female", "f0": 151}, "el": {"gender": "female"}, "x": {}}
+    monkeypatch.setattr(revoice, "voice_info", lambda v: info[v])
+    hz = {"now": 300.0}
+    monkeypatch.setattr(singstyle, "notes", lambda x, sr: np.full(400, 69 + 12 * np.log2(hz["now"] / 440)))
+    x = np.zeros(10)
+    assert [revoice.together_shift(g, x, 1) for g in ("male", "female", "")] == [-12, 0, None]
+    assert revoice.duet_shift("woman", "female", x, 1) == 0 and revoice.duet_shift("man", "male", x, 1) is None and revoice.duet_shift("el", "female", x, 1) is None
+    hz["now"] = 150.0
+    assert [revoice.together_shift(g, x, 1) for g in ("male", "female", "")] == [0, 12, None]
+    assert revoice.duet_shift("woman", "female", x, 1) == 12
+
+
+def test_alone_and_together_get_their_own_height(monkeypatch):
+    import soundfile as sf
+    sr = 22050
+    sex = {"man": "male", "woman": "female"}
+    monkeypatch.setattr(revoice, "voice_info", lambda v: {"gender": sex[v] if v == "man" else "", "f0": 120 if v == "man" else 180})
+    monkeypatch.setattr(revoice, "voice_name", lambda v: v)
+    monkeypatch.setattr(revoice, "rap_shift", lambda v, x, s, *a: -5 if v == "man" else None)        # he raps alone
+    monkeypatch.setattr(revoice, "_sung_hz", lambda x, s: 300.0)
+    calls = []
+
+    def change(voice, source, out, steps, report, cancelled, move=None, singing=False):
+        x, s = sf.read(source, dtype="float32", always_2d=True)
+        calls.append((voice, round(len(x) / s), move, singing))
+        sf.write(out, x, s)
+    monkeypatch.setattr(revoice, "change", change)
+    v = np.repeat(0.2 * np.sin(2 * np.pi * 300 * np.arange(30 * sr) / sr)[:, None], 2, 1).astype(np.float32)
+    out = revoice.sing_parts(v, v * 0, sr, [(0, 10, "man"), (10, 20, "woman"), (20, 30, "man+woman")], 10, words="rap", sex=sex)
+    assert [(a, c, d) for a, _, c, d in calls] == [("man", -5, False), ("woman", 0, True), ("man", -12, True), ("woman", 0, True)]
+    assert all(10 <= b <= 12 for _, b, _, _ in calls) and len(out) == len(v)
+
+
 def test_together_is_as_loud_as_alone(monkeypatch):
     import soundfile as sf
     sr = 22050
@@ -87,6 +121,7 @@ def test_together_is_as_loud_as_alone(monkeypatch):
     for f in ("rap_shift", "sex_shift"):
         monkeypatch.setattr(revoice, f, lambda *a, **k: None)
     monkeypatch.setattr(revoice, "voice_name", lambda v: v)
+    monkeypatch.setattr(revoice, "voice_gender", lambda v: "")
     out = revoice.sing_parts(vocals, vocals * 0, sr, [(0, 10, "a"), (10, 20, "a+b"), (20, 30, "a+model:female")], 10)
 
     def tones(a, b):

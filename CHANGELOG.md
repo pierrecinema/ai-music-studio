@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.238
+
+- **Duets with your own voices, parts for both:** the man and the woman now sing an octave apart, each in their own range. Before, both got the same height and melted into one voice, so only the woman was heard.
+- **The woman's voice in a duet is no longer too low:** her own parts and the parts for both are now brought to her range separately, and high singing is no longer taken down an octave for an own woman's voice in a duet.
+- Online voices that do not say whether they are male or female are treated in a duet as the place where you chose them says.
+
 ## 1.0.237
 
 - **Lyrics check** in Create, below the lyrics: it tells you before the song is made when the text is too long for the chosen length (then words or whole parts get lost), when there is very little text, when a part such as `[Chorus]` has no words, and when a line is much longer than its neighbours. Most hints can be put right with one click.

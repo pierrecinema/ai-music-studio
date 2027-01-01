@@ -2718,3 +2718,10 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 5. Auf „Zeile …“ klicken: Die Zeile wird im Text markiert. Die Zeilennummern links stimmen auch bei langen Zeilen.
 6. Länge 60 eintragen, Stil schreiben und neben „Songtext“ auf ✨ klicken: Der Text der KI soll zur kurzen Länge passen.
 7. Einen Song mit „liv“ oder „lyve“ statt „live“ machen: Wird das Wort so gesungen wie gewünscht?
+
+## 303. Version 1.0.238: Duett mit eigenen Stimmen
+
+1. „Musik erstellen“: dasselbe Duett wie vorher (Stil, Songtext, Einstellungen, Seed 777), „Sänger“ und „Sängerin“ mit denselben zwei Stimmen, „Erstellen“.
+2. Letzter Refrain: Sind jetzt Mann und Frau zu hören, der Mann eine Oktave tiefer?
+3. Ist die Frauenstimme in ihren eigenen Abschnitten nicht mehr zu tief?
+4. Klingt der Mann im letzten Refrain noch natürlich oder zu tief?

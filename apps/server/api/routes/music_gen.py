@@ -592,7 +592,8 @@ def _revoice(job: dict, wav: str, req: GenerateMusicRequest, label: str, warning
         try:
             missing = revoice.revoice_parts(wav, parts, req.lyrics or "", req.language or "", req.singer_steps or revoice.default_steps,
                                             lambda p, t: _stage(job, "finish", label + (t if " sings: " in t else f"{both} sings: {t}"), int(p * 10), 1000),
-                                            lambda: bool(job.get("cancel")), words=_style_words(req.prompt, req.tags))
+                                            lambda: bool(job.get("cancel")), words=_style_words(req.prompt, req.tags),
+                                            sex={req.singer_voice: "male", req.singer_partner: "female"} if req.voice == "duet" else None)
             if missing:
                 warnings.append(f"The music model did not sing these parts of the lyrics: {', '.join(missing)}")
             return wav

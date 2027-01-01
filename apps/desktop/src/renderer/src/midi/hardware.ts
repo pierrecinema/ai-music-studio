@@ -27,6 +27,7 @@ interface MidiHwState {
   devices: Record<string, DeviceSettings>
   ports: Port[]                       // not saved: what is connected now
   learning: { device: string; target: Target } | null
+  mapping: boolean                    // Ctrl+M: every control that can be linked is shown, a click picks one
   last: { device: string; key: string; value: number } | null   // the last control message (shown in Settings)
   learned: { knob: string; target: Target } | null              // the control that was linked last (for a moment, to say so)
   available: boolean
@@ -43,6 +44,7 @@ export const useMidiHw = create<MidiHwState>()(
       devices: {},
       ports: [] as Port[],
       learning: null,
+      mapping: false,
       last: null,
       learned: null,
       available: true,
@@ -139,7 +141,7 @@ function valueOf(target: Target): number | null {
     if (!h) return null
     const heard = (own: number): number => {
       const lane = t?.automation?.[key as AutoParam]
-      return lane?.length && audio.isPlaying && !isTouched(trackId, key) ? valueAt(lane, audio.currentBeat, own) : own
+      return lane?.length && !isTouched(trackId, key) ? valueAt(lane, audio.currentBeat, own) : own
     }
     if (t && key === 'volume') return heard(t.volume)
     if (t && key === 'pan') return (heard(t.pan ?? 0) + 1) / 2
@@ -199,16 +201,6 @@ export function unlink(target: Target): void {
     const list = mappingsOf(device)
     if (list.some((m) => sameTarget(m.target, target))) st.set(device, { mappings: list.filter((m) => !sameTarget(m.target, target)) })
   }
-}
-
-/** Ctrl+M: the next knob or fader moved on any MIDI device controls the open automation lane of the selected track */
-export function mapAutomationLane(trackId?: string, laneKey?: string): void {
-  const pst = useProjectStore.getState()
-  const t = pst.project.tracks.find((x) => x.id === (trackId ?? pst.selectedTrackId))
-  if (!t) return
-  const lanes = t.autoLanes ?? (t.showAutomation ? [t.showAutomation] : [])
-  const key = laneKey ?? lanes.find((k) => k !== 'volume' && k !== 'pan') ?? lanes[0] ?? 'volume'
-  useMidiHw.setState({ learning: { device: '*', target: { kind: 'param', trackId: t.id, key } }, learned: null })
 }
 
 /** what a control does: `v` 0..1 for knobs and faders; `press` for buttons (note-on, or CC above 63) */
@@ -434,4 +426,4 @@ export async function reconnectMidi(): Promise<number> {
 
 /** waits for the next control of `device` and links it to `target` (Escape or cancelLearn stops it) */
 export function learn(device: string, target: Target): void { useMidiHw.setState({ learning: { device, target }, learned: null }) }
-export function cancelLearn(): void { useMidiHw.setState({ learning: null }) }
+export function cancelLearn(): void { useMidiHw.setState({ learning: null, mapping: false }) }

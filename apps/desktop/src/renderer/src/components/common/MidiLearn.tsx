@@ -1,8 +1,10 @@
 // MIDI learn for every control that carries data-learn="<track id>|<value>" (volume, pan, sends, every setting of an effect):
-// click the control, press Ctrl+M, move a knob on the MIDI device. Or right-click the control. Mounted once in App.
+// Ctrl+M shows all of them: click one, move a knob on the MIDI device, click the next one, Esc ends it. A control that was
+// clicked before Ctrl+M is the first one. Or right-click a control. An open automation lane is one too (data-learn-lane: its
+// curve, which stands for its header). Mounted once in App.
 import React, { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { cancelLearn, holder, learn, linkOf, unlink, useMidiHw } from '../../midi/hardware'
+import { cancelLearn, holder, learn, linkOf, mappingsOf, unlink, useMidiHw } from '../../midi/hardware'
 import { keyLabel, type Target } from '../../midi/devices'
 import { INSERT_LABEL, INSERT_PARAMS } from '../../audio/fx'
 import { useAudioStore } from '../../stores/audio.store'
@@ -20,7 +22,11 @@ const targetOf = (el: Element): Target => {
 }
 // a control that is switched off (its curve decides) gets no mouse events of its own: look what lies under the mouse
 const under = (x: number, y: number): Element | null => {
-  for (const el of document.elementsFromPoint(x, y)) { const c = el.closest('[data-learn]'); if (c) return c }
+  for (const el of document.elementsFromPoint(x, y)) {
+    const c = el.closest('[data-learn], [data-learn-lane]')
+    const lane = c?.getAttribute('data-learn-lane')
+    if (c) return lane ? [...document.querySelectorAll('[data-lane-head]')].find((h) => h.getAttribute('data-learn') === lane) ?? null : c
+  }
   return null
 }
 const mark = (el: Element | null): void => {
@@ -55,17 +61,55 @@ function show(target: Target, attribute: string): () => void {
   return () => list.forEach((el) => el.removeAttribute(attribute))
 }
 
-/** Ctrl+M: learns the control that was clicked last. false: none is marked */
-export function learnMarked(): boolean {
+/** Ctrl+M: shows what can be linked, or ends it. The control that was clicked last is asked for at once. */
+export function toggleMapping(): void {
+  if (useMidiHw.getState().mapping) { cancelLearn(); return }
   const el = document.querySelector(`[${MARK}]`)
-  if (!el) return false
-  learn('*', targetOf(el))
-  return true
+  if (el) learn('*', targetOf(el))
+  useMidiHw.setState({ mapping: true })
+}
+
+interface Frame { x: number; y: number; w: number; h: number; knob: string | null }
+/** where the controls are that can be seen now, and what each is linked with */
+function framesNow(): Frame[] {
+  const links = new Map<string, string>()
+  for (const name of Object.keys(useMidiHw.getState().devices)) for (const m of mappingsOf(name)) links.set(JSON.stringify(m.target), keyLabel(m.key))
+  const out: Frame[] = []
+  for (const el of document.querySelectorAll('[data-learn]')) {
+    const box = (el.getBoundingClientRect().width ? el : el.firstElementChild)?.getBoundingClientRect()
+    if (!box?.width) continue
+    const x = Math.max(0, box.left), y = Math.max(0, box.top), right = Math.min(window.innerWidth, box.right), bottom = Math.min(window.innerHeight, box.bottom)
+    if (right - x < 6 || bottom - y < 6) continue
+    if (under((x + right) / 2, (y + bottom) / 2) !== el && under(x + 4, (y + bottom) / 2) !== el) continue        // scrolled away, or something lies over it
+    out.push({ x, y, w: right - x, h: bottom - y, knob: links.get(JSON.stringify(targetOf(el))) ?? null })
+  }
+  return out
+}
+function Frames(): React.ReactElement {
+  const [list, setList] = useState<Frame[]>([])
+  useEffect(() => {
+    let last = ''
+    const look = (): void => { const now = framesNow(), text = JSON.stringify(now); if (text !== last) { last = text; setList(now) } }
+    look()
+    const t = window.setInterval(look, 200)
+    return () => window.clearInterval(t)
+  }, [])
+  return (
+    <>
+      {list.map((f, i) => (
+        <div key={i} data-learn-frame={f.knob ?? ''} style={{ position: 'fixed', left: f.x, top: f.y, width: f.w, height: f.h, zIndex: 3050, pointerEvents: 'none', borderRadius: 4, boxSizing: 'border-box',
+          border: `1px ${f.knob ? 'solid' : 'dashed'} ${f.knob ? 'var(--green)' : 'var(--accent-light)'}`, background: `color-mix(in srgb, ${f.knob ? 'var(--green)' : 'var(--accent)'} 16%, transparent)` }}>
+          {f.knob && <span style={{ position: 'absolute', right: -1, top: -7, fontSize: 9, lineHeight: '11px', padding: '0 3px', borderRadius: 3, background: 'var(--green)', color: '#000', fontWeight: 700, whiteSpace: 'nowrap' }}>{f.knob.replace(/ · ch \d+$/, '')}</span>}
+        </div>
+      ))}
+    </>
+  )
 }
 
 export function MidiLearn(): React.ReactElement | null {
   const waiting = useMidiHw((s) => (s.learning?.device === '*' ? s.learning.target : null))
   const learned = useMidiHw((s) => s.learned)
+  const mapping = useMidiHw((s) => s.mapping)
   const note = useAudioStore((s) => (s.isRecording ? s.recNote : null))
   const [menu, setMenu] = useState<{ x: number; y: number; target: Target } | null>(null)
   useEffect(() => {
@@ -81,13 +125,28 @@ export function MidiLearn(): React.ReactElement | null {
     window.addEventListener('contextmenu', ask, true)
     return () => { window.removeEventListener('pointerdown', press, true); window.removeEventListener('contextmenu', ask, true) }
   }, [])
+  useEffect(() => (waiting ? show(waiting, 'data-learn-waiting') : undefined), [waiting])
+  // while the controls are shown, a click picks one and does not move it
   useEffect(() => {
-    if (!waiting) return
-    const hide = show(waiting, 'data-learn-waiting')
+    if (!mapping) return
+    const pick = (e: Event): void => {
+      const m = e as MouseEvent
+      if ((m.target as Element | null)?.closest?.('[data-learn-menu], [data-learn-hint]')) return
+      const el = under(m.clientX, m.clientY)
+      if (!el) return
+      e.preventDefault(); e.stopPropagation()
+      if (e.type === 'pointerdown' && m.button === 0) { mark(el); learn('*', targetOf(el)) }
+    }
+    const kinds = ['pointerdown', 'mousedown', 'click', 'dblclick']
+    kinds.forEach((k) => window.addEventListener(k, pick, true))
+    return () => kinds.forEach((k) => window.removeEventListener(k, pick, true))
+  }, [mapping])
+  useEffect(() => {
+    if (!waiting && !mapping) return
     const key = (e: KeyboardEvent): void => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelLearn() } }
     window.addEventListener('keydown', key, true)
-    return () => { hide(); window.removeEventListener('keydown', key, true) }
-  }, [waiting])
+    return () => window.removeEventListener('keydown', key, true)
+  }, [waiting, mapping])
   useEffect(() => {
     if (!learned) return
     const hide = show(learned.target, 'data-learn-done')
@@ -98,11 +157,14 @@ export function MidiLearn(): React.ReactElement | null {
   const item: React.CSSProperties = { padding: '5px 10px', cursor: 'pointer', borderRadius: 4, whiteSpace: 'nowrap' }
   return createPortal(
     <>
-      {(waiting || learned || note) && (
+      {mapping && <Frames />}
+      {(mapping || waiting || learned || note) && (
         <div role="status" data-learn-hint="" style={{ position: 'fixed', left: '50%', bottom: 46, transform: 'translateX(-50%)', zIndex: 3200, padding: '8px 16px', borderRadius: 999, fontSize: 12.5, fontWeight: 600,
           background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid var(--accent)', boxShadow: '0 6px 20px rgba(0,0,0,0.5)' }}>
           {(waiting || learned) && <b style={{ color: waiting ? 'var(--accent-light)' : 'var(--green)', marginRight: 8 }}>{nameOf(waiting ?? learned!.target)}</b>}
-          {waiting ? tr('Move a knob or fader on your MIDI device now (Esc: cancel)') : learned ? trf('Linked with {knob}', { knob: keyLabel(learned.knob) }) : trf('{why}: only the movements of knobs and faders are recorded.', { why: tr(note!) })}
+          {mapping && !waiting && !learned ? tr('MIDI learn: click the control you want to turn') : waiting ? tr('Move a knob or fader on your MIDI device now (Esc: cancel)') : learned ? trf('Linked with {knob}', { knob: keyLabel(learned.knob) }) : trf('{why}: only the movements of knobs and faders are recorded.', { why: tr(note!) })}
+          {mapping && learned && !waiting && <span style={{ fontWeight: 400 }}> · {tr('click the next control')}</span>}
+          {mapping && <button className="btn btn-ghost" style={{ marginLeft: 12, padding: '2px 10px', fontSize: 12 }} onClick={cancelLearn}>{tr('Done')}</button>}
         </div>
       )}
       {menu && (

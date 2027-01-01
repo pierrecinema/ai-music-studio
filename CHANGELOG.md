@@ -5,7 +5,10 @@ on its GitHub release page, so every version needs a `## <version>` section here
 
 ## 1.0.253
 
-- **Linking a MIDI knob shows clearly which control it is for:** the control glows while the app waits for the knob and turns green when it is linked, and the line at the bottom names it, for example "Audio 1 · Delay: Feedback". The right-click menu of a control shows its name and the knob that is linked to it.
+- **MIDI learn mode:** **Ctrl+M** now shows every control that can be linked with a frame: click one, turn the knob on your device, click the next one, and end with Esc or *Done*. Linked controls are green and show the number of their knob. While the mode is on, a click does not move anything.
+- **Open automation lanes can be linked one by one.** Before, Ctrl+M took the first open lane, often the volume, whatever you had clicked.
+- **A linked knob always changes the value,** also when the song is stopped, and also where there is an automation curve: without Record your knob decides until you stop the song, then the curve is followed again. With Record the movement is written into the curve.
+- Fixed: after a click on the number next to a control, Ctrl+M did nothing.
 - **Recording a curve with a MIDI knob, turned slowly:** where a curve was there already, the value fell back to it after every small step, so a slow turn changed nothing. The knob now keeps the value until it has not moved for a second.
 - **You see the curve while you record it:** the lane opens with the first movement and draws what is being written as a red line.
 - Endless knobs turn a little further per step.

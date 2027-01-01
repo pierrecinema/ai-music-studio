@@ -2478,12 +2478,10 @@
  "Automate an effect or plugin parameter of this track": "Автоматизировать эффект или параметр плагина этой дорожки",
  "Show / hide automation": "Показать / скрыть автоматизацию",
  "Selected track: record arm": "Выбранная дорожка: готовность к записи",
- "MIDI map: the next knob moved on a MIDI device controls the open automation lane": "MIDI-привязка: следующая тронутая ручка MIDI-устройства управляет открытой линией автоматизации",
  "Move a knob or fader on your MIDI device now": "Сейчас подвигайте ручку или фейдер на MIDI-устройстве",
  "MIDI: move a knob…": "MIDI: подвигайте ручку…",
  "Keyboard octave: shifts the notes of your MIDI keyboard up or down, for small keyboards": "Октава клавиатуры: сдвигает ноты вашей MIDI-клавиатуры вверх или вниз, для маленьких клавиатур",
  "Oct": "Окт",
- "Learn a MIDI knob for this lane…": "Привязать MIDI-ручку к этой линии…",
  "Keyboard octave down": "Октава клавиатуры ниже",
  "Keyboard octave up": "Октава клавиатуры выше",
  "of memory. A remix works here too, but it takes longer. If a long song does not fit with the XL model, the app takes the smaller Turbo model on the graphics card, and the processor only when nothing else works.": "памяти. Ремикс здесь тоже работает, но дольше. Если длинная песня не помещается с моделью XL, приложение берёт меньшую модель Turbo на видеокарте, а процессор только тогда, когда иначе никак.",
@@ -3163,5 +3161,8 @@
  "No microphone is chosen": "Микрофон не выбран",
  "No microphone found": "Микрофон не найден",
  "The microphone does not start": "Микрофон не запускается",
- "Windows blocks the microphone (Windows settings → Privacy & security → Microphone)": "Windows блокирует микрофон (Параметры Windows → Конфиденциальность и защита → Микрофон)"
+ "Windows blocks the microphone (Windows settings → Privacy & security → Microphone)": "Windows блокирует микрофон (Параметры Windows → Конфиденциальность и защита → Микрофон)",
+ "MIDI learn: click the control you want to turn": "Обучение MIDI: щёлкните регулятор, который хотите крутить",
+ "click the next control": "щёлкните следующий регулятор",
+ "MIDI map: click a control, then move a knob on your MIDI device": "Обучение MIDI: щёлкните регулятор, затем поверните ручку на MIDI-устройстве"
 }

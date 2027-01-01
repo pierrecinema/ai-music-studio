@@ -2461,12 +2461,10 @@
  "Automate an effect or plugin parameter of this track": "自动化此轨道的效果或插件参数",
  "Show / hide automation": "显示 / 隐藏自动化",
  "Selected track: record arm": "所选轨道：录音待命",
- "MIDI map: the next knob moved on a MIDI device controls the open automation lane": "MIDI 映射：在 MIDI 设备上移动的下一个旋钮将控制打开的自动化通道",
  "Move a knob or fader on your MIDI device now": "现在请移动 MIDI 设备上的旋钮或推子",
  "MIDI: move a knob…": "MIDI：请移动旋钮…",
  "Keyboard octave: shifts the notes of your MIDI keyboard up or down, for small keyboards": "键盘八度：上下移动 MIDI 键盘的音高，适合小键盘",
  "Oct": "八度",
- "Learn a MIDI knob for this lane…": "为此通道学习 MIDI 旋钮…",
  "Keyboard octave down": "键盘降低八度",
  "Keyboard octave up": "键盘升高八度",
  "of memory. A remix works here too, but it takes longer. If a long song does not fit with the XL model, the app takes the smaller Turbo model on the graphics card, and the processor only when nothing else works.": "显存。此处也可以混音，但耗时更长。如果长歌曲用 XL 模型放不下，应用会在显卡上使用较小的 Turbo 模型，只有在别无他法时才使用处理器。",
@@ -3146,5 +3144,8 @@
  "No microphone is chosen": "未选择麦克风",
  "No microphone found": "未找到麦克风",
  "The microphone does not start": "麦克风无法启动",
- "Windows blocks the microphone (Windows settings → Privacy & security → Microphone)": "Windows 阻止了麦克风(Windows 设置 → 隐私和安全性 → 麦克风)"
+ "Windows blocks the microphone (Windows settings → Privacy & security → Microphone)": "Windows 阻止了麦克风(Windows 设置 → 隐私和安全性 → 麦克风)",
+ "MIDI learn: click the control you want to turn": "MIDI 学习：点击你想用旋钮控制的控件",
+ "click the next control": "点击下一个控件",
+ "MIDI map: click a control, then move a knob on your MIDI device": "MIDI 学习：点击一个控件，然后转动 MIDI 设备上的旋钮"
 }

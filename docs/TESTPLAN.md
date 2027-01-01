@@ -2852,3 +2852,12 @@ Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit 
 2. Am Controller drehen: Wird der Rahmen grün, und steht unten „Verbunden mit CC …“?
 3. Gleich den nächsten Regler anlernen: Leuchtet nur noch der neue?
 4. Rechtsklick auf einen angelernten Regler: Stehen oben sein Name und der verbundene MIDI-Regler?
+
+## 320. Version 1.0.253: Anlern-Modus, und der Regler wirkt immer
+
+1. Studio, Spur mit Delay, zwei oder drei Automationsspuren offen: Strg+M drücken. Haben alle Regler und die offenen Automationsspuren einen Rahmen?
+2. Auf „Feedback“ klicken, am Controller drehen: Wird der Rahmen grün, mit der CC-Nummer?
+3. Ohne nochmals Strg+M auf die Automationsspur „Pan“ klicken und einen zweiten Regler drehen: Ist Pan verbunden?
+4. „Fertig“ oder Esc. Song steht: Bewegt sich der Fader beim Drehen?
+5. Song läuft ohne Aufnahme, Spur mit einer Lautstärke-Kurve: Gilt beim Drehen der Regler, und nach dem Stoppen wieder die Kurve?
+6. Mit ●: Wird die Kurve dort geändert, wo gedreht wurde?

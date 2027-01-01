@@ -2461,12 +2461,10 @@
  "Automate an effect or plugin parameter of this track": "Automatiser un effet ou un paramètre de plugin de cette piste",
  "Show / hide automation": "Afficher / masquer l'automation",
  "Selected track: record arm": "Piste sélectionnée : armer l'enregistrement",
- "MIDI map: the next knob moved on a MIDI device controls the open automation lane": "Mappage MIDI : le prochain bouton déplacé sur un appareil MIDI pilote la piste d'automation ouverte",
  "Move a knob or fader on your MIDI device now": "Bougez maintenant un potentiomètre ou fader de votre appareil MIDI",
  "MIDI: move a knob…": "MIDI : bougez un potard…",
  "Keyboard octave: shifts the notes of your MIDI keyboard up or down, for small keyboards": "Octave du clavier : décale les notes de votre clavier MIDI vers le haut ou le bas, pour les petits claviers",
  "Oct": "Oct",
- "Learn a MIDI knob for this lane…": "Assigner un potard MIDI à cette piste…",
  "Keyboard octave down": "Octave du clavier vers le bas",
  "Keyboard octave up": "Octave du clavier vers le haut",
  "of memory. A remix works here too, but it takes longer. If a long song does not fit with the XL model, the app takes the smaller Turbo model on the graphics card, and the processor only when nothing else works.": "de mémoire. Un remix fonctionne aussi ici, mais prend plus de temps. Si un long morceau ne tient pas avec le modèle XL, l’application prend le modèle Turbo, plus petit, sur la carte graphique, et le processeur seulement si rien d’autre ne marche.",
@@ -3146,5 +3144,8 @@
  "No microphone is chosen": "Aucun micro choisi",
  "No microphone found": "Aucun micro trouvé",
  "The microphone does not start": "Le micro ne démarre pas",
- "Windows blocks the microphone (Windows settings → Privacy & security → Microphone)": "Windows bloque le micro (Paramètres Windows → Confidentialité et sécurité → Microphone)"
+ "Windows blocks the microphone (Windows settings → Privacy & security → Microphone)": "Windows bloque le micro (Paramètres Windows → Confidentialité et sécurité → Microphone)",
+ "MIDI learn: click the control you want to turn": "Apprentissage MIDI : cliquez sur la commande à tourner",
+ "click the next control": "cliquez sur la commande suivante",
+ "MIDI map: click a control, then move a knob on your MIDI device": "Apprentissage MIDI : cliquez sur une commande, puis tournez un bouton de votre appareil MIDI"
 }

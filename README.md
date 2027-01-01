@@ -68,9 +68,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.236: duets
+### New in 1.0.237: a check for your lyrics
 
-- **Duet:** a man and a woman in one song, taking turns in the verses and together in the chorus. Sung by the music model, by two voices you choose (own, built-in or ElevenLabs), or by your own voice and the music model.
+- **Lyrics check:** before the song is made, the app tells you when the text does not fit the length, when a part has no words and which words may be sung wrong. Most hints can be put right with one click. The AI that writes lyrics now fits them to the length of the song.
+- Since 1.0.236: **Duet:** a man and a woman in one song, taking turns in the verses and together in the chorus. Sung by the music model, by two voices you choose (own, built-in or ElevenLabs), or by your own voice and the music model.
 - Since 1.0.235: **Voice per part:** choose who sings each part of the lyrics, for example two rappers who take turns and your own voice in the chorus. Works with your own voices, the built-in ones and ElevenLabs voices.
 - Since 1.0.234: **33 genres** in the song generator, from blues, country and soul to techno, trance, drum & bass and lo-fi, each with its own chords, song form and band. When the AI assistant asks for the genre, all of them are there to click.
 - Since 1.0.233: **Check** in Settings → AI asks the chosen model itself, so free models that a service leaves out of its list (Z.ai) are no longer refused.

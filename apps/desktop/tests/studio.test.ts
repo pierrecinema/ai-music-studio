@@ -26,6 +26,7 @@ import { fixedPython, LINUX_TARGET, pickPythonAsset } from '../src/main/macPytho
 import { useMasteringStore } from '../src/renderer/src/stores/mastering.store'
 import { DEFAULT_PARAMS, paramsFromSettings, remixRequest, settingsOf, toRequest } from '../src/renderer/src/components/create/params'
 import { settingLines } from '../src/renderer/src/lib/songSettings'
+import { checkLyrics, fillPart, inWords, isRap, syllables, wordGoal, writeAs } from '../src/renderer/src/lib/lyricCheck'
 import { autoStructure, duetTurns, lyricParts, partVoices } from '../src/renderer/src/lib/lyrics'
 import { isNewer, pickMacUpdate, pickNewestMacUpdate, swapScript } from '../src/main/macUpdateLogic'
 import { installProgress, rapLyrics } from '../src/renderer/src/lib/singer'
@@ -1772,6 +1773,28 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   P.getState().loadProject(base, null)
   goTo(i)
   check('taking back an answer is one step of its own', P.getState().project === i && P.getState().dirty && undo() && P.getState().project === base)
+}
+{
+  const base = { seconds: null as number | null, language: 'English', rap: false }
+  const kinds = (t: string, o = {}): string => checkLyrics(t, { ...base, ...o }).map((h) => h.kind).join()
+  const verse = 'Silver trains are leaving slowly\nEvery window holds a stranger\nI was waiting at the station\nWith a letter in my hand'
+  const song = `[Verse 1]\n${verse}\n\n[Chorus]\nCarry me over the water tonight\nHold my hand till the morning comes`
+  check('lyrics check: syllables', syllables('Silver trains are leaving') === 6 && syllables('[Verse 1]') === 0 && syllables('夜空の星') === 4 && syllables('Москва') === 2 && syllables('loved table') === 3, [syllables('Silver trains are leaving'), syllables('loved table')].join())
+  check('lyrics check: fine', kinds(song) === '' && kinds(song, { seconds: 30 }) === '' && kinds('') === '' && kinds('[Intro]\n[Drop]') === '')
+  const long = checkLyrics(song, { ...base, seconds: 12 })[0]
+  check('lyrics check: too much text', long?.kind === 'long' && long.fit === 25 && kinds(song, { seconds: long.fit }) === '' && kinds(song, { seconds: 240 }) === 'short' && kinds(song, { seconds: 15, rap: true }) === '', JSON.stringify(long))
+  check('lyrics check: no parts', kinds(`${verse}\nAnd one more`) === 'untagged' && kinds(verse) === '')
+  const empty = `${song}\n\n[Chorus]\n\n[Instrumental Break]\n[Outro]`, e = checkLyrics(empty, base)
+  check('lyrics check: an empty chorus', e.length === 1 && e[0].kind === 'empty' && e[0].line === 10 && !!e[0].copy && checkLyrics(fillPart(empty, 10, e[0].copy), base).length === 0, JSON.stringify(e))
+  check('lyrics check: words go in before the next tag', fillPart('[Chorus]\n[Outro]', 0, 'a\nb') === '[Chorus]\na\nb\n\n[Outro]')
+  check('lyrics check: a long line', kinds(`[Verse]\n${verse}\nAnd then I told you everything about the winter in the city and the people there`) === 'uneven')
+  const say = (t: string, language = 'English'): string => checkLyrics(t, { ...base, language }).map((h) => h.kind === 'say' ? `${h.word}:${h.say.map((x) => x.text).join('/')}` : h.kind).join()
+  check('lyrics check: words to say', say('Back in 1999, 24 hours\nFBI & me live\nLOVE LOUD 24') === 'uneven,1999:nineteen ninety-nine,24:twenty-four,&:and,FBI:F-B-I,live:liv/lyve', say('Back in 1999, 24 hours\nFBI & me live\nLOVE LOUD 24'))
+  check('lyrics check: other languages', say('Um 21 Uhr live', 'German') === '21:einundzwanzig' && say('A las 21', 'Spanish') === '21:' && say('at 7:30 constructor') === '7:30:', say('at 7:30 constructor'))
+  check('numbers in words', ['0', '115', '2007', '2024', '1905', '1900', '12000'].map((n) => inWords(n, 'English')).join() === 'zero,one hundred fifteen,two thousand seven,twenty twenty-four,nineteen oh five,nineteen hundred,twelve thousand'
+    && ['1', '101', '1987', '2024', '31'].map((n) => inWords(n, 'German')).join() === 'eins,einhunderteins,neunzehnhundertsiebenundachtzig,zweitausendvierundzwanzig,einunddreissig' && !inWords('007', 'English'), ['1', '101', '1987', '2024', '31'].map((n) => inWords(n, 'German')).join())
+  check('a word written as it sounds', writeAs('[Live]\nLive, alive and live', 'live', 'lyve') === '[Live]\nLyve, alive and lyve' && writeAs('5% of R&B', '%', 'percent') === '5 percent of R&B' && writeAs('you & me', '&', 'and') === 'you and me', writeAs('5% of R&B', '%', 'percent'))
+  check('rap and the words for the AI', isRap('90s hip-hop') && isRap('pop', '[Verse 1 - Male Rap]\nx') && !isRap('strap pop') && wordGoal(60, false) === '75 to 100' && wordGoal(null, true) === '335 to 435', wordGoal(null, true))
 }
 console.log(`${passed} passed, ${failed} failed`)
 if (failed) process.exit(1)

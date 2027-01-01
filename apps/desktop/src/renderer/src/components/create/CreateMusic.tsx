@@ -1,6 +1,8 @@
 import { sendToMastering } from '../../stores/mastering.store'
 import { sendToStemSplitter, sendToAudioToMidi } from '../../stores/stemHandoff'
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useLayoutEffect, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { isRap, wordGoal } from '../../lib/lyricCheck'
+import LyricCheck from './LyricCheck'
 import { autoStructure, duetTurns, hasSections, lyricParts, partVoices, SECTION_TAGS } from '../../lib/lyrics'
 import { api, type EngineState, type Lora, type MusicEngineInfo, type MusicJob, type MusicResult, type Resources, type Usage } from '../../lib/api'
 import { apiKeyFor, baseUrlFor, modelFor, useAIStore } from '../../stores/ai.store'
@@ -709,7 +711,12 @@ export function CreateMusic(): React.ReactElement {
     const out = await askAI(
       'You write song lyrics with section tags in brackets: [Verse 1], [Chorus], [Verse 2], [Bridge]. Short, singable lines of a similar length, ' +
       'a chorus that repeats word for word and is easy to chant, 4 to 8 lines per verse. For rap, write tight rhythmic verses with internal rhymes and ' +
-      'a sung hook in the chorus. Original text only, no lines from existing songs. Reply with the lyrics only.',
+      'a sung hook in the chorus. Original text only, no lines from existing songs. ' +
+      `The sung words of all parts together: ${wordGoal(Number(p.duration) > 0 ? Number(p.duration) : null, isRap(p.prompt, p.lyrics))}, so that they fit the length of the song; use fewer parts for a short song. ` +
+      'The lines of one part have about the same number of syllables. Write a repeated chorus out in full every time. The last lines of a verse lead to the chorus ' +
+      'but do not use its words or rhymes yet, and the second verse moves the story on. Write numbers and symbols as words, and no abbreviations. ' +
+      (p.voice === 'duet' ? 'The song is a duet: say in every tag who sings, like [Verse 1 - Male], [Verse 2 - Female], [Chorus - Both]. Keep such words when the tags already have them. ' : '') +
+      'Reply with the lyrics only.',
       `Write lyrics in ${p.language} for this style: ${p.prompt || 'any style'}. ${p.lyrics ? 'Improve these lyrics: ' + p.lyrics : ''}`
     )
     set('lyrics', out.trim())
@@ -891,6 +898,8 @@ export function CreateMusic(): React.ReactElement {
           ) : (
             <>
               <LyricsEditor value={p.lyrics} onChange={(v) => set('lyrics', v)} inputRef={lyricsRef} placeholder={tr('[Verse]\n…\n\n[Chorus]\n…')} />
+              <LyricCheck lyrics={p.lyrics} prompt={p.prompt} language={p.language} seconds={Number(p.duration) > 0 ? Number(p.duration) : null}
+                onLyrics={(v) => set('lyrics', v)} onSeconds={(v) => set('duration', String(v))} field={lyricsRef} />
               <div style={{ display: 'flex', gap: 5, alignItems: 'center', overflowX: 'auto', padding: '6px 14px', borderTop: '1px solid var(--border-subtle)', background: 'var(--bg-secondary)', flexShrink: 0 }}>
                 {SECTION_TAGS.map((tag) => (
                   <button key={tag} className="btn btn-ghost" style={{ fontSize: 10.5, padding: '1px 8px', color: 'var(--accent-light)', whiteSpace: 'nowrap', flexShrink: 0 }}
@@ -1410,6 +1419,19 @@ function LyricsEditor({ value, onChange, inputRef, placeholder }: {
     if (back.current) back.current.scrollTop = t.scrollTop
     if (gutter.current) gutter.current.scrollTop = t.scrollTop
   }
+  // a long line takes several rows: its number keeps the same height, so that the numbers stay beside their lines
+  useLayoutEffect(() => {
+    const b = back.current, g = gutter.current
+    if (!b || !g) return
+    const fit = (): void => {
+      const h = Array.from(b.children, (c) => (c as HTMLElement).offsetHeight)
+      h.forEach((x, i) => { const n = g.children[i] as HTMLElement | undefined; if (n) n.style.height = `${x}px` })
+    }
+    fit()
+    const seen = new ResizeObserver(fit)
+    seen.observe(b)
+    return () => seen.disconnect()
+  }, [value])
   const font: React.CSSProperties = { fontFamily: 'ui-monospace, Menlo, Consolas, monospace', fontSize: 12.5, lineHeight: '19px' }
   return (
     <div style={{ flex: 1, minHeight: 140, display: 'flex', borderTop: '1px solid var(--border-subtle)', background: '#0d1117' }}>

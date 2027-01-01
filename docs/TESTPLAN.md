@@ -2689,3 +2689,13 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 1. Studio → „AI-Assistent“: „Bau mir einen Song“ schreiben. Bei der Frage nach dem Genre stehen die Vorschläge der KI in Farbe, daneben alle anderen Genres (zusammen 33).
 2. Ein neues Genre anklicken, zum Beispiel „Melodic Techno“, die weiteren Fragen beantworten und den Song anhören: Passen Tempo, Akkorde und Schlagzeug zum Genre?
 3. „AI-Instrumente“ → „Komponist“: In der Liste „Genre“ stehen dieselben 33. Mit dem Vorhören ein paar neue vergleichen, zum Beispiel „Blues“, „Trance“, „Drum & Bass“ und „Lo-Fi / Chill-Beats“.
+
+## 300. Version 1.0.235: Mehrere Stimmen in einem Song
+
+1. „Musik erstellen“: Prompt und Songtext einfügen. Im Songtext müssen Abschnitte stehen, zum Beispiel „[Verse 1]“, „[Verse 2]“, „[Chorus]“.
+2. Rechts bei „Sänger“ die erste Stimme wählen (eine eigene oder eine mit ☁ von ElevenLabs).
+3. Direkt darunter bei „Stimme je Abschnitt“ auf „Eine Stimme für den ganzen Song“ klicken. Es erscheint eine Liste mit allen Abschnitten des Songtextes. Bei „Verse 2“ die zweite Stimme wählen, die anderen auf „wie Sänger“ lassen. Oben steht jetzt „2 Stimmen in einem Song“.
+4. „Gesangs-Versionen“ bleibt auf „Keine: nur ein Track pro Song“.
+5. „Erstellen“ drücken. Nach der Musik steht in der Anzeige „Strophen und Refrains werden gesucht“ (beim ersten Mal davor der Download der Spracherkennung, 250 MB), danach nacheinander die beiden Namen.
+6. Anhören: Es ist ein einziger Track. Wechselt die Stimme genau beim Anfang von Strophe 2 und wieder beim Refrain? Ist ein Wort abgeschnitten, sind die Stimmen gleich laut?
+7. Hat das Musikmodell einen Abschnitt nicht gesungen, steht das in Gelb unter dem Track, mit dem Namen des Abschnitts. Dann mit einem anderen Seed nochmals erstellen.

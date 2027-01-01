@@ -4,6 +4,33 @@ export const SECTION_TAGS = ['Intro', 'Verse', 'Pre-Chorus', 'Chorus', 'Bridge',
 
 const TAG = /^\s*\[[^\]]+\]\s*$/m
 
+/** The parts of the lyrics that have words, in order, as the server counts them (services/sections.py, parts()). `key` stays the same when
+ *  parts are added elsewhere: the name and, for a name that comes again, the how manieth it is. */
+export function lyricParts(text: string): Array<{ key: string; name: string; line: string }> {
+  const out: Array<{ name: string; lines: string[] }> = []
+  for (const line of text.split(/\r?\n/)) {
+    const tag = /^\s*\[([^\]]+)\]\s*$/.exec(line)
+    if (tag) out.push({ name: tag[1].trim(), lines: [] })
+    else if (line.trim()) {
+      if (!out.length) out.push({ name: '', lines: [] })
+      out[out.length - 1].lines.push(line.trim())
+    }
+  }
+  const sung = out.filter((p) => /[\p{L}\p{N}]/u.test(p.lines.join(' ').replace(/\[[^\]]*\]|\([^)]*\)/g, ' ')))
+  const seen = new Map<string, number>()
+  return sung.map((p) => {
+    const name = p.name.toLowerCase()
+    seen.set(name, (seen.get(name) ?? 0) + 1)
+    return { key: `${name}#${seen.get(name)}`, name: p.name, line: p.lines[0] }
+  })
+}
+
+/** The voice of every part for the server; [] when one voice sings the whole song. '' = the singer of the song */
+export function partVoices(lyrics: string, voices: Record<string, string>): string[] {
+  const list = lyricParts(lyrics).map((p) => voices[p.key] ?? '')
+  return list.some(Boolean) ? list : []
+}
+
 export function hasSections(text: string): boolean {
   return TAG.test(text)
 }

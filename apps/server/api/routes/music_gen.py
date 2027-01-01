@@ -218,6 +218,7 @@ class GenerateMusicRequest(BaseModel):
     precision: str = "auto"                 # auto | bf16 | fp32 (ACE-Step; older graphics cards always fp32)
     singer_voice: str = ""                  # a voice of the Vocal Editor: the song is sung again with it (services/revoice.py)
     singer_steps: int = Field(0, ge=0, le=60)   # diffusion steps of the voice exchange: 0 = auto (25 with CUDA, else 10), 10 fast, 25 normal, 40 best
+    singer_parts: list[str] = []            # several voices in one song: a voice for each part of the lyrics (services/sections.py), "" = singer_voice
     singer_voices: list[str] = []           # vocal versions: besides the main take, one more take per voice (same music)
     engine: str = "ace-step"                # ace-step | musicgen-small | musicgen-medium | musicgen-large
     ui_settings: dict | None = None         # all settings of Create music: saved with the song, "Open in Create" restores them
@@ -450,9 +451,9 @@ def _compose_prompt(req: GenerateMusicRequest) -> str:
     if not req.instrumental:
         if req.voice in ("male", "female"):
             word = ""
-            if req.singer_voice:                 # an own voice: a singer of about the same height
+            if _lead(req):                       # an own voice: a singer of about the same height
                 from services.revoice import voice_words
-                word = voice_words(req.singer_voice)
+                word = voice_words(_lead(req))
             # "deep" alone changed nothing, a register did, a little (measured 24.12.2026 with ACE-Step 1.5)
             low = {("deep", "male"): "deep bass-baritone", ("low", "female"): "low alto"}.get((word, req.voice))
             parts.append(f"{low} {req.voice} vocals, low register" if low else f"{word} {req.voice} vocals".strip())
@@ -473,6 +474,11 @@ def _wav_seconds(path: str) -> float | None:
 
 
 _start_info: dict[str, dict] = {}      # final file -> what the start alignment found (tempo, first beat)
+
+
+def _lead(req: GenerateMusicRequest) -> str:
+    """The voice of the song; with several voices and no main one, the first that sings. "": the voice of the music model"""
+    return req.singer_voice or next((v for v in req.singer_parts if v), "")
 
 
 def _vocal_voices(req: GenerateMusicRequest) -> list[str]:
@@ -508,7 +514,7 @@ def _vocal_versions(job: dict, req: GenerateMusicRequest, copies: dict[str, str]
     base = (req.title or "").strip() or (req.prompt or "").split(",")[0].strip()[:60] or "Untitled"
     for v, wav in copies.items():
         name = revoice.voice_name(v)
-        r2 = req.model_copy(update={"singer_voice": v, "title": f"{base} - {name}", "songs": 1, "variations": 1, "queue": 1})
+        r2 = req.model_copy(update={"singer_voice": v, "singer_parts": [], "title": f"{base} - {name}", "songs": 1, "variations": 1, "queue": 1})
         try:
             if job.get("cancel"):
                 break
@@ -560,9 +566,23 @@ def _revoice(job: dict, wav: str, req: GenerateMusicRequest, label: str, warning
     """The song sung with a voice of the Vocal Editor (its vocals turned into that voice, services/revoice.py).
     If that fails, the song stays as the model sang it."""
     from services import revoice
-    name = revoice.voice_name(req.singer_voice)
+    parts = [v or req.singer_voice for v in req.singer_parts]
+    if len(set(parts)) > 1:
+        both = " + ".join(dict.fromkeys(revoice.voice_name(v) for v in parts if v))
+        try:
+            missing = revoice.revoice_parts(wav, parts, req.lyrics or "", req.language or "", req.singer_steps or revoice.default_steps,
+                                            lambda p, t: _stage(job, "finish", label + (t if " sings: " in t else f"{both} sings: {t}"), int(p * 10), 1000),
+                                            lambda: bool(job.get("cancel")), words=_style_words(req.prompt, req.tags))
+            if missing:
+                warnings.append(f"The music model did not sing these parts of the lyrics: {', '.join(missing)}")
+            return wav
+        except Exception as e:  # noqa: BLE001
+            if job.get("cancel"):
+                return wav
+            warnings.append(f"Only one voice sings the whole song: {e}")
+    name = revoice.voice_name(_lead(req))
     try:
-        revoice.revoice(wav, req.singer_voice, req.singer_steps or revoice.default_steps,
+        revoice.revoice(wav, _lead(req), req.singer_steps or revoice.default_steps,
                         lambda p, t: _stage(job, "finish", f"{label}{name} sings: {t}", int(p * 10), 1000),
                         lambda: bool(job.get("cancel")), words=_style_words(req.prompt, req.tags),
                         new_song=not req.key and not req.source_track, lyrics=req.lyrics or "")
@@ -1040,7 +1060,7 @@ def _run_dr_job(job_id: str, req: GenerateMusicRequest) -> None:
                         on_stage=lambda st, tx: _stage(job, st, f"{label}{tx}"),
                         on_step=lambda d, t: _stage(job, "render", f"{label}composing the song", d, t),
                         on_proc=lambda pr: _procs.__setitem__(job_id, pr))
-                    if req.singer_voice and not req.instrumental and pipe is not None and not req.preview:
+                    if _lead(req) and not req.instrumental and pipe is not None and not req.preview:
                         _keep_music_take(job, req, wav, 0, secs, "diffrhythm")
                         wav = _revoice(job, wav, req, label, warnings)
                     _stage(job, "finish", f"{label}saving and converting")
@@ -1295,7 +1315,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
     cpp = acecpp.is_cpp_engine(req.engine)
     if cpp:
         generate_ace15 = lambda *a, **k: acecpp.generate(*a, engine=req.engine, cancelled=lambda: bool(_jobs[job_id].get("cancel")),  # noqa: E731
-                                                         free_card=req.remix_vocals == "keep" or not req.instrumental and not req.preview and bool(req.singer_voice or _vocal_voices(req)), **k)
+                                                         free_card=req.remix_vocals == "keep" or not req.instrumental and not req.preview and bool(_lead(req) or _vocal_voices(req)), **k)
     job = _jobs[job_id]
     warnings: list[str] = []
     duration = max(10, min(req.duration or 60, 600))
@@ -1391,7 +1411,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
                     _fade_end(wav, ACE15_FADE)
                 extra = _vocal_voices(req)
                 raw_copies = _copy_for_voices(wav, extra)           # the music model's own take, before its voice is changed
-                if req.singer_voice and not req.instrumental and not req.preview:
+                if _lead(req) and not req.instrumental and not req.preview:
                     _keep_music_take(job, req, wav, seeds[i], secs, req.engine if cpp else "ace-step-1.5")
                     _revoice(job, wav, req, label(i), warnings)
                 final = _finalize(wav, req, warnings if i == 0 else [])
@@ -1609,11 +1629,11 @@ def _run_engine_job(job_id: str, req: GenerateMusicRequest) -> None:
 
 @router.post("/generate")
 async def generate_music(req: GenerateMusicRequest):
-    if req.singer_voice and not req.instrumental:
+    if _lead(req) and not req.instrumental:
         # the model sings with a voice of the same sex as the chosen built-in voice: the voice exchange then stays
         # within one voice range (a woman turned into a man sounded artificial)
         from services.revoice import voice_gender
-        req.voice = voice_gender(req.singer_voice) or req.voice
+        req.voice = voice_gender(_lead(req)) or req.voice
     if not req.prompt.strip() and not req.lyrics.strip() and not req.source_track:
         raise HTTPException(400, "Describe the music (style) or provide lyrics.")
     if req.acapella:
@@ -1623,7 +1643,7 @@ async def generate_music(req: GenerateMusicRequest):
             raise HTTPException(400, "A cappella needs a model that can sing: choose ACE-Step, ACE-Step 1.5 or DiffRhythm.")
         req.instrumental = False
         req.negative_prompt = ", ".join(p for p in (req.negative_prompt.strip(), ACAPELLA_NEGATIVE) if p)
-    if (not req.instrumental and not req.acapella and not req.lyrics.strip() and not req.singer_voice
+    if (not req.instrumental and not req.acapella and not req.lyrics.strip() and not _lead(req)
             and req.engine in ("ace-step-cpp", "ace-step-cpp-xl")):
         from services.style_boost import implies_instrumental
         if implies_instrumental(req.prompt):

@@ -68,10 +68,11 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.232: many more free requests with Gemini
+### New in 1.0.233: free AI services are checked properly
 
-- **Gemini 3.5 Flash-Lite** is now the first choice for the AI assistant: it allows far more free requests a day than the larger Flash models.
-- **A limit is reached?** The assistant says when the AI is available again, waits by itself when it is only a minute, and goes on with another model or AI in one click.
+- **Check** in Settings → AI now asks the chosen model itself, so free models that a service leaves out of its list (Z.ai) are no longer refused.
+- Since 1.0.232: **Gemini 3.5 Flash-Lite** is the first choice for the AI assistant: it allows far more free requests a day than the larger Flash models.
+- Since 1.0.232: **A limit is reached?** The assistant says when the AI is available again, waits by itself when it is only a minute, and goes on with another model or AI in one click.
 - Since 1.0.231: **Settings → AI** shows at a glance what is free, and an overloaded AI is tried again by itself.
 - Since 1.0.230: **six new units in Mastering,** also as effects in the **Studio:** leveler, noise gate, tilt EQ with sides, a compressor with 8 bands for middle and sides, transient shaper and soft clipper.
 - Since 1.0.230: **what is this for?** Point at the name of a unit, an effect or a plugin: a short text says what it does and when it helps.

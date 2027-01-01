@@ -36,7 +36,7 @@ A music assistant for chords, lyrics, song structure, mixing tips and ideas, **t
 
 ### Several AIs side by side (since 1.0.228)
 
-[[Settings]] → **AI** shows every service one below the other, in groups: first what is **free** (with a free key, or on this PC without one), then the services with a **starting credit** and the **paid** ones. A **green tick** marks the ones that are set up. Beside every key field is the link **Create a key ↗** to the right page of the service, and **Check** tests the key at once: it fetches the list of models (they then stand in the list beside it) and asks the chosen model for one word, so you also see how fast it answers. With some services, above all NVIDIA's free one, a key can be right while a model hangs: then choose another model.
+[[Settings]] → **AI** shows every service one below the other, in groups: first what is **free** (with a free key, or on this PC without one), then the services with a **starting credit** and the **paid** ones. A **green tick** marks the ones that are set up. Beside every key field is the link **Create a key ↗** to the right page of the service, and **Check** tests the key at once: it fetches the list of models (they then stand in the list beside it) and asks the chosen model for one word, so you also see how fast it answers. That works for models a service leaves out of its list, too (Z.ai does that with its free one). With some services, above all NVIDIA's free one, a key can be right while a model hangs: then choose another model.
 
 Save as many keys as you like. At the top of the assistant you **switch between all AIs that are set up**; *+ Set up another AI…* leads back to the settings.
 
@@ -47,7 +47,7 @@ Save as many keys as you like. At the top of the assistant you **switch between 
 | **OpenRouter** | free models, about 50 requests a day | one key for hundreds of models; every step the AI takes in the Studio counts |
 | **NVIDIA** | free for trying out | many open models; the account has to be confirmed with a phone number |
 | **Cohere** | free trial key, about 1,000 requests a month | |
-| **Z.ai** | GLM 4.7 Flash is free | the larger models cost money |
+| **Z.ai** | GLM 4.7 Flash is free | all others cost money, GLM 5.3 Flash too; the free one is overloaded at times |
 | **Cerebras** | small starting credit after adding a payment method, then paid | very fast |
 | **Mistral** | depends on your plan there | from Europe |
 | **DeepSeek** | very cheap, you load a small credit first | |

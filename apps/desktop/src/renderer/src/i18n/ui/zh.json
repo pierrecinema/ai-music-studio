@@ -2769,7 +2769,6 @@
  "Enter a key first": "请先填写密钥",
  "From Europe. Whether a new account can be used for free here depends on its plan: Mistral has changed this several times.": "来自欧洲。新账户能否在此免费使用取决于套餐：Mistral 已多次调整。",
  "GLM 4.7 Flash (free)": "GLM 4.7 Flash（免费）",
- "GLM 4.7 Flash is free, the larger models cost money.": "GLM 4.7 Flash 免费，更大的模型收费。",
  "In use": "使用中",
  "It works, but the model \"{m}\" is not offered. Choose another one.": "连接正常，但没有模型“{m}”。请选择其他模型。",
  "It works: {n} models": "连接正常：{n} 个模型",
@@ -2948,5 +2947,6 @@
  "Gemini 3.5 Flash-Lite (most free requests)": "Gemini 3.5 Flash-Lite(免费请求最多)",
  "The same question to this model. It has the most free requests and answers from now on.": "向该模型提出同一问题。它的免费请求最多,此后由它回答。",
  "One key for hundreds of models. The free ones allow about 50 requests a day; every step the AI takes in the Studio counts.": "一个密钥可用数百个模型。免费模型每天约 50 次请求;AI 在工作室中的每一步都算一次。",
- "The free trial key allows about 1,000 requests a month.": "免费试用密钥每月约 1000 次请求。"
+ "The free trial key allows about 1,000 requests a month.": "免费试用密钥每月约 1000 次请求。",
+ "GLM 4.7 Flash is free. All others cost money, GLM 5.3 Flash too.": "GLM 4.7 Flash 免费。其他模型都收费,包括 GLM 5.3 Flash。"
 }

@@ -35,6 +35,7 @@ The planned engine Stable Audio Open is not in the program yet.
 | **Real drummer** (Song generator and Drummer in [[AI Instruments]], since 1.0.221) | CC BY 4.0 (recordings of the [Groove MIDI Dataset](https://magenta.tensorflow.org/datasets/groove), Google LLC) | ✅ Allowed, also commercially, **with a credit**: when you publish a song with these drums, write for example in its description: *Drum grooves: Groove MIDI Dataset, Google LLC, CC BY 4.0 (adapted)*. With *Real drummer* off the drums are the program's own patterns and need no credit. |
 | **Stem Splitter (Demucs, audio-separator)** | MIT (the programs) | ✅ The tools are free to use, **but splitting a song gives you no rights in that song**: stems of someone else's music stay theirs. |
 | **Audio → MIDI (basic-pitch)** | Apache 2.0 | ✅ Allowed. Transcribing someone else's song does not give you its rights. |
+| **Audio → MIDI (Dettato)** | Apache 2.0 | ✅ Allowed. Transcribing someone else's song does not give you its rights. |
 | **Audio → MIDI (MuScriptor)** | CC BY-NC 4.0 | ❌ Non-commercial. |
 
 ## 4. What the law says about AI music (general, not advice)

@@ -93,6 +93,7 @@ The single packages can also be installed in **[[Settings]] → AI Engines**: ti
 | LoRA training (ACE-Step) | train your own style (NVIDIA), or build a bundle for another PC |
 | Singer: built-in voices | the built-in voices of the [[Vocal Editor]] |
 | Voice exchange: a song sung by a built-in voice | a finished song sung with another voice or your own ([[My Voice]]); about 2.4 GB, with an AMD card on Windows 3.1 GB more. Already installed? Tick it and install it again to add the support for the AMD card |
+| Audio → MIDI (Dettato) | all instruments of a song at once, one MIDI track each (needs PyTorch) |
 | Audio → MIDI (MuScriptor) | more accurate transcription (non-commercial only) |
 
 Models are downloaded on first use (several GB, once). Where they are stored: [[Settings]] → Models.

@@ -19,7 +19,7 @@ const STEMS: Array<{ id: string; label: string; color: string }> = [
   { id: 'guitar', label: 'Guitar', color: '#22c55e' },
   { id: 'other', label: 'Keys / synths', color: '#22d3ee' },
 ]
-const colorOf = (stem: string): string => STEM_COLORS[stem] ?? '#94a3b8'
+const colorOf = (stem: string, kind = ''): string => STEM_COLORS[stem] ?? STEM_COLORS[kind] ?? '#94a3b8'
 const GRIDS: Array<[number, string]> = [[0, 'Off (as played)'], [0.5, '1/8'], [0.25, '1/16'], [0.125, '1/32']]
 
 const card: React.CSSProperties = { background: 'var(--bg-secondary)', border: '1px solid var(--border)', borderRadius: 10, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }
@@ -42,11 +42,11 @@ function NotePreview({ part, bars }: { part: TranscribedPart; bars: number }): R
     if (!part.notes.length) return
     const ps = part.notes.map((n) => n.pitch)
     const lo = Math.min(...ps) - 1, hi = Math.max(...ps) + 1
-    const col = colorOf(part.stem)
+    const col = colorOf(part.stem, part.kind)
     for (const n of part.notes) {
       const x = (n.startTime / beats) * w, nw = Math.max(2, (n.duration / beats) * w)
       const y = h - ((n.pitch - lo) / Math.max(1, hi - lo)) * h
-      g.globalAlpha = 0.35 + 0.65 * Math.max(0, Math.min(1, n.confidence))
+      g.globalAlpha = 0.35 + 0.65 * Math.max(0, Math.min(1, n.confidence ?? 1))
       g.fillStyle = col
       g.fillRect(x, y - 3, nw, 5)
     }
@@ -62,6 +62,9 @@ export function AudioToMidi(): React.ReactElement {
   const [file, setFile] = useState<string | null>(null)
   const [stemsIn, setStemsIn] = useState<Record<string, string> | null>(null)    // stems sent from the Stem Splitter
   const [separate, setSeparate] = useState(true)
+  const [method, setMethod] = useState<'stems' | 'dettato'>('stems')
+  const [hasDettato, setHasDettato] = useState<boolean | null>(null)
+  useEffect(() => { void api.audioToMidi.engines().then((e) => setHasDettato(!!e.dettato)).catch(() => undefined) }, [])
   const [kind, setKind] = useState('other')
   const [goal, setGoal] = useState('song')       // what should become MIDI: the whole song, one part, or parts picked by hand
   const [want, setWant] = useState<string[]>(STEMS.map((s) => s.id))
@@ -105,12 +108,14 @@ export function AudioToMidi(): React.ReactElement {
     setFile(c.path); setStemsIn(null); setRes(null); setError(null); setStartBar(Math.floor(c.startBeat / 4) + 1)
   }
 
+  const dettato = method === 'dettato' && !stemsIn       // stems from the Stem Splitter are already split
+
   const run = async (): Promise<void> => {
     if (!file && !stemsIn) return
     setError(null); setRes(null); setNotice(null)
     try {
       const { jobId } = await api.audioToMidi.startSong({
-        filePath: file ?? '', separate: !stemsIn && separate, stem: kind, stems: stemsIn ?? undefined,
+        filePath: file ?? '', method: dettato ? 'dettato' : 'stems', separate: !stemsIn && separate, stem: kind, stems: stemsIn ?? undefined,
         want, bpm: useHint ? project.bpm : undefined, quantize: grid, strength,
       })
       running = { id: jobId, file }
@@ -130,7 +135,7 @@ export function AudioToMidi(): React.ReactElement {
         try {
           const j = await api.audioToMidi.song(jobId)
           misses = 0
-          setJob({ id: jobId, progress: j.progress, text: `${j.text} · ${Math.round(j.elapsed)} s` })
+          setJob({ id: jobId, progress: j.progress, text: `${tr(j.text)} · ${Math.round(j.elapsed)} s` })
           if (j.status === 'running') return
           stopPolling()
           if (j.status === 'done' && j.result) {
@@ -268,12 +273,22 @@ export function AudioToMidi(): React.ReactElement {
               <summary style={{ cursor: 'pointer' }}>{tr('More options')}</summary>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 0 0 4px' }}>
                 {!stemsIn && (
+                  <label style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12.5 }}>{tr('Method')}
+                    <select value={method} onChange={(e) => setMethod(e.target.value as 'stems' | 'dettato')} disabled={busy}>
+                      <option value="stems">{tr('Standard: split, then each instrument')}</option>
+                      <option value="dettato" disabled={!hasDettato}>{tr('Dettato: all instruments at once')}{hasDettato === false ? ` (${tr('not installed')})` : ''}</option>
+                    </select>
+                    <span style={hint}>{hasDettato === false ? tr('Dettato is installed under Settings → AI Engines.')
+                      : dettato ? tr('Every instrument gets its own track. About twice the length of the song without an NVIDIA card; some notes can land in the wrong track.') : ''}</span>
+                  </label>
+                )}
+                {!stemsIn && !dettato && (
                   <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5 }}>
                     <input type="checkbox" checked={separate} onChange={(e) => setSeparate(e.target.checked)} disabled={busy} />
                     <span><b>{tr('Split into instruments first')}</b> <span style={hint}>{tr('(recommended for a whole song; needs Demucs)')}</span></span>
                   </label>
                 )}
-                {!separate && !stemsIn && (
+                {!separate && !stemsIn && !dettato && (
                   <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5 }}>{tr('This audio is:')}
                     <select value={kind} onChange={(e) => setKind(e.target.value)} disabled={busy}>{STEMS.map((x) => <option key={x.id} value={x.id}>{tr(x.label)}</option>)}</select>
                   </label>
@@ -318,7 +333,7 @@ export function AudioToMidi(): React.ReactElement {
                   <tbody>
                     {res.parts.map((p) => (
                       <tr key={p.stem} style={{ borderTop: '1px solid var(--border)', opacity: pick[p.stem] ? 1 : 0.5 }}>
-                        <td style={{ padding: '8px 12px', whiteSpace: 'nowrap' }}><span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: '50%', background: colorOf(p.stem), marginRight: 8 }} /><b>{tr(p.name)}</b></td>
+                        <td style={{ padding: '8px 12px', whiteSpace: 'nowrap' }}><span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: '50%', background: colorOf(p.stem, p.kind), marginRight: 8 }} /><b>{tr(p.name)}</b></td>
                         <td style={{ padding: '8px 12px', whiteSpace: 'nowrap' }}>{p.notes.length}<div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>{p.method}</div></td>
                         <td style={{ padding: '8px 12px' }}><NotePreview part={p} bars={bars} /></td>
                         <td style={{ padding: '8px 12px' }}>
@@ -326,9 +341,9 @@ export function AudioToMidi(): React.ReactElement {
                             {PACK_INSTRUMENTS.map((g) => <optgroup key={g.group} label={tr(g.group)}>{g.items.map(([v, l]) => <option key={v} value={v}>{tr(l)}</option>)}</optgroup>)}
                           </select>
                         </td>
-                        <td style={{ padding: '8px 12px', whiteSpace: 'nowrap', color: p.confidence > 0.75 ? 'var(--green)' : p.confidence > 0.5 ? 'var(--yellow)' : 'var(--orange)', fontWeight: 700 }}>{Math.round(p.confidence * 100)} %</td>
+                        <td style={{ padding: '8px 12px', whiteSpace: 'nowrap', color: p.confidence === null ? 'var(--text-muted)' : p.confidence > 0.75 ? 'var(--green)' : p.confidence > 0.5 ? 'var(--yellow)' : 'var(--orange)', fontWeight: 700 }}>{p.confidence === null ? '–' : `${Math.round(p.confidence * 100)} %`}</td>
                         <td style={{ padding: '8px 12px', whiteSpace: 'nowrap' }}>
-                          <button className="btn btn-ghost" style={{ fontSize: 11 }} title={tr('Listen to this stem')} onClick={() => void import('../../audio/engine').then((m) => m.previewSample(p.audio))}>▶</button>{' '}
+                          <button className="btn btn-ghost" style={{ fontSize: 11 }} disabled={!p.audio} title={tr('Listen to this stem')} onClick={() => void import('../../audio/engine').then((m) => m.previewSample(p.audio))}>▶</button>{' '}
                           <button className="btn btn-ghost" style={{ fontSize: 11 }} title={tr('Stop')} onClick={() => void import('../../audio/engine').then((m) => m.stopPreview())}>■</button>
                         </td>
                         <td style={{ padding: '8px 12px' }}><input type="checkbox" checked={!!pick[p.stem]} onChange={(e) => setPick({ ...pick, [p.stem]: e.target.checked })} title={tr('Put this part into the Studio')} /></td>

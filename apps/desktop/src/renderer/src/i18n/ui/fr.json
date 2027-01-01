@@ -3071,5 +3071,20 @@
  "Width {p} % {a}–{b}": "Largeur {p} % {a}–{b}",
  "EQ {hz} Hz {db} dB {a}–{b}": "EQ {hz} Hz {db} dB {a}–{b}",
  "Peaks to {db} dB {a}–{b}": "Crêtes à {db} dB {a}–{b}",
- "Remove clicks {a}–{b}": "Supprimer les clics {a}–{b}"
+ "Remove clicks {a}–{b}": "Supprimer les clics {a}–{b}",
+ "Method": "Méthode",
+ "Standard: split, then each instrument": "Standard : séparer, puis chaque instrument",
+ "Dettato: all instruments at once": "Dettato : tous les instruments à la fois",
+ "Dettato is installed under Settings → AI Engines.": "Dettato s'installe dans Réglages → Moteurs IA.",
+ "Every instrument gets its own track. About twice the length of the song without an NVIDIA card; some notes can land in the wrong track.": "Chaque instrument a sa propre piste. Sans carte NVIDIA, compte environ deux fois la durée du morceau ; certaines notes peuvent finir sur la mauvaise piste.",
+ "Audio → MIDI (Dettato): all instruments of a song at once": "Audio → MIDI (Dettato) : tous les instruments d'un morceau à la fois",
+ "Hears a whole song without splitting it first and gives every instrument its own MIDI track, drums included. Needs PyTorch. Without an NVIDIA card it takes about twice the length of the song.": "Écoute un morceau entier sans le séparer avant et donne à chaque instrument sa piste MIDI, batterie comprise. Nécessite PyTorch. Sans carte NVIDIA, compte environ deux fois la durée du morceau.",
+ "Free, also for commercial use (Apache 2.0). Its models (113 MB) download on first use.": "Gratuit, aussi pour un usage commercial (Apache 2.0). Ses modèles (113 Mo) sont téléchargés à la première utilisation.",
+ "Dettato is not installed: Settings → AI Engines → Audio → MIDI (Dettato).": "Dettato n'est pas installé : Réglages → Moteurs IA → Audio → MIDI (Dettato).",
+ "Hearing the notes": "Écoute des notes",
+ "Sorting the notes by instrument": "Répartition des notes par instrument",
+ "Hearing the drums": "Écoute de la batterie",
+ "Loading Dettato": "Chargement de Dettato",
+ "Finding tempo, bars, key and chords": "Recherche du tempo, des mesures, de la tonalité et des accords",
+ "The Dettato models could not be downloaded from huggingface.co. Check the internet connection and try again.": "Les modèles Dettato n'ont pas pu être téléchargés depuis huggingface.co. Vérifie la connexion internet et réessaie."
 }

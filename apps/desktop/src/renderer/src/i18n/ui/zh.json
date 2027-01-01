@@ -3071,5 +3071,20 @@
  "Width {p} % {a}–{b}": "宽度 {p} % {a}–{b}",
  "EQ {hz} Hz {db} dB {a}–{b}": "均衡 {hz} Hz {db} dB {a}–{b}",
  "Peaks to {db} dB {a}–{b}": "峰值降至 {db} dB {a}–{b}",
- "Remove clicks {a}–{b}": "去除爆音 {a}–{b}"
+ "Remove clicks {a}–{b}": "去除爆音 {a}–{b}",
+ "Method": "方法",
+ "Standard: split, then each instrument": "标准：先分离，再逐个乐器",
+ "Dettato: all instruments at once": "Dettato：同时识别所有乐器",
+ "Dettato is installed under Settings → AI Engines.": "Dettato 可在“设置 → AI 引擎”中安装。",
+ "Every instrument gets its own track. About twice the length of the song without an NVIDIA card; some notes can land in the wrong track.": "每个乐器都有自己的音轨。没有 NVIDIA 显卡时大约需要歌曲时长的两倍；个别音符可能落入错误的音轨。",
+ "Audio → MIDI (Dettato): all instruments of a song at once": "音频 → MIDI（Dettato）：同时识别歌曲的所有乐器",
+ "Hears a whole song without splitting it first and gives every instrument its own MIDI track, drums included. Needs PyTorch. Without an NVIDIA card it takes about twice the length of the song.": "无需先分离即可识别整首歌，并为每个乐器（包括鼓）生成单独的 MIDI 音轨。需要 PyTorch。没有 NVIDIA 显卡时大约需要歌曲时长的两倍。",
+ "Free, also for commercial use (Apache 2.0). Its models (113 MB) download on first use.": "免费，也可商用（Apache 2.0）。模型（113 MB）在首次使用时下载。",
+ "Dettato is not installed: Settings → AI Engines → Audio → MIDI (Dettato).": "未安装 Dettato：设置 → AI 引擎 → 音频 → MIDI（Dettato）。",
+ "Hearing the notes": "正在识别音符",
+ "Sorting the notes by instrument": "正在按乐器分配音符",
+ "Hearing the drums": "正在识别鼓",
+ "Loading Dettato": "正在加载 Dettato",
+ "Finding tempo, bars, key and chords": "正在查找速度、小节、调性和和弦",
+ "The Dettato models could not be downloaded from huggingface.co. Check the internet connection and try again.": "无法从 huggingface.co 下载 Dettato 模型。请检查网络连接后重试。"
 }

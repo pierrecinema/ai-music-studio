@@ -3353,5 +3353,20 @@
  "Width {p} % {a}–{b}": "Breite {p} % {a}–{b}",
  "EQ {hz} Hz {db} dB {a}–{b}": "EQ {hz} Hz {db} dB {a}–{b}",
  "Peaks to {db} dB {a}–{b}": "Spitzen auf {db} dB {a}–{b}",
- "Remove clicks {a}–{b}": "Knackser entfernen {a}–{b}"
+ "Remove clicks {a}–{b}": "Knackser entfernen {a}–{b}",
+ "Method": "Methode",
+ "Standard: split, then each instrument": "Standard: trennen, dann jedes Instrument",
+ "Dettato: all instruments at once": "Dettato: alle Instrumente auf einmal",
+ "Dettato is installed under Settings → AI Engines.": "Dettato installierst du unter Einstellungen → AI-Engines.",
+ "Every instrument gets its own track. About twice the length of the song without an NVIDIA card; some notes can land in the wrong track.": "Jedes Instrument bekommt eine eigene Spur. Dauert ohne NVIDIA-Karte etwa doppelt so lange wie der Song; einzelne Noten können in der falschen Spur landen.",
+ "Audio → MIDI (Dettato): all instruments of a song at once": "Audio → MIDI (Dettato): alle Instrumente eines Songs auf einmal",
+ "Hears a whole song without splitting it first and gives every instrument its own MIDI track, drums included. Needs PyTorch. Without an NVIDIA card it takes about twice the length of the song.": "Hört einen ganzen Song, ohne ihn vorher zu trennen, und gibt jedem Instrument eine eigene MIDI-Spur, auch dem Schlagzeug. Braucht PyTorch. Ohne NVIDIA-Karte dauert es etwa doppelt so lange wie der Song.",
+ "Free, also for commercial use (Apache 2.0). Its models (113 MB) download on first use.": "Kostenlos, auch kommerziell (Apache 2.0). Die Modelle (113 MB) werden beim ersten Benutzen geladen.",
+ "Dettato is not installed: Settings → AI Engines → Audio → MIDI (Dettato).": "Dettato ist nicht installiert: Einstellungen → AI-Engines → Audio → MIDI (Dettato).",
+ "Hearing the notes": "Hört die Noten",
+ "Sorting the notes by instrument": "Ordnet die Noten den Instrumenten zu",
+ "Hearing the drums": "Hört das Schlagzeug",
+ "Loading Dettato": "Lädt Dettato",
+ "Finding tempo, bars, key and chords": "Sucht Tempo, Takte, Tonart und Akkorde",
+ "The Dettato models could not be downloaded from huggingface.co. Check the internet connection and try again.": "Die Dettato-Modelle konnten nicht von huggingface.co geladen werden. Prüfe die Internetverbindung und versuche es nochmals."
 }

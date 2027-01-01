@@ -50,6 +50,7 @@ const GROUP_PROBE: Record<string, string[]> = {
   whisper: ['faster-whisper'],
   acestep: ['ace-step', 'acestep'],
   muscriptor: ['muscriptor'],
+  dettato: ['dettato'],
   musicgen: ['transformers', 'diffusers', 'sentencepiece'],   // all three must be there (see GROUP_PROBE_ALL); transformers alone comes with other packages
   training: ['peft', 'pytorch-lightning'],
   video: ['opencv-python-headless', 'opencv-python']
@@ -497,6 +498,7 @@ function groupArgs(group: string, torchVariant: string): string[] | null {
     case 'whisper': return ['faster-whisper']
     case 'acestep': return ['git+https://github.com/ace-step/ACE-Step.git']
     case 'muscriptor': return ['muscriptor']
+    case 'dettato': return ['dettato==2.0.1']
     case 'training': return ['datasets==3.4.1', 'peft', 'pytorch_lightning==2.5.1', 'tensorboard', 'tensorboardX']
     case 'musicgen': return ['transformers>=4.40', 'diffusers>=0.33', 'accelerate', 'sentencepiece', 'scipy']
     case 'video': return ['opencv-python-headless', 'librosa']
@@ -1103,7 +1105,7 @@ async function installGroupsNow(
 
   const minor = await venvPythonMinor()
   // core first, torch before anything that depends on it
-  const order = ['core', 'torch', 'demucs', 'basicpitch', 'matchering', 'whisper', 'video', 'acestep', 'musicgen', 'training', 'muscriptor']
+  const order = ['core', 'torch', 'demucs', 'basicpitch', 'matchering', 'whisper', 'video', 'acestep', 'musicgen', 'training', 'muscriptor', 'dettato']
   const wanted = order.filter(g => g === 'core' || groups.includes(g))
   const failed: string[] = []
   for (const g of wanted) {

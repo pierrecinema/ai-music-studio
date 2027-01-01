@@ -3088,5 +3088,20 @@
  "Width {p} % {a}–{b}": "Ширина {p} % {a}–{b}",
  "EQ {hz} Hz {db} dB {a}–{b}": "Эквалайзер {hz} Гц {db} дБ {a}–{b}",
  "Peaks to {db} dB {a}–{b}": "Пики до {db} дБ {a}–{b}",
- "Remove clicks {a}–{b}": "Убрать щелчки {a}–{b}"
+ "Remove clicks {a}–{b}": "Убрать щелчки {a}–{b}",
+ "Method": "Метод",
+ "Standard: split, then each instrument": "Стандартный: разделить, затем каждый инструмент",
+ "Dettato: all instruments at once": "Dettato: все инструменты сразу",
+ "Dettato is installed under Settings → AI Engines.": "Dettato устанавливается в разделе Настройки → AI-движки.",
+ "Every instrument gets its own track. About twice the length of the song without an NVIDIA card; some notes can land in the wrong track.": "Каждый инструмент получает свою дорожку. Без карты NVIDIA это занимает примерно вдвое больше длительности песни; отдельные ноты могут попасть не на ту дорожку.",
+ "Audio → MIDI (Dettato): all instruments of a song at once": "Аудио → MIDI (Dettato): все инструменты песни сразу",
+ "Hears a whole song without splitting it first and gives every instrument its own MIDI track, drums included. Needs PyTorch. Without an NVIDIA card it takes about twice the length of the song.": "Слушает всю песню без предварительного разделения и даёт каждому инструменту свою MIDI-дорожку, включая ударные. Нужен PyTorch. Без карты NVIDIA занимает примерно вдвое больше длительности песни.",
+ "Free, also for commercial use (Apache 2.0). Its models (113 MB) download on first use.": "Бесплатно, в том числе для коммерческого использования (Apache 2.0). Модели (113 МБ) загружаются при первом запуске.",
+ "Dettato is not installed: Settings → AI Engines → Audio → MIDI (Dettato).": "Dettato не установлен: Настройки → AI-движки → Аудио → MIDI (Dettato).",
+ "Hearing the notes": "Распознаёт ноты",
+ "Sorting the notes by instrument": "Распределяет ноты по инструментам",
+ "Hearing the drums": "Распознаёт ударные",
+ "Loading Dettato": "Загружает Dettato",
+ "Finding tempo, bars, key and chords": "Определяет темп, такты, тональность и аккорды",
+ "The Dettato models could not be downloaded from huggingface.co. Check the internet connection and try again.": "Не удалось загрузить модели Dettato с huggingface.co. Проверь подключение к интернету и попробуй ещё раз."
 }

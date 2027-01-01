@@ -2747,3 +2747,12 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 6. „Zurück zum Mastering“: Unter „Bearbeiten“ steht die Korrektur als Schritt, und „Exportieren…“ enthält sie.
 7. Sind die gefundenen Stellen nachvollziehbar, oder sind es zu viele oder falsche?
 8. „Datei“ → „Neues Projekt“, dann in den „AI-Instrumenten“ mit dem Song-Generator einen Song ins Studio erstellen: Über den Spuren stehen keine Marker (Intro, Verse, Drop …).
+
+## 307. Version 1.0.242: Audio → MIDI mit Dettato (#421)
+
+1. „Einstellungen“ → „AI-Engines“: nur „Audio → MIDI (Dettato): alle Instrumente eines Songs auf einmal“ anhaken und „Ausgewählte installieren“ drücken. Warten, bis es fertig ist.
+2. Links im Menü „Audio → MIDI“ öffnen und einen kurzen Song (1 bis 2 Minuten) wählen.
+3. Unter dem Knopf „Umwandeln“ „Weitere Optionen“ aufklappen und bei „Methode“ „Dettato: alle Instrumente auf einmal“ wählen.
+4. „Umwandeln: Ganzer Song“ drücken. Beim ersten Mal werden 113 MB geladen. Dauer notieren (erwartet: etwa doppelt so lange wie der Song).
+5. In der Tabelle steht jedes erkannte Instrument mit eigenem Namen, dazu das Schlagzeug. „… Spuren ins Studio legen“ drücken und im Studio abspielen.
+6. Denselben Song mit der Methode „Standard“ umwandeln: Welche klingt näher am Original?

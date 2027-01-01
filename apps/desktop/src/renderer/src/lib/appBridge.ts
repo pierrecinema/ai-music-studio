@@ -312,7 +312,7 @@ const HANDLERS: Record<string, (a: Args) => unknown | Promise<unknown>> = {
     if (!a.path) throw new Error('Give path: the audio file (a song, or one instrument with separate: false and stem).')
     if (midiJob?.status === 'running') throw new Error('An Audio → MIDI job is still running: see app_audio_to_midi_status.')
     const { api } = await import('./api')
-    const { jobId } = await api.audioToMidi.startSong({ filePath: String(a.path), separate: a.separate !== false, stem: a.stem ? String(a.stem) : 'other',
+    const { jobId } = await api.audioToMidi.startSong({ filePath: String(a.path), method: a.method === 'dettato' ? 'dettato' : 'stems', separate: a.separate !== false, stem: a.stem ? String(a.stem) : 'other',
       want: Array.isArray(a.instruments) ? a.instruments.map(String) : undefined, bpm: a.tempoHint === false ? undefined : proj().bpm,
       quantize: num(a.quantize) ?? 0.25, strength: num(a.strength) ?? 0.6 })
     const job: MidiJob = { id: jobId, path: String(a.path), status: 'running', progress: 0, text: 'Starting', opts: a }

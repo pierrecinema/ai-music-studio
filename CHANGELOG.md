@@ -3,6 +3,10 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.242
+
+- **Audio → MIDI: Dettato, a second method for whole songs (#421).** It hears all instruments of a song at once, without splitting it first, and gives each one its own MIDI track with its name and sound, drums included. Install it under *Settings → AI Engines*, then choose it under *More options → Method*. It is free, also for commercial use (Apache 2.0). Without an NVIDIA card it takes about twice the length of the song. Some notes can land in the track of another instrument, so try both methods and keep the better result.
+
 ## 1.0.241
 
 - **Mastering: Check the song (#428).** The new button 🔍 listens through the song and marks the spots that may be a problem: too much at one frequency, bass that gets lost in mono, parts that cancel each other out (phase), a loud part that is quieter than the loudest one, peaks above 0 dB between the samples, and clicks. Every spot is explained in plain words, with a small graph. You can hear it, also in mono, and put right just that spot, leave it, or take a correction back. Nothing is changed by itself, and the original file stays as it is.

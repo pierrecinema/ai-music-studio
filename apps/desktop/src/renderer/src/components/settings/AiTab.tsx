@@ -2,6 +2,7 @@ import { tr, trf } from '../../i18n/tr'
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
+import { serverText } from '../../lib/aiErrors'
 import { AI_PROVIDERS, isSetUp, type AIOffer, type AIProvider, type AIProviderInfo } from '../../lib/aiProviders'
 import { modelFor, useAIStore } from '../../stores/ai.store'
 
@@ -58,7 +59,7 @@ function ProviderRow({ p }: { p: AIProviderInfo }): React.ReactElement {
       const known = !models.length || models.includes(m)
       if (known && answer) {
         setCheck(answer.ok ? { state: 'ok', text: trf('It works: {n} models, "{m}" answers after {s} s', { n: models.length, m, s: answer.seconds ?? 0 }) }
-          : { state: 'bad', text: `${trf('The key is right, but the model "{m}" gives no answer. Choose another one.', { m })} ${tr(answer.error ?? '')}` })
+          : { state: 'bad', text: `${trf('The key is right, but the model "{m}" gives no answer. Choose another one.', { m })} ${serverText(answer.error ?? '')}` })
       } else setCheck({ state: known ? 'ok' : 'bad', text: known ? trf('It works: {n} models', { n: models.length }) : trf('It works, but the model "{m}" is not offered. Choose another one.', { m }) })
       if (pc) s.setPcUsed(p.id, true)
     } catch (e) {

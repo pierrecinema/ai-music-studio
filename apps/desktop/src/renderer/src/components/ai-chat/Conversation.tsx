@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { tr, trf } from '../../i18n/tr'
+import { isDayLimit } from '../../lib/aiErrors'
 import type { AIStep } from '../../lib/aiSteps'
 import { providerInfo } from '../../lib/aiProviders'
-import { readyProviders, useAIStore } from '../../stores/ai.store'
+import { modelFor, readyProviders, useAIStore } from '../../stores/ai.store'
 import { useAssistant } from '../../stores/assistant.store'
 import { useMusicJob } from '../../stores/musicJob.store'
 import { useProjectStore } from '../../stores/project.store'
@@ -42,6 +43,7 @@ export function Conversation(): React.ReactElement {
   const messages = useAIStore((s) => s.messages)
   const isThinking = useAIStore((s) => s.isThinking)
   const ai = useAIStore()
+  const spare = providerInfo(ai.provider).spare
   const { noKey, setNoKey, jobId, steps, before, after, send, retry, takeBack } = useAssistant()
   const project = useProjectStore((s) => s.project)
   const job = useMusicJob((s) => s.job)
@@ -76,7 +78,11 @@ export function Conversation(): React.ReactElement {
             {last && !isThinking && (!!msg.choices?.length || msg.failed || canTakeBack) && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {msg.choices?.map((c) => <button key={c} className="btn btn-primary" style={{ fontSize: 11 }} onClick={() => send(c)}>{c}</button>)}
-                {msg.failed && <button className="btn btn-primary" style={{ fontSize: 11 }} onClick={() => retry()}>↻ {trf('Try again with {ai}', { ai: tr(providerInfo(ai.provider).short) })}</button>}
+                {msg.failed && !isDayLimit(msg.content) && <button className="btn btn-primary" style={{ fontSize: 11 }} onClick={() => retry()}>↻ {trf('Try again with {ai}', { ai: tr(providerInfo(ai.provider).short) })}</button>}
+                {msg.failed && spare && modelFor(ai, ai.provider) !== spare.model && (
+                  <button className={isDayLimit(msg.content) ? 'btn btn-primary' : 'btn btn-ghost'} style={{ fontSize: 11 }} title={tr('The same question to this model. It has the most free requests and answers from now on.')}
+                    onClick={() => retry(ai.provider, spare.model)}>{trf('Go on with {ai}', { ai: spare.name })}</button>
+                )}
                 {msg.failed && readyProviders(ai).filter((p) => p !== ai.provider).map((p) => (
                   <button key={p} className="btn btn-ghost" style={{ fontSize: 11 }} title={tr('The same question to this AI. It answers from now on.')} onClick={() => retry(p)}>{trf('Go on with {ai}', { ai: tr(providerInfo(p).short) })}</button>
                 ))}

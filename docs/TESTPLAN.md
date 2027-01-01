@@ -2669,3 +2669,11 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 4. „Studio“ → „✦ AI-Assistent“ → „⚡ Aktionen“ → „Bau mit mir einen Song: frag mich, was ich will, und leg dann los“, die Fragen mit den Knöpfen beantworten. Ist die KI überlastet, zählen die Sekunden weiter (etwa eine halbe Minute), die App versucht es von selbst nochmals.
 5. Klappt es dann noch nicht, stehen unter der Meldung „↻ Nochmals mit Gemini“ und „Weiter mit Groq“ (und die anderen eingerichteten KIs): Ein Klick, und das Gespräch geht mit derselben Frage weiter, ohne sie neu zu schreiben.
 6. Die Antwort „…“ darf nicht mehr vorkommen.
+
+## 297. Version 1.0.232: Gemini Flash-Lite und Tageslimit
+
+1. „Einstellungen“ → „AI“ → „Gemini (Google)“: Im Feld für das Modell „Gemini 3.5 Flash-Lite (meiste Gratis-Anfragen)“ wählen, dann „Prüfen“: Es steht dort, dass es antwortet und nach wie vielen Sekunden.
+2. „Datei“ → „Neues Projekt“, „Studio“ → „✦ AI-Assistent“, unten „Gemini“. Eingeben: „Stell 124 BPM ein und mach mir einen Tech-House-Beat über 8 Takte mit Kick, Clap und Hi-Hats“. Sekunden merken und anhören: Ist es schneller, und ist der Beat so gut wie mit 3.6 Flash?
+3. „Mach dazu eine Bassspur und eine Akkordspur in A-Moll über 8 Takte, der Bass soll zur Kick passen“.
+4. „Leg auf die Akkorde einen Filter, der über die 8 Takte langsam aufgeht“, sofort danach „Mach danach den Bass etwas leiser und gib den Akkorden mehr Hall“.
+5. Ist ein Tageslimit erreicht, steht dort „Das Tageslimit dieser KI ist erreicht …“ mit der Zeit, bis sie wieder verfügbar ist, und darunter „Weiter mit Gemini Flash-Lite“ und die anderen eingerichteten KIs.

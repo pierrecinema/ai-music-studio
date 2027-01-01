@@ -16,23 +16,25 @@ export interface AIProviderInfo {
   keyHint?: string               // how a key begins
   note?: string                  // one sentence in Settings (English, translated with tr)
   models: Array<{ id: string; label: string }>      // the first one is the default
+  spare?: { model: string; name: string }           // the model with the most free requests: offered when another one is used up
 }
 
 export const AI_PROVIDERS: AIProviderInfo[] = [
   { id: 'gemini', name: 'Gemini (Google)', short: 'Gemini', offer: 'free', keyUrl: 'https://aistudio.google.com/apikey', keyHint: 'AIza...',
-    note: 'Free level with limits per minute and per day. A good first choice for working in the Studio.',
-    models: [{ id: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash (fast, free tier)' }, { id: 'gemini-3.5-pro', label: 'Gemini 3.5 Pro' }] },
+    note: 'Every step the AI takes in the Studio counts as a request. Free of charge, Flash-Lite allows many a day, the larger Flash models only about 20.',
+    spare: { model: 'gemini-3.5-flash-lite', name: 'Gemini Flash-Lite' },
+    models: [{ id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (most free requests)' }, { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' }, { id: 'gemini-3.6-flash', label: 'Gemini 3.6 Flash' }, { id: 'gemini-3.5-pro', label: 'Gemini 3.5 Pro' }] },
   { id: 'groq', name: 'Groq', short: 'Groq', offer: 'free', keyUrl: 'https://console.groq.com/keys', keyHint: 'gsk_...',
     note: 'Very fast answers. Free level with a small limit per minute: long orders in the Studio can pause for a moment.',
     models: [{ id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B' }, { id: 'openai/gpt-oss-20b', label: 'GPT-OSS 20B' }] },
   { id: 'openrouter', name: 'OpenRouter', short: 'OpenRouter', offer: 'free', keyUrl: 'https://openrouter.ai/settings/keys', keyHint: 'sk-or-...',
-    note: 'One key for hundreds of models. The free ones have a limit per day; every step the AI takes in the Studio counts.',
+    note: 'One key for hundreds of models. The free ones allow about 50 requests a day; every step the AI takes in the Studio counts.',
     models: [{ id: 'openrouter/free', label: 'A free model (automatic)' }] },
   { id: 'nvidia', name: 'NVIDIA', short: 'NVIDIA', offer: 'free', keyUrl: 'https://build.nvidia.com/settings/api-keys', keyHint: 'nvapi-...',
     note: 'Many open models, free for trying out. The account has to be confirmed with a phone number. Some models hang at times: Check tells you whether the chosen one answers.',
     models: [{ id: 'z-ai/glm-5.3-flash', label: 'GLM 5.3 Flash' }, { id: 'openai/gpt-oss-20b', label: 'GPT-OSS 20B' }] },
   { id: 'cohere', name: 'Cohere', short: 'Cohere', offer: 'free', keyUrl: 'https://dashboard.cohere.com/api-keys',
-    note: 'The free trial key has a limit per month.',
+    note: 'The free trial key allows about 1,000 requests a month.',
     models: [{ id: 'command-a-plus-05-2026', label: 'Command A+' }] },
   { id: 'zai', name: 'Z.ai (GLM)', short: 'Z.ai', offer: 'free', keyUrl: 'https://z.ai/manage-apikey/apikey-list',
     note: 'GLM 4.7 Flash is free, the larger models cost money.',

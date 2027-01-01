@@ -1663,6 +1663,8 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   check('AI: a model Google has switched off is replaced', modelFor({ models: migrateAI({ ...old, model: 'gemini-2.5-flash', geminiModel: 'gemini-2.5-flash' }, 4).models! }, 'gemini') === defaultModel('gemini'))
   check('AI: version 1 had one model for the chosen service', migrateAI({ provider: 'openai', model: 'gpt-4-turbo', openaiApiKey: 'o' }, 1).models?.openai === 'gpt-4-turbo')
   check('AI: nothing saved yet', migrateAI(undefined, 0).provider === 'claude' && migrateAI({ provider: 'nonsense' }, 4).provider === 'claude')
+  check('AI: Gemini 3.5 Flash is called what answers now, everything else stays', migrateAI({ provider: 'gemini', keys: { gemini: 'g' }, models: { gemini: 'gemini-3.5-flash', groq: 'x' } }, 5).models?.gemini === 'gemini-3.6-flash' && migrateAI({ provider: 'gemini', keys: { gemini: 'g' }, models: { groq: 'x' } }, 5).models?.groq === 'x' && migrateAI({ keys: { gemini: 'g' } }, 5).keys?.gemini === 'g')
+  check('AI: the spare model is one of the list', AI_PROVIDERS.every((p) => !p.spare || p.models.some((x) => x.id === p.spare!.model)))
   const S = useAIStore
   S.setState({ provider: 'claude', keys: {}, models: {}, customUrl: '', pcUsed: [] })
   S.getState().setKey('groq', 'gsk_1')

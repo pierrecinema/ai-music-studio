@@ -21,6 +21,8 @@ In the [[Studio]] the assistant is a **window at the bottom centre, over the tra
 
 **Go on writing while it works** (since 1.0.230): what you send in the meantime waits under *Next, as soon as this is done* and goes out by itself, to the AI that is chosen then. **×** takes it away again. The line above it shows which AI is working and for how many seconds.
 
+**Limits of the free services:** every step the AI takes in the Studio is one request; a larger order needs several. Since 1.0.232 the app waits by itself when a limit per minute is reached. When the limit of the day is reached it says so, with the time until the AI is available again, and offers another model or another AI.
+
 **When an AI is overloaded or fails** (since 1.0.231): the app first tries again by itself for about half a minute. If that does not help, **Try again with …** asks the same AI once more, and **Go on with …** sends the same question to another AI you have set up; it answers from then on. What was already done in the project is not done twice.
 
 **It builds in your project.** It knows the tracks, the selected track and clip, the playhead and the loop, so “this track” and “here” work. While it works, its steps are shown. When something is open, it asks a short question: click one of the answers or type your own. Below the answer, *… changes in the project* lists what it did, and **Take back** puts the project back to where it was before the answer (**Bring back** returns to it).
@@ -40,11 +42,11 @@ Save as many keys as you like. At the top of the assistant you **switch between 
 
 | Service | What it costs | Good to know |
 | --- | --- | --- |
-| **Gemini** (Google) | free level with limits | a good first choice for working in the [[Studio]] |
+| **Gemini** (Google) | free level with limits | choose **Flash-Lite**: many free requests a day; the larger Flash models only allow about 20 |
 | **Groq** | free level, small limit per minute | very fast; long orders in the Studio can pause for a moment |
-| **OpenRouter** | free models with a limit per day | one key for hundreds of models; every step the AI takes in the Studio counts |
+| **OpenRouter** | free models, about 50 requests a day | one key for hundreds of models; every step the AI takes in the Studio counts |
 | **NVIDIA** | free for trying out | many open models; the account has to be confirmed with a phone number |
-| **Cohere** | free trial key with a limit per month | |
+| **Cohere** | free trial key, about 1,000 requests a month | |
 | **Z.ai** | GLM 4.7 Flash is free | the larger models cost money |
 | **Cerebras** | small starting credit after adding a payment method, then paid | very fast |
 | **Mistral** | depends on your plan there | from Europe |
@@ -97,7 +99,7 @@ Choose **Grok**, paste your xAI key (it starts with `xai-`) and pick **Grok 4.1 
 <details>
 <summary><b>Gemini (Google)</b> &nbsp;<sub>your own key, free tier with limits</sub></summary>
 
-Choose **Gemini** and paste a key (it starts with `AIza`). Create the key at aistudio.google.com (**Get API key**). Google offers a free tier with limits per minute and per day. Models: **Gemini 3.5 Flash** (fast, free tier) and **Gemini 3.5 Pro**. If a model name no longer exists, choose **Other model ID** and enter a current one.
+Choose **Gemini** and paste a key (it starts with `AIza`). Create the key at aistudio.google.com (**Get API key**). Google offers a free tier with limits per minute and per day, counted for each model. Models: **Gemini 3.5 Flash-Lite** (far more free requests a day than the others, since 1.0.232 the first choice), **Gemini 3.8 Flash** and **Gemini 3.6 Flash** (about 20 free requests a day) and **Gemini 3.5 Pro**. If a model name no longer exists, choose **Other model ID** and enter a current one.
 
 </details>
 

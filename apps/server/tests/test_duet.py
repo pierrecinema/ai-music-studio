@@ -34,6 +34,9 @@ def test_the_tags_reach_the_model():
     assert [x for x in out.splitlines() if x.startswith("[")] == ["[Intro]", "[Verse 1 - Male]", "[Chorus - Both]", "[Verse 2 - Female]", "[Chorus - Both]"]
     assert not [h for h in hints if "male" in h.split()]
     assert convert("[Verse 2: Female Vocal]\nla")[0] == "[Verse 2 - Female]\nla" and convert("[Verse 2: Female Vocal]\nla")[1] == []
+    rap = "[Verse 1 - Male Rap]\nla\n[Chorus - Female]\nlo\n[Bridge: Female Rapper]\nli"
+    assert convert(rap)[0] == "[Verse 1 - Male Rap]\nla\n[Chorus - Female]\nlo\n[Bridge - Female Rap]\nli"
+    assert duet.tagged(rap, ["male", "female", "female"]).splitlines()[::2] == ["[Verse 1 - Male Rap]", "[Chorus - Female]", "[Bridge - Female Rap]"]
     assert duet.tagged("la la\n[Female vocals]\nhey", ["", "male"]) == "la la\n[Male]\nhey"
 
 

@@ -12,6 +12,7 @@ import re
 
 MODEL = "model:"
 _TAG = re.compile(r"^(\s*\[)([^\]]+)(\]\s*)$")
+RAP = re.compile(r"\b(?:rap|raps|rapped|rapping|rapper)\b", re.I)
 _SAID = re.compile(r"\b(?:(female|woman|girl)|(male|man|boy)|(both|duet|together))\b", re.I)
 
 
@@ -29,6 +30,11 @@ def said(name: str) -> str:
     """who sings according to the name of a part: 'male', 'female', 'both' or '' ("Verse 2 - Female" -> 'female')"""
     who = {"female" if f else "male" if m else "both" for f, m, _ in _SAID.findall(name)}
     return "" if not who else who.pop() if len(who) == 1 else "both"
+
+
+def label(who: str, text: str) -> str:
+    """the words for the tag: "Male", or "Male Rap" when the text says so"""
+    return who.capitalize() + (" Rap" if RAP.search(text) else "")
 
 
 def singers(names: list[str], parts: list[str], singer: str, gender_of) -> list[str]:
@@ -57,8 +63,9 @@ def tagged(lyrics: str, who: list[str]) -> str:
     for (at, _), w in zip((b for b in blocks(lyrics) if b[1]), who):
         m = _TAG.match(lines[at]) if at is not None else None
         if m and w:
-            name = re.sub(r"\s*[-–—:,|]\s*$", "", re.sub(r"\s{2,}", " ", _SAID.sub("", re.sub(r"\b(?:lead )?(?:vocals?|voices?|singers?)\b", "", m.group(2), flags=re.I)))).strip()
-            lines[at] = f"{m.group(1)}{name + ' - ' if name else ''}{w.capitalize()}{m.group(3)}"
+            name = re.sub(r"\b(?:lead )?(?:vocals?|voices?|singers?)\b", "", m.group(2), flags=re.I)
+            name = re.sub(r"\s*[-–—:,|]\s*$", "", re.sub(r"\s{2,}", " ", RAP.sub("", _SAID.sub("", name)))).strip()
+            lines[at] = f"{m.group(1)}{name + ' - ' if name else ''}{label(w, m.group(2))}{m.group(3)}"
     return "\n".join(lines)
 
 

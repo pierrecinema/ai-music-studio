@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from services.duet import said
+from services.duet import label, said
 
 SECTIONS = (
     "pre-chorus", "post-chorus", "prechorus", "verse", "chorus", "bridge", "intro", "outro", "hook", "refrain",
@@ -19,7 +19,7 @@ _SECTION_RE = re.compile(r"\b(" + "|".join(re.escape(s) for s in SECTIONS) + r")
 _LINE_RE = re.compile(r"^\s*[\[\(]\s*([^\]\)\n]{1,80}?)\s*[\]\)]\s*$")
 _FILLER = {"the", "a", "an", "and", "of", "with", "to", "in", "on", "-", "–", "—", ":", "|", "/"}
 MAX_HINTS = 6
-_WHO = {"male", "female", "man", "woman", "boy", "girl", "both", "duet", "together", "vocal", "vocals", "voice", "voices", "singer", "singers", "lead"}
+_WHO = {"rap", "male", "female", "man", "woman", "boy", "girl", "both", "duet", "together", "vocal", "vocals", "voice", "voices", "singer", "singers", "lead"}
 
 
 def _words(text: str) -> str:
@@ -44,8 +44,8 @@ def convert(lyrics: str, singers: bool = True) -> tuple[str, list[str]]:
             rest = _words(inner[:sec.start()] + " " + inner[sec.end():])
             who = said(rest)                  # "[Verse 2: Female Vocal]": the model knows who sings from the tag
             if who:
-                tag = f"{tag[:-1]} - {who.capitalize()}]" if singers else tag
-                rest = "" if set(rest.split()) <= _WHO else rest
+                tag = f"{tag[:-1]} - {label(who, rest)}]" if singers else tag
+                rest = " ".join(w for w in rest.split() if w not in _WHO)
             out.append(tag)
         else:
             rest = _words(inner)          # "[Whispered vocals]": a description only, not a section

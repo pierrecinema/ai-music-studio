@@ -37,6 +37,7 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
 17. **(built in 1.0.236)** **Duets, a man and a woman in one song** (owner, 1.1.2027): *Voice* → *Duet* with a voice for the man and one for the woman. `services/duet.py` writes who sings into the tags of the lyrics ("[Verse 1 - Male Rap]", "[Chorus - Both]", as in the examples of ACE-Step) and "duet" into the style. Parts for both: the same singing in both voices over each other; `revoice.sex_shift` moves a voice that is far from its range. Open: how reliably the music model changes between man and woman (test songs were still being made at the release).
     Owner's test of 1.0.236 (1.1.2027): the model's own singers change perfectly; with chosen voices the changes and the loudness are right, but the woman was too low and the last chorus sounded like her alone → 1.0.238: an octave apart (`together_shift`), heights measured for each voice alone and together (`duet_shift`).
 18. **(built in 1.0.237)** **Lyrics check** (owner, 1.1.2027, after looking at three collections of music skills): `lib/lyricCheck.ts`, `LyricCheck.tsx`. The limits of syllables per second come from four of our demo songs; the other spellings ("lyve", "F-B-I") have not been tested by ear with ACE-Step. Later, perhaps: suggest the best of several takes (needs a comparison with the owner's ear first).
+19. **Owner, 1.1.2027 (after the check of all open issues): #428, #332 and #421 are to be built, all together with the rest.** #223 (Vocal Editor out of key) fixed in 1.0.240. #428: 5 layout proposals first. #332: cannot be tested with the real model here (NVIDIA card needed), a user with 8 GB offered to test. 19 old issues were closed with the owner's OK on the same day.
 
 ## Settings tutorial: content (owner, 28.12.2026)
 
@@ -133,7 +134,7 @@ The owner: rap is great, singing "does not sound like me at all", still a little
 
 ## Tonight / next session
 
-### Idea: YuE as an optional engine (user request, 27.11.2026)
+### Idea: YuE as an optional engine (user request, 27.11.2026) – **declined by the owner on 1.1.2027** (CC BY-NC 4.0, told in #172; taken out of the engine list in 1.0.240)
 
 A user asked for "YuE2" (no model of that name found; YuE by HKUST / M-A-P exists). Already listed as "planned" in `apps/server/services/music_engines.py`. Needs a lot of VRAM (about 16–24 GB for short pieces, more for full songs), so only as an optional engine for big GPUs; ACE-Step 1.5 covers lyrics to song on small PCs. Check the weight license first (code Apache 2.0, weights reported as Apache 2.0 or CC BY-NC 4.0). Ask the user for a link to "YuE2" and for a tester with 24 GB or more. A GitHub issue tracks it.
 

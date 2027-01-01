@@ -34,3 +34,25 @@ def test_voices_are_packaged():
     vs = soulx.voices()
     assert len(vs) >= 39 and all(v["kind"] in ("clear", "vibrato", "power") for v in vs)
     assert all((soulx.VOICES / v["id"] / "prompt.wav").exists() for v in vs)
+
+
+def _song(*pitches):
+    """one phrase for each pitch"""
+    notes = [{"pitch": p, "start": 2.0 * i, "end": 2.0 * i + 1, "lyric": "la"} for i, p in enumerate(pitches)]
+    segs, _ = soulx.segments(notes, "en")
+    assert len(segs) == len(pitches)
+    return segs
+
+
+def _voice(pitch):
+    return {"f0": " ".join([f"{440 * 2 ** ((pitch - 69) / 12):.1f}"] * 50 + ["0.0"] * 10)}
+
+
+def test_the_singer_stays_in_key():
+    """#223: the voice is moved by whole octaves only, and the whole song by the same value"""
+    assert soulx.song_shift(_voice(61), _song(60, 62)) == 0
+    assert soulx.song_shift(_voice(64), _song(59, 60, 62)) == 0          # was +4
+    assert soulx.song_shift(_voice(69), _song(58, 60, 61)) == 12
+    assert soulx.song_shift(_voice(50), _song(64, 65, 67)) == -12
+    assert soulx.song_shift(_voice(64), _song(59, 60, 62), rap=True) == 4     # rap has no key
+    assert soulx.song_shift({}, _song(60)) == 0

@@ -215,6 +215,21 @@ def rap_f0(meta: dict) -> str:
             f[a:b] = 440 * 2 ** ((p + 1.5 - 2.5 * x + (0.8 if k % 3 == 0 else 0) - 69) / 12); k += 1
     return " ".join(f"{x:.1f}" for x in f)
 
+def _height(f0: str) -> np.ndarray:
+    f = np.array([float(x) for x in f0.split()])
+    return 69 + 12 * np.log2(f[f > 0] / 440)
+
+
+def song_shift(prompt_meta: dict, segs: list[dict], rap: bool = False) -> int:
+    """semitones between the notes and what the voice sings, one value for the whole song. Singing stays on the
+    notes, or moves by whole octaves when they are far from the voice's own height, so it is always in key (#223: the
+    model's own auto_shift moved every phrase by itself, by single semitones). Rap has no key: any semitone."""
+    voice, song = _height(prompt_meta.get("f0") or ""), [h for m in segs if len(h := _height(m.get("f0") or ""))]
+    if not len(voice) or not song:
+        return 0
+    away = float(np.median(voice) - np.median(np.concatenate(song)))
+    return int(round(away)) if rap else 12 * int(round(away / 12))
+
 # ── voices ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 def voices() -> list[dict]:
@@ -282,10 +297,11 @@ class Worker:
             if msg.get("error"):
                 raise RuntimeError(msg["error"])
 
-    def render(self, prompt_wav: str, prompt_meta: dict, segs: list[dict], out: str, steps: int, report, cancelled) -> str:
+    def render(self, prompt_wav: str, prompt_meta: dict, segs: list[dict], out: str, steps: int, report, cancelled, rap: bool = False) -> str:
         with self.lock:
             self._start(report, cancelled)
-            req = {"prompt_wav": prompt_wav, "prompt_meta": prompt_meta, "segments": segs, "out": out, "steps": steps}
+            req = {"prompt_wav": prompt_wav, "prompt_meta": prompt_meta, "segments": segs, "out": out, "steps": steps,
+                   "shift": song_shift(prompt_meta, segs, rap)}
             self.proc.stdin.write(json.dumps(req) + "\n"); self.proc.stdin.flush()
             t0 = time.time()
             while True:

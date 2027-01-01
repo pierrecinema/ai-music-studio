@@ -63,7 +63,7 @@ export function useShortcuts(): void {
       // typing in a field keeps its own keys; function keys still work. A drop-down list has no use for
       // Delete or Backspace, so those still reach the editor: after choosing a grid size the focus stays on the
       // list, and Delete must not silently do nothing.
-      if (isEditable(e.target, combo) && !/^(F\d+|Escape)$/.test(combo)) return
+      if (isEditable(e.target, combo) && !/^(F\d+|Escape)$/.test(combo) && id !== 'midi.map') return
       if (wantsTextCommand(id)) return                     // the browser copies / pastes the text itself
       // Delete with notes selected in the Piano Roll (also the one in the Studio) removes the notes only: the Piano Roll handles it
       if (id === 'clip.delete' && deleteBelongsToNotes()) return

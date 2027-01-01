@@ -13,7 +13,7 @@ import { vstParams, vstSetParam, type VstParam } from '../audio/vst/host'
 import { liveSampleRate } from '../audio/engine'
 import { INSERT_PARAMS, amountOf, fromUnit, toUnit, withAmount } from '../audio/fx'
 import { valueAt } from '../audio/automation'
-import { isTouched } from '../audio/autoWrite'
+import { byKnob, isTouched } from '../audio/autoWrite'
 import { keyOf, specialKey, profileFor, type Mapping, type Target } from './devices'
 import { newestOnly, oncePerPicture } from '../lib/newestOnly'
 import { readKnob, speedUp, stepsOf, unseen, type Rel, type Seen } from './relative'
@@ -27,8 +27,9 @@ interface MidiHwState {
   devices: Record<string, DeviceSettings>
   ports: Port[]                       // not saved: what is connected now
   learning: { device: string; target: Target } | null
+  mapping: boolean                    // Ctrl+M: every control that can be linked is shown, a click picks one
   last: { device: string; key: string; value: number } | null   // the last control message (shown in Settings)
-  learned: string | null              // the control that was linked last (for a moment, to say so)
+  learned: { knob: string; target: Target } | null              // the control that was linked last (for a moment, to say so)
   available: boolean
   octave: number                      // keyboard transposition in octaves (-4..4), for small keyboards
   setOctave: (n: number) => void
@@ -43,6 +44,7 @@ export const useMidiHw = create<MidiHwState>()(
       devices: {},
       ports: [] as Port[],
       learning: null,
+      mapping: false,
       last: null,
       learned: null,
       available: true,
@@ -97,7 +99,7 @@ async function turnPlugin(slot: number, v: number): Promise<void> {
 
 /** the track a linked control belongs to; the master of the Studio counts as one (only its effects) */
 const MASTER = '__master__'                                  // MASTER_TRACK_ID of the Studio
-function holder(trackId: string): { track?: Track; fx: InsertFx[]; put: (fx: InsertFx[]) => void } | null {
+export function holder(trackId: string): { track?: Track; fx: InsertFx[]; put: (fx: InsertFx[]) => void } | null {
   const pst = useProjectStore.getState()
   if (trackId === MASTER) return { fx: pst.project.masterFx ?? [], put: (masterFx) => pst.updateProject({ masterFx }) }
   const t = pst.project.tracks.find((x) => x.id === trackId)
@@ -139,7 +141,7 @@ function valueOf(target: Target): number | null {
     if (!h) return null
     const heard = (own: number): number => {
       const lane = t?.automation?.[key as AutoParam]
-      return lane?.length && audio.isPlaying && !isTouched(trackId, key) ? valueAt(lane, audio.currentBeat, own) : own
+      return lane?.length && !isTouched(trackId, key) ? valueAt(lane, audio.currentBeat, own) : own
     }
     if (t && key === 'volume') return heard(t.volume)
     if (t && key === 'pan') return (heard(t.pan ?? 0) + 1) / 2
@@ -199,16 +201,6 @@ export function unlink(target: Target): void {
     const list = mappingsOf(device)
     if (list.some((m) => sameTarget(m.target, target))) st.set(device, { mappings: list.filter((m) => !sameTarget(m.target, target)) })
   }
-}
-
-/** Ctrl+M: the next knob or fader moved on any MIDI device controls the open automation lane of the selected track */
-export function mapAutomationLane(trackId?: string, laneKey?: string): void {
-  const pst = useProjectStore.getState()
-  const t = pst.project.tracks.find((x) => x.id === (trackId ?? pst.selectedTrackId))
-  if (!t) return
-  const lanes = t.autoLanes ?? (t.showAutomation ? [t.showAutomation] : [])
-  const key = laneKey ?? lanes.find((k) => k !== 'volume' && k !== 'pan') ?? lanes[0] ?? 'volume'
-  useMidiHw.setState({ learning: { device: '*', target: { kind: 'param', trackId: t.id, key } } })
 }
 
 /** what a control does: `v` 0..1 for knobs and faders; `press` for buttons (note-on, or CC above 63) */
@@ -282,14 +274,14 @@ function turnBy(id: string, target: Target, steps: number): void {
   if (cur !== null) { if (!spot.waits && (spot.was === null || Math.abs(cur - spot.was) > 1e-6)) spot.pos = cur }
   else if (fresh || gap > 1500) {                            // a plugin: what is turned until it answers is added to its answer
     spot.ready = false; spot.pos = 0
-    void askPlugin(target).then((v) => { spot.pos = unit(v + spot.pos); spot.ready = true; runTarget(target, spot.pos, false) })
+    void askPlugin(target).then((v) => { spot.pos = unit(v + spot.pos); spot.ready = true; byKnob(() => runTarget(target, spot.pos, false)) })
   }
   spot.at = now
   const by = (steps * speedUp(gap)) / 127
   if (!spot.ready) { spot.pos += by; return }
   spot.pos = unit(spot.pos + by)
   spot.waits = true
-  turn(id, () => { spot.waits = false; runTarget(target, spot.pos, false); spot.was = valueOf(target) })
+  turn(id, () => { spot.waits = false; byKnob(() => runTarget(target, spot.pos, false)); spot.was = valueOf(target) })
 }
 
 /** a knob or fader that sends numbers: its position, or the steps of an endless one */
@@ -308,7 +300,7 @@ function turned(name: string, key: string, target: Target, v: number): void {
   }
   if (wait) return
   if (kind) turnBy(id, target, stepsOf(kind, v) + (kind !== known && before !== null ? stepsOf(kind, before) : 0))
-  else turn(id, () => runTarget(target, v / 127, v > 63))
+  else turn(id, () => byKnob(() => runTarget(target, v / 127, v > 63)))
 }
 
 /** one message from a device (exported for tests) */
@@ -337,7 +329,7 @@ export function onMessage(name: string, data: Uint8Array): void {
   if (st.learning && (st.learning.device === name || st.learning.device === '*') && key && (kind === 0xb0 || isOn)) {
     const list = mappingsOf(name).filter((m) => m.key !== key && JSON.stringify(m.target) !== JSON.stringify(st.learning!.target))
     st.set(name, { mappings: [...list, { key, target: st.learning.target }] })
-    useMidiHw.setState({ learning: null, learned: key })
+    useMidiHw.setState({ learning: null, learned: { knob: key, target: st.learning.target } })
     if (kind === 0xb0) { const s = seen.get(`${name}:${key}`) ?? unseen(); seen.set(`${name}:${key}`, s); readKnob(s, d2, settingsOf(name).rel?.[key]) }
     return
   }
@@ -433,5 +425,5 @@ export async function reconnectMidi(): Promise<number> {
 }
 
 /** waits for the next control of `device` and links it to `target` (Escape or cancelLearn stops it) */
-export function learn(device: string, target: Target): void { useMidiHw.setState({ learning: { device, target } }) }
-export function cancelLearn(): void { useMidiHw.setState({ learning: null }) }
+export function learn(device: string, target: Target): void { useMidiHw.setState({ learning: { device, target }, learned: null }) }
+export function cancelLearn(): void { useMidiHw.setState({ learning: null, mapping: false }) }

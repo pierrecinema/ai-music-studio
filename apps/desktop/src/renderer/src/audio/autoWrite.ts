@@ -13,7 +13,7 @@ import { AUTOMATABLE, INSERT_LABEL, INSERT_PARAMS, toUnit } from './fx'
 
 export type WriteMode = 'off' | 'touch' | 'latch'
 
-export const useAutoWrite = create<{ mode: WriteMode; pencil: boolean; touched: Record<string, true> }>(() => ({ mode: 'off', pencil: false, touched: {} }))
+export const useAutoWrite = create<{ mode: WriteMode; pencil: boolean; touched: Record<string, true>; live: Record<string, AutoPoint[]> }>(() => ({ mode: 'off', pencil: false, touched: {}, live: {} }))   // live: what is being written now, for the lane
 
 export const touchKey = (trackId: string, param: string): string => `${trackId}|${param}`
 export const isTouched = (trackId: string, param: string): boolean => !!useAutoWrite.getState().touched[touchKey(trackId, param)]
@@ -23,15 +23,51 @@ export const toleranceOf = (param: AutoParam): number => { const [lo, hi] = rang
 const byRecord = (): boolean => useAutoWrite.getState().mode === 'off' && useAudioStore.getState().isRecording
 const modeNow = (): WriteMode => (byRecord() ? 'touch' : useAutoWrite.getState().mode)
 
-interface Pass { trackId: string; param: AutoParam; from: number; last: number; value: number; base: number; points: AutoPoint[]; at: number; name?: string; held?: boolean; heardOnly?: boolean; stays?: boolean }      // heardOnly: nothing is recorded, the lane only waits while the hand moves
+interface Pass { trackId: string; param: AutoParam; from: number; last: number; value: number; base: number; points: AutoPoint[]; at: number; name?: string; held?: boolean; heardOnly?: boolean; stays?: boolean; knob?: boolean; hand?: boolean }      // heardOnly: nothing is recorded, the lane only waits while the hand moves
 
 const RELEASE_MS = 350        // no movement for this long and no mouse button down: the control was let go
+const KNOB_MS = 1000          // a knob of a MIDI device cannot tell that it was let go, and its steps come slowly: with the time of the mouse every
+                              // step fell back to the old curve, and a slow turn changed nothing (owner, 1.1.2027)
 const JUMP_BEATS = 4          // further ahead between two frames than playing can be: the playhead was moved
 const passes = new Map<string, Pass>()
 let pointerDown = false
 let writing = false           // the change of the project is our own
 
 const showTouched = (): void => useAutoWrite.setState({ touched: Object.fromEntries([...passes.keys()].map((k) => [k, true as const])) })
+
+let drawnAt = 0
+/** the lanes draw what is being written, a few times a second */
+function showLive(): void {
+  const now = Date.now()
+  if (passes.size && now - drawnAt < 60) return
+  const list = [...passes].filter(([, p]) => !p.heardOnly)
+  if (!list.length && !Object.keys(useAutoWrite.getState().live).length) return
+  drawnAt = now
+  useAutoWrite.setState({ live: Object.fromEntries(list.map(([k, p]) => [k, [...p.points, { beat: p.last, value: p.value }]])) })
+}
+
+let knobTurns = false, knobAt = 0
+/** runs a change that comes from a knob of a MIDI device */
+export function byKnob(run: () => void): void {
+  knobTurns = true; knobAt = Date.now()
+  try { run() } finally { knobTurns = false }
+}
+const letGo = (p: Pass): boolean => !pointerDown && !p.held && Date.now() - p.at > (p.knob ? KNOB_MS : RELEASE_MS)
+
+/** A linked knob always changes the value, also where a curve is (owner, 1.1.2027): without Record the curve is silent from
+ *  then on until the song is stopped. Turned while the song stands still, it counts for the next time it is played. */
+function takeOver(trackId: string, param: AutoParam, value: number): void {
+  const key = touchKey(trackId, param), beat = useAudioStore.getState().currentBeat
+  const p = passes.get(key)
+  if (p?.hand) { p.value = value; p.at = Date.now(); return }
+  passes.set(key, { trackId, param, from: beat, last: beat, value, base: value, points: [], at: Date.now(), heardOnly: true, knob: true, hand: true })
+  showTouched()
+}
+function dropHands(): void {
+  let any = false
+  for (const [k, p] of passes) if (p.hand) { passes.delete(k); any = true }
+  if (any) showTouched()
+}
 
 /** the values of a track that can be automated: volume, pan, sends and the settings of its built-in effects */
 export function automatableValues(t: Track): Map<AutoParam, number> {
@@ -64,13 +100,26 @@ function commit(p: Pass, to: number): void {
     if (t.instrument?.id === fx[1]) patch.instrument = named(t.instrument)
     else patch.fx = (t.fx ?? []).map(named)
   } else if (fx) {                                       // the name of the lane
-    patch.fx = (t.fx ?? []).map((f) => {
-      const d = f.id === fx[1] && f.type !== 'vst' ? INSERT_PARAMS[f.type].find((x) => x.key === fx[2]) : undefined
-      return d ? { ...f, paramNames: { ...(f.paramNames ?? {}), $: INSERT_LABEL[f.type], [d.key]: d.label } } : f
-    })
+    patch.fx = namedFx(t, fx[1], fx[2])
   }
   writing = true
   try { st.updateTrack(t.id, patch) } finally { writing = false }
+}
+
+/** the effects of a track, with the name of a built-in setting noted for its lane */
+const namedFx = (t: Track, id: string, key: string): InsertFx[] => (t.fx ?? []).map((f) => {
+  const d = f.id === id && f.type !== 'vst' ? INSERT_PARAMS[f.type].find((x) => x.key === key) : undefined
+  return d ? { ...f, paramNames: { ...(f.paramNames ?? {}), $: INSERT_LABEL[f.type], [d.key]: d.label } } : f
+})
+
+/** the lane is there from the first movement on, so the line is seen while it is written */
+function openLane(trackId: string, param: AutoParam): void {
+  const t = useProjectStore.getState().project.tracks.find((x) => x.id === trackId)
+  const lanes = t?.autoLanes ?? (t?.showAutomation ? [t.showAutomation] : [])
+  if (!t || lanes.includes(param)) return
+  const fx = /^fx:([^:]+):(.+)$/.exec(param)
+  writing = true
+  try { useProjectStore.getState().updateTrack(t.id, { autoLanes: [...lanes, param], showAutomation: null, ...(fx ? { fx: namedFx(t, fx[1], fx[2]) } : {}) }) } finally { writing = false }
 }
 
 function end(key: string, to: number): void {
@@ -83,13 +132,15 @@ function end(key: string, to: number): void {
 function endAll(): void {
   if (!passes.size) return
   for (const [k, p] of [...passes]) end(k, p.last)
-  showTouched()
+  showTouched(); showLive()
 }
 
 function changed(project: Project, before: Project): void {
   const mode = modeNow()
   const audio = useAudioStore.getState()
-  if (writing || !audio.isPlaying || project.id !== before.id) return
+  if (writing || project.id !== before.id) return
+  const byHand = knobTurns && (!audio.isPlaying || mode === 'off')
+  if (!audio.isPlaying && !byHand) return
   const beat = audio.currentBeat
   let started = false
   for (const t of project.tracks) {
@@ -100,7 +151,10 @@ function changed(project: Project, before: Project): void {
       const prev = was.get(param) ?? (param.startsWith('send:') ? 0 : undefined)
       if (prev === undefined || Math.abs(prev - value) < 1e-9) continue
       if (mode === 'off' && !t.automation?.[param]?.length) continue          // no lane: the value is heard as it is
-      if (write(t.id, param, beat, value, prev)) { started = true; Object.assign(passes.get(touchKey(t.id, param))!, { heardOnly: mode === 'off', stays: byRecord() }) }
+      if (byHand) { if (t.automation?.[param]?.length) takeOver(t.id, param, value); continue }
+      if (passes.get(touchKey(t.id, param))?.hand) passes.delete(touchKey(t.id, param))
+      if (write(t.id, param, beat, value, prev)) { started = true; Object.assign(passes.get(touchKey(t.id, param))!, { heardOnly: mode === 'off', stays: byRecord() }); if (mode !== 'off') openLane(t.id, param) }
+      if (knobTurns) passes.get(touchKey(t.id, param))!.knob = true
     }
   }
   if (started) showTouched()
@@ -114,7 +168,7 @@ function write(trackId: string, param: AutoParam, beat: number, value: number, b
   if (!p) { p = { trackId, param, from: beat, last: beat, value, base, points: [], at: 0 }; passes.set(key, p) }
   // a control that was held still for a while: the line stays level until it moves again
   const tail = p.points[p.points.length - 1]
-  if (tail && p.last > tail.beat + 0.02 && Date.now() - p.at > 150) p.points.push({ beat: p.last, value: tail.value })
+  if (tail && p.last > tail.beat + 0.02 && Date.now() - p.at > (p.knob ? 600 : 150)) p.points.push({ beat: p.last, value: tail.value })
   if (tail && Math.abs(tail.beat - beat) < 1e-6) tail.value = value; else p.points.push({ beat, value })
   p.value = value; p.last = beat; p.at = Date.now()
   return first
@@ -126,16 +180,20 @@ const MANY = 6                // so many knobs at once is a preset that was load
 export function pluginMoved(fxId: string, params: Array<{ i: number; name: string; value: number; held: boolean }>): void {
   const mode = modeNow()
   const audio = useAudioStore.getState()
-  if (mode === 'off' || !audio.isPlaying || params.length >= MANY) return
+  const byHand = Date.now() - knobAt < 300 && (!audio.isPlaying || mode === 'off')
+  if ((!byHand && (mode === 'off' || !audio.isPlaying)) || params.length >= MANY) return
   const t = useProjectStore.getState().project.tracks.find((x) => x.instrument?.id === fxId || x.fx?.some((f) => f.id === fxId))
   if (!t) return
+  if (byHand) { for (const q of params) if (t.automation?.[`fx:${fxId}:${q.i}`]?.length) takeOver(t.id, `fx:${fxId}:${q.i}` as AutoParam, q.value); return }
   let started = false
   for (const q of params) {
     const param = `fx:${fxId}:${q.i}` as AutoParam
+    if (passes.get(touchKey(t.id, param))?.hand) passes.delete(touchKey(t.id, param))
     const p = passes.get(touchKey(t.id, param))
     if (p && Math.abs(p.value - q.value) < 1e-6) { p.held = q.held; continue }       // let go, or held still
     if (write(t.id, param, audio.currentBeat, q.value, q.value)) started = true
     const now = passes.get(touchKey(t.id, param))!
+    if (Date.now() - knobAt < 300) now.knob = true
     now.name = q.name; now.held = q.held; now.stays = byRecord()
   }
   if (started) showTouched()
@@ -146,23 +204,26 @@ function moved(beat: number): void {
   const mode = modeNow()
   let any = false
   for (const [key, p] of [...passes]) {
+    if (p.hand) { p.last = beat; continue }
     if (beat < p.last - 0.05 || beat > p.last + JUMP_BEATS) {     // the loop starts again, or the playhead was moved
       end(key, p.last)
       const t = useProjectStore.getState().project.tracks.find((x) => x.id === p.trackId)
-      if (t && (mode === 'latch' || pointerDown || p.held)) {
+      if (t && (mode === 'latch' || (p.knob && !letGo(p)) || pointerDown || p.held)) {
         passes.set(key, { ...p, from: beat, last: beat, points: [{ beat, value: p.value }], base: valueAt(t.automation?.[p.param], beat, p.base) })
       }
       any = true
       continue
     }
     p.last = Math.max(p.last, beat)
-    if (mode !== 'latch' && !pointerDown && !p.held && Date.now() - p.at > RELEASE_MS) { end(key, beat); any = true }
+    if (mode !== 'latch' && letGo(p)) { end(key, beat); any = true }
   }
   if (any) showTouched()
+  showLive()
 }
 
 useProjectStore.subscribe((s, prev) => { if (s.project !== prev.project) changed(s.project, prev.project) })
 useAudioStore.subscribe((s, prev) => {
+  if (s.isRecording && !prev.isRecording) dropHands()          // the curves are heard again, and corrected where a knob is turned
   if (prev.isPlaying && !s.isPlaying) endAll()
   else if (s.isPlaying && s.currentBeat !== prev.currentBeat) moved(s.currentBeat)
 })

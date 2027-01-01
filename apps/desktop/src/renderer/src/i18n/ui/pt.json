@@ -2461,12 +2461,10 @@
  "Automate an effect or plugin parameter of this track": "Automatizar um efeito ou parâmetro de plugin desta faixa",
  "Show / hide automation": "Mostrar / ocultar automação",
  "Selected track: record arm": "Faixa selecionada: armar gravação",
- "MIDI map: the next knob moved on a MIDI device controls the open automation lane": "Mapa MIDI: o próximo botão movido num dispositivo MIDI controla a faixa de automação aberta",
  "Move a knob or fader on your MIDI device now": "Mova agora um botão ou fader do seu dispositivo MIDI",
  "MIDI: move a knob…": "MIDI: mova um botão…",
  "Keyboard octave: shifts the notes of your MIDI keyboard up or down, for small keyboards": "Oitava do teclado: desloca as notas do seu teclado MIDI para cima ou para baixo, para teclados pequenos",
  "Oct": "Oit",
- "Learn a MIDI knob for this lane…": "Aprender um botão MIDI para esta faixa…",
  "Keyboard octave down": "Oitava do teclado abaixo",
  "Keyboard octave up": "Oitava do teclado acima",
  "of memory. A remix works here too, but it takes longer. If a long song does not fit with the XL model, the app takes the smaller Turbo model on the graphics card, and the processor only when nothing else works.": "de memória. Um remix também funciona aqui, mas demora mais. Se uma música longa não couber com o modelo XL, a app usa o modelo Turbo, mais pequeno, na placa gráfica, e o processador só quando não há outra forma.",
@@ -3146,5 +3144,8 @@
  "No microphone is chosen": "Nenhum microfone escolhido",
  "No microphone found": "Nenhum microfone encontrado",
  "The microphone does not start": "O microfone não inicia",
- "Windows blocks the microphone (Windows settings → Privacy & security → Microphone)": "O Windows bloqueia o microfone (Configurações do Windows → Privacidade e segurança → Microfone)"
+ "Windows blocks the microphone (Windows settings → Privacy & security → Microphone)": "O Windows bloqueia o microfone (Configurações do Windows → Privacidade e segurança → Microfone)",
+ "MIDI learn: click the control you want to turn": "Aprender MIDI: clique no controle que você quer girar",
+ "click the next control": "clique no próximo controle",
+ "MIDI map: click a control, then move a knob on your MIDI device": "Aprender MIDI: clique em um controle e gire um botão do seu dispositivo MIDI"
 }

@@ -5,7 +5,7 @@ import { REMIX_STYLES, joinPrompt, nearestStyle, previewWave, remixForm, splitPr
 import { barAt, bars, beatToSec, bpmAt, formatPosition, isDownbeat, secToBeat } from '../src/renderer/src/audio/timemap'
 import { applyGain, lowShare, mixTracks, peakScan, sumParts } from '../src/renderer/src/audio/dsp/kernels'
 import { replacePart, thinPoints, valueAt } from '../src/renderer/src/audio/automation'
-import { pluginMoved, useAutoWrite } from '../src/renderer/src/audio/autoWrite'
+import { byKnob, pluginMoved, useAutoWrite } from '../src/renderer/src/audio/autoWrite'
 import { useAudioStore } from '../src/renderer/src/stores/audio.store'
 import { beatOfSrc, srcOfBeat, validMarkers, warpSegments } from '../src/renderer/src/audio/warp'
 import { isAudible, recordingPieces } from '../src/renderer/src/audio/engine'
@@ -1574,6 +1574,9 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
     check('Record corrects a curve only where the knob moved', near(valueAt(mended, 4, 0), 0.6) && near(valueAt(mended, 5.5, 0), 0.2) && near(valueAt(mended, 10, 0), 0.6), JSON.stringify(mended))
     play(0); at(8); st().updateTrack(id, { volume: 0.1 }); const heard = !!useAutoWrite.getState().touched[`${id}|volume`]; gone(9)
     check('without Record a knob is heard and the curve stays as it is', heard && track().automation?.volume === mended && !Object.keys(useAutoWrite.getState().touched).length)
+    stopIt(); byKnob(() => st().updateTrack(id, { volume: 0.33 })); const waits = !!useAutoWrite.getState().touched[`${id}|volume`]
+    play(0); at(1); { const r = Date.now; const t1 = r(); Date.now = () => t1 + 5000; at(2); Date.now = r }; const keeps = !!useAutoWrite.getState().touched[`${id}|volume`]; stopIt()
+    check('a linked MIDI knob decides over the curve until the song is stopped, also when it was turned before', waits && keeps && track().automation?.volume === mended && !Object.keys(useAutoWrite.getState().touched).length)
     stopIt()
     st().removeTrack(id)
   }

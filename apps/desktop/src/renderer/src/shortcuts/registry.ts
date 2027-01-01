@@ -57,7 +57,7 @@ export const ACTIONS: ActionDef[] = [
   { id: 'track.mute', label: 'Mute selected track', group: 'Tracks' },
   { id: 'track.solo', label: 'Solo selected track', group: 'Tracks' },
   { id: 'track.group', label: 'Group the selected tracks', group: 'Tracks' },
-  { id: 'midi.map', label: 'MIDI map: the next knob moved on a MIDI device controls the open automation lane', group: 'Tracks' },
+  { id: 'midi.map', label: 'MIDI map: click a control, then move a knob on your MIDI device', group: 'Tracks' },
   { id: 'track.automation', label: 'Show / hide the automation lane', group: 'Tracks' },
 
   { id: 'tool.drawToggle', label: 'Piano roll: toggle draw mode', group: 'Tools' },

@@ -47,4 +47,4 @@ export function readKnob(s: Seen, v: number, known?: Rel | null): { kind: Rel | 
 }
 
 /** turned fast, a knob goes further with every step: slow turning stays fine */
-export const speedUp = (gapMs: number): number => (gapMs < 12 ? 3 : gapMs < 30 ? 2 : gapMs < 60 ? 1.4 : 1)
+export const speedUp = (gapMs: number): number => (gapMs < 12 ? 3 : gapMs < 30 ? 2.2 : 1.5)

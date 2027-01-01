@@ -2838,3 +2838,26 @@ Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit 
 4. Rechtsklick auf einen Regler → „MIDI-Regler anlernen…“. Nochmals Rechtsklick → „Verbindung mit CC … entfernen“.
 5. Von vorne ● (oder Strg+R) drücken und die Lautstärke drehen, dann stoppen: Läuft der Song, auch ohne Mikrofon, und ist die Kurve da?
 6. Nochmals ● und nur an einer Stelle drehen: Ist die Kurve nur dort geändert?
+
+## 318. Version 1.0.253: Kurve mit dem MIDI-Regler aufnehmen, auch langsam gedreht
+
+1. Studio, Lautstärke der Spur anlernen (Fader anklicken, Strg+M, Regler drehen).
+2. Von vorne ● drücken und den Regler langsam drehen: Erscheint unter der Spur eine rote Linie, die mitwächst?
+3. Stoppen: Ist daraus die Kurve geworden?
+4. Nochmals von vorne ●, nur an einer Stelle langsam drehen: Ist die Kurve dort geändert? (Etwa eine Sekunde nach dem Loslassen geht sie auf der alten Kurve weiter.)
+
+## 319. Version 1.0.253: Beim Anlernen sieht man, welcher Regler dran ist
+
+1. Studio, im Delay auf „Feedback“ klicken und Strg+M drücken: Leuchtet genau dieser Regler, und steht unten sein Name („Audio 1 · Delay: Feedback“)?
+2. Am Controller drehen: Wird der Rahmen grün, und steht unten „Verbunden mit CC …“?
+3. Gleich den nächsten Regler anlernen: Leuchtet nur noch der neue?
+4. Rechtsklick auf einen angelernten Regler: Stehen oben sein Name und der verbundene MIDI-Regler?
+
+## 320. Version 1.0.253: Anlern-Modus, und der Regler wirkt immer
+
+1. Studio, Spur mit Delay, zwei oder drei Automationsspuren offen: Strg+M drücken. Haben alle Regler und die offenen Automationsspuren einen Rahmen?
+2. Auf „Feedback“ klicken, am Controller drehen: Wird der Rahmen grün, mit der CC-Nummer?
+3. Ohne nochmals Strg+M auf die Automationsspur „Pan“ klicken und einen zweiten Regler drehen: Ist Pan verbunden?
+4. „Fertig“ oder Esc. Song steht: Bewegt sich der Fader beim Drehen?
+5. Song läuft ohne Aufnahme, Spur mit einer Lautstärke-Kurve: Gilt beim Drehen der Regler, und nach dem Stoppen wieder die Kurve?
+6. Mit ●: Wird die Kurve dort geändert, wo gedreht wurde?

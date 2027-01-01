@@ -22,7 +22,6 @@ import { FxAmount } from './FxAmount'
 import { useAudioStore } from '../../stores/audio.store'
 import { nanoid } from 'nanoid'
 import type { PopoverSpec } from './Popover'
-import { useMidiHw, mapAutomationLane } from '../../midi/hardware'
 import { tr, trf } from '../../i18n/tr'
 import { askText } from '../common/AskText'
 import { PluginOptions } from '../common/PluginOptions'
@@ -38,7 +37,6 @@ const small: React.CSSProperties = { fontSize: 10, padding: '1px 6px' }
 
 export function AutomationHeader({ track, param, min }: { track: Track; param: AutoParam; min: boolean }): React.ReactElement {
   const returns = useProjectStore((s) => s.project.returns ?? [])
-  const waiting = useMidiHw((s) => s.learning?.target.kind === 'param' && s.learning.target.trackId === track.id && s.learning.target.key === param)
   const { updateTrack, setAutomation } = useProjectStore.getState()
   const pencil = useAutoWrite((s) => s.pencil)
   const lanes = openLanes(track)
@@ -79,7 +77,7 @@ export function AutomationHeader({ track, param, min }: { track: Track; param: A
   const free = options.filter((o) => !lanes.includes(o))
   const count = track.automation?.[param]?.length ?? 0
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 3, padding: min ? '2px 8px 2px 18px' : '4px 8px 4px 18px', fontSize: 10, color: 'var(--text-muted)' }}>
+    <div {...learnKey(track.id, param)} data-lane-head="" style={{ display: 'flex', flexDirection: 'column', gap: 3, padding: min ? '2px 8px 2px 18px' : '4px 8px 4px 18px', fontSize: 10, color: 'var(--text-muted)' }}>
       <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
         <button className="btn btn-ghost" style={{ ...small, padding: '0 4px' }} title={min ? tr('Show this lane in full') : tr('Make this lane small')} onClick={toggleMin}>{min ? '▸' : '▾'}</button>
         <select ref={selRef} value={param} style={{ fontSize: 10, flex: 1, minWidth: 0, ...(min ? { height: 20, padding: '0 4px' } : {}) }} title={tr('Which value this lane automates')}
@@ -91,7 +89,6 @@ export function AutomationHeader({ track, param, min }: { track: Track; param: A
             </optgroup>
           )}
         </select>
-        {waiting && <span style={{ color: 'var(--accent-light)', whiteSpace: 'nowrap' }} title={tr('Move a knob or fader on your MIDI device now')}>{tr('MIDI: move a knob…')}</span>}
         {!min && plugins.length > 0 && (
           <select value="" style={{ fontSize: 10, width: 44, flexShrink: 0, color: 'var(--accent-light)' }} title={tr('Automate an effect or plugin parameter of this track')}
             onChange={(e) => { const v = e.target.value; e.target.blur(); if (v) startPick(v) }}>
@@ -139,10 +136,10 @@ export function AutomationHeader({ track, param, min }: { track: Track; param: A
 export function AutomationLane({ track, param, beatWidth, min = false }: { track: Track; param: AutoParam; beatWidth: number; min?: boolean }): React.ReactElement {
   const setAutomation = useProjectStore((s) => s.setAutomation)
   const ref = useRef<HTMLDivElement>(null)
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const [lo, hi] = rangeOf(param)
   const fallback = param === 'volume' ? track.volume : param === 'pan' ? track.pan : param.startsWith('fx:') ? 0.5 : track.sends?.[param.slice(5)] ?? 0
   const pencil = useAutoWrite((s) => s.pencil)
+  const live = useAutoWrite((s) => s.live[`${track.id}|${param}`])      // being recorded now
   const [drawn, setDrawn] = useState<AutoPoint[] | null>(null)       // the lane while the pencil is down
   const pts = sortedPoints(drawn ?? track.automation?.[param])
   const h = (min ? AUTO_MIN_HEIGHT : AUTO_HEIGHT) - 8
@@ -193,23 +190,16 @@ export function AutomationLane({ track, param, beatWidth, min = false }: { track
   const remove = (index: number): void => setAutomation(track.id, param, pts.filter((_, i) => i !== index))
 
   return (
-    <div ref={ref} onPointerDown={down} onContextMenu={(e) => { e.preventDefault(); setMenu({ x: Math.min(e.clientX, window.innerWidth - 240), y: Math.min(e.clientY, window.innerHeight - 50) }) }}
+    <div ref={ref} onPointerDown={down} data-learn-lane={`${track.id}|${param}`}
       title={min ? tr('Minimized: open it (▸) to edit the points') : pencil ? tr('Pencil: draw the curve freely with the mouse held down. Click again to edit single points.') : tr('Click: add a point. Drag a point to move it (Shift: only in time, Alt: off the grid). Double-click a point to delete it.')}
       style={{ position: 'absolute', inset: 0, cursor: min ? 'default' : 'crosshair', background: 'color-mix(in srgb, var(--accent) 4%, transparent)' }}>
       {!pts.length && !min && <span style={{ position: 'absolute', left: 8, top: AUTO_HEIGHT / 2 - 8, fontSize: 10, color: 'var(--text-muted)', pointerEvents: 'none' }}>
         {tr('No automation yet: click to add the first point. Now:')} {param === 'pan' ? fallback.toFixed(2) : `${Math.round(fallback * 100)} %`}
       </span>}
       <svg style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', pointerEvents: 'none', overflow: 'visible' }}>
-        {line && <polyline points={line} fill="none" stroke={track.color} strokeWidth={2} />}
+        {line && <polyline points={line} fill="none" stroke={track.color} strokeWidth={2} opacity={live ? 0.45 : 1} />}
+        {live && <polyline data-live-lane={param} points={live.map((p) => `${p.beat * beatWidth},${yOf(p.value)}`).join(' ')} fill="none" stroke="#ef4444" strokeWidth={2.5} />}
       </svg>
-      {menu && createPortal(
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1000 }} onPointerDown={() => setMenu(null)} onContextMenu={(e) => { e.preventDefault(); setMenu(null) }}>
-          <div style={{ position: 'fixed', left: menu.x, top: menu.y, background: 'var(--bg-elevated)', border: '1px solid var(--border-mid)', boxShadow: '0 6px 18px rgba(0,0,0,0.5)', padding: 4, fontSize: 11 }}>
-            <div style={{ padding: '4px 10px', cursor: 'pointer', color: 'var(--text-primary)' }} onPointerDown={(e) => e.stopPropagation()}
-              onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-hover)' }} onMouseLeave={(e) => { e.currentTarget.style.background = '' }}
-              onClick={() => { setMenu(null); mapAutomationLane(track.id, param) }}>{tr('Learn a MIDI knob for this lane…')}</div>
-          </div>
-        </div>, document.body)}
       {!min && pts.map((p, i) => (
         <div key={i} onPointerDown={(e) => dragPoint(e, i)} onDoubleClick={(e) => { e.stopPropagation(); remove(i) }}
           title={`${param === 'pan' ? p.value.toFixed(2) : `${Math.round(p.value * 100)} %`} at beat ${p.beat.toFixed(2)}`}

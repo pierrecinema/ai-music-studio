@@ -48,7 +48,9 @@ def singers(names: list[str], parts: list[str], singer: str, gender_of) -> list[
             continue
         members = who.split("+")
         own = [m[len(MODEL):] for m in members if m.startswith(MODEL)]
-        out.append("both" if len(own) == len(members) > 1 else own[0] if own else gender_of(members[0]))
+        sexes = {gender_of(m) for m in members if not m.startswith(MODEL)}
+        # a man and a woman together: the woman leads, as in the other choruses; the man gets it an octave lower (revoice.together_shift)
+        out.append("both" if len(own) == len(members) > 1 else own[0] if own else "female" if {"male", "female"} <= sexes else gender_of(members[0]))
     return out
 
 

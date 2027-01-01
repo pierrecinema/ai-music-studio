@@ -4,7 +4,7 @@
 //   track ── ams-vst worklet ⇄ MessagePort ⇄ audio worker ⇄ WebSocket (binary) ⇄ ams-plugin-host ⇄ plugin
 //   this module ⇄ WebSocket (JSON commands: scan, load, state, editor)
 import type { InsertFx, Project, VstRef } from '../../types'
-import { AUDIO_MAGIC, blocksAhead } from './link'
+import { AUDIO_MAGIC, VstRouter, blocksAhead } from './link'
 import { audioSettings } from '../output'
 
 export const VST_BLOCK = 512           // samples per block sent to the host
@@ -39,7 +39,9 @@ type Pending = { res: (v: any) => void; rej: (e: Error) => void }   // eslint-di
 function workerSource(): string {
   return `
 const MAGIC = ${AUDIO_MAGIC}
-let ws = null, ready = false, gseq = 1
+let ws = null, ready = false, gseq = 1, order = 0
+const VstRouter = (${VstRouter.toString()})
+const router = new VstRouter()   // one node at a time for each copy of a plugin
 const links = new Map()          // key -> { port, instance }
 const out = new Map()            // global seq -> { key, seq }
 let flushing = null
@@ -96,16 +98,19 @@ onmessage = (e) => {
       checkFlush()
     }
   } else if (d.attach) {
-    const { key, instance, port } = d.attach
-    const l = { port, instance, latency: -1 }
+    const { key, instance, port, monitor } = d.attach
+    const l = { port, instance, latency: -1, monitor: !!monitor, order: ++order, last: 0, over: false, reset: false, kept: [], extra: [] }
+    const live = !key.startsWith('off:')
     links.set(key, l)
     port.onmessage = (ev) => {
       const m = ev.data
       if (m.synced !== undefined) { if (l.waiting === m.synced && l.done) { const f = l.done; l.done = null; f() } return }
       if (!ready || !l.instance) { port.postMessage({ seq: m.seq, block: m.block }, m.block.map((b) => b.buffer)); return }   // no host: dry
+      const r = live ? router.route(l, m.block, m.midi || [], !!m.reset, performance.now()) : { events: m.midi, reset: m.reset }
+      if (!r) { for (const c of m.block) c.fill(0); port.postMessage({ seq: m.seq, block: m.block }, m.block.map((b) => b.buffer)); return }
       const g = gseq++
       out.set(g, { key, seq: m.seq })
-      ws.send(pack(l.instance, g, m.block, m.reset, m.midi))
+      ws.send(pack(l.instance, g, m.block, r.reset, r.events))
     }
   } else if (d.stream) {
     // the app's master mix for the host's sound card (Settings → Audio → ASIO): sent on, no answer
@@ -114,8 +119,11 @@ onmessage = (e) => {
     sp.onmessage = (ev) => { if (ready && ws) ws.send(pack(0xFFFFFFF0, 0, ev.data.block, false)) }
   } else if (d.instance) {
     const l = links.get(d.instance.key); if (l) l.instance = d.instance.instance
+  } else if (d.silence) {
+    const l = links.get(d.silence), ev = l && !d.silence.startsWith('off:') ? router.stop(l) : null
+    if (ev && ready && l.instance) { const g = gseq++; out.set(g, { key: '', seq: 0 }); ws.send(pack(l.instance, g, [new Float32Array(${VST_BLOCK}), new Float32Array(${VST_BLOCK})], false, ev)) }
   } else if (d.detach) {
-    const l = links.get(d.detach); if (l) { l.port.close(); links.delete(d.detach) }
+    const l = links.get(d.detach); if (l) { router.drop(l); l.port.close(); links.delete(d.detach) }
   } else if (d.flush !== undefined) {
     // 1. every worklet confirms (its earlier blocks are here), 2. every block came back, 3. every worklet has them
     flushing = { id: d.flush, stage: 1 }
@@ -219,12 +227,14 @@ class HostClient {
   }
 
   /** connect a worklet node to the host through the audio worker */
-  attach(node: AudioWorkletNode, key: string, instance: number): void {
+  attach(node: AudioWorkletNode, key: string, instance: number, monitor = false): void {
     if (!this.worker) return
     const ch = new MessageChannel()
     node.port.postMessage({ link: ch.port1 }, [ch.port1])
-    this.worker.postMessage({ attach: { key, instance, port: ch.port2 } }, [ch.port2])
+    this.worker.postMessage({ attach: { key, instance, port: ch.port2, monitor } }, [ch.port2])
   }
+  /** the instrument of this node stops playing: all its notes end */
+  silence(key: string): void { this.worker?.postMessage({ silence: key }) }
   detach(key: string): void { this.worker?.postMessage({ detach: key }) }
   /** the master mix of a context goes to the host's sound card (ASIO) */
   stream(node: AudioWorkletNode, key: string): void {
@@ -614,11 +624,11 @@ export function projectHasVst(project: Project): boolean {
   return projectPlugins(project).length > 0
 }
 
-/** an instrument plugin of a MIDI track: no input, the notes go in as MIDI events with their context times */
+/** an instrument plugin of a MIDI track (`monitor`: for the notes you play yourself): no input, the notes go in as MIDI events with their context times */
 /** the host instance a plugin of the Studio runs in right now (0: not loaded) */
 export function liveInstance(fxId: string): number { return live.get(fxId)?.instance ?? 0 }
 
-export function makeVstInstrument(ctx: BaseAudioContext, fx: InsertFx): { output: AudioNode; play: (events: number[][]) => void; hold: (params: number[]) => void; dispose: () => void; instance: number } | null {
+export function makeVstInstrument(ctx: BaseAudioContext, fx: InsertFx, monitor = false): { output: AudioNode; play: (events: number[][]) => void; hold: (params: number[]) => void; dispose: () => void; instance: number } | null {
   const inst = instanceFor(ctx, fx)
   if (!inst || !fx.on) return null
   const node = new AudioWorkletNode(ctx, 'ams-vst', {
@@ -626,18 +636,14 @@ export function makeVstInstrument(ctx: BaseAudioContext, fx: InsertFx): { output
     processorOptions: { block: inst.block ?? VST_BLOCK, delay: headroom(ctx, inst.block ?? VST_BLOCK), latency: inst.latency, on: true },
   })
   const key = `${offline.has(ctx) ? 'off:' : 'live:'}${fx.id}#${nodeCount++}`
-  inst.client.attach(node, key, inst.instance)
+  inst.client.attach(node, key, inst.instance, monitor)
   return {
     output: node,
     instance: inst.instance,
     // events: [context time in seconds, status, data1, data2]
     play: (events) => { if (events.length) node.port.postMessage({ events }) },
     hold: (params) => node.port.postMessage({ hold: params }),
-    dispose: () => {
-      // all notes off on every channel, so nothing hangs when playback stops
-      const t = ctx.currentTime
-      node.port.postMessage({ events: [[t, 0xf5, 0, 0], ...Array.from({ length: 16 }, (_, ch) => [t, 0xb0 | ch, 123, 0])] })   // stopped, all notes off
-      setTimeout(() => { node.port.postMessage({ dispose: true }); inst.client.detach(key) }, 200)
-    },
+    // stopped: nothing hangs. The audio worker says so itself: a node that is no longer connected sends nothing more
+    dispose: () => { inst.client.silence(key); node.port.postMessage({ dispose: true }); inst.client.detach(key) },
   }
 }

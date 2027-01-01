@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.258
+
+- **Fixed: VST instruments still sounded distorted while playing (#428).** As soon as a plugin was chosen for a track, its channel for notes played by hand kept running next to the song, and each of the two got only every second piece of the sound. The same happened at every pass of a loop. Now only one of them plays a plugin at a time, and notes you play during the song join in.
+- **Fixed: notes that never stopped.** After Stop the plugin was not told to end its notes. Now every note is ended, also in plugins that do not listen to "all notes off".
+
 ## 1.0.257
 
 - **Fixed: VST plugins sounded distorted while playing, but clean in the export (#428).** With a large buffer size in *Settings → Audio* (2048 or 4096 samples) a plugin's answer came too late, and part of the sound was silent many times per second. The time a plugin gets now follows the buffer size. The other tracks stay in time with it.

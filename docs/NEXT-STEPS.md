@@ -91,6 +91,8 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
 39. **Fixed in 1.0.257 (#428): VST plugins sounded distorted with a large audio buffer.** `VST_BLOCKS_AHEAD` is fixed at 3 blocks (1536 samples); with a buffer of 2048 a quarter and with 4096 about 63 % of the
     sound is silence, because no answer of the plugin host can come inside one buffer. Measured with `VstLink` and seen in the user's recording (66 ms silent, 33 ms sound). Exports are right.
     Now the headroom follows the buffer of the AudioContext (`headroom` in `vst/host.ts`), also where the other tracks are lined up. Measured in a browser: 165 of 258 blocks missing before, none now.
+    **The main cause was another one (fixed in 1.0.258):** the keyboard channel of a track (`makeMonitor`), the song and the next pass of a loop hung on the same copy of a plugin, and each had its blocks
+    processed in turn. `VstRouter` in `vst/link.ts` lets one of them lead. Measured with a simulated synth in the real Studio: 521 clicks in 3.5 s before, 1 now; a note kept sounding after Stop before, none now.
 40. **Demo page:** the piano piece from #428 is called *Glass Keys*, name as with *Signal Lost*; prompt, settings (ACE Music v1 Flash, 150 s, 65 BPM, D minor, instrumental, seed 866441329) and
     the permission are there. Waits for the owner's text about how the song was made.
 

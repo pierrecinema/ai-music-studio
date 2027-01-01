@@ -1170,7 +1170,7 @@ async function makeMonitor(track: Track): Promise<NonNullable<ReturnType<typeof 
   await loadWorklets(c)
   await prepareOne(fx, c.sampleRate)                 // only this instrument, not every plugin of the project
   await prepareMidiFx(useProjectStore.getState().project, track.id, c.sampleRate)   // and its MIDI effects
-  const node = makeVstInstrument(c, fx)
+  const node = makeVstInstrument(c, fx, true)
   if (!node) return null
   const gain = c.createGain()
   gain.gain.value = track.volume

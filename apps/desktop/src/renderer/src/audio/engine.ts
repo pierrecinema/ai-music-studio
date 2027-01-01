@@ -17,7 +17,7 @@ import { MAX_STRETCH_SECONDS, stretchBuffer } from './stretch'
 import { beatToSec, bpmAt, barAt, isDownbeat, secToBeat, tempoPoints } from './timemap'
 import { fxParamOf, hasAutomation, paramEvents, scheduleLane } from './automation'
 import { isTouched, pluginMoved, useAutoWrite } from './autoWrite'
-import { makeEffect, makeInsert } from './fx'
+import { AUTOMATABLE, INSERT_PARAMS, makeEffect, makeInsert } from './fx'
 import { applyOutput, audioSettings, outputBus, contextOptions, inputConstraints, onAudioSettings, stopTests } from './output'
 import { liveInstance, makeVstInstrument, onVstMoved, prepareMidiFx, prepareOne, prepareVst, prepareVstOffline, projectHasVst, pumpOffline, releaseVstOffline, vstDelaySeconds } from './vst/host'
 import { loadWorklets } from './master/worklets'
@@ -249,6 +249,8 @@ interface Strip {
   lanes: Map<string, AutoPoint[]>   // the lane (volume, pan, send) that was written into its AudioParam
   dispose: Array<() => void>  // plugin inserts: tell them to stop when the track is freed
   wet: Map<string, (v: number) => void>     // the amount (dry / wet) of an insert, live
+  live: Map<string, { set: (key: string, v: number) => void; p: InsertFx['p'] }>   // the settings of its built-in effects, live, and how they were last
+  lead: number             // seconds its sound starts earlier (the delay of its plugins)
   automate: Map<string, { send: (events: Array<[number, number, number | string, number]>) => void; before: number; hold?: (params: number[]) => void }>   // VST inserts: automation in, and the plugin delay before them
 }
 
@@ -264,6 +266,7 @@ function makeStrip(ctx: BaseAudioContext, dest: AudioNode, inserts: InsertFx[] =
   const dispose: Array<() => void> = []
   const automate: Strip['automate'] = new Map()
   const wet: Strip['wet'] = new Map()
+  const live: Strip['live'] = new Map()
   let before = 0
   for (const fx of inserts) {
     const ins = makeInsert(ctx, fx, secPerBeat)
@@ -271,11 +274,12 @@ function makeStrip(ctx: BaseAudioContext, dest: AudioNode, inserts: InsertFx[] =
     head = ins.output
     if (ins.dispose) dispose.push(ins.dispose)
     if (ins.setWet) wet.set(fx.id, ins.setWet)
+    if (ins.live) live.set(fx.id, { set: ins.live, p: fx.p })
     if (ins.automate) automate.set(fx.id, { send: ins.automate, before, hold: ins.hold })
     if (fx.type === 'vst') before += vstDelaySeconds(ctx, fx)
   }
   head.connect(mute).connect(gain).connect(pan).connect(analyser).connect(dest)
-  return { bus, mute, gain, pan, analyser, sends: new Map(), lanes: new Map(), dispose, automate, wet }
+  return { bus, mute, gain, pan, analyser, sends: new Map(), lanes: new Map(), dispose, automate, wet, live, lead: 0 }
 }
 
 // the envelope of one audio clip: fade in, fade out (linear, or equal power for crossfades), starting
@@ -327,6 +331,29 @@ export function pluginLead(ctx: BaseAudioContext, project: Project): number {
 /** the delay of the VST plugins on the master: every track starts that much earlier */
 function masterDelay(ctx: BaseAudioContext, project: Project): number {
   return (project.masterFx ?? []).filter((f) => f.type === 'vst' && f.on).reduce((a, f) => a + vstDelaySeconds(ctx, f), 0)
+}
+
+/** The settings of the built-in effects of a track: an automated one follows its lane (written again when the lane changed), any other
+ *  one the knob, at once. Before 1.0.250 the playback started anew for every change, 90 ms after the knob came to rest. */
+function followFx(s: Strip, t: Pick<Track, 'id' | 'fx' | 'automation'>, from: number, at: (beat: number) => number, now: number, until = Infinity, hand = true): void {
+  for (const f of t.fx ?? []) {
+    const ctl = s.live.get(f.id)
+    if (!ctl || f.type === 'vst') continue
+    for (const d of INSERT_PARAMS[f.type]) {
+      const key = `fx:${f.id}:${d.key}` as AutoParam
+      const lane = t.automation?.[key]
+      if (lane?.length && AUTOMATABLE[f.type]?.includes(d.key) && !(hand && isTouched(t.id, key))) {
+        if (s.lanes.get(key) === lane) continue
+        s.lanes.set(key, lane)
+        const a = s.automate.get(f.id), to = Math.min(until, Math.max(from, ...lane.map((p) => p.beat)))
+        a?.send(paramEvents(lane, d.key, from, to, (b) => Math.max(now, at(b) - s.lead) + a.before))
+        continue
+      }
+      const v = f.p[d.key] ?? d.def
+      if (s.lanes.delete(key) || (ctl.p[d.key] ?? d.def) !== v) ctl.set(d.key, v)
+    }
+    ctl.p = f.p
+  }
 }
 
 export function scheduleProject(
@@ -424,6 +451,8 @@ export function scheduleProject(
       strip.analyser.connect(send).connect(input)           // post fader, after pan
       strip.sends.set(rid, send)
     }
+    strip.lead = lookahead(track)
+    followFx(strip, track, fromBeat, T, when, until, live)
     if (track.type === 'group') continue
     const timbre = timbreOf(track)
     // the sound pack: a recorded instrument, dry, or with room around it when the track asks for it (into the same strip,
@@ -555,8 +584,7 @@ export function scheduleProject(
         continue
       }
       const ins = strip.automate.get(fp.fxId)
-      const isVst = (track.fx ?? []).find((f) => f.id === fp.fxId)?.type === 'vst'
-      if (ins) ins.send(paramEvents(points, isVst ? fp.index : fp.key, fromBeat, toBeat, (b) => Math.max(when + earliest, TT(b)) + ins.before))
+      if (ins && (track.fx ?? []).find((f) => f.id === fp.fxId)?.type === 'vst') ins.send(paramEvents(points, fp.index, fromBeat, toBeat, (b) => Math.max(when + earliest, TT(b)) + ins.before))
     }
     // note-offs before note-ons at the same moment: a repeated note is not cut by the end of the one before
     if (instrument) instrument.play(midi.sort((a, b) => a[0] - b[0] || ((a[1] & 0xf0) === 0x80 ? -1 : 1) - ((b[1] & 0xf0) === 0x80 ? -1 : 1)))
@@ -724,7 +752,8 @@ export function setRecordingClip(id: string | null): void {
 }
 
 // an insert in the signature: without the plugin's state and without the amount of the effect, which applyMix sets live
-const fxSig = (f: InsertFx): unknown => ({ ...f, wet: undefined, ...(f.vst ? { vst: { ...f.vst, state: undefined } } : {}) })
+// the settings of built-in effects are not in it: followFx moves them without a restart
+const fxSig = (f: InsertFx): unknown => ({ ...f, wet: undefined, paramNames: undefined, ...(f.type === 'vst' ? {} : { p: undefined }), ...(f.vst ? { vst: { ...f.vst, state: undefined } } : {}) })
 
 // written down once per state of the clips: a fader or a knob that is moved does not change them, and a song has thousands of notes
 const clipsWritten = new WeakMap<object, string>()
@@ -742,8 +771,8 @@ function structureSignature(p: Project): string {
     p.bpm, p.tempoMap ?? [], p.returns?.map((r) => [r.id, r.effect, r.decay, r.delayBeats, r.feedback]) ?? [],
     (p.masterFx ?? []).map(fxSig),
     p.tracks.map((t) => [
-      // the lanes of volume, pan and sends are not in here: applyMix writes a changed one without a restart
-      t.id, t.type, t.name, t.parentId ?? '', Object.entries(t.automation ?? {}).filter(([k]) => k.startsWith('fx:')),
+      // only the lanes of plugins are in here: applyMix writes a changed one of volume, pan, sends and built-in effects without a restart
+      t.id, t.type, t.name, t.parentId ?? '', Object.entries(t.automation ?? {}).filter(([k]) => k.startsWith('fx:') && !t.fx?.some((f) => f.type !== 'vst' && k.startsWith(`fx:${f.id}:`))),
       (p.returns ?? []).filter((r) => (t.sends?.[r.id] ?? 0) > 0 || hasAutomation(t, `send:${r.id}`)).map((r) => r.id), (t.fx ?? []).map(fxSig),
       t.instrument ? [t.instrument.id, t.instrument.on] : 0,
       clipsSignature(t.clips)
@@ -970,11 +999,13 @@ function applyMix(): void {
       s.mute.gain.setTargetAtTime(isAudible(t, project.tracks) ? 1 : 0, now, 0.012)
       for (const f of t.fx ?? []) s.wet.get(f.id)?.(f.wet ?? 1)
       const from = sched === current ? currentBeat() : pendingLoop!.beat
+      followFx(s, t, from, sched.at, now)
       follow(sched, s, t, 'volume', s.gain.gain, t.volume, from, now)
       follow(sched, s, t, 'pan', s.pan.pan, Math.max(-1, Math.min(1, t.pan)), from, now)
       for (const [rid, send] of s.sends) follow(sched, s, t, `send:${rid}`, send.gain, t.sends?.[rid] ?? 0, from, now)
     }
     for (const f of project.masterFx ?? []) sched.master?.wet.get(f.id)?.(f.wet ?? 1)
+    if (sched.master) followFx(sched.master, { id: '__master__', fx: project.masterFx }, 0, sched.at, now)
     for (const r of project.returns ?? []) {
       const s = sched.returns.get(r.id)
       if (!s) continue

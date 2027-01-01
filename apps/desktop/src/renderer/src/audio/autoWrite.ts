@@ -19,7 +19,11 @@ export const touchKey = (trackId: string, param: string): string => `${trackId}|
 export const isTouched = (trackId: string, param: string): boolean => !!useAutoWrite.getState().touched[touchKey(trackId, param)]
 export const toleranceOf = (param: AutoParam): number => { const [lo, hi] = rangeOf(param); return (hi - lo) * 0.006 }
 
-interface Pass { trackId: string; param: AutoParam; from: number; last: number; value: number; base: number; points: AutoPoint[]; at: number; name?: string; held?: boolean }
+// Record is on: what is moved meanwhile is recorded too, whatever the A button says (owner, 1.1.2027)
+const byRecord = (): boolean => useAutoWrite.getState().mode === 'off' && useAudioStore.getState().isRecording
+const modeNow = (): WriteMode => (byRecord() ? 'touch' : useAutoWrite.getState().mode)
+
+interface Pass { trackId: string; param: AutoParam; from: number; last: number; value: number; base: number; points: AutoPoint[]; at: number; name?: string; held?: boolean; heardOnly?: boolean; stays?: boolean }      // heardOnly: nothing is recorded, the lane only waits while the hand moves
 
 const RELEASE_MS = 350        // no movement for this long and no mouse button down: the control was let go
 const JUMP_BEATS = 4          // further ahead between two frames than playing can be: the playhead was moved
@@ -48,7 +52,10 @@ function commit(p: Pass, to: number): void {
   const st = useProjectStore.getState()
   const t = st.project.tracks.find((x) => x.id === p.trackId)
   if (!t || to <= p.from) return
-  const points = replacePart(t.automation?.[p.param], p.points, p.from, to, p.base, toleranceOf(p.param))
+  const old = t.automation?.[p.param]
+  let points = replacePart(old, p.points, p.from, to, p.base, toleranceOf(p.param))
+  // recorded with Record: where no curve goes on behind it, the value stays where the knob was left, it does not jump back
+  if (p.stays && !old?.some((q) => q.beat > to)) points = [...points.filter((q) => q.beat < to - 1e-6), { beat: to, value: p.value }]
   const lanes = t.autoLanes ?? (t.showAutomation ? [t.showAutomation] : [])
   const patch: Partial<Track> = { automation: { ...(t.automation ?? {}), [p.param]: points }, autoLanes: lanes.includes(p.param) ? lanes : [...lanes, p.param], showAutomation: null }
   const fx = /^fx:([^:]+):(.+)$/.exec(p.param)
@@ -70,7 +77,7 @@ function end(key: string, to: number): void {
   const p = passes.get(key)
   if (!p) return
   passes.delete(key)
-  commit(p, to)
+  if (!p.heardOnly) commit(p, to)
 }
 
 function endAll(): void {
@@ -80,9 +87,9 @@ function endAll(): void {
 }
 
 function changed(project: Project, before: Project): void {
-  const { mode } = useAutoWrite.getState()
+  const mode = modeNow()
   const audio = useAudioStore.getState()
-  if (writing || mode === 'off' || !audio.isPlaying || project.id !== before.id) return
+  if (writing || !audio.isPlaying || project.id !== before.id) return
   const beat = audio.currentBeat
   let started = false
   for (const t of project.tracks) {
@@ -92,7 +99,8 @@ function changed(project: Project, before: Project): void {
     for (const [param, value] of automatableValues(t)) {
       const prev = was.get(param) ?? (param.startsWith('send:') ? 0 : undefined)
       if (prev === undefined || Math.abs(prev - value) < 1e-9) continue
-      if (write(t.id, param, beat, value, prev)) started = true
+      if (mode === 'off' && !t.automation?.[param]?.length) continue          // no lane: the value is heard as it is
+      if (write(t.id, param, beat, value, prev)) { started = true; Object.assign(passes.get(touchKey(t.id, param))!, { heardOnly: mode === 'off', stays: byRecord() }) }
     }
   }
   if (started) showTouched()
@@ -116,7 +124,7 @@ const MANY = 6                // so many knobs at once is a preset that was load
 
 /** knobs of a plugin of the Studio were moved in its window (or by a MIDI controller) */
 export function pluginMoved(fxId: string, params: Array<{ i: number; name: string; value: number; held: boolean }>): void {
-  const { mode } = useAutoWrite.getState()
+  const mode = modeNow()
   const audio = useAudioStore.getState()
   if (mode === 'off' || !audio.isPlaying || params.length >= MANY) return
   const t = useProjectStore.getState().project.tracks.find((x) => x.instrument?.id === fxId || x.fx?.some((f) => f.id === fxId))
@@ -128,14 +136,14 @@ export function pluginMoved(fxId: string, params: Array<{ i: number; name: strin
     if (p && Math.abs(p.value - q.value) < 1e-6) { p.held = q.held; continue }       // let go, or held still
     if (write(t.id, param, audio.currentBeat, q.value, q.value)) started = true
     const now = passes.get(touchKey(t.id, param))!
-    now.name = q.name; now.held = q.held
+    now.name = q.name; now.held = q.held; now.stays = byRecord()
   }
   if (started) showTouched()
 }
 
 function moved(beat: number): void {
   if (!passes.size) return
-  const { mode } = useAutoWrite.getState()
+  const mode = modeNow()
   let any = false
   for (const [key, p] of [...passes]) {
     if (beat < p.last - 0.05 || beat > p.last + JUMP_BEATS) {     // the loop starts again, or the playhead was moved
@@ -148,7 +156,7 @@ function moved(beat: number): void {
       continue
     }
     p.last = Math.max(p.last, beat)
-    if (mode === 'touch' && !pointerDown && !p.held && Date.now() - p.at > RELEASE_MS) { end(key, beat); any = true }
+    if (mode !== 'latch' && !pointerDown && !p.held && Date.now() - p.at > RELEASE_MS) { end(key, beat); any = true }
   }
   if (any) showTouched()
 }
@@ -181,9 +189,10 @@ export function useMixNow(t: Track | undefined): { value: (param: AutoParam, own
   const beat = useAudioStore((s) => (auto ? s.currentBeat : 0))
   const playing = useAudioStore((s) => (auto ? s.isPlaying : false))
   const mode = useAutoWrite((s) => s.mode)
+  const rec = useAudioStore((s) => s.isRecording)
   const touched = useAutoWrite((s) => s.touched)
   return {
     value: (param, own) => (lanes?.[param]?.length && !touched[touchKey(t!.id, param)] ? valueAt(lanes[param], beat, own) : own),
-    locked: (param) => !!lanes?.[param]?.length && !(playing && mode !== 'off')
+    locked: (param) => !!lanes?.[param]?.length && !(playing && (mode !== 'off' || rec))
   }
 }

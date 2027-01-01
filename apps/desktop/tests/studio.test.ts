@@ -1544,6 +1544,20 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
     play(0); at(10); st().updateTrack(id, { volume: 0.4 }); at(10.5); const t0 = now(); Date.now = () => t0 + 1000; at(11); Date.now = now
     check('automation recording (touch): letting go ends it, the lane goes on', near(valueAt(track().automation?.volume, 10.8, 0), 0.4) && near(valueAt(track().automation?.volume, 11.5, 0), 0.8), JSON.stringify(track().automation?.volume))
     stopIt(); useAutoWrite.setState({ mode: 'off' })
+    // Record is on: moved controls are recorded without the A button; a new curve stays where the knob was left, an old one goes on
+    const gone = (to: number): void => { const t1 = now(); Date.now = () => t1 + 1000; at(to); Date.now = now }
+    const rec = (on: boolean): void => useAudioStore.setState({ isRecording: on })
+    st().updateTrack(id, { volume: 0.8, automation: {} })
+    play(0); rec(true); at(2); st().updateTrack(id, { volume: 0.5 }); at(3); st().updateTrack(id, { volume: 0.3 }); gone(4); rec(false); stopIt()
+    const made = track().automation?.volume
+    check('Record makes a curve, and it stays where the knob was left', near(valueAt(made, 1, 0), 0.8) && near(valueAt(made, 3.5, 0), 0.3) && near(valueAt(made, 20, 0), 0.3), JSON.stringify(made))
+    st().updateTrack(id, { volume: 0.8, automation: { volume: [{ beat: 0, value: 0.6 }, { beat: 16, value: 0.6 }] } })
+    play(0); rec(true); at(5); st().updateTrack(id, { volume: 0.2 }); gone(6); rec(false); stopIt()
+    const mended = track().automation?.volume
+    check('Record corrects a curve only where the knob moved', near(valueAt(mended, 4, 0), 0.6) && near(valueAt(mended, 5.5, 0), 0.2) && near(valueAt(mended, 10, 0), 0.6), JSON.stringify(mended))
+    play(0); at(8); st().updateTrack(id, { volume: 0.1 }); const heard = !!useAutoWrite.getState().touched[`${id}|volume`]; gone(9)
+    check('without Record a knob is heard and the curve stays as it is', heard && track().automation?.volume === mended && !Object.keys(useAutoWrite.getState().touched).length)
+    stopIt()
     st().removeTrack(id)
   }
 {

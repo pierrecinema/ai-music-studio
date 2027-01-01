@@ -430,7 +430,8 @@ export function FxLane({ track, onSet, sticky = true }: { track: Track; onSet?: 
 
 // the settings of a built-in effect that can be automated, as entries of the parameter picker (value 0..1)
 export function builtinParams(fx: InsertFx): VstParam[] {
-  return (AUTOMATABLE[fx.type] ?? []).map((key) => {
+  const shown = shownParams(fx).map((d) => d.key)                   // the stereo widener: only the settings of its method
+  return (AUTOMATABLE[fx.type] ?? []).filter((key) => shown.includes(key)).map((key) => {
     const d = INSERT_PARAMS[fx.type].find((x) => x.key === key)!
     const v = fx.p[key] ?? d.def
     return { i: key as unknown as number, name: tr(d.label), value: Math.max(0, Math.min(1, toUnit(fx.type, key, v))), text: `${v}`, label: d.unit ?? '', steps: 0 }

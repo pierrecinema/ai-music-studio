@@ -3,6 +3,13 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.250
+
+- **Built-in effects in real time.** Turning a knob of a built-in effect (EQ, compressor, filter, delay, reverb, limiter, saturation, stereo and all mastering units) is heard at once while the song plays, with the mouse and with a MIDI controller. Before, the playback started anew after every change, and you heard it only when the knob came to rest.
+- **Record corrects and makes curves.** While the **Record** button is on and the song plays, every fader and knob you move is recorded: an existing automation curve is corrected exactly where you moved it, and where there is none, a new one is made. The **A** button still records automation without recording sound or notes.
+- **Hear the knob although there is a curve.** Without recording, a MIDI knob now takes over while you turn it; then the curve goes on unchanged.
+- **More settings can be automated:** nearly every setting of the built-in effects can have a curve now, also those of the mastering units, and the export follows them. Curves of effects on group tracks work too.
+
 ## 1.0.249
 
 - **Fixed: MIDI knobs follow your hand.** A knob or fader of a MIDI controller that was linked to a track (Ctrl+M) moved the volume seconds too late and unevenly, above all in projects with many tracks and notes. It now follows almost at once, also while the song plays. The same goes for pan, sends, master, tempo and plugin settings.

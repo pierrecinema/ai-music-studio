@@ -248,7 +248,7 @@ export function TopBar(): React.ReactElement {
 
         {/* Automation recording: off, touch, latch */}
         <button className={`tb-btn${write !== 'off' ? ' record active' : ''}`} data-autowrite={write} onClick={() => nextWriteMode()}
-          title={write === 'off' ? tr('Record automation: off. Click for Touch') : write === 'touch' ? tr('Touch: while the song plays, moving a fader or knob is recorded as long as you move or hold it. Click for Latch')
+          title={write === 'off' ? tr('Record automation: off. Click for Touch. While the Record button is on, moved knobs and faders are always recorded') : write === 'touch' ? tr('Touch: while the song plays, moving a fader or knob is recorded as long as you move or hold it. Click for Latch')
             : tr('Latch: recorded from the first movement until you stop. Click to switch off')}
           style={{ fontSize: 10, fontWeight: 700, width: write === 'off' ? undefined : 'auto', padding: write === 'off' ? undefined : '0 7px' }}>
           {write === 'off' ? 'A' : write === 'touch' ? 'A · Touch' : 'A · Latch'}

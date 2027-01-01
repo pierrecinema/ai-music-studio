@@ -3,12 +3,11 @@ import { checkLyrics, fillPart, isRap, writeAs, type LyricHint } from '../../lib
 import { autoStructure } from '../../lib/lyrics'
 import { tr, trf } from '../../i18n/tr'
 
-/** One line under the lyrics: fine, or how many hints; a click opens them. Every hint shows its line, most can be put right with one click. */
+/** Under the lyrics: fine, or the hints, all seen at once. Every hint shows its line, most can be put right with one click. */
 export default function LyricCheck({ lyrics, prompt, language, seconds, onLyrics, onSeconds, field }: {
   lyrics: string; prompt: string; language: string; seconds: number | null
   onLyrics: (v: string) => void; onSeconds: (s: number) => void; field: React.RefObject<HTMLTextAreaElement>
 }): React.ReactElement | null {
-  const [open, setOpen] = useState(false)
   const [done, setDone] = useState<string[]>([])            // hints the user does not want to see again
   const key = (h: LyricHint): string => h.kind === 'say' ? `say ${h.word.toLowerCase()}` : 'line' in h ? `${h.kind} ${lyrics.split('\n')[h.line]}` : h.kind
   const hints = useMemo(() => checkLyrics(lyrics, { seconds, language, rap: isRap(prompt, lyrics) }), [lyrics, prompt, language, seconds])
@@ -46,28 +45,24 @@ export default function LyricCheck({ lyrics, prompt, language, seconds, onLyrics
     return []
   }
   const chip: React.CSSProperties = { fontSize: 10.5, padding: '1px 8px', whiteSpace: 'nowrap' }
-  return (
-    <div style={{ borderTop: '1px solid var(--border-subtle)', background: 'var(--bg-secondary)', flexShrink: 0, fontSize: 11 }}>
-      <button onClick={() => setOpen(!open)} disabled={!hints.length} aria-expanded={open && !!hints.length}
-        title={tr('Checks before the song is made: does the text fit the length, parts without words, very long lines and words that may be sung wrong. These are only hints.')}
-        style={{ display: 'flex', gap: 6, width: '100%', padding: '5px 14px', border: 'none', background: 'none', textAlign: 'left', fontSize: 11, cursor: hints.length ? 'pointer' : 'default', color: hints.length ? 'var(--yellow)' : 'var(--text-muted)' }}>
-        <span>{hints.length ? (open ? '▾' : '▸') : '✓'}</span>
-        <span>{tr('Lyrics check')}: {!hints.length ? tr('all fine') : hints.length === 1 ? tr('1 hint') : trf('{n} hints', { n: hints.length })}</span>
-      </button>
-      {open && hints.length > 0 && (
-        <div style={{ maxHeight: 150, overflowY: 'auto', padding: '0 14px 6px', display: 'grid', gap: 4 }}>
-          {hints.map((h) => (
-            <div key={key(h)} style={{ display: 'flex', alignItems: 'flex-start', gap: 6, color: 'var(--text-secondary)' }}>
-              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-              {'line' in h && <button className="btn btn-ghost" style={chip} title={tr('Show this line')} onClick={() => show(h.line)}>{trf('Line {n}', { n: h.line + 1 })}</button>}
-              <span>{text(h)}</span>
-              {fixes(h).map((f) => <button key={f.label} className="btn btn-ghost" style={{ ...chip, color: 'var(--accent-light)' }} onClick={f.run}>{f.label}</button>)}
-              </div>
-              <button className="btn btn-ghost" style={chip} title={tr('Hide this hint')} aria-label={tr('Hide this hint')} onClick={() => setDone((d) => [...d, key(h)])}>×</button>
-            </div>
-          ))}
+  const row = (h: LyricHint, strong = false): React.ReactElement => (
+      <div key={key(h)} style={{ display: 'flex', alignItems: 'flex-start', gap: 6, color: strong ? 'var(--yellow)' : 'var(--text-secondary)' }}>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+        {'line' in h && <button className="btn btn-ghost" style={chip} title={tr('Show this line')} onClick={() => show(h.line)}>{trf('Line {n}', { n: h.line + 1 })}</button>}
+        <span>{text(h)}</span>
+        {fixes(h).map((f) => <button key={f.label} className="btn btn-ghost" style={{ ...chip, color: 'var(--accent-light)' }} onClick={f.run}>{f.label}</button>)}
         </div>
-      )}
+        <button className="btn btn-ghost" style={chip} title={tr('Hide this hint')} aria-label={tr('Hide this hint')} onClick={() => setDone((d) => [...d, key(h)])}>×</button>
+      </div>
+  )
+  return (
+    <div style={{ borderTop: '1px solid var(--border-subtle)', background: 'var(--bg-secondary)', flexShrink: 0, fontSize: 11, padding: '5px 14px' }}>
+      <div title={tr('Checks before the song is made: does the text fit the length, parts without words, very long lines and words that may be sung wrong. These are only hints.')}
+        style={{ color: hints.length ? 'var(--yellow)' : 'var(--text-muted)' }}>
+        {hints.length ? '⚠' : '✓'} {tr('Lyrics check')}: {!hints.length ? tr('all fine') : hints.length === 1 ? tr('1 hint') : trf('{n} hints', { n: hints.length })}
+      </div>
+      {/* seen at once, nothing to open: five hints, the rest by scrolling, so that the lyrics keep their room (owner, 1.1.2027) */}
+      {hints.length > 0 && <div role="status" style={{ maxHeight: 122, overflowY: 'auto', marginTop: 4, display: 'grid', gap: 4 }}>{hints.map((h) => row(h, h.kind === 'long'))}</div>}
     </div>
   )
 }

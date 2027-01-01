@@ -3,6 +3,10 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.239
+
+- **Lyrics check:** the hints are now shown at once below the lyrics, with their buttons: up to five, more by scrolling; the warning about too much text comes first. Before, they were hidden until you opened them.
+
 ## 1.0.238
 
 - **Duets with your own voices, parts for both:** the man and the woman now sing an octave apart, each in their own range. Before, both got the same height and melted into one voice, so only the woman was heard.

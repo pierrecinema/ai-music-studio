@@ -238,10 +238,18 @@ index 3108b54..857b5c3 100644
  //
  // Responsibilities split between caller and helper:
 diff --git a/src/dit-graph.h b/src/dit-graph.h
-index 39c1db9..2cb9396 100644
+index 39c1db9..1ad6138 100644
 --- a/src/dit-graph.h
 +++ b/src/dit-graph.h
-@@ -116,6 +116,13 @@ static struct ggml_tensor * dit_ggml_build_temb(struct ggml_context * ctx,
+@@ -10,6 +10,7 @@
+ 
+ #include "dit.h"
+ 
++#include <algorithm>
+ #include <cmath>
+ 
+ // Helper: ensure tensor is f32 (cast if bf16/f16)
+@@ -116,6 +117,13 @@ static struct ggml_tensor * dit_ggml_build_temb(struct ggml_context * ctx,
      return temb;  // [H] (used for output adaln)
  }
  
@@ -255,7 +263,7 @@ index 39c1db9..2cb9396 100644
  // F32 manual attention (fallback when flash_attn_ext is not available or imprecise).
  // Q: [D, S, Nh], K: [D, S_kv, Nkv], V: [D, S_kv, Nkv]
  // mask: [S_kv, S] F16 or NULL, scale: 1/sqrt(D)
-@@ -126,10 +133,25 @@ static struct ggml_tensor * dit_attn_f32(struct ggml_context * ctx,
+@@ -126,13 +134,64 @@ static struct ggml_tensor * dit_attn_f32(struct ggml_context * ctx,
                                           struct ggml_tensor *  v,
                                           struct ggml_tensor *  mask,
                                           float                 scale) {
@@ -285,6 +293,55 @@ index 39c1db9..2cb9396 100644
      return ggml_cont(ctx, ggml_permute(ctx, out, 0, 2, 1, 3));
  }
  
++// Sliding window attention, for the layers that only look `win` positions to both sides: every block of queries meets only the keys it can
++// see, not the whole song. The same result as with the mask over all keys, which are weighted with zero there. 225 s have 2810 positions:
++// 512 keys per query instead of 2810.
++static struct ggml_tensor * dit_attn_window_f32(struct ggml_context * ctx,
++                                                struct ggml_tensor *  q,     // [D, S, Nh]
++                                                struct ggml_tensor *  k,     // [D, S, Nkv]
++                                                struct ggml_tensor *  v,     // [D, S, Nkv]
++                                                struct ggml_tensor *  mask,  // [S, S] F16
++                                                float                 scale,
++                                                int64_t               win) {
++    const int64_t        S    = q->ne[1];
++    // Multiples of 128, so that every view starts at a multiple of 256 bytes; at most 16 blocks, the graph has room for 8192 nodes.
++    const int64_t        step = (std::max)((int64_t) 256, ((S + 15) / 16 + 127) / 128 * 128);
++    const int64_t        side = (win + 127) / 128 * 128;
++    struct ggml_tensor * out  = NULL;
++    for (int64_t at = 0; at < S; at += step) {
++        const int64_t n  = (std::min)(step, S - at);
++        const int64_t lo = (std::max)((int64_t) 0, at - side);
++        const int64_t m  = (std::min)(S, at + n + side) - lo;
++        struct ggml_tensor * qs = ggml_view_3d(ctx, q, q->ne[0], n, q->ne[2], q->nb[1], q->nb[2], at * q->nb[1]);
++        struct ggml_tensor * ks = ggml_view_3d(ctx, k, k->ne[0], m, k->ne[2], k->nb[1], k->nb[2], lo * k->nb[1]);
++        struct ggml_tensor * vs = ggml_view_3d(ctx, v, v->ne[0], m, v->ne[2], v->nb[1], v->nb[2], lo * v->nb[1]);
++        struct ggml_tensor * ms = ggml_cont(ctx, ggml_view_2d(ctx, mask, m, n, mask->nb[1], at * mask->nb[1] + lo * mask->nb[0]));
++        struct ggml_tensor * scores = ggml_soft_max_ext(ctx, ggml_mul_mat(ctx, ks, qs), ms, scale, 0.0f);
++        struct ggml_tensor * part   = ggml_mul_mat(ctx, ggml_cont(ctx, ggml_transpose(ctx, vs)), scores);
++        out                         = out == NULL ? part : ggml_concat(ctx, out, part, 1);
++    }
++    return ggml_cont(ctx, ggml_permute(ctx, out, 0, 2, 1, 3));
++}
++
++// DIT_WINDOW=0 in the environment: the layers with a sliding window compute the whole song, as before build 5.
++static bool dit_window() {
++    const char * e = getenv("DIT_WINDOW");
++    return !(e && *e == '0');
++}
++
+ // Build self-attention sub-graph for a single layer.
+ // norm_sa: [H, S, N] pre-normalized + AdaLN-modulated hidden state
+ // Returns: output [H, S, N] (self-attention output, NOT added to residual yet)
+@@ -224,7 +283,9 @@ static struct ggml_tensor * dit_ggml_build_self_attn(
+         }
+     }
+ 
++    const bool           window = !m->use_flash_attn && mask && N == 1 && c.sliding_window > 0 && S > 4 * c.sliding_window && dit_window();
+     struct ggml_tensor * attn = m->use_flash_attn ? ggml_flash_attn_ext(ctx, q, k, v, mask, scale, 0.0f, 0.0f) :
++                                                    window ? dit_attn_window_f32(ctx, q, k, v, mask, scale, c.sliding_window) :
+                                                     dit_attn_f32(ctx, q, k, v, mask, scale);
+     if (m->use_flash_attn) {
+         ggml_prec_set_acc(attn, GGML_PREC_F32);
 diff --git a/src/dit-sampler.h b/src/dit-sampler.h
 index 15f32a2..20f3e73 100644
 --- a/src/dit-sampler.h

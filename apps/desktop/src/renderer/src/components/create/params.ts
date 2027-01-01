@@ -29,7 +29,7 @@ export interface MusicParams {
   remixVocals: 'keep' | 'sing' | 'none'   // the Remix page: what happens with the singing of the song
   remixPitch: number                       // the original vocals this many semitones higher or lower
   remixVoice: number                       // the original vocals this many dB louder or quieter than the app would set them
-  remixFree: boolean                       // the new music goes its own way more than it follows the song
+  remixFreedom: number                     // how far the new music goes from the song: 0 close, 1 more, 2 much (only its chords), 3 new chords too
   remixPower: number                       // how hard the remix is: 0 relaxed … 100 peak time
   remixBpm: string                         // '' = the tempo of the song
   remixSeconds: string                     // '' = as long as the song
@@ -113,7 +113,7 @@ export const DEFAULT_PARAMS: MusicParams = {
   remixVocals: 'keep',
   remixPitch: 0,
   remixVoice: 0,
-  remixFree: false,
+  remixFreedom: 0,
   remixPower: 60,
   remixBpm: '',
   remixSeconds: '',
@@ -208,6 +208,7 @@ export function paramsFromSettings(settings: Record<string, unknown>, song: { pr
     const v = settings[k]
     if (v !== undefined && v !== null && typeof v === typeof (DEFAULT_PARAMS as unknown as Record<string, unknown>)[k]) out[k] = v
   }
+  if (settings.remixFree === true && settings.remixFreedom === undefined) out.remixFreedom = 1       // a song of 1.0.246
   const p = out as unknown as MusicParams
   p.selectedLoras = typeof settings.selectedLoras === 'object' && settings.selectedLoras ? settings.selectedLoras as Record<string, number> : {}
   p.loraLayers = { ...DEFAULT_PARAMS.loraLayers, ...(typeof settings.loraLayers === 'object' && settings.loraLayers ? settings.loraLayers as Record<LayerKey, number> : {}) }
@@ -232,7 +233,7 @@ export function remixRequest(p: MusicParams): Record<string, unknown> {
   if (p.engine === 'ace-step') return { ...body, instrumental: p.remixVocals === 'none' }
   return {
     ...body, ui_settings: { ...settingsOf(p), remix: true }, source_task: 'cover', remix_vocals: p.remixVocals, remix_pitch: p.remixVocals === 'keep' ? p.remixPitch : 0, instrumental: p.remixVocals !== 'sing',
-    remix_power: p.remixPower, remix_free: p.remixFree, remix_voice: p.remixVocals === 'keep' ? p.remixVoice : 0,
+    remix_power: p.remixPower, remix_freedom: p.remixFreedom, remix_voice: p.remixVocals === 'keep' ? p.remixVoice : 0,
     lyrics: p.remixVocals === 'sing' ? p.lyrics : '', bpm: int(p.remixBpm, 60, 200), duration: int(p.remixSeconds, 15, 600), key: null,
     singer_voice: p.remixVocals === 'sing' ? p.singerVoice ?? '' : '', singer_voices: [],
     singer_parts: p.remixVocals === 'sing' ? whoSings(p) : []

@@ -967,7 +967,8 @@ check('plugins: null and nameless entries are left out', cleanPlugins([null, { i
   check('remix: the preview is a wave form with drops louder than the intro', look.length === 900 && look.every((v) => v >= 0 && v <= 1) && loudness(300, 420) > 1.5 * loudness(0, 60) && new Set(look.slice(300, 340)).size > 1)
   check('remix: the preview has parts for every length', [16, 32, 60, 72, 96, 160].every((n) => remixForm(n).reduce((s, [, b]) => s + b, 0) === n) && previewWave([], 0, 0, 60, 120).length === 0)
   check('remix: the volume goes along with the original vocals only', remixRequest({ ...club, remixVoice: -4 }).remix_voice === -4 && remixRequest({ ...club, remixVoice: -4, remixVocals: 'none' }).remix_voice === 0)
-  check('remix: how close to the song', remixRequest(club).remix_free === false && remixRequest({ ...club, remixFree: true }).remix_free === true)
+  check('remix: how close to the song', remixRequest(club).remix_freedom === 0 && remixRequest({ ...club, remixFreedom: 3 }).remix_freedom === 3)
+  check('remix: a song of 1.0.246 keeps its freedom', paramsFromSettings({ remixFree: true }, {}).remixFreedom === 1 && paramsFromSettings({ remixFree: false }, {}).remixFreedom === 0)
   check('remix: the power goes along', remixRequest({ ...club, remixPower: 85 }).remix_power === 85)
   const book: Record<string, string> = { 'loading {a} of {b} MB': '{a} von {b} MB geladen', plain: 'einfach' }
   const inGerman = (t: string): string => numberedLine((k) => book[k] ?? k, (k, v) => (book[k] ?? k).replace(/\{(\w)\}/g, (_, n: string) => String(v[n])), t)

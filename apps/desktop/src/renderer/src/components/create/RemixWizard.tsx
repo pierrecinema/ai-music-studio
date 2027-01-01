@@ -17,8 +17,8 @@ interface Props {
   onLevel: (v: number) => void
   power: number                  // 0 relaxed … 100 peak time
   onPower: (v: number) => void
-  free: boolean                  // the new music follows the song less
-  onFree: (v: boolean) => void
+  freedom: number                // 0 close to the song … 3 new chords too
+  onFreedom: (v: number) => void
   strength: number
   onStrength: (v: number) => void
   engineName: string
@@ -53,6 +53,14 @@ const warn: React.CSSProperties = { fontSize: 11.5, color: 'var(--yellow)', line
 const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
 
 const VOICES: Record<string, string> = { low: 'Low voice', high: 'High voice', voice: 'With vocals', none: 'No vocals' }
+
+// how far the new music goes from the song (params.ts, remixFreedom), and what that means
+const FREEDOM: [string, string][] = [
+  ['Closer to the song', 'The new music follows the melody and the chords of the song.'],
+  ['More freedom', 'The new music goes its own way more. The vocals may fit it a little less.'],
+  ['Much freedom', 'Only the chords of the song stay, everything else is new. The vocals may fit less well in places.'],
+  ['Mega much freedom', 'New chords too, chosen to fit the vocals. Sounds least like the original, and the vocals may be off in places.']
+]
 
 const known = new Map<string, SongFacts>()       // a song is listened to once, also when the page is left in between
 
@@ -238,11 +246,11 @@ export function RemixWizard(p: Props): React.ReactElement {
               <div role="group" aria-label={tr('How close to the song')} style={{ ...box, display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <b style={{ fontSize: 13 }}>{tr('How close to the song')}</b>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {([false, true] as const).map((v) => (
-                    <button key={String(v)} className={`btn ${p.free === v ? 'btn-primary' : 'btn-ghost'}`} style={{ flex: '1 1 100px', justifyContent: 'center' }} aria-pressed={p.free === v} onClick={() => p.onFree(v)}>{v ? tr('More freedom') : tr('Closer to the song')}</button>
+                  {FREEDOM.map(([name], v) => (
+                    <button key={name} className={`btn ${p.freedom === v ? 'btn-primary' : 'btn-ghost'}`} style={{ flex: '1 1 40%', justifyContent: 'center' }} aria-pressed={p.freedom === v} onClick={() => p.onFreedom(v)}>{tr(name)}</button>
                   ))}
                 </div>
-                <span style={hint}>{p.free ? tr('The new music goes its own way more. The vocals may fit it a little less.') : tr('The new music follows the melody and the chords of the song.')}</span>
+                <span style={hint}>{tr((FREEDOM[p.freedom] ?? FREEDOM[0])[1])}</span>
               </div>
             )}
           {!p.plainOnly && p.vocals !== 'sing' && (

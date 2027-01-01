@@ -258,3 +258,64 @@ def test_a_faint_kick_is_taken_out_before_the_kick_of_the_app_joins():
     own = club_drums.render("house", 126.0, [True] * 8, sr, "Kick")[0]
     strike = lambda x: np.sqrt(np.mean([np.mean(club_drums._band(x.mean(1), sr, 35, 400)[int(k * beat * sr):int((k * beat + 0.05) * sr)] ** 2) for k in range(1, 30)]))  # noqa: E731
     assert strike(cr.without_kick(own, sr)) < 0.3 * strike(own)
+
+
+def test_the_bass_goes_out_before_the_drop_and_comes_back_with_it():
+    from services import club_arrange as ca
+    sr, tempo = 22050, 120.0
+    bar, parts, at = 240 / tempo, [], 0
+    for part, bars in (("intro", 4), ("verse", 4), ("build", 4), ("drop", 4), ("break", 4), ("build", 4), ("drop", 4)):
+        parts.append({"part": part, "at": at, "bars": bars, "song": [0]})
+        at += bars
+    t = np.arange(int(at * bar * sr)) / sr
+    bass, high = (np.repeat((0.3 * np.sin(2 * np.pi * f * t))[:, None], 2, 1).astype(np.float32) for f in (55, 2000))
+    low, top = ca.contrast([bass, high], sr, bar, parts)
+    level = lambda x, b: float(np.sqrt(np.mean(x[int((b + 0.1) * bar * sr):int((b + 0.6) * bar * sr)] ** 2)) / (0.3 / np.sqrt(2)))  # noqa: E731
+    assert level(low, 1) < 0.15 and level(low, 3) == pytest.approx(1, abs=0.02)            # the second half of the intro has its bass
+    assert max(level(low, b) for b in (8, 11, 16, 19, 20, 23)) < 0.15                     # build-ups and the break
+    assert all(level(x, b) == pytest.approx(1, abs=0.02) for x in (low, top) for b in (12, 15, 24, 27))      # the drops stay as they are
+    assert level(top, 17) == pytest.approx(0.79, abs=0.03)                                # what is above the bass plays on in the break
+    assert np.abs(top[int(11.8 * bar * sr):int(11.98 * bar * sr)]).max() < 0.09            # nearly silent just before the drop
+    both = ca.contrast([bass + high], sr, bar, parts)[0]
+    assert np.allclose(both, low + top, atol=1e-4)                                         # the tracks for the Studio still add up
+
+
+def test_only_styles_with_a_drop_get_the_contrast():
+    assert [cr.is_calm(s) for s in ("tech house, dark", "lofi hip hop", "disco", "hard techno")] == [False, True, True, False]
+
+
+def test_new_chords_fit_what_is_sung():
+    pytest.importorskip("librosa")
+    from services import club_arrange as ca
+    sr, bar = 22050, 2.0
+    t = np.arange(int(8 * bar * sr)) / sr
+    tune = [293.66, 392.0, 466.16, 261.63] * 2                               # D, G, A#, C: one held note per bar
+    voice = np.concatenate([0.4 * np.sin(2 * np.pi * f * t[: int(bar * sr)]) for f in tune]).astype(np.float32)[:, None].repeat(2, 1)
+    sung = ca.sung_notes(voice, sr, bar, 8)
+    assert sung.argmax(1).tolist() == [2, 7, 10, 0] * 2
+    assert [root for root, _ in ca.new_chords("D minor", sung)] == [2, 7, 10, 0]           # i iv VI VII
+    assert ca.new_chords(None, sung) is None and ca.new_chords("C major", sung)[0][1]
+    assert not ca.sung_notes(np.zeros((sr, 2), np.float32), sr, bar, 2).any()              # nobody sings
+    y = ca.chord_sketch(ca.new_chords("D minor", sung), sr, bar, [{"part": "verse", "at": 0, "bars": 4}, {"part": "drop", "at": 4, "bars": 4}])
+    assert len(y) == int(8 * bar * sr) and np.isfinite(y).all() and y[len(y) // 2:].std() > y[: len(y) // 2].std() > 0
+
+
+@pytest.mark.parametrize("freedom,key,got", [(1, "A minor", None), (2, "A minor", 2), (3, "A minor", 3), (3, None, 2)])
+def test_a_free_remix_hears_only_chords(tmp_path, monkeypatch, freedom, key, got):
+    sf = pytest.importorskip("soundfile")
+    pytest.importorskip("librosa")
+    from services import club_arrange as ca
+    monkeypatch.setattr(cr, "key_name", lambda m, sr, v=None: key)
+    monkeypatch.setattr(ca, "notes", lambda x, sr: (0.3, np.ones(12)))
+    path, plain = _song(tmp_path)
+
+    def stems(p, report):                                                  # the song of the other tests has no chords, only a kick
+        voice, music, sr = plain(p, report)
+        t = np.arange(len(music)) / sr
+        return voice, music + 0.05 * sum(np.sin(2 * np.pi * f * t) for f in (440, 523.25, 659.26)).astype(np.float32)[:, None], sr
+    plan = lambda f, name: cr.prepare(path, "keep", 126, 60, str(tmp_path / name), stems=stems, grid={"bpm": 120.0, "downbeat": 0.0, "steady": True}, style="techno", freedom=f)  # noqa: E731
+    free, close = plan(freedom, "a.wav"), plan(0, "b.wav")
+    a, b = sf.read(free["heard"])[0], sf.read(close["heard"])[0]
+    assert free.get("freedom") == got and "freedom" not in close and a.shape == b.shape
+    assert np.allclose(a, b) == (got is None) and a.std() > 0.01
+    assert cr.closeness(freedom, free.get("freedom", 0)) == (cr.FREEST if got == 3 else cr.FREER)

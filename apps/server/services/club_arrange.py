@@ -159,6 +159,67 @@ def chords(music: np.ndarray, sr: int, bar: float, plan: list[dict]) -> np.ndarr
     return np.pad(y, ((0, max(0, total - len(y))), (0, 0)))[:total]
 
 
+LOOPS = {"minor": ("i iv VI VII", "iv VI i VII", "VI VII i i", "i VI iv v", "i VI III VII", "VI i VII iv", "i v VI VII", "i VII VI VII", "i III VII VI", "VI III VII i"),
+         "major": ("I V vi IV", "vi IV I V", "I vi IV V", "IV V I I", "I IV vi V", "IV I V vi", "I iii IV V", "ii V I vi", "I V IV V", "vi iii IV V")}
+TRIADS = {"i": (0, 3, 7), "III": (3, 7, 10), "iv": (5, 8, 0), "v": (7, 10, 2), "VI": (8, 0, 3), "VII": (10, 2, 5),
+          "I": (0, 4, 7), "ii": (2, 5, 9), "iii": (4, 7, 11), "IV": (5, 9, 0), "V": (7, 11, 2), "vi": (9, 0, 4)}
+
+
+def sung_notes(voice: np.ndarray, sr: int, bar: float, bars: int) -> np.ndarray:
+    """(bars, 12): how much of each of the twelve notes is sung in every bar. Zeros where nobody sings"""
+    import librosa
+    y = librosa.resample(voice.mean(1).astype(np.float32), orig_sr=sr, target_sr=16000)
+    out = np.zeros((bars, 12))
+    if len(y) < 4096 or not np.abs(y).max():
+        return out
+    f0 = librosa.yin(y, fmin=75, fmax=800, sr=16000, frame_length=2048, hop_length=512)
+    loud = librosa.feature.rms(y=y, frame_length=2048, hop_length=512)[0][: len(f0)]
+    midi = librosa.hz_to_midi(f0[: len(loud)])
+    calm = np.abs(np.diff(midi, append=midi[-1])) < 0.5                     # a held note, not a consonant or a slide
+    for k in np.flatnonzero(calm & (loud > 0.1 * np.percentile(loud, 95))):
+        b = int(k * 512 / 16000 / bar)
+        if b < bars:
+            out[b, int(round(midi[k])) % 12] += loud[k]
+    return out
+
+
+def new_chords(key: str | None, sung: np.ndarray) -> list[tuple[int, tuple[int, int, int]]] | None:
+    """Four chords for four bars, [(root, its notes)], in the key of the song: of the usual ones those in which most of what is sung is a
+    note of the chord. None when the key is not known."""
+    from services.transcribe import KEY_NAMES
+    name, _, mode = (key or "").partition(" ")
+    if name not in KEY_NAMES or mode not in LOOPS:
+        return None
+    root = KEY_NAMES.index(name)
+    chord = {c: tuple((root + n) % 12 for n in t) for c, t in TRIADS.items()}
+    best = max(LOOPS[mode], key=lambda loop: sum(float(h[list(chord[loop.split()[b % 4]])].sum()) for b, h in enumerate(sung)))
+    return [(chord[c][0], chord[c]) for c in best.split()]
+
+
+def chord_sketch(loop: list[tuple[int, tuple[int, int, int]]], sr: int, bar: float, plan: list[dict]) -> np.ndarray:
+    """The new chords as a plain sketch for the music model: held chords and a bass, with short stabs in the drops"""
+    bars = sum(s["bars"] for s in plan)
+    y = np.zeros(int(round(bars * bar * sr)), np.float32)
+
+    def note(midi: int, at: float, seconds: float, level: float, harmonics: int) -> None:
+        a = int(at * sr)
+        t = np.arange(max(0, min(len(y), int((at + seconds) * sr)) - a)) / sr
+        w = sum(np.sin(2 * np.pi * 440 * 2 ** ((midi - 69) / 12) * k * t * (1 + 0.0015 * (k % 2))) / k for k in range(1, harmonics))
+        y[a:a + len(t)] += (level * w * np.minimum(1, t / 0.01) * np.minimum(1, np.clip(seconds - t, 0, None) / 0.05)).astype(np.float32)
+    for s in plan:
+        drop = s["part"] == "drop"
+        for b in range(s["at"], s["at"] + s["bars"]):
+            root, tones = loop[b % 4]
+            for n in tones:
+                note(60 + n, b * bar, bar, 0.05, 5)
+                for eighth in (1.5, 3, 4.5, 7) if drop else ():
+                    note(60 + n, (b + eighth / 8) * bar, bar / 10, 0.1, 8)
+            for eighth in range(8):
+                if eighth % 2 or not drop:
+                    note(36 + root, (b + eighth / 8) * bar, bar / 10, 0.16 if drop else 0.07, 4)
+    return np.repeat(y[:, None], 2, 1)
+
+
 def notes(x: np.ndarray, sr: int) -> tuple[float, np.ndarray]:
     """(how clearly notes are heard, how much of each of the twelve). 0: only drums and noise, every note the same; a song with chords has
     0.2 to 0.5. A remix without chords sounds empty, and the vocals hang in the air (28.12.2026: 0.02 in the owner's first remix)."""
@@ -383,6 +444,36 @@ def make_room(music: np.ndarray, voice: np.ndarray, sr: int) -> np.ndarray:
     env = np.minimum(1, env / np.percentile(some, 90))[:, None].astype(np.float32)
     middle = sosfilt(butter(2, [300, 5000], "band", fs=sr, output="sos"), music, axis=0).astype(np.float32)
     return music - middle * (0.22 * env)
+
+
+def contrast(pieces: list[np.ndarray], sr: int, bar: float, plan: list[dict]) -> list[np.ndarray]:
+    """The parts of the track told apart: the bass goes out in every break and build-up and is back with the drop, just before the drop it
+    is nearly silent for a moment, and the first half of the intro has no bass (room to mix it in). The music model plays nearly everything
+    at full power: in the owner's remixes of 1.1.2027 the intro was only 1.5 dB softer than the drop. With this he found his own much better.
+    Every piece gets the same, so that they still add up to the remix."""
+    from scipy.signal import butter, sosfiltfilt
+    total = max(len(x) for x in pieces)
+    some, more, gain = (np.zeros(total, np.float32), np.zeros(total, np.float32), np.ones(total, np.float32))
+    for s in plan:
+        a, b = int(s["at"] * bar * sr), min(total, int((s["at"] + s["bars"]) * bar * sr))
+        t = np.linspace(0, 1, max(0, b - a), dtype=np.float32)
+        if s["part"] == "intro":
+            some[a:a + len(t) // 2] = 1
+        elif s["part"] == "verse":
+            gain[a:b] = 10 ** (-1.5 / 20)
+        elif s["part"] == "break":
+            some[a:b], gain[a:b] = 1, 10 ** (-2 / 20)
+        elif s["part"] == "build":
+            some[a:b], more[a:b], gain[a:b] = 1 - t, t, 10 ** ((2 * t - 2) / 20)
+            gain[max(a, b - int(bar / 4 * sr)):b] *= 0.25
+    k = max(1, int(0.01 * sr))                                              # no clicks: every change takes 10 ms
+    some, more, gain = (np.convolve(np.pad(x, k, mode="edge"), np.ones(k, np.float32) / k, "same")[k:-k][:, None] for x in (some, more, gain))
+    out = []
+    for x in pieces:
+        low, lower = (sosfiltfilt(butter(2, f, "high", fs=sr, output="sos"), x, axis=0).astype(np.float32) for f in (160, 450))
+        n = len(x)
+        out.append((x * (1 - some[:n] - more[:n]) + low * some[:n] + lower * more[:n]) * gain[:n])
+    return out
 
 
 def loudness_gain(x: np.ndarray, sr: int, target: float = 0.25) -> float:

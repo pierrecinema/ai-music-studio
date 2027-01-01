@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.247
+
+- **Remix: much more freedom.** *How close to the song* has two new steps. **Much freedom**: the music model hears only the chords of your song and invents everything else. **Mega much freedom**: the chords are new too, chosen by the app to fit the vocals. The original vocals stay in both; they may fit less well in places.
+- **Remix: drops that hit.** In every break and build-up the bass now goes out and comes back with the drop, just before the drop it is nearly silent for a moment, and the intro leaves room to mix it in. Styles without a big drop (hip hop, lo-fi, disco, synthwave, amapiano) stay as they were.
+- **Long songs are made faster on older graphics cards** (AMD and others that need the slower attention mode): half of the music model only looks at a short part of the song, and now only that part is computed. The song is exactly the same. The engine program updates itself once (a small download).
+
 ## 1.0.246
 
 - **Remix: closer to the song or more freedom.** The Remix page has a new choice *How close to the song*. **Closer to the song** is what the app did so far: the new music follows the melody and the chords. With **More freedom** the music goes its own way more; the vocals may then fit a little less. Both take the same time.

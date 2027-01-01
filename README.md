@@ -68,8 +68,9 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.247: remixes with drops that hit
+### New in 1.0.247: remixes with much more freedom
 
+- **Remix:** four steps from *Closer to the song* to *Mega much freedom*, where even the chords are new. The original vocals stay.
 - **Remix:** the bass goes out in breaks and build-ups and comes back with the drop.
 - **Faster long songs** on older graphics cards, with exactly the same result.
 - Since 1.0.246: **Remix:** choose how close the new music stays to the song: *Closer to the song* or *More freedom*. The original vocals stay in both.

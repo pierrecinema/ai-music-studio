@@ -198,7 +198,7 @@ Next to *Loops*: this page makes a **club version** (or any other version) of a 
 
 **Breaks and drops** (since 1.0.247): in every break and build-up the bass goes out and comes back with the drop, and the first half of the intro has less bass, so that a DJ can mix it in. Hip hop, lo-fi, disco, synthwave and amapiano stay even.
 
-**How close to the song** (since 1.0.246): with **Closer to the song** the new music follows the melody and the chords of the song. With **More freedom** it goes its own way more and sounds less like the original; the vocals may then fit a little less. Tip: make both with the same seed and compare.
+**How close to the song** (since 1.0.246): with **Closer to the song** the new music follows the melody and the chords of the song. With **More freedom** it goes its own way more and sounds less like the original; the vocals may then fit a little less. With **Much freedom** (since 1.0.247) the music model hears only the chords of the song and invents everything else. With **Mega much freedom** the chords are new too: the app chooses four that fit what is sung. The freer, the less it sounds like the original, and the vocals may be off in places. If the key of the song is not clear, *Mega much freedom* keeps its chords. Tip: make several with the same seed and compare.
 
 **On the beat:** the app follows every beat of the song (model "Beat This!", 83 MB, downloaded with the first remix) and puts it exactly on the beat of the remix, also when the song gets a little faster or slower.
 

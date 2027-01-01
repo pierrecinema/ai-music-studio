@@ -282,3 +282,40 @@ def test_the_bass_goes_out_before_the_drop_and_comes_back_with_it():
 
 def test_only_styles_with_a_drop_get_the_contrast():
     assert [cr.is_calm(s) for s in ("tech house, dark", "lofi hip hop", "disco", "hard techno")] == [False, True, True, False]
+
+
+def test_new_chords_fit_what_is_sung():
+    pytest.importorskip("librosa")
+    from services import club_arrange as ca
+    sr, bar = 22050, 2.0
+    t = np.arange(int(8 * bar * sr)) / sr
+    tune = [293.66, 392.0, 466.16, 261.63] * 2                               # D, G, A#, C: one held note per bar
+    voice = np.concatenate([0.4 * np.sin(2 * np.pi * f * t[: int(bar * sr)]) for f in tune]).astype(np.float32)[:, None].repeat(2, 1)
+    sung = ca.sung_notes(voice, sr, bar, 8)
+    assert sung.argmax(1).tolist() == [2, 7, 10, 0] * 2
+    assert [root for root, _ in ca.new_chords("D minor", sung)] == [2, 7, 10, 0]           # i iv VI VII
+    assert ca.new_chords(None, sung) is None and ca.new_chords("C major", sung)[0][1]
+    assert not ca.sung_notes(np.zeros((sr, 2), np.float32), sr, bar, 2).any()              # nobody sings
+    y = ca.chord_sketch(ca.new_chords("D minor", sung), sr, bar, [{"part": "verse", "at": 0, "bars": 4}, {"part": "drop", "at": 4, "bars": 4}])
+    assert len(y) == int(8 * bar * sr) and np.isfinite(y).all() and y[len(y) // 2:].std() > y[: len(y) // 2].std() > 0
+
+
+@pytest.mark.parametrize("freedom,key,got", [(1, "A minor", None), (2, "A minor", 2), (3, "A minor", 3), (3, None, 2)])
+def test_a_free_remix_hears_only_chords(tmp_path, monkeypatch, freedom, key, got):
+    sf = pytest.importorskip("soundfile")
+    pytest.importorskip("librosa")
+    from services import club_arrange as ca
+    monkeypatch.setattr(cr, "key_name", lambda m, sr, v=None: key)
+    monkeypatch.setattr(ca, "notes", lambda x, sr: (0.3, np.ones(12)))
+    path, plain = _song(tmp_path)
+
+    def stems(p, report):                                                  # the song of the other tests has no chords, only a kick
+        voice, music, sr = plain(p, report)
+        t = np.arange(len(music)) / sr
+        return voice, music + 0.05 * sum(np.sin(2 * np.pi * f * t) for f in (440, 523.25, 659.26)).astype(np.float32)[:, None], sr
+    plan = lambda f, name: cr.prepare(path, "keep", 126, 60, str(tmp_path / name), stems=stems, grid={"bpm": 120.0, "downbeat": 0.0, "steady": True}, style="techno", freedom=f)  # noqa: E731
+    free, close = plan(freedom, "a.wav"), plan(0, "b.wav")
+    a, b = sf.read(free["heard"])[0], sf.read(close["heard"])[0]
+    assert free.get("freedom") == got and "freedom" not in close and a.shape == b.shape
+    assert np.allclose(a, b) == (got is None) and a.std() > 0.01
+    assert cr.closeness(freedom, free.get("freedom", 0)) == (cr.FREEST if got == 3 else cr.FREER)

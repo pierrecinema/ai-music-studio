@@ -248,7 +248,7 @@ class GenerateMusicRequest(BaseModel):
     score: str = Field("", max_length=200_000)   # ACE Music v1 Flash: follow this score (ABC notation) instead of writing one
     remix_vocals: str = ""                  # a remix as a club version (services/club_remix.py): keep | sing | none; "" = the plain cover
     remix_power: int = Field(60, ge=0, le=100)       # how hard the remix is: 0 relaxed .. 100 peak time
-    remix_free: bool = False                         # the new music follows the song less (club_remix.FREER)
+    remix_freedom: int = Field(0, ge=0, le=3)        # how far the new music goes from the song (club_remix.prepare)
     remix_voice: float = Field(0, ge=-12, le=6)      # keep: the original vocals this many dB louder or quieter than set by ear
     remix_pitch: int = Field(0, ge=-12, le=12)       # keep: the original vocals this many semitones higher or lower
     timbre_reference: str | None = None
@@ -1394,7 +1394,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
                 say = lambda text: _stage(job, "prepare", text)  # noqa: E731
                 beats.ensure(stage=say)
                 plan = club_remix.prepare(req.source_track, req.remix_vocals, req.bpm, req.duration, str(out_dir / f"remix_{job_id}.wav"), say, semitones=req.remix_pitch,
-                                          style=req.prompt, power=req.remix_power)
+                                          style=req.prompt, power=req.remix_power, freedom=req.remix_freedom if req.remix_vocals != "sing" else 0)
                 plan["voice_db"] = req.remix_voice
             except Cancelled:
                 raise
@@ -1405,7 +1405,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
             if req.remix_vocals == "sing":       # the model plays from the song at its new tempo and length
                 source = {"source_audio": plan["heard"], "source_strength": req.source_strength, "source_seconds": plan["seconds"]}
             else:                                # it plays the song anew as a club track; the original vocals join it in club_remix.finish
-                source = {"source_audio": plan["heard"], "source_strength": club_remix.FREER if req.remix_free else club_remix.CLOSENESS, "form": plan["lyrics"],
+                source = {"source_audio": plan["heard"], "source_strength": club_remix.closeness(req.remix_freedom, plan.get("freedom", 0)), "form": plan["lyrics"],
                           "source_seconds": plan["seconds"] + club_remix.EXTRA_BARS * 240 / plan["tempo"]}
             req.bpm, req.key = plan["bpm"], req.key or plan["key"]
             req.instrumental = req.remix_vocals != "sing"
@@ -1423,7 +1423,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
             # A voice preview is the voice alone (a cappella), singing the same lines in every take, at once (no intro)
             caption = _compose_prompt(req)
             if plan and plan["mode"] != "sing":
-                caption = club_remix.club_caption(caption, req.remix_power, plan["mode"] == "keep")
+                caption = club_remix.club_caption(caption, req.remix_power, plan["mode"] == "keep", plan.get("freedom", 0) >= 2)
             if lora:                         # many LoRAs do next to nothing without their word in the prompt
                 from services.lora_info import with_trigger
                 caption = with_trigger(caption, lora["lora_word"])

@@ -2796,3 +2796,4 @@ Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit 
 2. Remix wie in 311 (gleicher Song, „Tech House“, Seed „Fest“ 777, gleiche Länge): Ist der Bass in den Breaks und Build-ups weg und im Drop voll da?
 3. Wie lange hat er gedauert? Vorher: 17:10 für 3:30 (78 Sekunden je Schritt).
 4. Nach dem Remix das Log schicken: dort steht die Zeit je Schritt.
+5. „Wie nah am Song“ auf „Viel Freiheit“ stellen (Länge 90 zum Ausprobieren), dann auf „Mega viel Freiheit“: Ist die Musik neu? Liegt der Gesang irgendwo schief?

@@ -25,6 +25,7 @@ MODES = ("keep", "sing", "none")
 BLOCK = 4                                   # bars: songs are cut and lengthened in whole phrases
 EXTRA_BARS = 2                              # the model may begin on any beat of the bar and play a little faster than asked for
 CLOSENESS = 0.444                           # how close it stays to the song (acecpp.cover_params): the song decides the first half of its steps, the style the second
+FREEST = 0.31                                # the sketch of new chords: it has to take them over, there is nothing else of the song in it (3 of 8 steps)
 FREER = 0.167                                # "More freedom": only the first quarter of its steps (owner, 1.1.2027: both sound good, let the user choose)
 # what makes a style that style: one word alone gives the model too much room
 STYLES = {
@@ -123,16 +124,23 @@ def layout(sung: list[float], want: int) -> list[int | None]:
     return out
 
 
-def club_caption(caption: str, power: int = 60, sung: bool = False) -> str:
+def closeness(freedom: int, made: int) -> float:
+    """How long the model hears what `prepare` has laid out (acecpp.cover_params). made: what prepare could really do (see freedom there)"""
+    return FREEST if made >= 3 else FREER if freedom >= 1 else CLOSENESS
+
+
+def club_caption(caption: str, power: int = 60, sung: bool = False, free: bool = False) -> str:
     """The words for the music model: the style, and how a finished club track of it is built and mixed. Without such words (1.0.210 to 1.0.213)
     the music came out with little bass and soft drums; the owner's best own track had them in its prompt, and so had the first sample of the
     remix he called better than everything before (28.12.2026). What the kick, the bass and the drums are like stands in STYLES, for every
-    style its own. power: 0 relaxed .. 100 peak time. sung: the original vocals are in what the model hears"""
+    style its own. power: 0 relaxed .. 100 peak time. sung: the original vocals are in what the model hears. free: it hears chords only and invents the rest"""
     said = [t for t in (x.strip() for x in caption.split(",")) if t and t.lower() != "instrumental"]
     calm = is_calm(caption)
     feel = ["laid-back club track"] if power <= 40 else ["high energy", "peak time club track"] if power >= 75 else ["club track"] if calm else ["peak time club track"]
     build = [] if calm else ["long build-up and heavy drop"]
-    return ", ".join(said + feel + build + ["modern polished club mix", "short repeated vocal hook" if sung else "instrumental"])
+    return ", ".join(said + feel + build + ["modern polished club mix"] +
+                     (["catchy memorable synth lead riff" + ("" if calm else " in the drop"), "call and response", "instrumental"] if free else
+                      ["short repeated vocal hook" if sung else "instrumental"]))
 
 
 def phrase_start(levels: np.ndarray) -> int:
@@ -349,9 +357,10 @@ def tuned(x: np.ndarray, cents: float) -> np.ndarray:
 
 
 def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_wav: str, report=lambda text: None, stems=None, grid=None, semitones: int = 0, tracker=None,
-            style: str = "", power: int = 60) -> dict:
+            style: str = "", power: int = 60, freedom: int = 0) -> dict:
     """Says how the remix is laid out: bpm, seconds, key, warnings. keep and none: a new club track (services/club_arrange.py), which the music
-    model plays freely from the words, the tempo and the key; the song's voice and chords are written next to `out_wav` for `finish`. sing: the
+    model plays freely from the words, the tempo and the key; freedom: what it hears of the song. 0 and 1 all of it, 2 only its chords,
+    3 new chords that fit what is sung (2 when the key is not clear). The song's voice and chords are written next to `out_wav` for `finish`. sing: the
     song itself, at the new tempo and length, is written to `out_wav`: the model plays from it."""
     import soundfile as sf
     from services import beats, club_arrange as ca, club_drums, revoice
@@ -423,9 +432,20 @@ def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_
     # what the model plays from: the song itself in the arrangement, the tempo and the key of the remix. It plays all of it anew in the style,
     # so its harmony fits the vocals from the start
     song = np.concatenate([ca.piece(music, sr, bar, b, BLOCK) for s in plan for b in s["song"]])
+    dry = None
     if mode == "keep":
         dry = ca.vocals(even(voice, sr), sr, bar, plan)[0]
         dry = np.pad(dry, ((0, max(0, len(song) - len(dry))), (0, 0)))[: len(song)]
+    if freedom >= 2:
+        level, loop = float(np.sqrt(np.mean(song ** 2))), None
+        if freedom >= 3:
+            report("choosing new chords for the vocals")
+            loop = ca.new_chords(key, ca.sung_notes(dry if dry is not None else song, sr, bar, want))
+        sketch = ca.chord_sketch(loop, sr, bar, plan) if loop else ca.chords(music, sr, bar, plan)
+        if loop or ca.notes(sketch, sr)[0] >= NO_CHORDS:                 # a song without chords: it hears the song after all
+            song = sketch * (0.65 * level / max(1e-6, float(np.sqrt(np.mean(sketch ** 2)))))
+            made["freedom"] = 3 if loop else 2
+    if dry is not None and "freedom" not in made:
         song = song + dry * ca.voice_gain(dry, song, sr)
     song = np.concatenate([song, np.zeros((int(EXTRA_BARS * bar * sr), 2), np.float32)])
     sf.write(out_wav, song / max(1.0, float(np.abs(song).max()) / 0.95), sr, subtype="PCM_16")

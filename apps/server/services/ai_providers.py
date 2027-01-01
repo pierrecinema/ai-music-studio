@@ -46,7 +46,7 @@ GROUPS: dict[str, tuple[str, ...]] = {
 # the AI asks back: the app shows the choices as buttons under the question
 ASK_TOOL = {
     "name": "ask_user",
-    "description": "Ask the user one question and stop until they answer. choices: 2 to 5 short answers they can click (they can also type their own).",
+    "description": "Ask the user one question and stop until they answer. choices: 2 to 6 short answers they can click (they can also type their own; for a genre the app adds all others it can play).",
     "inputSchema": {"type": "object", "properties": {"question": {"type": "string"}, "choices": {"type": "array", "items": {"type": "string"}}},
                     "required": ["question"]},
 }

@@ -32,6 +32,7 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
 12. **(built in 1.0.231)** **An overloaded AI** (owner, 31.12.2026: Gemini answered 503 "high demand" in the middle of the questions for a song): tries again by itself (`_ask_service` in `ai_chat.py`), then buttons for the same or another AI (`retry` in `assistant.store.ts`); empty answers ("…") are asked for again.
 13. **(built in 1.0.232)** **Gemini's free level** (owner's test, 1.1.2027: 58 s for a beat, then "20 requests per day" for gemini-3.6-flash, to which Google also sends 3.5 Flash): Flash-Lite is the default, a daily limit has its own message with the time (`_explain`, `_used_up` in `ai_chat.py`), a limit per minute is waited for. Open: how good Flash-Lite is in the Studio (owner tests).
 14. **(built in 1.0.233)** **Z.ai: Check refused the free GLM 4.7 Flash** (owner, 1.1.2027), because Z.ai leaves it out of its list of models: the model is asked itself. Free there are only 4.7 Flash and 4.5 Flash; 5.3 Flash costs money.
+15. **(built in 1.0.234)** **More genres to choose from when the AI asks "what song?"** (owner, 1.1.2027): 33 instead of 13 in the song generator (`GENRES` in `lib/songgen.ts`), and the AI window shows all of them beside the AI's own suggestions (`otherGenres`).
 
 ## Settings tutorial: content (owner, 28.12.2026)
 

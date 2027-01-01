@@ -68,9 +68,11 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.233: free AI services are checked properly
+### New in 1.0.234: 33 genres for your song
 
-- **Check** in Settings → AI now asks the chosen model itself, so free models that a service leaves out of its list (Z.ai) are no longer refused.
+- **20 more genres** in the song generator, from blues, country and soul to techno, trance, drum & bass and lo-fi, each with its own chords, song form and band.
+- **Build me a song:** when the AI assistant asks for the genre, all of them are there to click.
+- Since 1.0.233: **Check** in Settings → AI asks the chosen model itself, so free models that a service leaves out of its list (Z.ai) are no longer refused.
 - Since 1.0.232: **Gemini 3.5 Flash-Lite** is the first choice for the AI assistant: it allows far more free requests a day than the larger Flash models.
 - Since 1.0.232: **A limit is reached?** The assistant says when the AI is available again, waits by itself when it is only a minute, and goes on with another model or AI in one click.
 - Since 1.0.231: **Settings → AI** shows at a glance what is free, and an overloaded AI is tried again by itself.

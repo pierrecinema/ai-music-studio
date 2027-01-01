@@ -14,6 +14,7 @@ export interface Genre {
   drums: DrumStyle; bass: BassStyle; guitar: GuitarStyle | null; keys: 'pad' | 'stabs' | 'arp' | 'rave' | 'none'
   swing?: number
   real?: DrumStyle                                          // the recorded drummers that suit the genre, when it is not the style in `drums`
+  machine?: boolean                                         // drum machine only, although there are recorded drummers for the style in `drums`
   drumVel?: number                                          // hits the drums harder (the jazz drummers play very softly)
   melodyIn?: SectionKind[]                                  // the melody plays only in these parts (default: everywhere but intro and outro)
   levels?: Partial<Record<'melody' | 'chords' | 'bass' | 'drums' | 'guitar', number>>   // track levels that differ from the usual ones
@@ -27,30 +28,73 @@ const POP_FORM: Section[] = [{ kind: 'intro', bars: 4 }, { kind: 'verse', bars: 
   { kind: 'verse', bars: 8 }, { kind: 'pre', bars: 4 }, { kind: 'chorus', bars: 8 }, { kind: 'bridge', bars: 8 }, { kind: 'chorus', bars: 8 }, { kind: 'outro', bars: 4 }]
 const CLUB_FORM: Section[] = [{ kind: 'intro', bars: 8 }, { kind: 'verse', bars: 16 }, { kind: 'bridge', bars: 8 }, { kind: 'drop', bars: 16 },
   { kind: 'verse', bars: 8 }, { kind: 'bridge', bars: 8 }, { kind: 'drop', bars: 16 }, { kind: 'outro', bars: 8 }]
+// three lines of four bars, as in the blues
+const TWELVE_FORM: Section[] = [{ kind: 'intro', bars: 4 }, { kind: 'verse', bars: 12 }, { kind: 'verse', bars: 12 }, { kind: 'chorus', bars: 12 },
+  { kind: 'bridge', bars: 12 }, { kind: 'verse', bars: 12 }, { kind: 'chorus', bars: 12 }, { kind: 'outro', bars: 4 }]
 
 export const GENRES: Genre[] = [
   { id: 'pop', label: 'Pop', bpm: 112, mode: 'major', drums: 'pop', bass: 'rootfifth', guitar: 'strum', keys: 'pad', melody: { density: 1.2, low: 62, high: 79 }, form: POP_FORM,
     progressions: { intro: [['I', 'V', 'vi', 'IV']], verse: [['vi', 'IV', 'I', 'V'], ['I', 'vi', 'IV', 'V']], pre: [['IV', 'V', 'vi', 'V']], chorus: [['I', 'V', 'vi', 'IV'], ['IV', 'I', 'V', 'vi']], bridge: [['vi', 'IV', 'ii', 'V']], outro: [['IV', 'V', 'I', 'I']] } },
+  { id: 'indie', label: 'Indie / alternative', bpm: 118, mode: 'major', drums: 'pop', bass: 'eighths', guitar: 'arpeggio', keys: 'pad', melody: { density: 1, low: 60, high: 77 }, form: POP_FORM,
+    progressions: { intro: [['I', 'iii', 'IV', 'IV']], verse: [['I', 'iii', 'vi', 'IV'], ['I', 'IV', 'vi', 'V']], pre: [['ii', 'IV', 'V', 'V']], chorus: [['IV', 'I', 'V', 'vi'], ['I', 'V', 'ii', 'IV']], bridge: [['vi', 'iii', 'IV', 'V']], outro: [['I', 'iii', 'IV', 'I']] } },
   { id: 'rock', label: 'Rock', bpm: 124, mode: 'major', drums: 'rock', bass: 'eighths', guitar: 'power', keys: 'none', melody: { density: 1, low: 60, high: 77 }, form: POP_FORM,
     progressions: { intro: [['I', 'bVII', 'IV', 'I']], verse: [['I', 'bVII', 'IV', 'I'], ['vi', 'IV', 'I', 'V']], pre: [['IV', 'IV', 'V', 'V']], chorus: [['I', 'V', 'vi', 'IV'], ['IV', 'I', 'V', 'V']], bridge: [['vi', 'V', 'IV', 'V']], outro: [['I', 'bVII', 'IV', 'I']] } },
+  { id: 'punk', label: 'Punk rock', bpm: 176, mode: 'major', drums: 'rock', bass: 'eighths', guitar: 'power', keys: 'none', melody: { density: 1.3, low: 60, high: 77 }, form: POP_FORM,
+    progressions: { intro: [['I', 'V', 'vi', 'IV']], verse: [['I', 'IV', 'I', 'V'], ['I', 'V', 'IV', 'V']], pre: [['IV', 'V', 'IV', 'V']], chorus: [['I', 'V', 'vi', 'IV'], ['IV', 'V', 'I', 'vi']], bridge: [['vi', 'IV', 'V', 'V']], outro: [['I', 'IV', 'V', 'I']] } },
+  { id: 'rocknroll', label: 'Rock \'n\' roll', bpm: 168, mode: 'major', drums: 'rock', bass: 'walking', guitar: 'strum', keys: 'stabs', melody: { density: 1.3, low: 62, high: 79 }, form: TWELVE_FORM,
+    progressions: { intro: [['I7', 'I7', 'V7', 'V7']], verse: [['I7', 'I7', 'I7', 'I7', 'IV7', 'IV7', 'I7', 'I7', 'V7', 'IV7', 'I7', 'V7']], chorus: [['I7', 'I7', 'I7', 'I7', 'IV7', 'IV7', 'I7', 'I7', 'V7', 'V7', 'I7', 'I7']], bridge: [['IV7', 'IV7', 'I7', 'I7', 'IV7', 'IV7', 'I7', 'I7', 'II7', 'II7', 'V7', 'V7']], outro: [['V7', 'IV7', 'I7', 'I7']] } },
+  { id: 'blues', label: 'Blues', bpm: 92, mode: 'major', drums: 'rock', bass: 'walking', guitar: 'jazz', keys: 'none', swing: 0.6, melody: { density: 0.9, low: 58, high: 75 }, form: TWELVE_FORM,
+    progressions: { intro: [['V7', 'IV7', 'I7', 'V7']], verse: [['I7', 'IV7', 'I7', 'I7', 'IV7', 'IV7', 'I7', 'I7', 'V7', 'IV7', 'I7', 'V7']], chorus: [['I7', 'I7', 'I7', 'I7', 'IV7', 'IV7', 'I7', 'VI7', 'ii7', 'V7', 'I7', 'V7']], bridge: [['IV7', 'IV7', 'I7', 'I7', 'IV7', 'IV7', 'I7', 'VI7', 'ii7', 'ii7', 'V7', 'V7']], outro: [['V7', 'IV7', 'I7', 'I7']] } },
+  { id: 'country', label: 'Country', bpm: 108, mode: 'major', drums: 'pop', bass: 'rootfifth', guitar: 'arpeggio', keys: 'none', melody: { density: 1.2, low: 62, high: 79 }, form: POP_FORM,
+    progressions: { intro: [['I', 'IV', 'I', 'V']], verse: [['I', 'I', 'IV', 'I'], ['I', 'IV', 'I', 'V']], pre: [['ii', 'IV', 'V', 'V']], chorus: [['IV', 'I', 'V', 'I'], ['I', 'V', 'IV', 'I']], bridge: [['vi', 'IV', 'I', 'V']], outro: [['IV', 'V', 'I', 'I']] } },
   { id: 'ballad', label: 'Ballad', bpm: 72, mode: 'major', drums: 'ballad', bass: 'root', guitar: 'arpeggio', keys: 'pad', melody: { density: 0.8, low: 60, high: 77 }, form: POP_FORM,
     progressions: { intro: [['I', 'IV', 'I', 'IV']], verse: [['I', 'iii', 'IV', 'V'], ['vi', 'iii', 'IV', 'I']], pre: [['ii', 'iii', 'IV', 'V']], chorus: [['IV', 'V', 'iii', 'vi'], ['I', 'V', 'vi', 'IV']], bridge: [['vi', 'V', 'IV', 'V']], outro: [['IV', 'V', 'I', 'I']] } },
   { id: 'house', label: 'House', bpm: 124, mode: 'minor', drums: 'house', bass: 'house', guitar: null, keys: 'stabs', melody: { density: 1, low: 64, high: 81 }, form: CLUB_FORM,
     progressions: { intro: [['i', 'i', 'VI', 'VII']], verse: [['i', 'VI', 'III', 'VII']], bridge: [['iv', 'VI', 'VII', 'VII']], drop: [['i', 'VI', 'III', 'VII'], ['i', 'iv', 'VI', 'VII']], outro: [['i', 'i', 'VI', 'VII']] } },
+  { id: 'deephouse', label: 'Deep house', bpm: 121, mode: 'minor', drums: 'house', bass: 'house', guitar: null, keys: 'pad', melody: { density: 0.7, low: 62, high: 77 }, form: CLUB_FORM,
+    progressions: { intro: [['i7', 'i7', 'iv7', 'iv7']], verse: [['i7', 'i7', 'iv7', 'v7'], ['i7', 'VImaj7', 'iv7', 'v7']], bridge: [['VImaj7', 'VII', 'iv7', 'v7']], drop: [['i7', 'iv7', 'i7', 'v7'], ['i7', 'VImaj7', 'iv7', 'v7']], outro: [['i7', 'i7', 'iv7', 'iv7']] } },
+  { id: 'proghouse', label: 'Progressive house', bpm: 125, mode: 'minor', drums: 'house', bass: 'eighths', guitar: null, keys: 'arp', machine: true, melodyIn: ['bridge', 'drop'], melody: { density: 0.8, low: 64, high: 81 }, form: CLUB_FORM,
+    progressions: { intro: [['i', 'i', 'VI', 'VI']], verse: [['i', 'VI', 'III', 'VII'], ['i', 'i', 'VI', 'VII']], bridge: [['VI', 'VII', 'i', 'III']], drop: [['VI', 'III', 'VII', 'i'], ['i', 'VI', 'III', 'VII']], outro: [['i', 'i', 'VI', 'VI']] } },
   { id: 'techhouse', label: 'Tech house', bpm: 126, mode: 'minor', drums: 'techhouse', bass: 'house', guitar: null, keys: 'stabs', melody: { density: 1.4, low: 60, high: 74 }, form: CLUB_FORM,
     progressions: { intro: [['i', 'i', 'i', 'i']], verse: [['i', 'i', 'iv', 'i']], bridge: [['i', 'VII', 'VI', 'VII']], drop: [['i', 'i', 'iv', 'VII']], outro: [['i', 'i', 'i', 'i']] } },
+  { id: 'techno', label: 'Techno', bpm: 134, mode: 'minor', drums: 'techhouse', bass: 'house', guitar: null, keys: 'stabs', machine: true, melodyIn: ['drop'], sounds: { drums: 'kit909' }, levels: { drums: 0.7, chords: 0.42, melody: 0.5 }, melody: { density: 0.6, low: 57, high: 72 }, form: CLUB_FORM,
+    progressions: { intro: [['i', 'i', 'i', 'i']], verse: [['i', 'i', 'i', 'i']], bridge: [['i', 'i', 'VI', 'VI'], ['i', 'i', 'bII', 'i']], drop: [['i', 'i', 'i', 'i'], ['i', 'i', 'i', 'bII']], outro: [['i', 'i', 'i', 'i']] } },
+  { id: 'melodictechno', label: 'Melodic techno', bpm: 124, mode: 'minor', drums: 'house', bass: 'eighths', guitar: null, keys: 'arp', machine: true, melodyIn: ['bridge', 'drop'], melody: { density: 0.6, low: 62, high: 79 }, form: CLUB_FORM,
+    progressions: { intro: [['i', 'i', 'i', 'i']], verse: [['i', 'i', 'VI', 'VI'], ['i', 'i', 'iv', 'VI']], bridge: [['VI', 'VI', 'VII', 'v']], drop: [['i', 'VI', 'iv', 'VII'], ['i', 'i', 'VI', 'VII']], outro: [['i', 'i', 'i', 'i']] } },
+  { id: 'trance', label: 'Trance', bpm: 138, mode: 'minor', drums: 'house', bass: 'house', guitar: null, keys: 'arp', machine: true, melodyIn: ['bridge', 'drop'], melody: { density: 1, low: 65, high: 82 }, form: CLUB_FORM,
+    progressions: { intro: [['i', 'i', 'i', 'i']], verse: [['i', 'i', 'VI', 'VII']], bridge: [['VI', 'VII', 'i', 'III'], ['i', 'VI', 'III', 'VII']], drop: [['i', 'VI', 'III', 'VII'], ['VI', 'VII', 'i', 'i']], outro: [['i', 'i', 'i', 'i']] } },
+  { id: 'edm', label: 'EDM / festival', bpm: 128, mode: 'minor', drums: 'house', bass: 'octaves', guitar: null, keys: 'stabs', machine: true, melody: { density: 1.3, low: 64, high: 81 }, form: CLUB_FORM,
+    progressions: { intro: [['VI', 'VII', 'i', 'i']], verse: [['i', 'VI', 'III', 'VII']], bridge: [['VI', 'VII', 'i', 'III'], ['iv', 'VI', 'VII', 'VII']], drop: [['VI', 'VII', 'i', 'III'], ['i', 'VI', 'III', 'VII']], outro: [['VI', 'VII', 'i', 'i']] } },
   { id: 'acid', label: 'Acid / Rave', bpm: 132, mode: 'minor', drums: 'techhouse', bass: 'acid', guitar: null, keys: 'rave', melody: { density: 0.55, low: 64, high: 82 }, form: CLUB_FORM,
     melodyIn: ['drop'],
     sounds: { drums: 'kit909', bass: 'acid', keys: 'rave', melody: 'rave' }, levels: { drums: 0.62, bass: 0.9, chords: 0.38, melody: 0.5 },
     progressions: { intro: [['i', 'i', 'i', 'i']], verse: [['i', 'i', 'i', 'i']], bridge: [['i', 'i', 'i', 'i']], drop: [['i', 'i', 'i', 'i'], ['i', 'i', 'i', 'bII']], outro: [['i', 'i', 'i', 'i']] } },
   { id: 'afrohouse', label: 'Afro house', bpm: 122, mode: 'minor', drums: 'afrohouse', bass: 'afro', guitar: 'afro', keys: 'pad', melody: { density: 1, low: 62, high: 79 }, form: CLUB_FORM,
     progressions: { intro: [['i', 'VII', 'VI', 'VII']], verse: [['i', 'VII', 'VI', 'VII'], ['i', 'iv', 'VII', 'III']], bridge: [['VI', 'VII', 'i', 'i']], drop: [['i', 'VII', 'VI', 'VII'], ['i', 'v', 'VI', 'VII']], outro: [['i', 'VII', 'VI', 'VII']] } },
+  { id: 'dnb', label: 'Drum & bass', bpm: 174, mode: 'minor', drums: 'dnb', bass: 'root', guitar: null, keys: 'pad', melody: { density: 0.7, low: 62, high: 79 }, form: CLUB_FORM,
+    progressions: { intro: [['i', 'i', 'VI', 'VI']], verse: [['i', 'i', 'VI', 'VII'], ['i', 'i', 'iv', 'v']], bridge: [['VI', 'VII', 'i', 'i']], drop: [['i', 'i', 'VI', 'VII'], ['i', 'i', 'iv', 'VI']], outro: [['i', 'i', 'VI', 'VI']] } },
+  { id: 'disco', label: 'Disco', bpm: 118, mode: 'minor', drums: 'disco', bass: 'octaves', guitar: 'funk', keys: 'stabs', melody: { density: 1.2, low: 62, high: 79 }, form: POP_FORM,
+    progressions: { intro: [['i7', 'i7', 'iv7', 'VII']], verse: [['i7', 'iv7', 'VII', 'IIImaj7'], ['i7', 'i7', 'iv7', 'v7']], pre: [['VImaj7', 'VII', 'VImaj7', 'VII']], chorus: [['iv7', 'VII', 'IIImaj7', 'VImaj7'], ['i7', 'VII', 'VImaj7', 'V7']], bridge: [['iv7', 'v7', 'iv7', 'V7']], outro: [['i7', 'i7', 'iv7', 'VII']] } },
+  { id: 'synthwave', label: 'Synthwave / 80s', bpm: 104, mode: 'minor', drums: 'rock', bass: 'eighths', guitar: null, keys: 'arp', machine: true, melody: { density: 0.9, low: 64, high: 81 }, form: POP_FORM,
+    progressions: { intro: [['i', 'VI', 'VII', 'i']], verse: [['i', 'VI', 'III', 'VII'], ['i', 'i', 'VI', 'VII']], pre: [['iv', 'VI', 'VII', 'VII']], chorus: [['VI', 'VII', 'i', 'III'], ['i', 'VII', 'VI', 'VII']], bridge: [['iv', 'i', 'VI', 'VII']], outro: [['i', 'VI', 'VII', 'i']] } },
+  { id: 'hiphop', label: 'Hip-hop / boom bap', bpm: 90, mode: 'minor', drums: 'hiphop', bass: 'root', guitar: null, keys: 'stabs', swing: 0.35, melody: { density: 0.9, low: 60, high: 75 }, form: POP_FORM,
+    progressions: { intro: [['i7', 'i7', 'iv7', 'iv7']], verse: [['i7', 'iv7', 'i7', 'v7'], ['i7', 'VImaj7', 'iv7', 'v7']], pre: [['iv7', 'iv7', 'v7', 'v7']], chorus: [['VImaj7', 'v7', 'i7', 'i7'], ['i7', 'iv7', 'VII', 'IIImaj7']], bridge: [['iv7', 'v7', 'VImaj7', 'VII']], outro: [['i7', 'i7', 'iv7', 'iv7']] } },
+  { id: 'lofi', label: 'Lo-fi / chill beats', bpm: 78, mode: 'major', drums: 'hiphop', bass: 'root', guitar: 'jazz', keys: 'pad', swing: 0.45, melody: { density: 0.6, low: 62, high: 77 }, form: POP_FORM,
+    progressions: { intro: [['ii7', 'V7', 'Imaj7', 'vi7']], verse: [['ii7', 'V7', 'Imaj7', 'vi7'], ['IVmaj7', 'iii7', 'ii7', 'Imaj7']], pre: [['IVmaj7', 'iv7', 'iii7', 'vi7']], chorus: [['IVmaj7', 'V7', 'iii7', 'vi7'], ['Imaj7', 'iii7', 'IVmaj7', 'iv7']], bridge: [['vi7', 'ii7', 'IVmaj7', 'V7']], outro: [['ii7', 'V7', 'Imaj7', 'Imaj7']] } },
+  { id: 'soul', label: 'Soul / R&B', bpm: 84, mode: 'major', drums: 'funk', bass: 'funk', guitar: 'funk', keys: 'pad', melody: { density: 1.1, low: 60, high: 77 }, form: POP_FORM,
+    progressions: { intro: [['Imaj7', 'iii7', 'IVmaj7', 'V7']], verse: [['Imaj7', 'vi7', 'ii7', 'V7'], ['Imaj7', 'iii7', 'IVmaj7', 'iv7']], pre: [['ii7', 'iii7', 'IVmaj7', 'V7']], chorus: [['IVmaj7', 'iii7', 'ii7', 'Imaj7'], ['Imaj7', 'iii7', 'vi7', 'IVmaj7']], bridge: [['vi7', 'iii7', 'IVmaj7', 'V7']], outro: [['IVmaj7', 'iv7', 'Imaj7', 'Imaj7']] } },
   { id: 'trap', label: 'Trap / rap', bpm: 140, mode: 'minor', drums: 'trap', bass: '808', guitar: null, keys: 'arp', melody: { density: 1.1, low: 62, high: 77 }, form: POP_FORM,
     progressions: { intro: [['i', 'VI', 'i', 'VI']], verse: [['i', 'VI', 'III', 'VII'], ['i', 'iv', 'VI', 'v']], pre: [['VI', 'VI', 'VII', 'VII']], chorus: [['i', 'VI', 'III', 'VII']], bridge: [['iv', 'VI', 'i', 'VII']], outro: [['i', 'VI', 'i', 'VI']] } },
   { id: 'funk', label: 'Funk', bpm: 102, mode: 'minor', drums: 'funk', bass: 'funk', guitar: 'funk', keys: 'stabs', melody: { density: 1.4, low: 60, high: 76 }, form: POP_FORM,
     progressions: { intro: [['i7', 'i7', 'IV7', 'IV7']], verse: [['i7', 'i7', 'IV7', 'IV7']], pre: [['VI', 'VII', 'VI', 'VII']], chorus: [['i7', 'IV7', 'i7', 'IV7']], bridge: [['VI', 'v7', 'iv7', 'VII']], outro: [['i7', 'i7', 'IV7', 'IV7']] } },
   { id: 'reggaeton', label: 'Reggaeton', bpm: 95, mode: 'minor', drums: 'reggaeton', bass: 'root', guitar: null, keys: 'stabs', melody: { density: 1.3, low: 62, high: 77 }, form: POP_FORM,
     progressions: { intro: [['i', 'VI', 'III', 'VII']], verse: [['i', 'VI', 'III', 'VII']], pre: [['iv', 'VI', 'VII', 'VII']], chorus: [['i', 'VI', 'III', 'VII']], bridge: [['VI', 'VII', 'i', 'i']], outro: [['i', 'VI', 'III', 'VII']] } },
+  { id: 'latinpop', label: 'Latin pop', bpm: 98, mode: 'minor', drums: 'reggaeton', bass: 'rootfifth', guitar: 'strum', keys: 'pad', melody: { density: 1.3, low: 62, high: 78 }, form: POP_FORM,
+    progressions: { intro: [['i', 'VI', 'III', 'VII']], verse: [['i', 'iv', 'VII', 'III'], ['i', 'VI', 'III', 'VII']], pre: [['iv', 'v', 'VI', 'VII']], chorus: [['VI', 'VII', 'i', 'i'], ['i', 'VI', 'III', 'VII']], bridge: [['iv', 'i', 'V', 'V']], outro: [['i', 'VI', 'III', 'VII']] } },
+  { id: 'bossa', label: 'Bossa nova', bpm: 128, mode: 'major', drums: 'bossa', bass: 'rootfifth', guitar: 'jazz', keys: 'none', melody: { density: 1, low: 62, high: 78 }, form: POP_FORM,
+    progressions: { intro: [['Imaj7', 'Imaj7', 'ii7', 'V7']], verse: [['Imaj7', 'II7', 'ii7', 'V7'], ['Imaj7', 'vi7', 'ii7', 'V7']], pre: [['IVmaj7', 'iv7', 'iii7', 'VI7']], chorus: [['ii7', 'V7', 'iii7', 'VI7'], ['IVmaj7', 'iv7', 'iii7', 'VI7']], bridge: [['IVmaj7', 'iv7', 'ii7', 'V7']], outro: [['ii7', 'V7', 'Imaj7', 'Imaj7']] } },
+  { id: 'chillout', label: 'Chill-out / ambient', bpm: 84, mode: 'minor', drums: 'ballad', bass: 'root', guitar: null, keys: 'pad', machine: true, melody: { density: 0.5, low: 64, high: 81 }, form: POP_FORM,
+    progressions: { intro: [['i7', 'i7', 'VImaj7', 'VImaj7']], verse: [['i7', 'VImaj7', 'IIImaj7', 'VII'], ['i7', 'iv7', 'VImaj7', 'v7']], pre: [['iv7', 'iv7', 'VII', 'VII']], chorus: [['VImaj7', 'IIImaj7', 'VII', 'i7'], ['i7', 'IIImaj7', 'VImaj7', 'VII']], bridge: [['iv7', 'VImaj7', 'i7', 'VII']], outro: [['i7', 'i7', 'VImaj7', 'VImaj7']] } },
   { id: 'jazz', label: 'Jazz', bpm: 132, mode: 'major', drums: 'jazz', bass: 'walking', guitar: 'jazz', keys: 'none', swing: 0.6, drumVel: 1.35, levels: { melody: 0.55, bass: 0.58, guitar: 0.42, drums: 1 }, melody: { density: 1.3, low: 60, high: 79 }, form: POP_FORM,
     progressions: { intro: [['ii7', 'V7', 'Imaj7', 'Imaj7']], verse: [['Imaj7', 'vi7', 'ii7', 'V7'], ['iii7', 'vi7', 'ii7', 'V7']], pre: [['IVmaj7', 'iv7', 'iii7', 'VI7']], chorus: [['ii7', 'V7', 'Imaj7', 'VI7']], bridge: [['IVmaj7', 'IVmaj7', 'iii7', 'VI7']], outro: [['ii7', 'V7', 'Imaj7', 'Imaj7']] } },
   { id: 'reggae', label: 'Reggae', bpm: 76, mode: 'major', drums: 'ballad', bass: 'reggae', guitar: 'reggae', keys: 'stabs', real: 'reggae', melody: { density: 1, low: 62, high: 77 }, form: POP_FORM,
@@ -58,6 +102,34 @@ export const GENRES: Genre[] = [
   { id: 'metal', label: 'Metal', bpm: 150, mode: 'minor', drums: 'metal', bass: 'eighths', guitar: 'power', keys: 'none', melody: { density: 1, low: 57, high: 74 }, form: POP_FORM,
     progressions: { intro: [['i', 'VI', 'VII', 'i']], verse: [['i', 'i', 'VI', 'VII'], ['i', 'bII', 'i', 'VII']], pre: [['iv', 'iv', 'V', 'V']], chorus: [['VI', 'VII', 'i', 'i'], ['i', 'VI', 'III', 'VII']], bridge: [['iv', 'VI', 'VII', 'V']], outro: [['i', 'VI', 'VII', 'i']] } },
 ]
+
+// other names people and AIs use for a genre
+const ALSO: Record<string, string[]> = {
+  pop: ['k-pop', 'dance pop'], rocknroll: ['rockabilly'], trap: ['hip-hop / rap', 'drill'], hiphop: ['old school hip-hop'], dnb: ['d&b', 'dnb', 'jungle'], soul: ['neo soul', 'motown'],
+  chillout: ['chill', 'chillout', 'downtempo', 'lounge'], lofi: ['lo-fi hip-hop', 'lofi beats'], edm: ['big room', 'dance'], synthwave: ['retrowave', 'synth pop', '80er', '80s pop'],
+  latinpop: ['latin'], bossa: ['bossa'], indie: ['indie pop', 'indie rock', 'alternative rock'], punk: ['punk', 'pop punk'], metal: ['heavy metal'], rock: ['hard rock'], reggaeton: ['dembow'], country: ['folk', 'americana'],
+}
+/** letters and digits only; "&", "and", "und" and "'n'" are the same: R&B, Drum and Bass, Rock 'n' Roll */
+const plainName = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s*(&|\band\b|\bund\b|['’`´]?\bn\b['’`´]?)\s*/g, 'n').replace(/[^\p{L}\p{N}]/gu, '')
+const namesOf = (g: Genre, tr: (s: string) => string): string[] =>
+  [...new Set([g.id, g.label, tr(g.label), ...g.label.split('/'), ...tr(g.label).split('/'), ...(ALSO[g.id] ?? [])].map(plainName).filter((x) => x.length > 1))]
+/** the genre somebody means: "Tech House (126 BPM)", "R&B", "drum and bass". loose: also as a part of it, "uplifting trance" */
+export function findGenre(text: string, tr: (s: string) => string = (x) => x, loose = false): Genre | undefined {
+  const head = text.split(/[(,:;]|\s[–—-]\s/)[0]
+  for (const part of [text, head, ...head.split('/')].map(plainName)) {
+    const g = part && GENRES.find((x) => namesOf(x, tr).includes(part))
+    if (g) return g
+  }
+  if (!loose) return undefined
+  const all = plainName(text)
+  const inside = GENRES.flatMap((g) => namesOf(g, tr).filter((n) => n.length > 2 && all.includes(n)).map((n) => ({ g, n }))).sort((a, b) => b.n.length - a.n.length)
+  return inside[0]?.g ?? (all.length > 2 ? GENRES.find((g) => namesOf(g, tr).some((n) => n.startsWith(all))) : undefined)
+}
+/** the AI asks for the genre and names a few: all the others the song generator can play, for the rest of the buttons */
+export function otherGenres(choices: string[], tr: (s: string) => string = (x) => x): string[] {
+  const named = choices.map((c) => findGenre(c, tr)).filter((g) => !!g)
+  return named.length < 2 || named.length * 2 < choices.length ? [] : GENRES.filter((g) => !named.includes(g)).map((g) => tr(g.label))
+}
 
 export const SECTION_LABEL: Record<SectionKind, string> = { intro: 'Intro', verse: 'Verse', pre: 'Pre-chorus', chorus: 'Chorus', bridge: 'Bridge', drop: 'Drop', outro: 'Outro' }
 const INTENSITY: Record<SectionKind, number> = { intro: 0.3, verse: 0.45, pre: 0.6, chorus: 0.85, bridge: 0.5, drop: 0.95, outro: 0.3 }
@@ -108,7 +180,7 @@ export interface SongOptions {
   realDrums?: boolean       // recorded drummers instead of patterns, in the genres that have them (hasRealDrummer)
 }
 
-export const hasRealDrummer = (genre: string): boolean => { const g = GENRES.find((x) => x.id === genre); return !!g && realDrummers(g.real ?? g.drums) > 0 }
+export const hasRealDrummer = (genre: string): boolean => { const g = GENRES.find((x) => x.id === genre); return !!g && !g.machine && realDrummers(g.real ?? g.drums) > 0 }
 
 export interface SongPart {
   id: 'melody' | 'chords' | 'bass' | 'drums' | 'guitar'; name: string; sound: 'lead' | 'keys' | 'bass' | '808' | 'drums' | 'guitar' | 'eguitar' | 'acid' | 'rave' | 'kit808' | 'kit909'; notes: BandNote[]
@@ -131,7 +203,27 @@ const BANDS: Record<string, { p: Band }> = {
   reggaeton: { p: { melody: 75, chords: 0, bass: 38, drums: 128 + 25, guitar: 24 } },
   jazz: { p: { melody: 65, chords: 0, bass: 32, drums: 193, guitar: 26 } },
   reggae: { p: { melody: 22, chords: 16, bass: 33, drums: 192, guitar: 27 } },
-  metal: { p: { melody: 30, chords: 48, bass: 34, drums: 192, guitar: 30 } }
+  metal: { p: { melody: 30, chords: 48, bass: 34, drums: 192, guitar: 30 } },
+  indie: { p: { melody: 27, chords: 89, bass: 34, drums: 192, guitar: 27 } },
+  punk: { p: { melody: 30, chords: 16, bass: 34, drums: 192, guitar: 30 } },
+  rocknroll: { p: { melody: 66, chords: 0, bass: 32, drums: 192, guitar: 27 } },
+  blues: { p: { melody: 22, chords: 16, bass: 33, drums: 192, guitar: 26 } },
+  country: { p: { melody: 27, chords: 0, bass: 32, drums: 192, guitar: 25 } },
+  deephouse: { p: { melody: 11, chords: 4, bass: 38, drums: 128 + 24, guitar: 27 } },
+  proghouse: { p: { melody: 81, chords: 90, bass: 38, drums: 128 + 24, guitar: 27 } },
+  techno: { p: { melody: 80, chords: 89, bass: 38, drums: -1, guitar: 27 } },
+  melodictechno: { p: { melody: 81, chords: 90, bass: 39, drums: 128 + 24, guitar: 27 } },
+  trance: { p: { melody: 81, chords: 90, bass: 38, drums: 128 + 24, guitar: 27 } },
+  edm: { p: { melody: 81, chords: 90, bass: 39, drums: 128 + 24, guitar: 27 } },
+  dnb: { p: { melody: 80, chords: 89, bass: 39, drums: 128 + 24, guitar: 27 } },
+  disco: { p: { melody: 61, chords: 4, bass: 33, drums: 192, guitar: 28 } },
+  synthwave: { p: { melody: 81, chords: 90, bass: 38, drums: 128 + 24, guitar: 27 } },
+  hiphop: { p: { melody: 11, chords: 4, bass: 33, drums: 192, guitar: 26 } },
+  lofi: { p: { melody: 11, chords: 4, bass: 32, drums: 192, guitar: 26 } },
+  soul: { p: { melody: 65, chords: 4, bass: 33, drums: 192, guitar: 28 } },
+  latinpop: { p: { melody: 56, chords: 0, bass: 33, drums: 128 + 25, guitar: 24 } },
+  bossa: { p: { melody: 73, chords: 0, bass: 32, drums: 193, guitar: 24 } },
+  chillout: { p: { melody: 88, chords: 89, bass: 38, drums: 128 + 24, guitar: 24 } }
 }
 const LEVEL: Band = { melody: 0.78, chords: 0.55, bass: 0.82, drums: 0.85, guitar: 0.6 }
 function dress(genre: string, part: Omit<SongPart, 'volume'>): SongPart {
@@ -283,7 +375,7 @@ export function generateSong(o: SongOptions): Song {
   if (want.melody) parts.push(dress(g.id, { id: 'melody', name: 'Melody', sound: g.sounds?.melody ?? 'lead', notes: melodyFor(chords, sections, o.key, mode, g, rand) }))
   if (want.chords && g.keys !== 'none') parts.push(dress(g.id, { id: 'chords', name: 'Keys', sound: g.sounds?.keys ?? 'keys', notes: keysFor(chords, g.keys, sections) }))
   if (want.bass) parts.push(dress(g.id, { id: 'bass', name: 'Bass', sound: g.sounds?.bass ?? (g.bass === '808' ? '808' : 'bass'), notes: bySection((s, i, c) => bassist({ style: g.bass, take: seed, bars: s.bars, chords: c, intensity: i, seed: seed + s.bar, humanize: 0.15, swing: g.swing })) }))
-  if (want.drums) parts.push(dress(g.id, { id: 'drums', name: 'Drums', sound: g.sounds?.drums ?? 'drums', notes: bySection((s, i) => s.kind === 'intro' && g.id !== 'house' && g.id !== 'techhouse' && g.id !== 'afrohouse' && g.id !== 'acid' ? [] : drums(s, i)) }))
+  if (want.drums) parts.push(dress(g.id, { id: 'drums', name: 'Drums', sound: g.sounds?.drums ?? 'drums', notes: bySection((s, i) => s.kind === 'intro' && g.form !== CLUB_FORM ? [] : drums(s, i)) }))
   if (want.guitar && g.guitar) parts.push(dress(g.id, { id: 'guitar', name: 'Guitar', sound: g.guitar === 'power' ? 'eguitar' : 'guitar', notes: bySection((s, i, c) => s.kind === 'intro' ? [] : guitarist({ take: seed, style: g.guitar!, bars: s.bars, chords: c, intensity: i, seed: seed + s.bar, swing: g.swing })) }))
   return { bpm, bars: total, sections, chords, parts }
 }

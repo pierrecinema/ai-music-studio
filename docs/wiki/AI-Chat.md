@@ -25,7 +25,7 @@ In the [[Studio]] the assistant is a **window at the bottom centre, over the tra
 
 **When an AI is overloaded or fails** (since 1.0.231): the app first tries again by itself for about half a minute. If that does not help, **Try again with …** asks the same AI once more, and **Go on with …** sends the same question to another AI you have set up; it answers from then on. What was already done in the project is not done twice.
 
-**It builds in your project.** It knows the tracks, the selected track and clip, the playhead and the loop, so “this track” and “here” work. While it works, its steps are shown. When something is open, it asks a short question: click one of the answers or type your own. Below the answer, *… changes in the project* lists what it did, and **Take back** puts the project back to where it was before the answer (**Bring back** returns to it).
+**It builds in your project.** It knows the tracks, the selected track and clip, the playhead and the loop, so “this track” and “here” work. While it works, its steps are shown. When something is open, it asks a short question: click one of the answers or type your own. When it asks for the **genre** of a song, its suggestions come first and all other genres of the song generator are beside them (since 1.0.234). Below the answer, *… changes in the project* lists what it did, and **Take back** puts the project back to where it was before the answer (**Bring back** returns to it).
 
 What to ask, for example: “Build a house song with me”, “Put a filter on the pad that opens until bar 9”, “Copy the chorus to bar 33”, “Make the synth pump with the kick”, “Which key is this in? Add a bass that fits”, “Measure the mix and make it better”.
 

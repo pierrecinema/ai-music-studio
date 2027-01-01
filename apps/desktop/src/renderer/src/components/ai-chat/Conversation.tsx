@@ -10,6 +10,7 @@ import { useProjectStore } from '../../stores/project.store'
 import { useUIStore } from '../../stores/ui.store'
 import { importAudioFiles } from '../timeline/Timeline'
 import { openAISettings } from './ProviderSwitch'
+import { otherGenres } from '../../lib/songgen'
 
 const card: React.CSSProperties = { margin: '4px 0', padding: '8px 10px', borderRadius: 8, background: 'var(--bg-primary)', fontSize: 12, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 8 }
 const stepLine: React.CSSProperties = { fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.5 }
@@ -78,6 +79,7 @@ export function Conversation(): React.ReactElement {
             {last && !isThinking && (!!msg.choices?.length || msg.failed || canTakeBack) && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {msg.choices?.map((c) => <button key={c} className="btn btn-primary" style={{ fontSize: 11 }} onClick={() => send(c)}>{c}</button>)}
+                {otherGenres(msg.choices ?? [], tr).map((g) => <button key={g} className="btn btn-ghost" style={{ fontSize: 11 }} onClick={() => send(g)}>{g}</button>)}
                 {msg.failed && !isDayLimit(msg.content) && <button className="btn btn-primary" style={{ fontSize: 11 }} onClick={() => retry()}>↻ {trf('Try again with {ai}', { ai: tr(providerInfo(ai.provider).short) })}</button>}
                 {msg.failed && spare && modelFor(ai, ai.provider) !== spare.model && (
                   <button className={isDayLimit(msg.content) ? 'btn btn-primary' : 'btn btn-ghost'} style={{ fontSize: 11 }} title={tr('The same question to this model. It has the most free requests and answers from now on.')}

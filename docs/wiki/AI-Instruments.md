@@ -50,8 +50,9 @@ by Karoryfer Samples and [Virtuosity Drums](https://github.com/sfzinstruments/vi
 <details>
 <summary><b>Song generator (0.81, every PC)</b> &nbsp;<sub>A whole song as MIDI.</sub></summary>
 
-A whole song as MIDI. Choose the **genre** (pop, rock, ballad, house, tech house, **acid / rave**, afro house, trap / rap, funk,
-reggaeton, jazz, reggae, metal), the **key**, **major or minor** and the **tempo** (knob; the genre sets a typical one).
+A whole song as MIDI. Choose the **genre** (33 since 1.0.234: pop, indie, rock, punk rock, rock 'n' roll, blues, country, ballad, house, deep house,
+progressive house, tech house, techno, melodic techno, trance, EDM, **acid / rave**, afro house, drum & bass, disco, synthwave, hip-hop, lo-fi, soul / R&B, trap / rap, funk,
+reggaeton, Latin pop, bossa nova, chill-out, jazz, reggae, metal), the **key**, **major or minor** and the **tempo** (knob; the genre sets a typical one).
 The coloured strip shows the form (intro, verse, pre-chorus, chorus, bridge or drop, outro) and the line under it the
 length and the first chords. **Parts** switch melody, keys, bass, drums and guitar on or off.
 

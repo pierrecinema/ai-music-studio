@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.234
+
+- **20 more genres in the song generator,** 33 in all: indie, punk rock, rock 'n' roll, blues, country, deep house, progressive house, techno, melodic techno, trance, EDM, drum & bass, disco, synthwave, hip-hop, lo-fi, soul / R&B, Latin pop, bossa nova and chill-out. Each has its own tempo, chords, song form, band and instruments.
+- **The AI assistant offers all of them:** when it asks for the genre of a song, its own suggestions come first and every other genre is a button beside them.
+- Genres are understood in other spellings, too ("R&B", "drum and bass", "dark melodic techno").
+
 ## 1.0.233
 
 - **Fixed: Check in Settings → AI said that a model does not exist although it works.** Z.ai leaves its free model GLM 4.7 Flash out of its list; the app now asks the model itself and trusts its answer.

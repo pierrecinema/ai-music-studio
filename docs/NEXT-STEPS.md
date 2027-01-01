@@ -85,7 +85,7 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
 
 38. **Remix, where we stopped (1.1.2027):** samples with ACE Music v1 Flash, same song. Owner: his own tech house remix "has something of its own, not bad at all", reggae "not bad either",
     rock "good track, but not as a remix, the original voice far too loud". Mixed again with the voice about 5 dB lower, following the loudness of the band, a little room (rock, reggae).
-    Open: his verdict on those two and on *Mega much freedom*, the log of his Flash remix (why 23:50), the YuE2 sample. If he likes the mix: build it into the remix; if Flash holds in more
+    Open: his verdict on those two and on *Mega much freedom*, the log of his Flash remix (why 23:50), the YuE2 sample (made, sample 11, tech house with the same voice and mix; exactly 126 BPM, quiet start, drop after about 38 s; the owner has not heard it yet). If he likes the mix: build it into the remix; if Flash holds in more
     styles: suggest it as the first choice for remixes. The waiting time bothers him: short excerpts (60 s) for tests, and look for ways to be faster.
 
 39. **Fixed in 1.0.257 (#428): VST plugins sounded distorted with a large audio buffer.** `VST_BLOCKS_AHEAD` is fixed at 3 blocks (1536 samples); with a buffer of 2048 a quarter and with 4096 about 63 % of the

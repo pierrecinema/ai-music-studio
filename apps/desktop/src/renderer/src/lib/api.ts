@@ -326,7 +326,7 @@ export const api = {
     songVoice: (path: string) => post<{ voice: SongFacts['voice'] }>('/music/song-voice', { path }),
     job: (id: string) => get<MusicJob>(`/music/jobs/${id}`),
     // sing a finished song with other voices: mode 'preview' = an excerpt per voice (not saved), 'full' = the whole song (saved)
-    revoice: (body: { audio_file: string; voices?: string[]; mode: 'preview' | 'full'; title?: string; library_id?: string | null; steps?: number; region?: [number, number] | null }) =>
+    revoice: (body: { audio_file: string; voices?: string[]; mode: 'preview' | 'full'; title?: string; library_id?: string | null; steps?: number; region?: [number, number] | null; parts?: string[]; man?: string; woman?: string }) =>
       post<{ jobId: string }>('/music/revoice', body),
     unfinished: () => get<{ songs: Array<{ id: string; title: string; created: number }> }>('/music/unfinished'),
     continueUnfinished: (id: string) => post<{ jobId: string }>(`/music/unfinished/${id}/continue`, {}),

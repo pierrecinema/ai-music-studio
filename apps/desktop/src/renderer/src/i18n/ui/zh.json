@@ -3112,5 +3112,10 @@
  "The song without the new voice stays in the library": "未换声的歌曲会保留在音乐库中",
  "This song is not there any more.": "这首歌已不存在。",
  "The voice exchange of “{title}” was interrupted. You can let it finish now.": "“{title}”的换声被中断。现在可以让它完成。",
- "Finish the exchange": "继续"
+ "Finish the exchange": "继续",
+ "Duet: both voices": "二重唱：两个声音",
+ "Whole duet": "整首二重唱",
+ "stays as in the song": "保持歌曲原声",
+ "This song is a duet: the man and the woman each get their own voice. The music stays as it is.": "这首歌是二重唱：男声和女声各换成自己的声音。音乐保持不变。",
+ "Make the whole song with these voices. It is saved in the Library.": "用这些声音制作整首歌，并保存到音乐库。"
 }

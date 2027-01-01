@@ -1789,6 +1789,9 @@ class RevoiceRequest(BaseModel):
     title: str = ""
     library_id: str | None = None
     steps: int = Field(25, ge=4, le=60)
+    parts: list[str] = []           # a duet, mode full: who sings each part of its lyrics (services/duet.py), instead of `voices`
+    man: str = ""                   # … and which of them is the man's voice and which the woman's
+    woman: str = ""
     region: tuple[float, float] | None = None       # preview: the marked part in seconds; None = the part with the most singing
 
 
@@ -1821,6 +1824,26 @@ def _run_revoice(job_id: str, req: RevoiceRequest, voices: list[str]) -> None:
                     meta = {}
             base = (req.title or meta.get("title") or Path(req.audio_file).stem).replace(" (before the voice exchange)", "").strip()
             import soundfile as sf
+            if req.parts:
+                from services import duet
+                name = " + ".join(revoice.voice_name(v) for v in duet.voices(req.parts))
+                job.update(stage="render", stage_started=time.time(), stage_text=f"{name} sings", step=0, step_total=1000, voice_name=name, updated=time.time())
+                wav, tags = str(out_dir / f"revoice_{job_id}_1.wav"), meta.get("tags") or []
+                settings = meta.get("settings") or {}
+                missing = revoice.revoice_parts(
+                    req.audio_file, req.parts, meta.get("lyrics") or "", settings.get("language") or "", req.steps,
+                    lambda p, t: job.update(stage_text=t if " sings: " in t else f"{name} sings: {t}", step=int(p * 10), updated=time.time()),
+                    lambda: bool(job.get("cancel")), words=_style_words(meta.get("prompt", ""), tags), out=wav,
+                    sex={v: s for v, s in ((req.man, "male"), (req.woman, "female")) if v})
+                if missing:
+                    warnings.append(f"The music model did not sing these parts of the lyrics: {', '.join(missing)}")
+                r2 = GenerateMusicRequest(prompt=meta.get("prompt", ""), lyrics=meta.get("lyrics", ""), title=f"{base} - {name}", tags=tags, ui_settings=meta.get("settings"))
+                seconds = sf.info(wav).duration
+                item = {"voice": "duet", "voice_name": name, "preview": False, "duration": round(seconds, 1)}
+                item.update(_keep(_finalize(wav, r2, []), r2, int(meta.get("seed") or 0), seconds, "revoice"))
+                _exchange_done(later)
+                results.append(item)
+                voices = []
             for n, v in enumerate(voices):
                 if job.get("cancel"):
                     break
@@ -1920,7 +1943,7 @@ def continue_unfinished(item_id: str) -> dict:
                      "goes_on": it["id"], "progress": {"done": 0, "total": 1}}
     if it["kind"] == "revoice":
         def again() -> None:
-            _run_revoice(job_id, req, req.voices[:1])
+            _run_revoice(job_id, req, req.voices if req.parts else req.voices[:1])
             if _jobs[job_id]["status"] == "done":
                 unfinished.drop(unfinished.FOLDER / it["id"])
         threading.Thread(target=again, daemon=True).start()
@@ -1978,12 +2001,17 @@ async def revoice_take(req: RevoiceRequest):
     ids = [v["id"] for v in soulx.voices()]
     # "every voice" never means an online voice: those cost credits and send the vocals away, so only when chosen
     voices = [v for v in req.voices if v in ids] if req.voices else [v for v in ids if not revoice.online_id(v)]
+    if req.parts:
+        from services import duet
+        voices = duet.voices(req.parts)
+        if req.mode != "full" or not set(voices) <= set(ids):
+            voices = []
     if not voices:
         raise HTTPException(400, "No such voice.")
     problems = [revoice.problem_with(v) for v in voices]
-    if all(problems):
-        raise HTTPException(400, problems[0])
-    if req.mode == "full":
+    if all(problems) or (req.parts and any(problems)):
+        raise HTTPException(400, next(p for p in problems if p))
+    if req.mode == "full" and not req.parts:
         voices = voices[:1]
     job_id = uuid.uuid4().hex[:10]
     _jobs[job_id] = {"id": job_id, "status": "queued", "created": time.time(), "warnings": [], "results": [], "engine": "revoice",

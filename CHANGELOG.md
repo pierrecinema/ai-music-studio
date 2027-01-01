@@ -3,6 +3,10 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.245
+
+- **Change both voices of a finished duet.** *Library → Change the voice* now has a box *Duet: both voices* for every duet: choose one voice for the man and one for the woman, and press **Whole duet**. The song is not made again, only the singing changes. One of the two can also stay as it is.
+
 ## 1.0.244
 
 - **The voice exchange goes on after a crash.** On AMD graphics cards the singing is now changed in pieces of up to 45 seconds, and every finished piece is kept on the disk. If the PC or the app stops in the middle, *Create* offers **Finish the exchange**: only what is missing is done. This also works for a duet with two own voices and for the voice exchange in the Library.

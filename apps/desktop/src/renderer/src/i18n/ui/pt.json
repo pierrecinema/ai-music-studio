@@ -3112,5 +3112,10 @@
  "The song without the new voice stays in the library": "A música sem a voz nova fica na biblioteca",
  "This song is not there any more.": "Esta música não está mais aqui.",
  "The voice exchange of “{title}” was interrupted. You can let it finish now.": "A troca de voz de “{title}” foi interrompida. Agora você pode deixar terminar.",
- "Finish the exchange": "Continuar"
+ "Finish the exchange": "Continuar",
+ "Duet: both voices": "Dueto: as duas vozes",
+ "Whole duet": "Dueto inteiro",
+ "stays as in the song": "fica como na música",
+ "This song is a duet: the man and the woman each get their own voice. The music stays as it is.": "Esta música é um dueto: o homem e a mulher recebem cada um a sua voz. A música fica como está.",
+ "Make the whole song with these voices. It is saved in the Library.": "Fazer a música inteira com estas vozes. Ela é salva na biblioteca."
 }

@@ -3129,5 +3129,10 @@
  "The song without the new voice stays in the library": "Песня без нового голоса остаётся в библиотеке",
  "This song is not there any more.": "Этой песни больше нет.",
  "The voice exchange of “{title}” was interrupted. You can let it finish now.": "Замена голоса в «{title}» была прервана. Теперь её можно завершить.",
- "Finish the exchange": "Продолжить"
+ "Finish the exchange": "Продолжить",
+ "Duet: both voices": "Дуэт: оба голоса",
+ "Whole duet": "Весь дуэт",
+ "stays as in the song": "остаётся как в песне",
+ "This song is a duet: the man and the woman each get their own voice. The music stays as it is.": "Эта песня — дуэт: мужчина и женщина получают каждый свой голос. Музыка не меняется.",
+ "Make the whole song with these voices. It is saved in the Library.": "Сделать всю песню с этими голосами. Она сохранится в библиотеке."
 }

@@ -110,6 +110,7 @@ You do not have to be able to sing: the music model sings in time and in tune, a
 
 ## Good to know
 
+- **A finished duet with two voices** (since 1.0.245): *Library → Change the voice* shows the box **Duet: both voices** when the song was made as a duet or its lyrics have tags like [Verse 1 - Female] and [Verse 2 - Male]. Choose a voice for the man and one for the woman and press **Whole duet**. If the man and the woman really sing a part at the same time in the original, that part sounds less clean: two voices at once are hard to change. The song *(before the voice exchange)* that the app keeps is the best start.
 - **The PC or the app stopped during a voice exchange?** Open **Create**: below the takes it says that the voice exchange was interrupted. **Finish the exchange** goes on with the song, **Discard** forgets it. On AMD graphics cards every finished piece of the singing (up to 45 seconds) was kept, so only the rest is done (since 1.0.244). The song without the new voice is in the library in any case.
 - Everything stays on your PC, except when you choose an online voice (see above). Delete a voice with **×** (the app asks first).
 - Please use only your own voice or a voice you have the permission to use.

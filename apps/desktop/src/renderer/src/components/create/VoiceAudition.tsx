@@ -9,6 +9,7 @@ import { voiceText } from '../../lib/voiceText'
 import { ExcerptPicker } from './ExcerptPicker'
 import { clockOf, type Range } from './excerptRange'
 import { TakeRow } from './TakeRow'
+import { DuetVoices } from './DuetVoices'
 
 type Clip = MusicResult & { voice?: string; voice_name?: string; preview?: boolean; start?: number }
 type Full = { state: 'working' | 'done' | 'error'; clip?: Clip; msg?: string; text?: string }
@@ -124,10 +125,10 @@ export function VoiceAudition({ path, libraryId, title, folded }: { path: string
       if (!alive.current) return
     }
   }
-  const singFull = async (v: string): Promise<void> => {
+  const singFull = async (v: string, duet?: { parts: string[]; man: string; woman: string }): Promise<void> => {
     setFull((f) => ({ ...f, [v]: { state: 'working' } }))
     try {
-      const r = await api.music.revoice({ audio_file: path, voices: [v], mode: 'full', title, library_id: libraryId ?? null, steps })
+      const r = await api.music.revoice({ audio_file: path, voices: duet ? [] : [v], mode: 'full', title, library_id: libraryId ?? null, steps, ...duet })
       mem.full[v] = r.jobId
       if (alive.current) void followFull(v, r.jobId)
     } catch (e) { setFull((f) => ({ ...f, [v]: { state: 'error', msg: e instanceof Error ? e.message : String(e) } })) }
@@ -220,6 +221,7 @@ export function VoiceAudition({ path, libraryId, title, folded }: { path: string
             : tr('The graphics card stopped twice during the voice exchange, so the processor does it (slow). To try the card again: Settings → AI Engines, tick Voice exchange and press Install selected.')}
         </div>
       )}
+      {!running && <DuetVoices libraryId={libraryId} voices={voices} label={(v) => voiceLabel(v as SingerVoice)} busy={full.duet?.state === 'working'} onSing={(parts, man, woman) => void singFull('duet', { parts, man, woman })} />}
       {!running && <ExcerptPicker path={path} range={range} onChange={(r) => { mem.range = r; setRange(r) }} />}
       {!running && picked.length >= MANY && <div style={{ color: 'var(--yellow)', padding: '2px 0' }}>{trf('{n} voices are sung one after the other: without an NVIDIA card this can take long.', { n: picked.length })}</div>}
       {!running && voices.length > 0 && (

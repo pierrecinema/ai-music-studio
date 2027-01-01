@@ -901,8 +901,8 @@ def sing_parts(vocals: np.ndarray, music: np.ndarray, sr: int, plan: list[tuple[
 
 
 def revoice_parts(path: str, voices: list[str], lyrics: str, language: str = "", steps=25, report=lambda p, t: None,
-                  cancelled=lambda: False, words: str = "", sex: dict[str, str] | None = None) -> list[str]:
-    """The song at `path` with a voice for each part of its lyrics (services/sections.py; the file is replaced). `voices`: one for every
+                  cancelled=lambda: False, words: str = "", sex: dict[str, str] | None = None, out: str = "") -> list[str]:
+    """The song at `path` with a voice for each part of its lyrics (services/sections.py; the file is replaced, or `out` is written). `voices`: one for every
     part, "" = as the music model sang it. Returns the names of parts that are not in the song."""
     import soundfile as sf
     from services import sections
@@ -926,7 +926,7 @@ def revoice_parts(path: str, voices: list[str], lyrics: str, language: str = "",
         raise RuntimeError("The app could not hear where the verses and choruses begin.")
     voices = (voices + [""] * len(found))[:max(len(voices), max(p["part"] for p in found) + 1)]
     plan = turns(found, voices)
-    sf.write(path, sing_parts(vocals, music, sr, plan, steps, report, cancelled, words, lyrics, sex), sr, subtype="PCM_16")
+    sf.write(out or path, sing_parts(vocals, music, sr, plan, steps, report, cancelled, words, lyrics, sex), sr, subtype="PCM_16")
     there = {p["part"] for p in found if p["sung"]}
     return [p["name"] for k, p in enumerate(sections.parts(lyrics)) if k not in there and p["name"]]
 

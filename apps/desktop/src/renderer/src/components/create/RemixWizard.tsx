@@ -247,7 +247,7 @@ export function RemixWizard(p: Props): React.ReactElement {
                 <b style={{ fontSize: 13 }}>{tr('How close to the song')}</b>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   {FREEDOM.map(([name], v) => (
-                    <button key={name} className={`btn ${p.freedom === v ? 'btn-primary' : 'btn-ghost'}`} style={{ flex: '1 1 110px', justifyContent: 'center' }} aria-pressed={p.freedom === v} onClick={() => p.onFreedom(v)}>{tr(name)}</button>
+                    <button key={name} className={`btn ${p.freedom === v ? 'btn-primary' : 'btn-ghost'}`} style={{ flex: '1 1 40%', justifyContent: 'center' }} aria-pressed={p.freedom === v} onClick={() => p.onFreedom(v)}>{tr(name)}</button>
                   ))}
                 </div>
                 <span style={hint}>{tr((FREEDOM[p.freedom] ?? FREEDOM[0])[1])}</span>

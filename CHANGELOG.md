@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.251
+
+- **A second music model to try: ACE Music v1 Flash, now on graphics cards of any make** (AMD, Intel, NVIDIA, from 4 GB, Windows). Install it in **Settings → AI Engines** (about 4.4 GB), then choose **ACE Music v1 Flash (AMD / Intel / NVIDIA …)** as the music model in **Create**. It makes songs with vocals in many languages.
+- **Remixes with it:** on the **Remix** page this model plays all of the music anew from the chords of your song, or from new chords that fit the vocals, and the original vocals are put on it. It can be a very different result from the ACE-Step models.
+- This is a test: we do not know yet how fast it is on older cards. Please tell us your card and the time.
+
 ## 1.0.250
 
 - **Built-in effects in real time.** Turning a knob of a built-in effect (EQ, compressor, filter, delay, reverb, limiter, saturation, stereo and all mastering units) is heard at once while the song plays, with the mouse and with a MIDI controller. Before, the playback started anew after every change, and you heard it only when the knob came to rest.

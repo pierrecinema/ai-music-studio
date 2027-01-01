@@ -386,7 +386,7 @@ class Server:
         self.merging = False                # a LoRA is being worked into the 4-bit model on the processor (about half a minute)
         self.fp16: bool | None = None       # from the start-up line of the Vulkan backend ("fp16: 0" = no fast 16-bit maths)
 
-    def start(self, timeout: float = 120.0) -> subprocess.Popen:
+    def command(self) -> list[str]:
         cmd = [self.exe, "--models", self.models, "--host", "127.0.0.1", "--port", str(self.port), "--max-batch", "1"]
         if self.adapters and os.path.isdir(self.adapters):
             cmd += ["--adapters", self.adapters]
@@ -394,9 +394,12 @@ class Server:
         device = os.environ.get("AMS_ACECPP_DEVICE", "").strip()
         if device and "--device" not in extra:
             cmd += ["--device", device]
-        cmd += self.extra + extra
         if extra:
             self.log("[acestep.cpp] extra switches: " + " ".join(extra))
+        return cmd + self.extra + extra
+
+    def start(self, timeout: float = 120.0) -> subprocess.Popen:
+        cmd = self.command()
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
         self.proc = subprocess.Popen(cmd, cwd=os.path.dirname(self.exe), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                      env={**self.env, **os.environ}, creationflags=flags, **({"start_new_session": True} if sys.platform != "win32" else {}))

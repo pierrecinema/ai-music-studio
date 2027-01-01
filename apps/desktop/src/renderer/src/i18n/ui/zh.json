@@ -3130,5 +3130,11 @@
  "Delete {n} tracks": "删除 {n} 条轨道",
  "Ctrl+click: mark several tracks · Shift+click: all up to this one": "Ctrl+单击：选择多条轨道 · Shift+单击：选择到此轨道为止的全部",
  "Separating on the processor": "正在处理器上分离",
- "Separating on the graphics card": "正在显卡上分离"
+ "Separating on the graphics card": "正在显卡上分离",
+ "Music model by": "音乐模型来自",
+ "A test: how fast it is depends on your graphics card. It uses no LoRA.": "测试功能:速度取决于您的显卡。不使用 LoRA。",
+ "This model cannot sing the song anew. Choose “Keep the original” or “No vocals”.": "此模型无法重新演唱这首歌。请选择“保留原声”或“无人声”。",
+ "ACE Music v1 Flash (AMD / Intel / NVIDIA graphics cards, Vulkan, test)": "ACE Music v1 Flash(AMD / Intel / NVIDIA 显卡,Vulkan,测试)",
+ "Another music model for songs with vocals and for remixes, for graphics cards of any make from 4 GB. Adds \"ACE Music v1 Flash\" to the models in Create.": "另一个音乐模型,用于带人声的歌曲和混音,适用于 4 GB 起的任何品牌显卡。会在“创作”的模型列表中添加“ACE Music v1 Flash”。",
+ "About 4.4 GB: the program (acemusic.cpp, MIT) and the model by ACE Music (acemusic.ai, ACE Music v1 Flash Community License: free to use, the credit \"ACE Music\" is needed).": "约 4.4 GB:程序(acemusic.cpp,MIT)和 ACE Music 的模型(acemusic.ai,ACE Music v1 Flash Community License:可免费使用,需注明“ACE Music”)。"
 }

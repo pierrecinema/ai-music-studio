@@ -70,7 +70,7 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ### New in 1.0.253: MIDI knobs for every fader
 
-- **Click any fader or effect setting in the Studio, press Ctrl+M, turn a knob:** linked. Endless knobs turn smoothly, and **Record** writes their movements into curves that you see grow while you turn.
+- **Click any fader or effect setting in the Studio, press Ctrl+M, turn a knob:** linked. The control glows and is named while the app waits for the knob. Endless knobs turn smoothly, and **Record** writes their movements into curves that you see grow while you turn.
 - Since 1.0.251: **ACE Music v1 Flash**, a second music model for AMD, Intel and NVIDIA cards from 4 GB (Windows), for songs and remixes. A test: install it in **Settings → AI Engines** (4.4 GB). Music model by [ACE Music](https://acemusic.ai).
 - Since 1.0.250: **Effects and automation in real time:** built-in effects are heard while you turn a knob, and **Record** corrects or makes automation curves.
 - Since 1.0.249: **MIDI controllers:** a knob or fader linked to a track, a send or a plugin follows your hand almost at once.

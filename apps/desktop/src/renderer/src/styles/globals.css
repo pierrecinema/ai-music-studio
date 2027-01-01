@@ -489,3 +489,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 
 /* MIDI learn: the control that was clicked last (Ctrl+M links it with a knob of the MIDI device) */
 [data-learn-marked], [data-learn-marked][style*="contents"] > * { outline: 1px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+/* … while it waits for the knob, and for a moment after it was linked */
+[data-learn-waiting], [data-learn-waiting][style*="contents"] > * { outline: 3px solid var(--accent) !important; outline-offset: 3px; border-radius: 4px; animation: learn-wait 0.8s ease-in-out infinite alternate; }
+[data-learn-done], [data-learn-done][style*="contents"] > * { outline: 3px solid var(--green) !important; outline-offset: 3px; border-radius: 4px; }
+@keyframes learn-wait { from { outline-color: var(--accent); box-shadow: 0 0 0 3px transparent; } to { outline-color: #fff; box-shadow: 0 0 14px 6px var(--accent); } }

@@ -5,6 +5,7 @@ on its GitHub release page, so every version needs a `## <version>` section here
 
 ## 1.0.253
 
+- **Linking a MIDI knob shows clearly which control it is for:** the control glows while the app waits for the knob and turns green when it is linked, and the line at the bottom names it, for example "Audio 1 · Delay: Feedback". The right-click menu of a control shows its name and the knob that is linked to it.
 - **Recording a curve with a MIDI knob, turned slowly:** where a curve was there already, the value fell back to it after every small step, so a slow turn changed nothing. The knob now keeps the value until it has not moved for a second.
 - **You see the curve while you record it:** the lane opens with the first movement and draws what is being written as a red line.
 - Endless knobs turn a little further per step.

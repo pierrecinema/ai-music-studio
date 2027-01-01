@@ -2845,3 +2845,10 @@ Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit 
 2. Von vorne ● drücken und den Regler langsam drehen: Erscheint unter der Spur eine rote Linie, die mitwächst?
 3. Stoppen: Ist daraus die Kurve geworden?
 4. Nochmals von vorne ●, nur an einer Stelle langsam drehen: Ist die Kurve dort geändert? (Etwa eine Sekunde nach dem Loslassen geht sie auf der alten Kurve weiter.)
+
+## 319. Version 1.0.253: Beim Anlernen sieht man, welcher Regler dran ist
+
+1. Studio, im Delay auf „Feedback“ klicken und Strg+M drücken: Leuchtet genau dieser Regler, und steht unten sein Name („Audio 1 · Delay: Feedback“)?
+2. Am Controller drehen: Wird der Rahmen grün, und steht unten „Verbunden mit CC …“?
+3. Gleich den nächsten Regler anlernen: Leuchtet nur noch der neue?
+4. Rechtsklick auf einen angelernten Regler: Stehen oben sein Name und der verbundene MIDI-Regler?

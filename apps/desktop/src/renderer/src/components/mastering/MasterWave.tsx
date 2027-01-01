@@ -36,12 +36,15 @@ function computePeaks(buf: AudioBuffer, from: number, to: number, cols: number):
   return out
 }
 
-export function MasterWave({ before, after, clips, show, markers = [] }: {
+export function MasterWave({ before, after, clips, show, markers = [], spots = [], onSpot, height = 160 }: {
   before: AudioBuffer | BigSong | null
   after: AudioBuffer | BigSong | null
   clips: number[]                    // seconds where the shown version reaches 0 dBFS
   show: 'both' | 'before' | 'after'
   markers?: Array<{ t: number; name: string }>
+  spots?: Array<{ id: string; start: number; end: number; level: 1 | 2; done: boolean; on: boolean }>   // "Check the song": numbered, click one to open it
+  onSpot?: (id: string) => void
+  height?: number
 }): React.ReactElement {
   const canvas = useRef<HTMLCanvasElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
@@ -80,7 +83,7 @@ export function MasterWave({ before, after, clips, show, markers = [] }: {
     const draw = (): void => {
       const cv = canvas.current, w = wrap.current
       if (!cv || !w) return
-      const W = Math.max(100, Math.floor(w.clientWidth)), H = 160, dpr = window.devicePixelRatio || 1
+      const W = Math.max(100, Math.floor(w.clientWidth)), H = height, dpr = window.devicePixelRatio || 1
       if (cv.width !== W * dpr || cv.height !== H * dpr) { cv.width = W * dpr; cv.height = H * dpr; cv.style.width = `${W}px`; cv.style.height = `${H}px` }
       const g = cv.getContext('2d')!
       g.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -88,8 +91,13 @@ export function MasterWave({ before, after, clips, show, markers = [] }: {
       if (!before) return
       const from = scroll, to = Math.min(total, scroll + span)
       const x = (t: number): number => ((t - from) / (to - from)) * W
+      for (const s of spots) {
+        const a = x(s.start), w = Math.max(3, x(s.end) - a), c = s.done ? '63,185,112' : s.level === 2 ? '240,82,82' : '234,197,79'
+        g.fillStyle = `rgba(${c},${s.on ? 0.42 : 0.2})`; g.fillRect(a, 0, w, H)
+        g.fillStyle = `rgb(${c})`; g.fillRect(a, 0, w, 4)
+      }
       const loop = masterPlayer.loop
-      if (loop) { g.fillStyle = masterPlayer.loopOn ? themeColor('--accent-dim', 'rgba(124,58,237,0.22)') : 'rgba(255,255,255,0.07)'; g.fillRect(x(loop.start), 0, x(loop.end) - x(loop.start), H) }
+      if (loop && !spots.length) { g.fillStyle = masterPlayer.loopOn ? themeColor('--accent-dim', 'rgba(124,58,237,0.22)') : 'rgba(255,255,255,0.07)'; g.fillRect(x(loop.start), 0, x(loop.end) - x(loop.start), H) }
       const mid = H / 2
       const paint = (buf: AudioBuffer | BigSong | null, color: string): void => {
         const p = peaks(buf, from, to, W)
@@ -118,6 +126,13 @@ export function MasterWave({ before, after, clips, show, markers = [] }: {
       const pos = masterPlayer.position()
       g.fillStyle = '#fff'; g.fillRect(x(pos), 0, 1.5, H)
       g.beginPath(); g.moveTo(x(pos) - 6, 0); g.lineTo(x(pos) + 7, 0); g.lineTo(x(pos) + 0.75, 9); g.closePath(); g.fill()   // grip to drag
+      const at = spotsX(from, to, W)
+      spots.forEach((s, i) => {
+        const a = at[i]
+        g.fillStyle = s.done ? '#3fb970' : s.level === 2 ? '#f05252' : '#eac54f'
+        g.beginPath(); g.arc(a, 16, 9, 0, 7); g.fill()
+        g.fillStyle = '#111'; g.font = 'bold 11px system-ui'; g.textAlign = 'center'; g.fillText(s.done ? '✓' : String(i + 1), a, 20); g.textAlign = 'left'
+      })
       // zoomed in and playing: the view follows the play position
       if (masterPlayer.playing && !drag.current && zoom > 1 && (pos > to - span * 0.03 || pos < from)) setScroll(Math.max(0, Math.min(total - span, pos - span * 0.1)))
       if (masterPlayer.playing) raf = requestAnimationFrame(draw)
@@ -147,10 +162,24 @@ export function MasterWave({ before, after, clips, show, markers = [] }: {
     const xp = ((masterPlayer.position() - scroll) / span) * r.width
     return Math.abs(px - xp) < 8 || py > r.height - 18
   }
-  const onHover = (e: React.MouseEvent): void => { if (canvas.current) canvas.current.style.cursor = scrubZone(e) ? 'ew-resize' : 'text' }
+  const onHover = (e: React.MouseEvent): void => { if (canvas.current) canvas.current.style.cursor = spotUnder(e) ? 'pointer' : scrubZone(e) ? 'ew-resize' : 'text' }
 
+  // where the numbers stand: in the middle of their spot, moved aside when two would cover each other
+  const spotsX = (from: number, to: number, W: number): number[] => {
+    const x = spots.map((s) => (((s.start + s.end) / 2 - from) / (to - from)) * W)
+    const order = x.map((_, i) => i).sort((p, q) => x[p] - x[q])
+    order.forEach((i, k) => { if (k && x[i] - x[order[k - 1]] < 20) x[i] = x[order[k - 1]] + 20 })
+    return x
+  }
+  const spotUnder = (e: React.MouseEvent): string | undefined => {
+    const r = canvas.current!.getBoundingClientRect(), px = e.clientX - r.left
+    if (e.clientY - r.top > 27) return undefined
+    return spots[spotsX(scroll, Math.min(total, scroll + span), r.width).findIndex((x) => Math.abs(x - px) < 10)]?.id
+  }
   const onDown = (e: React.MouseEvent): void => {
     if (!before) return
+    const sp = spotUnder(e)
+    if (sp) { onSpot?.(sp); return }
     if (scrubZone(e)) {
       let last = 0
       masterPlayer.seek(timeAt(e))

@@ -10,14 +10,15 @@ import { analyze } from '../master/dsp'
 import type { Analysis } from '../master/dsp'
 import { measureBalance, measureSong } from '../master/assistant'
 import type { Balance } from '../master/assistant'
+import { checkSong, type Spot } from '../master/check'
 
-export type Kernel = keyof typeof kernels | 'analyze' | 'measureBalance' | 'measureSong'
+export type Kernel = keyof typeof kernels | 'analyze' | 'measureBalance' | 'measureSong' | 'checkSong'
 
 /** below this the round trip costs more than the loop itself (about 1 M samples = 20 s of one channel at 48 kHz) */
 export const OFFLOAD_SAMPLES = 1_000_000
 
 // what the worker can run: the pure kernels and the whole-file analysis of audio/master/dsp.ts
-const table = { ...kernels, analyze, measureBalance, measureSong }
+const table = { ...kernels, analyze, measureBalance, measureSong, checkSong }
 
 let worker: Worker | null = null
 let started = false
@@ -104,6 +105,12 @@ export async function offloadMeasureBalance(channels: Float32Array[], sr: number
 export async function offloadMeasureSong(channels: Float32Array[], sr: number): Promise<{ song: Balance; width: number; edges: { start: number; end: number } }> {
   const copies = channels.map((c) => c.slice())
   return (await offload('measureSong', [copies, sr], copies.map((c) => c.buffer))) as { song: Balance; width: number; edges: { start: number; end: number } }
+}
+
+/** "Check the song": the spots where something may be wrong (audio/master/check.ts) */
+export async function offloadCheckSong(channels: Float32Array[], sr: number): Promise<Spot[]> {
+  const copies = channels.map((c) => c.slice())
+  return (await offload('checkSong', [copies, sr], copies.map((c) => c.buffer))) as Spot[]
 }
 
 export function offloadMixTracks(parts: Array<{ l: Float32Array; r: Float32Array; gl: number; gr: number }>, len: number): Promise<[Float32Array, Float32Array]> {

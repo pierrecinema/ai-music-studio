@@ -162,7 +162,6 @@ function SongGenerator(): React.ReactElement {
   const [real, setReal] = useState(true)
   const recorded = hasRealDrummer(genre)
   const [setTempo, setSetTempo] = useState(true)
-  const [markers, setMarkers] = useState(true)
   const [notice, setNotice] = useState<string | null>(null)
   const pick = (id: string): void => { const n = GENRES.find((x) => x.id === id)!; setGenre(id); setMode(n.mode); setBpm(n.bpm) }
   const song = useMemo(() => generateSong({ genre, key, mode, bpm, seed: take, parts, realDrums: real }), [genre, key, mode, bpm, take, parts, real])
@@ -177,11 +176,6 @@ function SongGenerator(): React.ReactElement {
     const start = 0
     const keyName = `${KEY_NAMES[key]}${how === 'minor' ? 'm' : ''}`
     for (const p of sg.parts) addPartTrack(`${tr(p.name)} (${tr(of.label)}, ${keyName})`, p.sound, PART_COLORS[p.id], p.notes, start, sg.bars * 4, { program: p.program, volume: p.volume })
-    if (markers) for (const s of sg.sections) {
-      if ((useProjectStore.getState().project.markers ?? []).some((m) => m.end === undefined && Math.abs(m.beat - (start + s.bar * 4)) < 0.01)) continue
-      const id = useProjectStore.getState().addMarker(start + s.bar * 4)
-      useProjectStore.getState().updateMarker(id, { name: tr(SECTION_LABEL[s.kind]) })
-    }
     setNotice(trf('The song is in the Studio from bar {bar}: {n} MIDI tracks, {bars} bars. Every part can be edited in the Piano Roll and played by any instrument.', { bar: start / 4 + 1, n: sg.parts.length, bars: sg.bars }) + (real && hasRealDrummer(of.id) && parts.drums ? ' ' + creditText() : ''))
   }
 
@@ -249,7 +243,6 @@ function SongGenerator(): React.ReactElement {
           title={recorded ? tr('The drums are recordings of real drummers, with their timing, ghost notes and fills. Off: programmed patterns. Every take has another drummer or another part of the groove.') : tr('There are no recordings of real drummers for this genre: the drums are programmed patterns.')} />
         <span style={{ width: 1, alignSelf: 'stretch', background: '#b4bac2' }} />
         <LedRow label={tr('Tempo')} on={setTempo} set={setSetTempo} color={CYAN} light title={tr('Set the project tempo')} />
-        <LedRow label={tr('Markers')} on={markers} set={setMarkers} color={CYAN} light title={tr('Markers for the parts')} />
       </div>
     </section>
     </Desk>

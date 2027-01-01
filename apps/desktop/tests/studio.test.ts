@@ -56,6 +56,7 @@ import { FREE_PLUGINS } from '../src/renderer/src/lib/freeCatalog'
 import { measureBalance, PROFILES, suggest, bassWidth } from '../src/renderer/src/audio/master/assistant'
 import { defaultChain } from '../src/renderer/src/audio/master/chain'
 import { applyEdits, applyOp, copyPart, fadeShape } from '../src/renderer/src/audio/master/edit'
+import { checkSong, repair, setting, type Spot } from '../src/renderer/src/audio/master/check'
 import { VstLink, packBlock, unpackBlock } from '../src/renderer/src/audio/vst/link'
 import { paramEvents, fxParamOf } from '../src/renderer/src/audio/automation'
 import { buildMap, comboTaken, eventToCombo } from '../src/renderer/src/shortcuts/registry'
@@ -357,6 +358,41 @@ check('search by stem name and several words', matchesQuery(stemT, 'vocals midni
   const sr = 1000
   const ramp = (): Float32Array[] => [Float32Array.from({ length: 1000 }, (_, i) => i / 1000), Float32Array.from({ length: 1000 }, (_, i) => -i / 1000)]
   const src = ramp()
+  // "Check the song": each fault is found where it was put in, its proposal puts it right and leaves the rest of the song alone
+  {
+    const S = 48000, T = 40, N = S * T
+    let seed = 1; const rnd = (): number => { seed = (seed * 16807) % 2147483647; return seed / 1073741823.5 - 1 }
+    const base = (): Float32Array[] => {
+      seed = 1; let b = 0, d = 0; const L = new Float32Array(N), R = new Float32Array(N)
+      for (let i = 0; i < N; i++) { d += 0.05 * (rnd() - d); b += 0.1 * (d - b); const bass = 0.12 * Math.sin((2 * Math.PI * 60 * i) / S), w = 0.004 * rnd(); L[i] = bass + b * 0.7 + w; R[i] = bass + b * 0.7 - w }
+      return [L, R]
+    }
+    const find = (c: Float32Array[], k: string): Spot[] => checkSong(c, S).filter((s) => s.kind === k)
+    const clean = base()
+    check('song check: nothing in a clean song', checkSong(clean, S).length === 0, JSON.stringify(checkSong(clean, S).map((s) => [s.kind, s.start, s.value])))
+    const faults: Array<[string, number, number, (c: Float32Array[], i: number) => void]> = [
+      ['tone', 10, 16, (c, i) => { const v = 0.08 * Math.sin((2 * Math.PI * 1000 * i) / S); c[0][i] += v; c[1][i] += v }],
+      ['bass', 10, 16, (c, i) => { const v = 0.24 * Math.sin((2 * Math.PI * 60 * i) / S); c[1][i] -= v }],
+      ['phase', 10, 16, (c, i) => { const v = 0.12 * rnd(); c[0][i] += v; c[1][i] -= v }],
+      ['click', 12, 12.0001, (c, i) => { c[0][i] += 0.5 }],
+      ['peak', 12, 12.01, (c, i) => { const v = 1.15 * Math.sin((Math.PI / 2) * i + Math.PI / 4); c[0][i] = v; c[1][i] = v }],
+    ]
+    for (const [kind, a, b, put] of faults) {
+      const c = base()
+      for (let i = Math.round(a * S); i < Math.max(Math.round(a * S) + 1, Math.round(b * S)); i++) put(c, i)
+      const f = find(c, kind), s = f[0]
+      check(`song check: ${kind} found at its place`, f.length === 1 && s.start > a - 1.1 && s.end < b + 1.1 && s.start <= a && s.end >= b, JSON.stringify(f.map((x) => [x.start, x.end, x.value])))
+      if (!s) continue
+      const fixed = await applyOp(c, S, repair(s, kind === 'phase' ? 0 : kind === 'tone' ? -9 : setting(s)?.value ?? 0))
+      const again = find(fixed, kind)
+      check(`song check: ${kind} put right`, again.length === 0 || (kind === 'tone' && again[0].value < s.value - 5), JSON.stringify(again.map((x) => [x.start, x.end, x.value])))
+      check(`song check: ${kind} leaves the rest alone`, fixed[0].every((v, i) => (i >= s.start * S - 1 && i <= s.end * S + 1) || v === c[0][i]))
+    }
+    const lv = base(); for (const x of lv) for (let i = 0; i < N; i++) if (i < 4 * S || (i > 18 * S && i < 22 * S)) x[i] *= 0.05; else if (i >= 22 * S) x[i] *= 0.7
+    const l = find(lv, 'level')
+    check('song check: the quieter loud part', l.length === 1 && Math.abs(l[0].start - 22) < 1.5 && Math.abs(l[0].value + 3.1) < 0.4 && find(await applyOp(lv, S, repair(l[0], setting(l[0])!.value)), 'level').length === 0, JSON.stringify(l.map((x) => [x.start, x.end, x.value])))
+  }
+
   const cut = await applyOp(src, sr, { type: 'delete', start: 0.2, end: 0.5 })
   check('cut removes the part and joins the rest', cut[0].length === 700 && Math.abs(cut[0][200] - 0.5) < 1e-6 && Math.abs(cut[1][200] + 0.5) < 1e-6, String(cut[0][200]))
   check('the original is not changed', src[0].length === 1000 && src[0][300] > 0.29)

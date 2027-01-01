@@ -25,6 +25,8 @@ class MasterPlayer {
   loopOn = false
   bypass = false                // A/B: true = before (original)
   matchDb = 0                   // gain for "before" so both sound equally loud
+  mono = false                  // left and right together (only for listening)
+  private heard: GainNode | null = null
   matchOn = true                // off: "before" plays at its own level (hear how much louder the master is)
   // nodes
   dryGain: GainNode | null = null
@@ -63,6 +65,7 @@ class MasterPlayer {
       this.meter.port.onmessage = (e) => { if (e.data.report) { this.report = e.data.report; this.emit() } }
       // heard: original (dry) or master (wet), one of them turned down for "Same loudness" (never up: no clipping)
       const out = c.createGain()
+      this.heard = out; out.channelCountMode = 'explicit'; out.channelCount = this.mono ? 1 : 2
       this.dryDelay.connect(this.dryGain); this.dryGain.connect(out); this.wetGain.connect(out)
       out.connect(outputBus(c))
       // measured: the real signal of the side that is heard, without the loudness matching
@@ -78,6 +81,8 @@ class MasterPlayer {
     if (this.ctx.state === 'suspended') await this.ctx.resume()
     return this.ctx
   }
+
+  setMono(on: boolean): void { this.mono = on; if (this.heard) this.heard.channelCount = on ? 1 : 2; this.emit() }
 
   /** A new file: stops, keeps the chain. */
   async load(buf: AudioBuffer | null): Promise<void> {

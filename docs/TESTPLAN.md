@@ -2736,3 +2736,14 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 1. „Vokal-Editor“: eine kurze Melodie mit zwei Phrasen wählen, zu der es in „Studio“ auch eine Begleitung oder ein Klavier mit denselben Noten gibt. Eine der eingebauten Stimmen (z. B. Anna) wählen und den Gesang berechnen.
 2. Gesang und Klavier zusammen abspielen: Beide passen in der Tonart zusammen, auch in der zweiten Phrase.
 3. Dasselbe mit einer Männerstimme (z. B. Ben): Der Gesang darf eine ganze Oktave tiefer liegen, passt aber zum Klavier.
+
+## 306. Version 1.0.241: Song prüfen im Mastering (#428), keine Marker mehr vom Song-Generator
+
+1. „Mastering“: einen Song öffnen und oben rechts auf „🔍 Song prüfen“ klicken. Nach wenigen Sekunden stehen rechts die „Gefundenen Stellen“, in der Wellenform sind sie nummeriert und farbig.
+2. Eine Stelle anklicken (in der Liste oder auf die Nummer in der Wellenform): Unten steht, was das Problem ist und wie man es behebt.
+3. „▶ Stelle hören“: Nur diese Stelle läuft in der Schleife. Bei „Bass und Mono“ oder „Phase“ auch „In Mono hören“ drücken: Der Klang ist dort dünner.
+4. „Nur hier anwenden“: Die Nummer wird grün, oben steht „1 von … erledigt“. Die Stelle nochmals hören. „Zurücknehmen“ stellt sie wieder her.
+5. „So lassen“ hakt eine Stelle ab, ohne etwas zu ändern. „Erneut prüfen“ sucht nochmals, mit den bisherigen Korrekturen.
+6. „Zurück zum Mastering“: Unter „Bearbeiten“ steht die Korrektur als Schritt, und „Exportieren…“ enthält sie.
+7. Sind die gefundenen Stellen nachvollziehbar, oder sind es zu viele oder falsche?
+8. „Datei“ → „Neues Projekt“, dann in den „AI-Instrumenten“ mit dem Song-Generator einen Song ins Studio erstellen: Über den Spuren stehen keine Marker (Intro, Verse, Drop …).

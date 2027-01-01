@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { offloadAnalyze } from '../../audio/dsp/offload'
+import { offloadAnalyze, offloadCheckSong } from '../../audio/dsp/offload'
 import { api } from '../../lib/api'
 import { TARGETS, type Chain } from '../../audio/master/chain'
 import { analyze, type Analysis } from '../../audio/master/dsp'
@@ -14,6 +14,8 @@ import { MasterRack } from './MasterRack'
 import { MasterOutput, loadOutput, type OutputSettings } from './MasterOutput'
 import { MasterAssistant } from './MasterAssistant'
 import { MasterEdit } from './MasterEdit'
+import { MasterCheck } from './MasterCheck'
+import type { Spot } from '../../audio/master/check'
 import { MasterFader } from './MasterFader'
 import { applyEdits, type EditOp } from '../../audio/master/edit'
 import { tr } from '../../i18n/tr'
@@ -152,6 +154,31 @@ export function Mastering(): React.ReactElement {
   const redoEdit = useCallback((): void => {
     setEdits((e) => { if (!e.redo.length) return e; const n = { ops: [...e.ops, e.redo[0]], redo: e.redo.slice(1) }; if (current) editsByPath.set(current, n); return n })
   }, [current])
+
+  // "Check the song" (#428): the spots found in the edited song, and which step put which spot right
+  const [check, setCheck] = useState<{ path: string; spots: Spot[] | null; ops: EditOp[]; fixes: Record<string, EditOp>; left: string[]; sel: string | null } | null>(null)
+  const [checkOpen, setCheckOpen] = useState(false)
+  const checking = checkOpen && !!buffer && check?.path === current && mode === 'song'
+  const runCheck = async (): Promise<void> => {
+    if (!buffer || !current) return
+    const path = current, ops = edits.ops
+    setCheckOpen(true); setCheck({ path, spots: null, ops, fixes: {}, left: [], sel: null })
+    masterPlayer.setLoop(null, false)
+    try {
+      const spots = await offloadCheckSong(chansOf(buffer), buffer.sampleRate)
+      setCheck((c) => (c?.path === path && c.ops === ops ? { ...c, spots, sel: (spots.find((s) => s.level === 2) ?? spots[0])?.id ?? null } : c))
+    } catch (e) { setCheckOpen(false); setCheck(null); setError(String((e as Error).message)) }
+  }
+  const openCheck = (): void => {
+    // still the same song, apart from the corrections made here: the list goes on where it was
+    const fixes = check ? Object.values(check.fixes) : [], rest = (l: EditOp[]): EditOp[] => l.filter((o) => !fixes.includes(o))
+    const a = check ? rest(check.ops) : [], b = rest(edits.ops)
+    if (check?.path === current && check.spots && a.length === b.length && a.every((o, i) => o === b[i])) setCheckOpen(true)
+    else void runCheck()
+  }
+  const closeCheck = (): void => { setCheckOpen(false); masterPlayer.setLoop(null, false) }
+  const fixedSpots = new Set(check ? Object.keys(check.fixes).filter((id) => edits.ops.includes(check.fixes[id])) : [])
+  const removeEdit = (op: EditOp): void => setEdits((e) => { const n = { ops: e.ops.filter((o) => o !== op), redo: [] }; if (current) editsByPath.set(current, n); return n })
 
   // the chain: live at once, the measurement "after" a moment later (rendered offline with the same code)
   useEffect(() => { void masterPlayer.setChain(chain) }, [chain])
@@ -298,7 +325,7 @@ export function Mastering(): React.ReactElement {
   const active: 'before' | 'after' = masterPlayer.bypass ? 'before' : 'after'   // what is heard: the page shows that
   const shown = show === 'follow' ? active : show
   // with the AI panel closed, the fader and the meters take its place on the right, always in view
-  const side = !chatOpen && hasSong
+  const side = !chatOpen && hasSong && !checking
   const meters = hasSong ? (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <MasterMeters before={aBefore} after={aAfter} target={tgt.lufs} busy={measuring} active={active} />
@@ -384,16 +411,33 @@ export function Mastering(): React.ReactElement {
               {tr('Same loudness')}{masterPlayer.matchOn && aAfter && Number.isFinite(masterPlayer.matchDb) && Math.abs(masterPlayer.matchDb) >= 0.1
                 ? ` (${masterPlayer.matchDb > 0 ? '"After"' : '"Before"'} played ${Math.abs(masterPlayer.matchDb).toFixed(1)} dB quieter)` : ''}
             </label>
-            <button className={`btn ${masterPlayer.loopOn ? 'btn-primary' : 'btn-ghost'}`} disabled={!masterPlayer.loop} title={tr('Loop the marked region (drag in the waveform to mark one)')}
-              onClick={() => masterPlayer.setLoop(masterPlayer.loop, !masterPlayer.loopOn)}>{tr('⟲ Loop')}</button>
-            {masterPlayer.loop && <button className="btn btn-ghost" style={{ fontSize: 10 }} onClick={() => masterPlayer.setLoop(null, false)}>{tr('Clear region')}</button>}
+            {!checking && <button className={`btn ${masterPlayer.loopOn ? 'btn-primary' : 'btn-ghost'}`} disabled={!masterPlayer.loop} title={tr('Loop the marked region (drag in the waveform to mark one)')}
+              onClick={() => masterPlayer.setLoop(masterPlayer.loop, !masterPlayer.loopOn)}>{tr('⟲ Loop')}</button>}
+            {!checking && masterPlayer.loop && <button className="btn btn-ghost" style={{ fontSize: 10 }} onClick={() => masterPlayer.setLoop(null, false)}>{tr('Clear region')}</button>}
             <span style={{ flex: 1 }} />
-            <select value={show} onChange={(e) => setShow(e.target.value as typeof show)} style={{ fontSize: 11 }} title={tr('Which waveform to show')}>
+            {!checking && <select value={show} onChange={(e) => setShow(e.target.value as typeof show)} style={{ fontSize: 11 }} title={tr('Which waveform to show')}>
               <option value="follow">{tr('Waveform: follows Before / After')}</option><option value="both">{tr('Waveform: before + after')}</option><option value="after">{tr('Waveform: after')}</option><option value="before">{tr('Waveform: before')}</option>
-            </select>
+            </select>}
+            {checking ? <>
+              <button className="btn btn-ghost" disabled={!check?.spots} title={tr('Check the song again, with the corrections made so far')} onClick={() => void runCheck()}>🔍 {tr('Check again')}</button>
+              <button className="btn btn-primary" onClick={closeCheck}>{tr('Back to mastering')}</button>
+            </> : (
+              <button className="btn btn-primary" disabled={!buffer} onClick={openCheck}
+                title={buffer ? tr('Finds spots that may be a problem (tone balance, bass in mono, phase, loudness, peaks, clicks), explains them and offers a correction for just that spot') : tr('This song is too long to hold in memory: it cannot be checked.')}>🔍 {tr('Check the song')}</button>
+            )}
             <button className="btn btn-primary" onClick={() => { setResults(null); setOutput(loadOutput(name)) }}>{tr('Export…')}</button>
           </div>
 
+          {checking && check && (
+            <MasterCheck spots={check.spots} done={fixedSpots} left={new Set(check.left)} sel={check.sel} onSel={(sel) => setCheck((c) => c && { ...c, sel })}
+              onApply={(s, op) => { setCheck((c) => c && { ...c, fixes: { ...c.fixes, [s.id]: op } }); pushEdit(op) }}
+              onTakeBack={(s) => removeEdit(check.fixes[s.id])}
+              onLeave={(s, v) => setCheck((c) => c && { ...c, left: v ? [...c.left, s.id] : c.left.filter((x) => x !== s.id) })}>
+              <MasterWave before={buffer} after={after ?? buffer} clips={[]} show={shown} height={210} onSpot={(sel) => setCheck((c) => c && { ...c, sel })}
+                spots={(check.spots ?? []).map((s) => ({ id: s.id, start: s.show?.[0] ?? s.start, end: s.show?.[1] ?? s.end, level: s.level, done: fixedSpots.has(s.id) || check.left.includes(s.id), on: s.id === check.sel }))} />
+            </MasterCheck>
+          )}
+          {!checking && <>
           {/* while "after" is computed again (after an edit or a change), the edited song is shown instead of nothing */}
           <MasterWave before={buffer ?? big} after={after ?? buffer ?? big} clips={shown === 'before' ? aBefore?.clips ?? [] : aAfter?.clips ?? []} show={shown}
             markers={useMasteringStore.getState().markers[current!] ?? []} />
@@ -416,6 +460,7 @@ export function Mastering(): React.ReactElement {
             </div>
             {!side && meters}
           </div>
+          </>}
         </>
       )}
 

@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.241
+
+- **Mastering: Check the song (#428).** The new button 🔍 listens through the song and marks the spots that may be a problem: too much at one frequency, bass that gets lost in mono, parts that cancel each other out (phase), a loud part that is quieter than the loudest one, peaks above 0 dB between the samples, and clicks. Every spot is explained in plain words, with a small graph. You can hear it, also in mono, and put right just that spot, leave it, or take a correction back. Nothing is changed by itself, and the original file stays as it is.
+- **Studio:** the song generator no longer puts markers (Intro, Verse, Drop …) above the tracks. They stayed behind when the tracks were deleted. Your own markers work as before.
+
 ## 1.0.240
 
 - **Vocal Editor: the built-in voices sing the notes you entered (fixed, #223).** Every phrase was moved by a few semitones to a comfortable height for the voice, so a melody in C minor could come out in B minor. Singing now stays on your notes. Only when the melody is far too high or too low for the chosen voice is the whole song moved by full octaves, so it always stays in key.

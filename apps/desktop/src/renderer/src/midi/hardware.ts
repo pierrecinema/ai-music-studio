@@ -10,8 +10,9 @@ import { isPlaying, pause, play, stop } from '../audio/engine'
 import { noteOff, noteOn, startAnyRecording } from '../audio/midiRecord'
 import { jumpMarker, toggleAutomationLane, toggleLoop } from '../components/timeline/studioOps'
 import { vstParams, vstSetParam, type VstParam } from '../audio/vst/host'
-import { liveSampleRate } from '../audio/engine'
-import { INSERT_PARAMS, amountOf, fromUnit, toUnit, withAmount } from '../audio/fx'
+import { liveMaster, liveSampleRate } from '../audio/engine'
+import { turnLive, withLive } from '../audio/live'
+import { INSERT_PARAMS, amountOf, toUnit } from '../audio/fx'
 import { valueAt } from '../audio/automation'
 import { byKnob, isTouched } from '../audio/autoWrite'
 import { keyOf, specialKey, profileFor, type Mapping, type Target } from './devices'
@@ -94,39 +95,27 @@ async function turnPlugin(slot: number, v: number): Promise<void> {
   const d = INSERT_PARAMS[fx.type]?.[slot]
   if (!d) return
   const value = Math.round((d.min + v * (d.max - d.min)) / d.step) * d.step
-  useProjectStore.getState().updateTrack(t.id, { fx: (t.fx ?? []).map((f) => (f.id === fx.id ? { ...f, p: { ...f.p, [d.key]: value } } : f)) })
+  turnLive(t.id, `fx:${fx.id}:${d.key}`, toUnit(fx.type, d.key, value))
 }
 
 /** the track a linked control belongs to; the master of the Studio counts as one (only its effects) */
 const MASTER = '__master__'                                  // MASTER_TRACK_ID of the Studio
-export function holder(trackId: string): { track?: Track; fx: InsertFx[]; put: (fx: InsertFx[]) => void } | null {
-  const pst = useProjectStore.getState()
-  if (trackId === MASTER) return { fx: pst.project.masterFx ?? [], put: (masterFx) => pst.updateProject({ masterFx }) }
-  const t = pst.project.tracks.find((x) => x.id === trackId)
-  return t ? { track: t, fx: t.fx ?? [], put: (fx) => pst.updateTrack(t.id, { fx }) } : null
+export function holder(trackId: string): { track?: Track; fx: InsertFx[] } | null {
+  const project = useProjectStore.getState().project
+  if (trackId === MASTER) return { fx: withLive({ id: MASTER, fx: project.masterFx ?? [] }).fx }
+  const found = project.tracks.find((x) => x.id === trackId)
+  const t = found && withLive(found)
+  return t ? { track: t, fx: t.fx ?? [] } : null
 }
 
 /** sets one automation parameter of a track live: volume, pan, a send, or an effect / plugin setting (value 0..1) */
 function setParam(trackId: string, key: string, v: number): void {
-  const pst = useProjectStore.getState()
   const h = holder(trackId)
-  const t = h?.track
-  if (!h) return
-  if (!t && !key.startsWith('fx:')) return
-  if (t && key === 'volume') { pst.updateTrack(t.id, { volume: v }); return }
-  if (t && key === 'pan') { pst.updateTrack(t.id, { pan: Math.abs(v * 2 - 1) < 0.02 ? 0 : v * 2 - 1 }); return }
-  if (t && key.startsWith('send:')) { pst.updateTrack(t.id, { sends: { ...(t.sends ?? {}), [key.slice(5)]: v } }); return }
-  const m = /^fx:([^:]+):(.+)$/.exec(key)
-  if (!m) return
-  const fx = [...h.fx, ...(t?.instrument ? [t.instrument] : [])].find((f) => f.id === m[1])
-  if (!fx) return
-  const change = (patch: Partial<InsertFx>): void => h.put(h.fx.map((f) => (f.id === fx.id ? { ...f, ...patch } : f)))
-  if (m[2] === WET) { change(withAmount(fx, v)); return }
-  if (fx.type === 'vst') { void sendToPlugin(fx, Number(m[2]), v); return }
-  const d = INSERT_PARAMS[fx.type]?.find((x) => x.key === m[2])
-  if (!d) return
-  const value = Math.round(fromUnit(fx.type, m[2], v) / d.step) * d.step
-  change({ p: { ...fx.p, [d.key]: value } })
+  if (!h || (!h.track && !key.startsWith('fx:'))) return
+  const m = /^fx:([^:]+):(\d+)$/.exec(key)
+  const fx = m && [...h.fx, ...(h.track?.instrument ? [h.track.instrument] : [])].find((f) => f.id === m[1])
+  if (fx?.type === 'vst') { void sendToPlugin(fx, Number(m![2]), v); return }
+  turnLive(trackId, key, v)
 }
 
 /** where a target stands now, 0..1 (an automated value: where its curve is); null: only the plugin knows */
@@ -162,7 +151,7 @@ function valueOf(target: Target): number | null {
     return target.what === 'send' && r ? param(t.id, `send:${r.id}`) : null
   }
   if (target.kind === 'plugin') {
-    const fx = pluginOf(t)
+    const fx = pluginOf(withLive(t))
     const d = fx && fx.type !== 'vst' ? INSERT_PARAMS[fx.type]?.[target.slot] : undefined
     return fx && d ? ((fx.p[d.key] ?? d.def) - d.min) / (d.max - d.min) : null
   }
@@ -220,12 +209,12 @@ export function runTarget(target: Target, v: number, press: boolean): void {
     case 'selected': {
       const t = selectedTrack()
       if (!t) return
-      if (target.what === 'volume') pst.updateTrack(t.id, { volume: v })
-      else if (target.what === 'pan') pst.updateTrack(t.id, { pan: Math.abs(v * 2 - 1) < 0.02 ? 0 : v * 2 - 1 })
+      if (target.what === 'volume') turnLive(t.id, 'volume', v)
+      else if (target.what === 'pan') turnLive(t.id, 'pan', v)
       else if (target.what === 'mute' && press) pst.updateTrack(t.id, { muted: !t.muted })
       else if (target.what === 'solo' && press) pst.updateTrack(t.id, { soloed: !t.soloed })
       else if (target.what === 'arm' && press) pst.updateTrack(t.id, { armed: !t.armed })
-      else if (target.what === 'send') { const r = pst.project.returns?.[0]; if (r) pst.updateTrack(t.id, { sends: { ...(t.sends ?? {}), [r.id]: v } }) }
+      else if (target.what === 'send') { const r = pst.project.returns?.[0]; if (r) turnLive(t.id, `send:${r.id}`, v) }
       return
     }
     case 'plugin': void turnPlugin(target.slot, v); return
@@ -248,9 +237,15 @@ export function runTarget(target: Target, v: number, press: boolean): void {
 
 const held = new Map<string, number>()
 
-// Every value used to draw the whole Studio anew, and they queued up. Now a knob moves once per picture, to where it stands then.
-// A hidden window gets no pictures, so it takes a timer.
-const turn = oncePerPicture((go) => { if (document.hidden) window.setTimeout(go, 16); else requestAnimationFrame(go) })
+// Every value used to draw the whole Studio anew, and they queued up. Now what belongs to a track is heard at once and drawn later
+// (audio/live.ts); the song's volume and tempo move once per picture, to where the knob stands then. A hidden window gets no pictures,
+// so it takes a timer.
+const perPicture = oncePerPicture((go) => { if (document.hidden) window.setTimeout(go, 16); else requestAnimationFrame(go) })
+const turn = (id: string, target: Target, v: number, press: boolean): void => {
+  const run = (): void => byKnob(() => runTarget(target, v, press))
+  if (target.kind === 'master') liveMaster(v)
+  if (target.kind === 'master' || target.kind === 'bpm') perPicture(id, run); else run()
+}
 const isKnob = (t: Target): boolean => t.kind === 'plugin' || t.kind === 'param' || t.kind === 'master' || t.kind === 'bpm' ||
   (t.kind === 'selected' && (t.what === 'volume' || t.what === 'pan' || t.what === 'send'))
 
@@ -281,7 +276,10 @@ function turnBy(id: string, target: Target, steps: number): void {
   if (!spot.ready) { spot.pos += by; return }
   spot.pos = unit(spot.pos + by)
   spot.waits = true
-  turn(id, () => { spot.waits = false; byKnob(() => runTarget(target, spot.pos, false)); spot.was = valueOf(target) })
+  const slow = target.kind === 'master' || target.kind === 'bpm'
+  turn(id, target, spot.pos, false)
+  if (slow) perPicture(`${id}:was`, () => { spot.waits = false; spot.was = valueOf(target) })
+  else { spot.waits = false; spot.was = valueOf(target) }
 }
 
 /** a knob or fader that sends numbers: its position, or the steps of an endless one */
@@ -300,7 +298,7 @@ function turned(name: string, key: string, target: Target, v: number): void {
   }
   if (wait) return
   if (kind) turnBy(id, target, stepsOf(kind, v) + (kind !== known && before !== null ? stepsOf(kind, before) : 0))
-  else turn(id, () => byKnob(() => runTarget(target, v / 127, v > 63)))
+  else turn(id, target, v / 127, v > 63)
 }
 
 /** one message from a device (exported for tests) */
@@ -334,7 +332,7 @@ export function onMessage(name: string, data: Uint8Array): void {
     return
   }
   const cfg = settingsOf(name)
-  if (key && (kind === 0xb0 || kind === 0x90 || kind === 0x80)) turn('last', () => useMidiHw.setState({ last: { device: name, key, value: d2 } }))
+  if (key && (kind === 0xb0 || kind === 0x90 || kind === 0x80)) perPicture('last', () => useMidiHw.setState({ last: { device: name, key, value: d2 } }))
   if (launchpadMessage(name, status, d1, d2)) return
   if (cfg.control && key) {
     const m = mappingsOf(name).find((x) => x.key === key)

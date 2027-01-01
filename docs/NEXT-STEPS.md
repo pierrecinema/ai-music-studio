@@ -69,6 +69,10 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
     between minimum and full (`midi/relative.ts` finds the kind of knob by what it sends); every fader and effect setting can be linked (`components/common/MidiLearn.tsx`,
     attribute `data-learn`); Record without a microphone records the movements only. Open: how fast an endless knob should turn the value (`speedUp`) on the real device.
 
+34. **MIDI knobs without delay (owner, 1.1.2027), built in 1.0.254:** turned values live in `audio/live.ts` and go to the sound at once; the project gets them when the
+    knob rests. Measured in the browser: from 20 to 40 ms (slow computer: 50 to 100) down to under 1 ms, plus the buffer of the sound card. Not moved over yet: faders moved
+    with the mouse, the knobs of VST plugins (they answer each value).
+
 ## Settings tutorial: content (owner, 28.12.2026)
 
 All 14 pages in Settings, in this order. Style as in the voice cloner video (rack look, zoom on the button that is pressed).

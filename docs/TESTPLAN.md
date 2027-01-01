@@ -2861,3 +2861,10 @@ Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit 
 4. „Fertig“ oder Esc. Song steht: Bewegt sich der Fader beim Drehen?
 5. Song läuft ohne Aufnahme, Spur mit einer Lautstärke-Kurve: Gilt beim Drehen der Regler, und nach dem Stoppen wieder die Kurve?
 6. Mit ●: Wird die Kurve dort geändert, wo gedreht wurde?
+
+## 321. Version 1.0.254: MIDI-Regler ohne Verzögerung
+
+1. Studio, Song mit mehreren Spuren abspielen, angelernte Lautstärke schnell drehen: Hörst du es sofort?
+2. Dasselbe mit „Feedback“ oder „Mix“ im Delay und mit einem Filter.
+3. Bei ● drehen: Ist die Kurve da, und hört man sie beim Abspielen genau so?
+4. Ist es noch verzögert: „Einstellungen → Audio“, Abschnitt „Latenz“: Was steht bei „Gesamt-Latenz“ und bei „Puffergröße“?

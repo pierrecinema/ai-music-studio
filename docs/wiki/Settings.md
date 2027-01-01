@@ -97,6 +97,7 @@ Every connected MIDI device is listed with two switches: **Notes** (the device p
 
 - **Learn**: click an action in the list (play, stop, **record**, **octave down / up**, show / hide **automation**, **record arm**, volume, pan, sends and more), then press the key or move the knob on the device. Any device works; learn stays active until you press a control.
 - **Ctrl+M** (MIDI learn, since 1.0.253 as a mode): in the [[Studio]] or the [[Mixer]] every control that can be linked gets a frame: faders, pan, sends, the settings of effects and the open automation lanes. Click one (it glows), move the knob on your device (it turns green and shows its number), click the next one. **Esc**, *Done* or Ctrl+M ends it. A control that you clicked before Ctrl+M is asked for first. **Right-click** on a control: *Learn a MIDI knob…*, and remove a link.
+- **A linked knob is heard at once** (since 1.0.254). If it still feels late, the sound card needs the time: *Settings → Audio → Latency*, choose a smaller buffer.
 - **A linked knob always changes the value.** Where there is an automation curve, the knob decides until you stop the song, then the curve is followed again; with **Record** the movement is written into the curve.
 - **Endless knobs** (they send steps, not a position) are found by themselves and turn on from where the value stands; turned fast, they go further.
 - **Octave** of the keyboard can be changed with the octave buttons in the [[Piano Roll]] or with learned keys; held notes end at the same octave.

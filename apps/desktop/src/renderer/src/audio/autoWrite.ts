@@ -10,6 +10,7 @@ import { useAudioStore } from '../stores/audio.store'
 import type { AutoParam, AutoPoint, InsertFx, Project, Track } from '../types'
 import { rangeOf, replacePart, valueAt } from './automation'
 import { AUTOMATABLE, INSERT_LABEL, INSERT_PARAMS, toUnit } from './fx'
+import { isSettling, onLive, settle, useLive, withLive } from './live'
 
 export type WriteMode = 'off' | 'touch' | 'latch'
 
@@ -136,15 +137,19 @@ function endAll(): void {
 }
 
 function changed(project: Project, before: Project): void {
+  if (writing || isSettling() || project.id !== before.id) return
+  compare(project.tracks.map((t) => [before.tracks.find((x) => x.id === t.id), t]))
+}
+
+/** which values are different, and what that means for their curves */
+function compare(list: Array<[Track | undefined, Track]>): void {
   const mode = modeNow()
   const audio = useAudioStore.getState()
-  if (writing || project.id !== before.id) return
   const byHand = knobTurns && (!audio.isPlaying || mode === 'off')
   if (!audio.isPlaying && !byHand) return
   const beat = audio.currentBeat
   let started = false
-  for (const t of project.tracks) {
-    const old = before.tracks.find((x) => x.id === t.id)
+  for (const [old, t] of list) {
     if (!old || old === t) continue
     const was = automatableValues(old)
     for (const [param, value] of automatableValues(t)) {
@@ -221,8 +226,10 @@ function moved(beat: number): void {
   showLive()
 }
 
+onLive((before, now) => { if (now.id !== '__master__') compare([[before as Track, now as Track]]) })
 useProjectStore.subscribe((s, prev) => { if (s.project !== prev.project) changed(s.project, prev.project) })
 useAudioStore.subscribe((s, prev) => {
+  if (s.isPlaying !== prev.isPlaying || s.isRecording !== prev.isRecording) settle()
   if (s.isRecording && !prev.isRecording) dropHands()          // the curves are heard again, and corrected where a knob is turned
   if (prev.isPlaying && !s.isPlaying) endAll()
   else if (s.isPlaying && s.currentBeat !== prev.currentBeat) moved(s.currentBeat)
@@ -252,8 +259,14 @@ export function useMixNow(t: Track | undefined): { value: (param: AutoParam, own
   const mode = useAutoWrite((s) => s.mode)
   const rec = useAudioStore((s) => s.isRecording)
   const touched = useAutoWrite((s) => s.touched)
+  const live = useLive((s) => (t ? s.tracks[t.id] : undefined))             // being turned on a MIDI device
+  const turned = (param: AutoParam, own: number): number => {
+    if (!t || live?.[param] === undefined) return own
+    const now = withLive(t)
+    return param === 'volume' ? now.volume : param === 'pan' ? now.pan : now.sends?.[param.slice(5)] ?? own
+  }
   return {
-    value: (param, own) => (lanes?.[param]?.length && !touched[touchKey(t!.id, param)] ? valueAt(lanes[param], beat, own) : own),
+    value: (param, own) => (lanes?.[param]?.length && !touched[touchKey(t!.id, param)] ? valueAt(lanes[param], beat, own) : turned(param, own)),
     locked: (param) => !!lanes?.[param]?.length && !(playing && (mode !== 'off' || rec))
   }
 }

@@ -5,6 +5,7 @@ import { REMIX_STYLES, joinPrompt, nearestStyle, previewWave, remixForm, splitPr
 import { barAt, bars, beatToSec, bpmAt, formatPosition, isDownbeat, secToBeat } from '../src/renderer/src/audio/timemap'
 import { applyGain, lowShare, mixTracks, peakScan, sumParts } from '../src/renderer/src/audio/dsp/kernels'
 import { replacePart, thinPoints, valueAt } from '../src/renderer/src/audio/automation'
+import { onLive, settle, turnLive, withLive } from '../src/renderer/src/audio/live'
 import { byKnob, pluginMoved, useAutoWrite } from '../src/renderer/src/audio/autoWrite'
 import { useAudioStore } from '../src/renderer/src/stores/audio.store'
 import { beatOfSrc, srcOfBeat, validMarkers, warpSegments } from '../src/renderer/src/audio/warp'
@@ -1577,6 +1578,16 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
     stopIt(); byKnob(() => st().updateTrack(id, { volume: 0.33 })); const waits = !!useAutoWrite.getState().touched[`${id}|volume`]
     play(0); at(1); { const r = Date.now; const t1 = r(); Date.now = () => t1 + 5000; at(2); Date.now = r }; const keeps = !!useAutoWrite.getState().touched[`${id}|volume`]; stopIt()
     check('a linked MIDI knob decides over the curve until the song is stopped, also when it was turned before', waits && keeps && track().automation?.volume === mended && !Object.keys(useAutoWrite.getState().touched).length)
+    st().updateTrack(id, { volume: 0.5, automation: {}, autoLanes: [] })
+    const sound: number[] = []; onLive((_, now) => { sound.push(now.volume ?? -1) })
+    const drawnBefore = st().project
+    for (const v of [0.6, 0.7, 0.75]) turnLive(id, 'volume', v)
+    check('a turned knob is heard at once, every value, without writing the project each time', sound.join() === '0.6,0.7,0.75' && st().project === drawnBefore && withLive(track()).volume === 0.75, sound.join())
+    settle()
+    check('... and the project gets the last value when the knob rests', track().volume === 0.75 && withLive(track()) === track())
+    play(0); rec(true); at(2); turnLive(id, 'volume', 0.2); at(3); turnLive(id, 'volume', 0.4); at(4); rec(false); stopIt()
+    const quick = track().automation?.volume
+    check('... and Record writes its curve', near(valueAt(quick, 2, 0), 0.2) && near(valueAt(quick, 3, 0), 0.4) && track().volume === 0.4, JSON.stringify(quick))
     stopIt()
     st().removeTrack(id)
   }

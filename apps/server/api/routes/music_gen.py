@@ -18,6 +18,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from services import unfinished
 from services.resource_profile import get_resources, resources
 from services.precision import ace_dtype, is_dtype_error
 
@@ -539,6 +540,7 @@ def _vocal_versions(job: dict, req: GenerateMusicRequest, copies: dict[str, str]
             if job.get("cancel"):
                 break
             before = len(warnings)
+            later = unfinished.save(job["id"], "song", r2.model_dump(), wav, seed=seed, seconds=secs, engine=engine)
             _revoice(job, wav, r2, label, warnings)
             if job.get("cancel"):
                 break                                   # cancelled while changing the voice: this version is not finished
@@ -547,6 +549,7 @@ def _vocal_versions(job: dict, req: GenerateMusicRequest, copies: dict[str, str]
             final = _finalize(wav, r2, [])
             results.append({"seed": seed, "duration": round(secs, 1), "voice": name, **_keep(final, r2, seed, secs, engine)})
             job["results"] = list(results)
+            _exchange_done(later)
         except Exception as e:  # noqa: BLE001 - the other versions are still made
             warnings.append(f"The version with {name} could not be made: {e}")
         finally:
@@ -575,6 +578,13 @@ def _keep_music_take(job: dict, req: GenerateMusicRequest, wav: str, seed: int, 
             os.remove(raw)
         except OSError:
             pass
+
+
+def _exchange_done(later) -> None:
+    """the song with its new voice is in the library: nothing is left to go on with"""
+    from services import voicepieces
+    unfinished.drop(later)
+    voicepieces.clear()
 
 
 def _style_words(prompt: str | None, tags) -> str:
@@ -1078,6 +1088,7 @@ def _run_dr_job(job_id: str, req: GenerateMusicRequest) -> None:
             for i in range(total):
                 wav = str(out_dir / f"song_{job_id}_{i + 1}.wav")
                 label = f"Song {i + 1} of {total}: " if total > 1 else ""
+                later = None
                 _stage(job, "load", f"{label}starting DiffRhythm")
                 try:
                     secs = generate_diffrhythm(
@@ -1087,6 +1098,7 @@ def _run_dr_job(job_id: str, req: GenerateMusicRequest) -> None:
                         on_proc=lambda pr: _procs.__setitem__(job_id, pr))
                     if _lead(req) and not req.instrumental and pipe is not None and not req.preview:
                         _keep_music_take(job, req, wav, 0, secs, "diffrhythm")
+                        later = unfinished.save(job_id, "song", req.model_dump(), wav, seed=0, seconds=secs, engine="diffrhythm")
                         wav = _revoice(job, wav, req, label, warnings)
                     _stage(job, "finish", f"{label}saving and converting")
                     final = _finalize(wav, req, warnings if i == 0 else [])
@@ -1094,6 +1106,8 @@ def _run_dr_job(job_id: str, req: GenerateMusicRequest) -> None:
                     job.update(status="error", error=_short(e), warnings=warnings, results=results)
                     return
                 results.append({"seed": 0, "duration": round(secs, 1), **_keep(final, req, 0, secs, "diffrhythm")})
+                if later:
+                    _exchange_done(later)
                 job["progress"] = {"done": i + 1, "total": total}
                 job["results"] = list(results)
         finally:
@@ -1115,6 +1129,7 @@ def _run_job(job_id: str, req: GenerateMusicRequest) -> None:
         job.update(status="error", error=_short(e))
     finally:
         _procs.pop(job_id, None)
+        unfinished.drop_job(job_id)                       # ended, however: only a job that was cut off stays there
         pre = job.get("pre_warnings") or []
         job["warnings"] = pre + [w for w in (job.get("warnings") or []) if w not in pre]
         _cur["job"] = None if _cur["job"] is job else _cur["job"]
@@ -1435,12 +1450,16 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
                 if not req.fade_out:
                     _fade_end(wav, ACE15_FADE)
                 extra = _vocal_voices(req)
+                later = None
                 raw_copies = _copy_for_voices(wav, extra)           # the music model's own take, before its voice is changed
                 if _lead(req) and not req.instrumental and not req.preview:
                     _keep_music_take(job, req, wav, seeds[i], secs, req.engine if cpp else "ace-step-1.5")
+                    later = unfinished.save(job_id, "song", req.model_dump(), wav, seed=seeds[i], seconds=secs, engine=req.engine if cpp else "ace-step-1.5")
                     _revoice(job, wav, req, label(i), warnings)
                 final = _finalize(wav, req, warnings if i == 0 else [])
                 results.append({"seed": seeds[i], "duration": round(secs, 1), **_keep(final, req, seeds[i], secs, req.engine if cpp else "ace-step-1.5")})
+                if later:
+                    _exchange_done(later)
                 if made:
                     results[-1].update(_keep_remix_tracks(made, results[-1].get("title") or "Remix", plan["tempo"], req))
                 _vocal_versions(job, req, raw_copies, label(i), seeds[i], secs, req.engine if cpp else "ace-step-1.5", results, warnings)
@@ -1780,6 +1799,7 @@ def _run_revoice(job_id: str, req: RevoiceRequest, voices: list[str]) -> None:
     warnings: list[str] = []
     out_dir = Path(tempfile.gettempdir()) / "ams_music"
     out_dir.mkdir(exist_ok=True)
+    later = unfinished.save(job_id, "revoice", {**req.model_dump(), "voices": voices}) if req.mode == "full" else None
     try:
         with _gen_lock:
             if job.get("cancel"):
@@ -1831,6 +1851,7 @@ def _run_revoice(job_id: str, req: RevoiceRequest, voices: list[str]) -> None:
                                               tags=meta.get("tags") or [])
                     final = _finalize(wav, r2, [])
                     item.update(_keep(final, r2, int(meta.get("seed") or 0), len(mixed) / sr, "revoice"))
+                    _exchange_done(later)
                 results.append(item)
                 job.update(results=list(results), progress={"done": len(results), "total": len(voices)})
         job.update(status="cancelled" if job.get("cancel") else "done", results=results, warnings=warnings, finished=time.time(),
@@ -1839,6 +1860,81 @@ def _run_revoice(job_id: str, req: RevoiceRequest, voices: list[str]) -> None:
         job.update(status="cancelled", results=results, warnings=warnings, finished=time.time(), stage="done", stage_text="Cancelled")
     except Exception as e:  # noqa: BLE001 - a job must never stay "running" forever
         job.update(status="error", error=_short(e), results=results, warnings=warnings)
+    finally:
+        unfinished.drop(later)
+
+
+def _run_unfinished(job_id: str, it: dict) -> None:
+    """goes on with the voice exchange of a new song that was cut off"""
+    import shutil
+    job, folder, warnings = _jobs[job_id], unfinished.FOLDER / it["id"], []
+    try:
+        with _gen_lock:
+            if job.get("cancel"):
+                raise Cancelled()
+            job.update(status="running", started=time.time())
+            req = GenerateMusicRequest(**{**it["request"], "songs": 1, "variations": 1, "queue": 1})
+            out_dir = Path(tempfile.gettempdir()) / "ams_music"
+            out_dir.mkdir(exist_ok=True)
+            wav = str(out_dir / f"song_{job_id}_1.wav")
+            shutil.copyfile(folder / "song.wav", wav)
+            _revoice(job, wav, req, "", warnings)
+            if job.get("cancel"):
+                raise Cancelled()
+            seed, secs = int(it.get("seed") or 0), float(it.get("seconds") or 0)
+            result = {"seed": seed, "duration": round(secs, 1), **_keep(_finalize(wav, req, warnings), req, seed, secs, it.get("engine") or "")}
+            _exchange_done(folder)
+        job.update(status="done", results=[result], audio_file=result["audio_file"], duration=result["duration"], warnings=warnings,
+                   progress={"done": 1, "total": 1}, finished=time.time(), stage="done", stage_text="Done", step=None, step_total=None)
+    except Cancelled:                                     # it stays in the list
+        job.update(status="cancelled", warnings=warnings, finished=time.time(), stage="done", stage_text="Cancelled", step=None, step_total=None)
+    except Exception as e:  # noqa: BLE001 - a job must never stay "running" forever
+        job.update(status="error", error=_short(e), warnings=warnings)
+
+
+def _unfinished() -> list[dict]:
+    busy = {j for job in _jobs.values() if job.get("status") in ("queued", "running") for j in (job["id"], job.get("goes_on"))}
+    return [it for it in unfinished.items() if it["job"] not in busy and it["id"] not in busy]
+
+
+@router.get("/unfinished")
+def list_unfinished() -> dict:
+    """Songs whose voice exchange was cut off when the PC or the app stopped"""
+    return {"songs": [{"id": it["id"], "created": it["created"], "title": (it["request"].get("title") or "").strip()
+                       or (it["request"].get("prompt") or "").split(",")[0].strip()[:60] or Path(it["request"].get("audio_file") or "").stem}
+                      for it in _unfinished()]}
+
+
+@router.post("/unfinished/{item_id}/continue")
+def continue_unfinished(item_id: str) -> dict:
+    it = next((x for x in _unfinished() if x["id"] == item_id), None)
+    if not it:
+        raise HTTPException(404, "This song is not there any more.")
+    if it["kind"] == "revoice":
+        req = RevoiceRequest(**it["request"])
+        if not os.path.isfile(req.audio_file):
+            unfinished.drop(unfinished.FOLDER / it["id"])
+            raise HTTPException(404, "The song file is not there any more.")
+    job_id = uuid.uuid4().hex[:10]
+    _jobs[job_id] = {"id": job_id, "status": "queued", "created": time.time(), "warnings": [], "results": [], "engine": "revoice",
+                     "goes_on": it["id"], "progress": {"done": 0, "total": 1}}
+    if it["kind"] == "revoice":
+        def again() -> None:
+            _run_revoice(job_id, req, req.voices[:1])
+            if _jobs[job_id]["status"] == "done":
+                unfinished.drop(unfinished.FOLDER / it["id"])
+        threading.Thread(target=again, daemon=True).start()
+    else:
+        threading.Thread(target=_run_unfinished, args=(job_id, it), daemon=True).start()
+    return {"jobId": job_id}
+
+
+@router.delete("/unfinished/{item_id}")
+def forget_unfinished(item_id: str) -> dict:
+    it = next((x for x in _unfinished() if x["id"] == item_id), None)
+    if it:
+        unfinished.drop(unfinished.FOLDER / it["id"])
+    return {"ok": bool(it)}
 
 
 class SongRequest(BaseModel):

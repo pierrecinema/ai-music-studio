@@ -73,11 +73,11 @@ def test_a_new_song_is_moved_with_its_drums_kept(tmp_path, monkeypatch):
     from services import transpose as tr
     p = tmp_path / "s.wav"
     sf.write(str(p), np.zeros((SR, 2)), SR)
-    drums, music, got = np.full((SR, 2), 0.25, "float32"), np.full((SR, 2), 0.35, "float32"), {}
+    hits, music, got = np.full((SR, 2), 0.25, "float32"), np.full((SR, 2), 0.35, "float32"), {}
 
-    def separate(path, keep=None):
-        if keep is not None:
-            keep.append(drums)
+    def separate(path, drums=None):
+        if drums is not None:
+            drums.append(hits)
         return np.full((SR, 2), 0.1, "float32"), music, SR
 
     def change(voice, src, out, steps, report, cancelled, move=None, singing=False):

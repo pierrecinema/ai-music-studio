@@ -4,6 +4,7 @@ import React, { useLayoutEffect, useCallback, useEffect, useMemo, useRef, useSta
 import { isRap, wordGoal } from '../../lib/lyricCheck'
 import LyricCheck from './LyricCheck'
 import { ScoreBox } from './ScoreBox'
+import { UnfinishedSongs } from './UnfinishedSongs'
 import { useScore } from '../../stores/score.store'
 import { currentScore, scoreSeconds } from '../../lib/scoreStudio'
 import { autoStructure, duetTurns, hasSections, lyricParts, partVoices, SECTION_TAGS } from '../../lib/lyrics'
@@ -1207,6 +1208,11 @@ export function CreateMusic(): React.ReactElement {
         </header>
         <div style={{ overflowY: 'auto', minHeight: 0 }}>
           {error && <div style={msgStyle('var(--red)')}>{error}</div>}
+          <UnfinishedSongs busy={busy || !online} onError={setError} onJob={(id) => {
+            setError(null); setNotice(null); setPreviewJobId(null)
+            setJob({ id, status: 'queued', warnings: [], results: [], engine: 'revoice' })
+            useMusicJob.getState().track(id)
+          }} />
           {notice && <div style={msgStyle('var(--green)')}>{notice}</div>}
           {job?.status === 'error' && <div style={msgStyle('var(--red)')}>{voiceText(job.error ?? '')}</div>}
           {job?.status === 'cancelled' && (

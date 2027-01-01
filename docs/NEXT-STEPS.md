@@ -43,6 +43,7 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
 22. **Dettato for Audio → MIDI (#421): built in 1.0.242.** Optional package, method *Dettato* next to the standard one (`services/dettato_midi.py`, `dettato_worker.py`), runs in its own process. Measured here: 30 s of music in about 60 s on 4 cores, 1.6 GB of memory.
 23. **No part markers in the Studio** (owner, 1.1.2027): neither from the generator (removed in 1.0.241) nor for songs from Create music. You hear the parts anyway, and there may be other tracks. Setting markers yourself stays.
 24. **Score first with ACE Music v1 Flash (#332): built in 1.0.243.** `lib/abcScore.ts` (ABC read and written), `lib/scoreStudio.ts` (Studio and back), `ScoreBox.tsx`, server `/music/score`. Tested with a stand-in service and with the option check of ACE Music's own code, not with the real model (NVIDIA card needed). Later: take any MIDI tracks of the Studio as the score, without a score of the model first.
+25. **Voice exchange in pieces, going on after a crash: built in 1.0.244** (`services/voicepieces.py`, `services/unfinished.py`, `UnfinishedSongs.tsx`). The pieces are only for the way over Vulkan (AMD); with CUDA or the processor a continued song begins its voice exchange again. The owner's PC went down after 50 minutes of load on the graphics card (1.1.2027); the cause is not known yet (the card had been at 98 °C before). Idea if it is the heat: a rest between the pieces.
 
 ## Settings tutorial: content (owner, 28.12.2026)
 

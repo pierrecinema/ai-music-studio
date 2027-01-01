@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.244
+
+- **The voice exchange goes on after a crash.** On AMD graphics cards the singing is now changed in pieces of up to 45 seconds, and every finished piece is kept on the disk. If the PC or the app stops in the middle, *Create* offers **Finish the exchange**: only what is missing is done. This also works for a duet with two own voices and for the voice exchange in the Library.
+- **Less waiting:** on AMD graphics cards, places where nobody sings (an intro, a solo) are left out and cost no time any more.
+
 ## 1.0.243
 
 - **Create: score first, then the song, with ACE Music v1 Flash (#332).** The model writes only melody and chords. Edit them as MIDI tracks in the Studio and the Piano Roll, with any sound or VST instrument, and then let the model make the song from your version. The box *Score first* is below the model.

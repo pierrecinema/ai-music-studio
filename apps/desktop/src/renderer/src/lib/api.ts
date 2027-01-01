@@ -328,6 +328,9 @@ export const api = {
     // sing a finished song with other voices: mode 'preview' = an excerpt per voice (not saved), 'full' = the whole song (saved)
     revoice: (body: { audio_file: string; voices?: string[]; mode: 'preview' | 'full'; title?: string; library_id?: string | null; steps?: number; region?: [number, number] | null }) =>
       post<{ jobId: string }>('/music/revoice', body),
+    unfinished: () => get<{ songs: Array<{ id: string; title: string; created: number }> }>('/music/unfinished'),
+    continueUnfinished: (id: string) => post<{ jobId: string }>(`/music/unfinished/${id}/continue`, {}),
+    forgetUnfinished: async (id: string) => { await fetch(`${await baseUrl()}/music/unfinished/${id}`, { method: 'DELETE' }).catch(() => undefined) },
     activeJobs: () => get<{ jobs: Array<{ id: string; status: string; created?: number }> }>('/music/jobs'),
     cancel: (id: string) => post<{ cancelled: boolean; status: string }>(`/music/jobs/${id}/cancel`, {}),
     engines: () => get<{ engines: MusicEngineInfo[]; recommended: string; gpu_path: boolean; gpu_models: string[] }>('/music/engines'),

@@ -8,6 +8,7 @@ on its GitHub release page, so every version needs a `## <version>` section here
 - **Fixed: Check in Settings → AI said that a model does not exist although it works.** Z.ai leaves its free model GLM 4.7 Flash out of its list; the app now asks the model itself and trusts its answer.
 - **Z.ai overloaded or without credit:** both have a clear message now, and the assistant tries again by itself when the free model is overloaded.
 - Limits without a time in the message are waited for in growing steps instead of giving up at once.
+- **Level meter in the top bar:** the two channels are one below the other, left on top and right below, each over the full length.
 - The text beside Z.ai says which model is free: only GLM 4.7 Flash, not GLM 5.3 Flash.
 
 ## 1.0.232

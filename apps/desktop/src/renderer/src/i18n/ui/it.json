@@ -3107,5 +3107,10 @@
  "Instrument melody": "Melodia strumentale",
  "ACE Music: starting": "ACE Music: avvio",
  "ACE Music: writing the score": "ACE Music: scrive lo spartito",
- "ACE Music: waiting in its queue": "ACE Music: in attesa nella sua coda"
+ "ACE Music: waiting in its queue": "ACE Music: in attesa nella sua coda",
+ "Discard": "Scarta",
+ "The song without the new voice stays in the library": "Il brano senza la nuova voce resta nella libreria",
+ "This song is not there any more.": "Questo brano non c'è più.",
+ "The voice exchange of “{title}” was interrupted. You can let it finish now.": "Il cambio voce di “{title}” è stato interrotto. Ora puoi farlo finire.",
+ "Finish the exchange": "Continua"
 }

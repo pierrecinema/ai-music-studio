@@ -581,32 +581,74 @@ class Converter:
     @staticmethod
     def _on_vulkan(source: str, target: str, out: str, steps: int, auto_f0: bool, chunks: int, report, cancelled, shift: int, trained: str | None = None) -> str | None:
         """with audio.cpp on the graphics card; None = it failed, the processor does it"""
+        import soundfile as sf
+        from services import voicepieces as vp
         report("Loading the voice exchange on the graphics card")
-        at, t0 = {"chunk": 0}, time.time()
+        try:
+            x, sr = sf.read(source, dtype="float32", always_2d=True)
+            x, long = x.mean(1), sf.info(target).duration
+            pieces = vp.split(x, sr)
+        except Exception:  # noqa: BLE001 - the program may still read it
+            x, sr, long, pieces = None, 0, 0.0, [[]]
+        plan = [(vp.take(x, sr, p), p) for p in pieces] if x is not None else [(None, [])]
+        parts = [chunk_count(len(s) / sr, long) if s is not None else chunks for s, _ in plan]
+        total, at, t0 = sum(parts), {"chunk": 0, "kept": 0}, time.time()
 
         def step(i: int, of: int) -> None:
             if i == 1:
                 at["chunk"] += 1
-                if at["chunk"] == 1:
-                    at["t0"] = time.time()                  # loading does not count for the time left
-            text, frac = progress_text(at["chunk"], chunks, i, of, time.time() - at.get("t0", t0))
+                at.setdefault("t0", time.time())            # loading does not count for the time left
+            elapsed, done = time.time() - at["t0"], (at["chunk"] - 1) + i / of
+            # what an earlier run had finished does not make this one look quick
+            text, frac = progress_text(at["chunk"], total, i, of, elapsed * done / max(1 / of, done - at["kept"]))
             report("Graphics card · " + text, frac)       # in front: the status bar cuts long lines
-        for attempt in (1, 2):                              # a stuck or restarted driver often works again with a fresh program
-            at.clear()
-            at["chunk"], t0 = 0, time.time()
-            try:
-                done = voicecpp.convert(source, target, out, steps, auto_f0, step, cancelled, shift, trained)
-                print(f"[voice exchange] graphics card (Vulkan): {time.time() - t0:.0f} s, {steps} steps, {chunks} parts", file=sys.stderr, flush=True)
-                return done
-            except Exception as e:  # noqa: BLE001 - driver reset, out of memory ...
-                if cancelled():
-                    raise RuntimeError("Cancelled") from None
-                print(f"[voice exchange] the graphics card failed (try {attempt} of 2, at part {at['chunk']}): {e}", file=sys.stderr, flush=True)
-                if attempt == 1:
-                    voicecpp.forgive()
-                    report("The graphics card stopped answering, trying once more")
-        report("The graphics card failed, the processor goes on (slower)")
-        return None
+        new, rate, taken = None, 0, 0
+        with tempfile.TemporaryDirectory() as tmp:
+            for n, (samples, piece) in enumerate(plan):
+                before, got, name = sum(parts[:n]), None, ""
+                if samples is not None:
+                    try:
+                        name = vp.key(samples, sr, Path(target), Path(trained) if trained else None, steps, auto_f0, shift, voicecpp.BUILD)
+                        got = vp.kept(name)
+                    except OSError:
+                        pass
+                if got:
+                    taken += 1
+                    at["kept"] += parts[n]
+                else:
+                    src, made = source, out
+                    if samples is not None:
+                        src, made = os.path.join(tmp, f"{n}.wav"), os.path.join(tmp, f"{n}.new.wav")
+                        sf.write(src, samples, sr, subtype="PCM_16")
+                    for attempt in (1, 2):                  # a stuck or restarted driver often works again with a fresh program
+                        at["chunk"] = before
+                        try:
+                            voicecpp.convert(src, target, made, steps, auto_f0, step, cancelled, shift, trained)
+                            break
+                        except Exception as e:  # noqa: BLE001 - driver reset, out of memory ...
+                            if cancelled():
+                                raise RuntimeError("Cancelled") from None
+                            print(f"[voice exchange] the graphics card failed (try {attempt} of 2, at part {at['chunk']}): {e}", file=sys.stderr, flush=True)
+                            if attempt == 2:
+                                report("The graphics card failed, the processor goes on (slower)")
+                                return None
+                            voicecpp.forgive()
+                            report("The graphics card stopped answering, trying once more")
+                    if samples is None:
+                        return out
+                    y, vsr = sf.read(made, dtype="float32", always_2d=True)
+                    got = y.mean(1), vsr
+                    if name:
+                        vp.keep(name, *got)
+                if new is None:
+                    rate = got[1]
+                    new = np.zeros(round(len(x) * rate / sr), np.float32)
+                vp.put(new, got[0], rate, sr, piece)
+                at["chunk"] = before + parts[n]
+        sf.write(out, new, rate, subtype="FLOAT")
+        print(f"[voice exchange] graphics card (Vulkan): {time.time() - t0:.0f} s, {steps} steps, {total} parts in {len(plan)} pieces"
+              + (f", {taken} of them from before" if taken else "") + f", {sum(len(p) for p, _ in plan if p is not None) / (sr or 1):.0f} of {len(x) / sr:.0f} s", file=sys.stderr, flush=True)
+        return out
 
     def stop(self) -> None:
         if self.proc and self.proc.poll() is None:
@@ -682,26 +724,31 @@ def progress_text(chunk: int, chunks: int, step: int, of: int, elapsed: float) -
     return text, frac
 
 
-def separate_cached(path: str, split=None, kind: str = "") -> tuple[np.ndarray, np.ndarray, int]:
+def separate_cached(path: str, split=None, kind: str = "", drums: list | None = None) -> tuple[np.ndarray, np.ndarray, int]:
     """separate() (or `split`, another way called `kind`), but only once per song: the vocals and the music are kept (the last 3 songs)
-    for the next voice."""
+    for the next voice, and for going on after a crash. A song counts by what is in its file, not by its name."""
     import hashlib
     import shutil
     import soundfile as sf
-    st = os.stat(path)
-    d = CACHE / hashlib.sha1(f"{os.path.abspath(path)}|{st.st_size}|{int(st.st_mtime)}{kind and '|' + kind}".encode()).hexdigest()[:16]
+    with open(path, "rb") as f:
+        d = CACHE / hashlib.sha1(hashlib.sha1(f.read()).digest() + kind.encode()).hexdigest()[:16]
     try:
+        hits = sf.read(str(d / "drums.wav"), dtype="float32", always_2d=True)[0] if drums is not None else None
         v, sr = sf.read(str(d / "vocals.wav"), dtype="float32", always_2d=True)
         m, _ = sf.read(str(d / "music.wav"), dtype="float32", always_2d=True)
+        if drums is not None:
+            drums.append(hits)
         return v, m, sr
     except Exception:  # noqa: BLE001 - not there yet
         pass
-    vocals, music, sr = (split or separate)(path)
+    vocals, music, sr = separate(path, drums) if drums is not None else (split or separate)(path)
     try:
         d.mkdir(parents=True, exist_ok=True)
+        if drums:
+            sf.write(str(d / "drums.wav"), drums[0], sr, subtype="FLOAT")
         sf.write(str(d / "vocals.wav"), vocals, sr, subtype="FLOAT")
         sf.write(str(d / "music.wav"), music, sr, subtype="FLOAT")
-        olds = sorted((x for x in CACHE.iterdir() if x.is_dir() and x != d), key=lambda x: x.stat().st_mtime, reverse=True)
+        olds = sorted((x for x in CACHE.iterdir() if x.is_dir() and x != d and x.name != "refs"), key=lambda x: x.stat().st_mtime, reverse=True)
         for x in olds[2:]:
             shutil.rmtree(x, ignore_errors=True)
     except Exception:  # noqa: BLE001 - no cache, no problem
@@ -868,7 +915,7 @@ def revoice_parts(path: str, voices: list[str], lyrics: str, language: str = "",
     if not folder:
         raise RuntimeError("The speech recognition that finds the verses could not be downloaded.")
     report(5, "Separating the vocals from the music")
-    vocals, music, sr = separate(path)
+    vocals, music, sr = separate_cached(path)
     if not _has_vocals(vocals, music):
         raise RuntimeError("The song has no vocals to sing with another voice.")
     report(20, "Finding the verses and choruses")
@@ -895,7 +942,7 @@ def revoice(path: str, voice: str, steps=25, report=lambda p, t: None, cancelled
     report(5, "Separating the vocals from the music")
     drums: list = []
     if new_song:
-        vocals, music, sr = separate(path, drums)
+        vocals, music, sr = separate_cached(path, drums=drums)
     else:
         vocals, music, sr = separate_cached(path)         # kept: a second try with the same song does not separate again
     if not _has_vocals(vocals, music):

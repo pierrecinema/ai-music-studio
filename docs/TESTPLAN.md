@@ -2766,3 +2766,11 @@ Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit 
 3. „Im Studio bearbeiten“: Im Studio stehen „Gesangsmelodie“, „Instrumentmelodie“ und „Akkorde“. Abspielen und in der „Piano-Roll“ ein paar Noten der Gesangsmelodie deutlich ändern.
 4. Zurück zu „Musik erstellen“: Dort steht „mit deinen Änderungen aus dem Studio“. „Notenblatt“ öffnen: Die Änderungen sind zu sehen, „Drucken…“ öffnet das Druckfenster.
 5. „Erstellen“ drücken: Singt das Modell die geänderte Melodie?
+
+## 309. Version 1.0.244: Stimmentausch geht nach einem Absturz weiter
+
+1. „Bibliothek“: bei einem Song mit Gesang „Stimme tauschen“ wählen, eigene Stimme, ganzer Song.
+2. Warten, bis der Fortschritt deutlich über 40 % ist (bei einem Song mit mehr als einer Minute Gesang ist dann mindestens ein Stück fertig). Dann AI Music Studio schliessen und neu öffnen.
+3. „Musik erstellen“: Unten bei „Takes“ steht „Der Stimmentausch von … wurde unterbrochen“. „Weitermachen“ drücken: Der Fortschritt beginnt nicht bei 0.
+4. Den fertigen Song anhören: Sind an den Übergängen zwischen den Stücken (etwa alle 45 Sekunden) Sprünge oder Knackser zu hören?
+5. Im Log steht „… parts in … pieces, … of them from before“ und wie viele Sekunden Gesang gerechnet wurden.

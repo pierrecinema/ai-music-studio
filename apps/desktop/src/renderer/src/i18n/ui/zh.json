@@ -3107,5 +3107,10 @@
  "Instrument melody": "器乐旋律",
  "ACE Music: starting": "ACE Music：正在启动",
  "ACE Music: writing the score": "ACE Music：正在写乐谱",
- "ACE Music: waiting in its queue": "ACE Music：正在排队等待"
+ "ACE Music: waiting in its queue": "ACE Music：正在排队等待",
+ "Discard": "放弃",
+ "The song without the new voice stays in the library": "未换声的歌曲会保留在音乐库中",
+ "This song is not there any more.": "这首歌已不存在。",
+ "The voice exchange of “{title}” was interrupted. You can let it finish now.": "“{title}”的换声被中断。现在可以让它完成。",
+ "Finish the exchange": "继续"
 }

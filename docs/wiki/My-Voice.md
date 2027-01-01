@@ -110,6 +110,7 @@ You do not have to be able to sing: the music model sings in time and in tune, a
 
 ## Good to know
 
+- **The PC or the app stopped during a voice exchange?** Open **Create**: below the takes it says that the voice exchange was interrupted. **Finish the exchange** goes on with the song, **Discard** forgets it. On AMD graphics cards every finished piece of the singing (up to 45 seconds) was kept, so only the rest is done (since 1.0.244). The song without the new voice is in the library in any case.
 - Everything stays on your PC, except when you choose an online voice (see above). Delete a voice with **×** (the app asks first).
 - Please use only your own voice or a voice you have the permission to use.
 - How close the result is depends on your recording. Tell us how it sounds.

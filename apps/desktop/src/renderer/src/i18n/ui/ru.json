@@ -3124,5 +3124,10 @@
  "Instrument melody": "Инструментальная мелодия",
  "ACE Music: starting": "ACE Music: запуск",
  "ACE Music: writing the score": "ACE Music: пишет ноты",
- "ACE Music: waiting in its queue": "ACE Music: ждёт в своей очереди"
+ "ACE Music: waiting in its queue": "ACE Music: ждёт в своей очереди",
+ "Discard": "Отменить",
+ "The song without the new voice stays in the library": "Песня без нового голоса остаётся в библиотеке",
+ "This song is not there any more.": "Этой песни больше нет.",
+ "The voice exchange of “{title}” was interrupted. You can let it finish now.": "Замена голоса в «{title}» была прервана. Теперь её можно завершить.",
+ "Finish the exchange": "Продолжить"
 }

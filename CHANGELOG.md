@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.253
+
+- **Recording a curve with a MIDI knob, turned slowly:** where a curve was there already, the value fell back to it after every small step, so a slow turn changed nothing. The knob now keeps the value until it has not moved for a second.
+- **You see the curve while you record it:** the lane opens with the first movement and draws what is being written as a red line.
+- Endless knobs turn a little further per step.
+
 ## 1.0.252
 
 - **Endless knobs of MIDI controllers turn smoothly.** Knobs that send steps instead of a position jumped between minimum and full. The app now finds out by itself what kind of knob it is and turns on from where the value stands.

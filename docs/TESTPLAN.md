@@ -2838,3 +2838,10 @@ Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit 
 4. Rechtsklick auf einen Regler → „MIDI-Regler anlernen…“. Nochmals Rechtsklick → „Verbindung mit CC … entfernen“.
 5. Von vorne ● (oder Strg+R) drücken und die Lautstärke drehen, dann stoppen: Läuft der Song, auch ohne Mikrofon, und ist die Kurve da?
 6. Nochmals ● und nur an einer Stelle drehen: Ist die Kurve nur dort geändert?
+
+## 318. Version 1.0.253: Kurve mit dem MIDI-Regler aufnehmen, auch langsam gedreht
+
+1. Studio, Lautstärke der Spur anlernen (Fader anklicken, Strg+M, Regler drehen).
+2. Von vorne ● drücken und den Regler langsam drehen: Erscheint unter der Spur eine rote Linie, die mitwächst?
+3. Stoppen: Ist daraus die Kurve geworden?
+4. Nochmals von vorne ●, nur an einer Stelle langsam drehen: Ist die Kurve dort geändert? (Etwa eine Sekunde nach dem Loslassen geht sie auf der alten Kurve weiter.)

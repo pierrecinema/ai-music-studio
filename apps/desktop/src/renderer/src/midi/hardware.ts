@@ -13,7 +13,7 @@ import { vstParams, vstSetParam, type VstParam } from '../audio/vst/host'
 import { liveSampleRate } from '../audio/engine'
 import { INSERT_PARAMS, amountOf, fromUnit, toUnit, withAmount } from '../audio/fx'
 import { valueAt } from '../audio/automation'
-import { isTouched } from '../audio/autoWrite'
+import { byKnob, isTouched } from '../audio/autoWrite'
 import { keyOf, specialKey, profileFor, type Mapping, type Target } from './devices'
 import { newestOnly, oncePerPicture } from '../lib/newestOnly'
 import { readKnob, speedUp, stepsOf, unseen, type Rel, type Seen } from './relative'
@@ -282,14 +282,14 @@ function turnBy(id: string, target: Target, steps: number): void {
   if (cur !== null) { if (!spot.waits && (spot.was === null || Math.abs(cur - spot.was) > 1e-6)) spot.pos = cur }
   else if (fresh || gap > 1500) {                            // a plugin: what is turned until it answers is added to its answer
     spot.ready = false; spot.pos = 0
-    void askPlugin(target).then((v) => { spot.pos = unit(v + spot.pos); spot.ready = true; runTarget(target, spot.pos, false) })
+    void askPlugin(target).then((v) => { spot.pos = unit(v + spot.pos); spot.ready = true; byKnob(() => runTarget(target, spot.pos, false)) })
   }
   spot.at = now
   const by = (steps * speedUp(gap)) / 127
   if (!spot.ready) { spot.pos += by; return }
   spot.pos = unit(spot.pos + by)
   spot.waits = true
-  turn(id, () => { spot.waits = false; runTarget(target, spot.pos, false); spot.was = valueOf(target) })
+  turn(id, () => { spot.waits = false; byKnob(() => runTarget(target, spot.pos, false)); spot.was = valueOf(target) })
 }
 
 /** a knob or fader that sends numbers: its position, or the steps of an endless one */
@@ -308,7 +308,7 @@ function turned(name: string, key: string, target: Target, v: number): void {
   }
   if (wait) return
   if (kind) turnBy(id, target, stepsOf(kind, v) + (kind !== known && before !== null ? stepsOf(kind, before) : 0))
-  else turn(id, () => runTarget(target, v / 127, v > 63))
+  else turn(id, () => byKnob(() => runTarget(target, v / 127, v > 63)))
 }
 
 /** one message from a device (exported for tests) */

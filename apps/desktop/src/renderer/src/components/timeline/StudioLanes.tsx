@@ -143,6 +143,7 @@ export function AutomationLane({ track, param, beatWidth, min = false }: { track
   const [lo, hi] = rangeOf(param)
   const fallback = param === 'volume' ? track.volume : param === 'pan' ? track.pan : param.startsWith('fx:') ? 0.5 : track.sends?.[param.slice(5)] ?? 0
   const pencil = useAutoWrite((s) => s.pencil)
+  const live = useAutoWrite((s) => s.live[`${track.id}|${param}`])      // being recorded now
   const [drawn, setDrawn] = useState<AutoPoint[] | null>(null)       // the lane while the pencil is down
   const pts = sortedPoints(drawn ?? track.automation?.[param])
   const h = (min ? AUTO_MIN_HEIGHT : AUTO_HEIGHT) - 8
@@ -200,7 +201,8 @@ export function AutomationLane({ track, param, beatWidth, min = false }: { track
         {tr('No automation yet: click to add the first point. Now:')} {param === 'pan' ? fallback.toFixed(2) : `${Math.round(fallback * 100)} %`}
       </span>}
       <svg style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', pointerEvents: 'none', overflow: 'visible' }}>
-        {line && <polyline points={line} fill="none" stroke={track.color} strokeWidth={2} />}
+        {line && <polyline points={line} fill="none" stroke={track.color} strokeWidth={2} opacity={live ? 0.45 : 1} />}
+        {live && <polyline data-live-lane={param} points={live.map((p) => `${p.beat * beatWidth},${yOf(p.value)}`).join(' ')} fill="none" stroke="#ef4444" strokeWidth={2.5} />}
       </svg>
       {menu && createPortal(
         <div style={{ position: 'fixed', inset: 0, zIndex: 1000 }} onPointerDown={() => setMenu(null)} onContextMenu={(e) => { e.preventDefault(); setMenu(null) }}>

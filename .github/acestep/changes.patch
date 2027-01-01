@@ -238,7 +238,7 @@ index 3108b54..857b5c3 100644
  //
  // Responsibilities split between caller and helper:
 diff --git a/src/dit-graph.h b/src/dit-graph.h
-index 39c1db9..dff43d4 100644
+index 39c1db9..1ad6138 100644
 --- a/src/dit-graph.h
 +++ b/src/dit-graph.h
 @@ -10,6 +10,7 @@
@@ -305,13 +305,13 @@ index 39c1db9..dff43d4 100644
 +                                                int64_t               win) {
 +    const int64_t        S    = q->ne[1];
 +    // Multiples of 128, so that every view starts at a multiple of 256 bytes; at most 16 blocks, the graph has room for 8192 nodes.
-+    const int64_t        step = std::max<int64_t>(256, ((S + 15) / 16 + 127) / 128 * 128);
++    const int64_t        step = (std::max)((int64_t) 256, ((S + 15) / 16 + 127) / 128 * 128);
 +    const int64_t        side = (win + 127) / 128 * 128;
 +    struct ggml_tensor * out  = NULL;
 +    for (int64_t at = 0; at < S; at += step) {
-+        const int64_t n  = std::min(step, S - at);
-+        const int64_t lo = std::max<int64_t>(0, at - side);
-+        const int64_t m  = std::min(S, at + n + side) - lo;
++        const int64_t n  = (std::min)(step, S - at);
++        const int64_t lo = (std::max)((int64_t) 0, at - side);
++        const int64_t m  = (std::min)(S, at + n + side) - lo;
 +        struct ggml_tensor * qs = ggml_view_3d(ctx, q, q->ne[0], n, q->ne[2], q->nb[1], q->nb[2], at * q->nb[1]);
 +        struct ggml_tensor * ks = ggml_view_3d(ctx, k, k->ne[0], m, k->ne[2], k->nb[1], k->nb[2], lo * k->nb[1]);
 +        struct ggml_tensor * vs = ggml_view_3d(ctx, v, v->ne[0], m, v->ne[2], v->nb[1], v->nb[2], lo * v->nb[1]);

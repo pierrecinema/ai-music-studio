@@ -13,7 +13,8 @@ export interface MusicParams {
   tags: string              // comma separated, saved with the song or loop in the library
   loopBars: number
   language: string
-  voice: 'any' | 'male' | 'female'
+  voice: 'any' | 'male' | 'female' | 'duet'
+  singerPartner?: string    // a duet: the woman's voice, singerVoice is the man's
   singerVoice?: string      // a voice of the Vocal Editor: the finished song is sung again with it ('' = the model's own)
   singerSteps?: number      // voice exchange quality: 0 auto, 10 fast, 25 normal, 40 best (slower)
   singerParts?: Record<string, string>   // several voices in one song: part of the lyrics (key of lyricParts) -> voice
@@ -98,6 +99,7 @@ export const DEFAULT_PARAMS: MusicParams = {
   voice: 'any',
   singerVoice: '',
   singerSteps: 0,
+  singerPartner: '',
   singerParts: {},
   singerVoices: [],
   duration: '',
@@ -219,6 +221,9 @@ export function paramsFromSettings(settings: Record<string, unknown>, song: { pr
 export const DEFAULT_SEED = 12345
 export const fixedSeed = (p: MusicParams): number => int(p.seed, 0) ?? DEFAULT_SEED
 
+/** who sings each part of the lyrics; [] = one voice */
+export const whoSings = (p: MusicParams): string[] => partVoices(p.lyrics, p.singerParts ?? {}, p.singerVoice ?? '', p.voice === 'duet', p.singerPartner ?? '')
+
 // the Remix page: the club version with its own tempo, length and singing (services/club_remix.py). ACE-Step v1 only knows the plain cover.
 export function remixRequest(p: MusicParams): Record<string, unknown> {
   const body = toRequest({ ...p, loop: false, acapella: false })
@@ -228,7 +233,7 @@ export function remixRequest(p: MusicParams): Record<string, unknown> {
     remix_power: p.remixPower, remix_voice: p.remixVocals === 'keep' ? p.remixVoice : 0,
     lyrics: p.remixVocals === 'sing' ? p.lyrics : '', bpm: int(p.remixBpm, 60, 200), duration: int(p.remixSeconds, 15, 600), key: null,
     singer_voice: p.remixVocals === 'sing' ? p.singerVoice ?? '' : '', singer_voices: [],
-    singer_parts: p.remixVocals === 'sing' ? partVoices(p.lyrics, p.singerParts ?? {}) : []
+    singer_parts: p.remixVocals === 'sing' ? whoSings(p) : []
   }
 }
 
@@ -251,8 +256,9 @@ export function toRequest(p: MusicParams): Record<string, unknown> {
     voice: p.voice,
     singer_voice: p.singerVoice ?? '',
     singer_steps: p.singerSteps ?? 0,
-    singer_parts: partVoices(p.lyrics, p.singerParts ?? {}),
-    singer_voices: (p.singerVoices ?? []).slice(0, 6),
+    singer_partner: p.voice === 'duet' ? p.singerPartner ?? '' : '',
+    singer_parts: whoSings(p),
+    singer_voices: p.voice === 'duet' ? [] : (p.singerVoices ?? []).slice(0, 6),
     duration: int(p.duration, 5, 600),
     bpm: int(p.bpm, 30, 300),
     key: p.key || null,

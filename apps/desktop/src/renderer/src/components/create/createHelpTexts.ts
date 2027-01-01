@@ -10,7 +10,7 @@ export const HELP_TEXTS: Record<string, string> = {
   'Tempo · Key': 'Tempo in BPM and the musical key. Empty: the model decides. They are a request to the model; it usually follows them but does not guarantee them.',
   'Time': 'The time signature, for example 4/4 (the usual one) or 3/4 (waltz). Empty: the model decides.',
   'Language': 'The language the lyrics are sung in.',
-  'Voice': 'Which kind of singer: any, male or female.',
+  'Voice': 'Which kind of singer: any, male, female, or a duet of a man and a woman.',
   'Steps': 'How many calculation steps the AI takes for the song. More steps are slower and usually cleaner. The Turbo model always uses 8 steps, so the slider is locked there.',
   'Takes': 'How many songs to make: Songs × Versions × Queue. Songs are separate plans, versions are further renders of the same plan with the next seeds, and the queue repeats the whole batch.',
   'Seed': 'The starting number of the randomness. Random: a new one every time, so every take is different. Fixed: the same seed with the same settings gives a very similar result again, handy to compare changes.',

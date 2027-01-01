@@ -80,7 +80,7 @@ def change(voice: str, source: str, out: str, steps, report, cancelled, move: in
     el = online_id(voice)
     if el:
         from services import elevenlabs
-        return elevenlabs.convert(source, el, out, report, cancelled, voice_shift(voice))
+        return elevenlabs.convert(source, el, out, report, cancelled, max(-12, min(12, voice_shift(voice) + (move or 0))))
     return converter.convert(source, str(soulx.voice_dir(voice) / "prompt.wav"), out, steps, False, report, cancelled,
                              max(-12, min(12, voice_shift(voice) + (auto_shift(source, voice) if move is None else move))),
                              sung_training(voice) if (move is None or singing) and is_sung(source) else 1.0)
@@ -252,6 +252,28 @@ def rap_shift(voice: str, vocals: np.ndarray, sr: int, words: str, lyrics: str =
         return n
     except Exception as e:  # noqa: BLE001 - only a finer pitch: without it as before
         print(f"[revoice] the way of singing could not be found out: {e}", flush=True)
+        return None
+
+
+def sex_shift(voice: str, vocals: np.ndarray, sr: int, words: str = "") -> int | None:
+    """In a song with a man and a woman a voice may get singing that is far from its range: both sing a part together, or the music model
+    let the wrong one sing. Then it is moved by an octave, rap to the usual height. None for own voices (auto_shift() knows their pitch)
+    and when it fits."""
+    from services import singstyle
+    try:
+        gender = voice_gender(voice)
+        if gender not in ("male", "female") or float(voice_info(voice).get("f0", 0) or 0):
+            return None
+        m = singstyle.notes(vocals, sr)
+        if (m > 0).sum() < 50:
+            return None
+        hz = 440 * 2 ** ((float(np.median(m[m > 0])) - 69) / 12)
+        if singstyle.says_rap(words) and singstyle.sounds_rapped(m):
+            n = int(round(12 * np.log2((115 if gender == "male" else 195) / hz)))
+            return max(-8, min(8, n)) if abs(n) > 3 else None
+        return 12 if gender == "female" and hz < 175 else -12 if gender == "male" and hz > 280 else None
+    except Exception as e:  # noqa: BLE001 - only a better height
+        print(f"[revoice] the height of the singing could not be found out: {e}", flush=True)
         return None
 
 
@@ -722,14 +744,16 @@ def turns(found: list[dict], voices: list[str]) -> list[tuple[float, float, str]
 
 def sing_parts(vocals: np.ndarray, music: np.ndarray, sr: int, plan: list[tuple[float, float, str]], steps, report=lambda p, t: None,
                cancelled=lambda: False, words: str = "", lyrics: str = "") -> np.ndarray:
-    """The song with every turn of `plan` in its voice; "" stays as the music model sang it. Each voice gets only what it has to sing,
-    its turns behind each other: that is quicker, and an online voice costs only its own part."""
+    """The song with every turn of `plan` in its voice (or voices: services/duet.py); "" stays as the music model sang it. Each voice gets
+    only what it has to sing, its turns behind each other: that is quicker, and an online voice costs only its own part."""
     import soundfile as sf
+    from services import duet
     from services.library import resample
     n, edge, gap = len(vocals), int(EDGE * sr), int(PAUSE * sr)
     own = np.zeros(n, np.float32)                                         # how much of the model's own singing stays
+    gone = np.zeros(n, np.float32)                                        # … and how much of it the new voices replace
     new_all = np.zeros(n, np.float32)
-    who = list(dict.fromkeys(v for _, _, v in plan if v))
+    who = duet.voices([v for _, _, v in plan])
 
     def window(a: float, b: float) -> tuple[int, int, np.ndarray]:
         """from, to and the fades of a turn: together with its neighbours always 1"""
@@ -740,11 +764,16 @@ def sing_parts(vocals: np.ndarray, music: np.ndarray, sr: int, plan: list[tuple[
         if b * sr < n - edge:
             w[-2 * edge:] = np.minimum(w[-2 * edge:], np.linspace(1, 0, 2 * edge, dtype=np.float32)[-len(w):])
         return i, j, w
-    for a, b, v in plan:
-        if not v:
-            i, j, w = window(a, b)
-            own[i:j] += w
-    todo = {v: [window(a, b) for a, b, x in plan if x == v] for v in who}
+    todo: dict[str, list] = {v: [] for v in who}
+    for a, b, x in plan:
+        i, j, w = window(a, b)
+        all_ = duet.team(x)                                               # together as loud as one
+        for v in all_:
+            if v:
+                todo[v].append((i, j, w / np.sqrt(len(all_))))
+            else:
+                own[i:j] += w / np.sqrt(len(all_))
+        gone[i:j] += w * np.sqrt(sum(map(bool, all_)) / len(all_))
     whole, before = sum(j - i for t in todo.values() for i, j, _ in t) or 1, 0
     with tempfile.TemporaryDirectory() as tmp:
         for k, v in enumerate(who):
@@ -756,8 +785,9 @@ def sing_parts(vocals: np.ndarray, music: np.ndarray, sr: int, plan: list[tuple[
             a, b = os.path.join(tmp, f"{k}.wav"), os.path.join(tmp, f"{k}.new.wav")
             sf.write(a, src, sr)
             name = voice_name(v)
+            move = rap_shift(v, src, sr, words, lyrics)
             change(v, a, b, steps, lambda t, f=None, at=before, s=share, who_=name: report(30 + int(62 * (at + s * (f or 0))), f"{who_} sings: {t}"), cancelled,
-                   rap_shift(v, src, sr, words, lyrics))
+                   sex_shift(v, src, sr, words) if move is None else move)
             new, vsr = sf.read(b, dtype="float32", always_2d=True)
             new = new.mean(1)
             if vsr != sr:
@@ -770,7 +800,7 @@ def sing_parts(vocals: np.ndarray, music: np.ndarray, sr: int, plan: list[tuple[
                 at += j - i + gap
             before += share
     report(95, "Mixing the new voices with the music")
-    return mix(music + vocals * own[:, None], sr, new_all, sr, vocals * (1 - own)[:, None])
+    return mix(music + vocals * own[:, None], sr, new_all, sr, vocals * gone[:, None])
 
 
 def revoice_parts(path: str, voices: list[str], lyrics: str, language: str = "", steps=25, report=lambda p, t: None,
@@ -779,7 +809,8 @@ def revoice_parts(path: str, voices: list[str], lyrics: str, language: str = "",
     part, "" = as the music model sang it. Returns the names of parts that are not in the song."""
     import soundfile as sf
     from services import sections
-    for v in dict.fromkeys(v for v in voices if v):
+    from services import duet
+    for v in duet.voices(voices):
         problem = problem_with(v)
         if problem:
             raise RuntimeError(problem)

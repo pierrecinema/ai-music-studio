@@ -218,7 +218,8 @@ class GenerateMusicRequest(BaseModel):
     precision: str = "auto"                 # auto | bf16 | fp32 (ACE-Step; older graphics cards always fp32)
     singer_voice: str = ""                  # a voice of the Vocal Editor: the song is sung again with it (services/revoice.py)
     singer_steps: int = Field(0, ge=0, le=60)   # diffusion steps of the voice exchange: 0 = auto (25 with CUDA, else 10), 10 fast, 25 normal, 40 best
-    singer_parts: list[str] = []            # several voices in one song: a voice for each part of the lyrics (services/sections.py), "" = singer_voice
+    singer_partner: str = ""                # a duet (voice "duet"): the voice of the woman, singer_voice is the man's
+    singer_parts: list[str] = []            # several voices in one song: who sings each part of the lyrics (services/sections.py; written as in services/duet.py), "" = singer_voice
     singer_voices: list[str] = []           # vocal versions: besides the main take, one more take per voice (same music)
     engine: str = "ace-step"                # ace-step | musicgen-small | musicgen-medium | musicgen-large
     ui_settings: dict | None = None         # all settings of Create music: saved with the song, "Open in Create" restores them
@@ -233,7 +234,7 @@ class GenerateMusicRequest(BaseModel):
     loop: bool = False                      # a loop of exactly loop_bars bars that repeats seamlessly
     loop_bars: int = Field(4, ge=1, le=32)
     language: str | None = None
-    voice: str = "any"                      # any | male | female
+    voice: str = "any"                      # any | male | female | duet
     # song parameters (None = let the engine decide)
     duration: int | None = Field(None, ge=5, le=600)
     bpm: int | None = Field(None, ge=30, le=300)
@@ -355,12 +356,25 @@ _VOCAL_WORDS = re.compile(r"\b(vocals?|voices?|sing(s|er|ers|ing)?|choir|rap|rap
 _SECTION_TAG = re.compile(r"^\s*\[[^\]]+\]\s*$", re.M)
 
 
+def _singers(req: GenerateMusicRequest) -> list[str]:
+    """'male' / 'female' / 'both' / '' for every part of the lyrics: how the music model has to sing it (services/duet.py)"""
+    from services import duet, sections
+    from services.revoice import voice_gender
+
+    def gender(v: str) -> str:               # an online voice may have none: then the place where it was chosen tells it
+        return voice_gender(v) or ("" if req.voice != "duet" else "female" if v == req.singer_partner else "male" if v == req.singer_voice else "")
+    return duet.singers([p["name"] for p in sections.parts(req.lyrics)], req.singer_parts, req.singer_voice, gender)
+
+
 def _ace_lyrics(req: GenerateMusicRequest) -> str:
     """Lyrics as ACE-Step reads them best: with at least one structure tag ([verse], [chorus])."""
     if req.instrumental:
         return "[instrumental]"
+    from services import duet
     from services.lyric_tags import convert
-    text = convert(req.lyrics.strip())[0]
+    who = _singers(req)
+    two = duet.is_duet(who)
+    text = convert(duet.tagged(req.lyrics, who) if two else req.lyrics.strip(), singers=two or not _lead(req))[0]
     if text and not _SECTION_TAG.search(text):
         text = auto_structure(text)
     return text
@@ -449,7 +463,11 @@ def _compose_prompt(req: GenerateMusicRequest) -> str:
     if req.time_signature:
         parts.append(f"{req.time_signature} time")
     if not req.instrumental:
-        if req.voice in ("male", "female"):
+        from services import duet
+        who = _singers(req)
+        if req.voice == "duet" or duet.is_duet(who):
+            parts.append(duet.style(who))
+        elif req.voice in ("male", "female"):
             word = ""
             if _lead(req):                       # an own voice: a singer of about the same height
                 from services.revoice import voice_words
@@ -478,7 +496,8 @@ _start_info: dict[str, dict] = {}      # final file -> what the start alignment 
 
 def _lead(req: GenerateMusicRequest) -> str:
     """The voice of the song; with several voices and no main one, the first that sings. "": the voice of the music model"""
-    return req.singer_voice or next((v for v in req.singer_parts if v), "")
+    from services import duet
+    return req.singer_voice or next(iter(duet.voices(req.singer_parts)), "")
 
 
 def _vocal_voices(req: GenerateMusicRequest) -> list[str]:
@@ -566,9 +585,10 @@ def _revoice(job: dict, wav: str, req: GenerateMusicRequest, label: str, warning
     """The song sung with a voice of the Vocal Editor (its vocals turned into that voice, services/revoice.py).
     If that fails, the song stays as the model sang it."""
     from services import revoice
+    from services import duet
     parts = [v or req.singer_voice for v in req.singer_parts]
-    if len(set(parts)) > 1:
-        both = " + ".join(dict.fromkeys(revoice.voice_name(v) for v in parts if v))
+    if len({tuple(duet.team(v)) for v in parts}) > 1 or any(len(duet.team(v)) > 1 for v in parts):
+        both = " + ".join(dict.fromkeys(revoice.voice_name(v) for v in duet.voices(parts)))
         try:
             missing = revoice.revoice_parts(wav, parts, req.lyrics or "", req.language or "", req.singer_steps or revoice.default_steps,
                                             lambda p, t: _stage(job, "finish", label + (t if " sings: " in t else f"{both} sings: {t}"), int(p * 10), 1000),
@@ -578,6 +598,9 @@ def _revoice(job: dict, wav: str, req: GenerateMusicRequest, label: str, warning
             return wav
         except Exception as e:  # noqa: BLE001
             if job.get("cancel"):
+                return wav
+            if req.voice == "duet" or duet.is_duet(_singers(req)):
+                warnings.append(f"The duet keeps the voices of the music model: {e}")
                 return wav
             warnings.append(f"Only one voice sings the whole song: {e}")
     name = revoice.voice_name(_lead(req))
@@ -1633,7 +1656,8 @@ async def generate_music(req: GenerateMusicRequest):
         # the model sings with a voice of the same sex as the chosen built-in voice: the voice exchange then stays
         # within one voice range (a woman turned into a man sounded artificial)
         from services.revoice import voice_gender
-        req.voice = voice_gender(_lead(req)) or req.voice
+        if req.voice != "duet":
+            req.voice = voice_gender(_lead(req)) or req.voice
     if not req.prompt.strip() and not req.lyrics.strip() and not req.source_track:
         raise HTTPException(400, "Describe the music (style) or provide lyrics.")
     if req.acapella:

@@ -122,7 +122,7 @@ MCP_TOOLS = [
                 "title": {"type": "string"},
                 "engine": {"type": "string", "description": "Model id, e.g. ace-step-cpp (ACE-Step 1.5 Turbo fast), ace-step-1.5, ace-step. Default: the model recommended for this PC. Prefer app_fill_create when the app window is open: it uses the user's favourite model and shows the form."},
                 "language": {"type": "string", "description": "Sung language, e.g. English, German"},
-                "voice": {"type": "string", "enum": ["any", "male", "female"]},
+                "voice": {"type": "string", "enum": ["any", "male", "female", "duet"]},
                 "bpm": {"type": "integer", "minimum": 30, "maximum": 300},
                 "key": {"type": "string", "description": "e.g. C, F#, A minor"},
                 "duration": {"type": "integer", "minimum": 5, "maximum": 600},
@@ -252,7 +252,7 @@ APP_TOOLS = [
     _tool("app_show", "Show a page of the app (studio, piano-roll, mixer, mastering, instruments, create, library, vocal-editor, stem-splitter, karaoke, video-composer, ai-chat, settings) and/or select a track and clip",
           {"page": _S, "track": _TRACK, "clip": _CLIP}),
     _tool("app_fill_create", "Fill the Create music page of the app with a song (the user sees and can edit prompt, lyrics and settings) and optionally start it. Uses the user's FAVOURITE model (the star in Create) unless engine names another one (id or name, e.g. 'ace-step-cpp' / 'Turbo fast'). Set start: true to press Create. Always give prompt (style tags) and, for songs with vocals, lyrics with [Verse]/[Chorus] markers. Slow to render: the song lands in the Library",
-          {"prompt": _S, "lyrics": _S, "title": _S, "engine": _S, "language": _S, "voice": {"type": "string", "enum": ["any", "male", "female"]}, "bpm": _I, "key": _S, "timeSignature": _S, "duration": _I, "instrumental": _B, "start": _B}),
+          {"prompt": _S, "lyrics": _S, "title": _S, "engine": _S, "language": _S, "voice": {"type": "string", "enum": ["any", "male", "female", "duet"]}, "bpm": _I, "key": _S, "timeSignature": _S, "duration": _I, "instrumental": _B, "start": _B}),
     # plugins, instruments, styles
     _tool("app_list_plugins", "Plugins found on this PC (Settings -> Plugins), built-in sounds, sound-pack instruments (General MIDI programs) and built-in effects. kind: instrument, midi, effect or all",
           {"kind": {"type": "string", "enum": ["instrument", "midi", "effect", "all"]}}),

@@ -9,6 +9,7 @@ interface AudioState {
   metronomeEnabled: boolean
   loading: boolean          // audio files are being read before playback starts
   retiming?: boolean        // playing: the songs are being stretched to a new tempo (until then the old tempo plays on)
+  recNote?: string | null   // recording without a microphone: why (only what is moved is recorded)
   recTick?: number          // counts up while recording (the Studio redraws the growing take)
 
   setPlaying: (v: boolean) => void

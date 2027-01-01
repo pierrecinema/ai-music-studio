@@ -30,6 +30,7 @@ import { Library } from './components/library/Library'
 import { Welcome } from './components/common/Welcome'
 import { BeatMatchCard } from './beatmatch/BeatMatchCard'
 import { QuantizeDialog } from './edit/GridControls'
+import { MidiLearn } from './components/common/MidiLearn'
 import { AskTextDialog } from './components/common/AskText'
 import { FeedbackButton } from './components/common/Feedback'
 import { CrashPrompt } from './components/common/CrashPrompt'
@@ -273,6 +274,7 @@ export default function App(): React.ReactElement {
       <BeatMatchCard />
       <QuantizeDialog />
       <AskTextDialog />
+      <MidiLearn />
       <CloseGuard />
       <CrashPrompt />
     </div>

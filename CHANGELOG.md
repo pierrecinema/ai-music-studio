@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.252
+
+- **Endless knobs of MIDI controllers turn smoothly.** Knobs that send steps instead of a position jumped between minimum and full. The app now finds out by itself what kind of knob it is and turns on from where the value stands.
+- **Link every fader with a MIDI knob:** click a control in the Studio (volume, pan, a send, or any setting of an effect), press **Ctrl+M** and move the knob on your device. A right-click on the control does the same and also removes the link. This works in the track header, the effects lane, the *Channel* panel, the effect rack, the Mixer and for the effects on the master.
+- **Record works without a microphone:** on an audio track, Record (●, Ctrl+R) stopped with a message when there was no microphone, so no curve could be recorded either. Now the song plays, the movements of knobs and faders are recorded, and a line at the bottom says that no sound is recorded and why.
+
 ## 1.0.251
 
 - **A second music model to try: ACE Music v1 Flash, now on graphics cards of any make** (AMD, Intel, NVIDIA, from 4 GB, Windows). Install it in **Settings → AI Engines** (about 4.4 GB), then choose **ACE Music v1 Flash (AMD / Intel / NVIDIA …)** as the music model in **Create**. It makes songs with vocals in many languages.

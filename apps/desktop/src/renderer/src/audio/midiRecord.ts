@@ -3,7 +3,7 @@
 import { useProjectStore } from '../stores/project.store'
 import { useAudioStore } from '../stores/audio.store'
 import { useUIStore } from '../stores/ui.store'
-import { LOCKED_TRACK, currentBeat, isPlaying, onTransportStop, play, previewNote, releaseNote, setRecordingClip, startRecording } from './engine'
+import { LOCKED_TRACK, currentBeat, isPlaying, onTransportStop, play, previewNote, releaseNote, setRecordingClip, micProblem, startRecording } from './engine'
 import type { Track } from '../types'
 import { pianoFocus } from '../components/timeline/studioOps'
 import { armedTrack, canRecordAudio } from './recInput'
@@ -28,11 +28,26 @@ export async function startAnyRecording(): Promise<string | null> {
   const st = useProjectStore.getState()
   // an armed track decides: audio (microphone) or MIDI
   const armed = armedTrack(st.project)
-  if (armed && canRecordAudio(armed) && armed.type !== 'vocal') return startRecording()
+  if (armed && canRecordAudio(armed) && armed.type !== 'vocal') return startSound()
   if (armed && NOTE_TRACKS.includes(armed.type) && armed.type !== 'vocal') return startMidiRecording()
   const midiClip = st.project.tracks.some((t) => NOTE_TRACKS.includes(t.type) && t.clips.some((c) => c.id === st.selectedClipId && !c.audioFile))
   if (noteTrack() || midiClip || pianoFocus.active || useUIStore.getState().activeView === 'piano-roll') return startMidiRecording()
-  return startRecording()
+  return startSound()
+}
+
+/** The microphone. Without one the song plays all the same, and what is moved is recorded: Record used to stop with a message,
+ *  so no knob of a MIDI controller could write its curve (owner, 1.1.2027). With an empty Studio there is nothing to move. */
+async function startSound(): Promise<string | null> {
+  const problem = await startRecording()
+  const why = micProblem()
+  if (!problem || !why) return problem
+  if (!useProjectStore.getState().project.tracks.some((t) => t.clips.length)) {
+    if (why.startsWith('Windows')) void window.api.shell?.openProject?.('micPrivacy')
+    return problem
+  }
+  useAudioStore.setState({ isRecording: true, recNote: why })
+  if (!isPlaying()) await play()
+  return null
 }
 
 export async function startMidiRecording(): Promise<string | null> {

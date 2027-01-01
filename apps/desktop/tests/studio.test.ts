@@ -94,6 +94,7 @@ import { environmentUnfinished, ownPythonPossible, projectFromArgv, pathWithTool
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'fs'
 import { pluginFolders } from '../src/main/plugin-folders'
 import { parseWindowState, pickWindowState } from '../src/main/window-state'
+import { readKnob, stepsOf, unseen, type Rel } from '../src/renderer/src/midi/relative'
 import { FLASH_BUILD, FLASH_GB, FLASH_MODELS, FLASH_PROGRAM_URL, flashModelUrl } from '../src/main/flashcpp-files'
 import { ACECPP_BUILD, PROGRAM_URL, findBuild, pickBuild, planModels, installsOnlyAceCpp } from '../src/main/acecpp-files'
 import { scanSegment } from '../src/renderer/src/audio/dsp/scanSegment'
@@ -972,6 +973,18 @@ check('plugins: null and nameless entries are left out', cleanPlugins([null, { i
   check('remix: the preview is a wave form with drops louder than the intro', look.length === 900 && look.every((v) => v >= 0 && v <= 1) && loudness(300, 420) > 1.5 * loudness(0, 60) && new Set(look.slice(300, 340)).size > 1)
   check('remix: the preview has parts for every length', [16, 32, 60, 72, 96, 160].every((n) => remixForm(n).reduce((s, [, b]) => s + b, 0) === n) && previewWave([], 0, 0, 60, 120).length === 0)
   check('remix: the volume goes along with the original vocals only', remixRequest({ ...club, remixVoice: -4 }).remix_voice === -4 && remixRequest({ ...club, remixVoice: -4, remixVocals: 'none' }).remix_voice === 0)
+  // endless knobs: steps up and down instead of a position
+  const turnKnob = (values: number[], known: Rel | null = null): { kind: Rel | null; sum: number; jumps: number[] } => {
+    const k = unseen(); let kind = known, sum = 0; const jumps: number[] = []
+    for (const v of values) { const r = readKnob(k, v, kind); kind = r.kind; if (r.wait) continue; if (kind) sum += stepsOf(kind, v); else jumps.push(v) }
+    return { kind, sum, jumps }
+  }
+  const ends = [turnKnob([1, 1, 1, 127, 127, 1]), turnKnob([127, 127, 126, 127]), turnKnob([1, 127, 1, 1]), turnKnob([1, 2, 1, 1, 3]), turnKnob([1, 1, 65, 65, 1]), turnKnob([1, 1, 2, 1], 'twos')]
+  check('endless knobs: 1 and 127 (or 1 and 65) are steps, never minimum and full', ends.every((r) => r.jumps.length === 0) && ends.map((r) => r.kind).join() === 'twos,twos,twos,twos,sign,twos' && ends[1].sum === -4 && ends[5].sum === 5)
+  check('endless knobs: 65 and 63 are steps too, found after a few', turnKnob([65, 65, 65, 65, 65, 63, 63]).kind === 'offset' && turnKnob([65, 66, 65, 63], 'offset').sum === 3)
+  const ways = [Array.from({ length: 128 }, (_, i) => i), Array.from({ length: 128 }, (_, i) => 127 - i), [60, 61, 62, 63, 64, 65, 66, 65, 64, 63], [90, 110, 127, 127, 127, 126], [0, 127, 0, 127], [1, 2, 3, 4, 5, 6, 7, 8]]
+  check('endless knobs: normal knobs, faders and buttons keep their position', ways.every((w) => turnKnob(w).kind === null) && turnKnob(ways[2]).jumps.length === 10 && turnKnob(ways[3]).jumps.length === 6)
+  check('endless knobs: a knob taken for one by mistake is a position again as soon as it shows', turnKnob([10, 30, 50, 70], 'twos').kind === null)
   const flashYml = readFileSync(join(process.cwd(), '../../.github/workflows/acemusic-cpp.yml'), 'utf-8')
   check('ACE Music v1 Flash: the app fetches the program that the workflow builds', FLASH_PROGRAM_URL.includes(`acemusic-cpp-${/default: '(\w{8})/.exec(flashYml)?.[1]}-${/BUILD: (\d+)/.exec(flashYml)?.[1]}/`) && flashYml.includes(`BUILD: ${FLASH_BUILD} `))
   check('ACE Music v1 Flash: three model files, as large as the page says', FLASH_MODELS.length === 3 && Math.round(FLASH_MODELS.reduce((n, f) => n + f.bytes, 0) / 1e8) / 10 === FLASH_GB && flashModelUrl(FLASH_MODELS[0].name).startsWith('https://huggingface.co/'))

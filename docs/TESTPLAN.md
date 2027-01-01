@@ -2829,3 +2829,12 @@ Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit 
 4. Dasselbe mit „Mega viel Freiheit“.
 5. Einen normalen Song mit Text erstellen: Singt es den Text?
 6. Falls es abbricht: das Log schicken („Einstellungen → Hilfe“).
+
+## 317. Version 1.0.252: MIDI-Regler für jeden Fader, Endlosregler, Aufnahme ohne Mikrofon
+
+1. Studio, Spur mit Ton und dem Effekt „Delay“: auf den Regler „Feedback“ klicken (er bekommt einen Rahmen), Strg+M drücken, am Controller einen Regler drehen. Unten steht „Verbunden mit CC …“?
+2. Weiterdrehen: Geht „Feedback“ stufenlos rauf und runter, ohne zu springen?
+3. Dasselbe mit der Lautstärke der Spur (auf den Fader klicken, Strg+M, Regler drehen).
+4. Rechtsklick auf einen Regler → „MIDI-Regler anlernen…“. Nochmals Rechtsklick → „Verbindung mit CC … entfernen“.
+5. Von vorne ● (oder Strg+R) drücken und die Lautstärke drehen, dann stoppen: Läuft der Song, auch ohne Mikrofon, und ist die Kurve da?
+6. Nochmals ● und nur an einer Stelle drehen: Ist die Kurve nur dort geändert?

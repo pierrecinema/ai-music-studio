@@ -486,3 +486,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 
 /* light looks: the clip names in dark ink (white on the light clips could not be read) */
 [data-theme="light"] .clip-title { color: #111 !important; text-shadow: 0 0 3px rgba(255,255,255,0.9) !important; }
+
+/* MIDI learn: the control that was clicked last (Ctrl+M links it with a knob of the MIDI device) */
+[data-learn-marked], [data-learn-marked][style*="contents"] > * { outline: 1px solid var(--accent); outline-offset: 2px; border-radius: 4px; }

@@ -1258,38 +1258,55 @@ function stopLiveLevel(): void {
 /** why nothing is recorded on a locked track */
 export const LOCKED_TRACK = 'This track is locked. Click the lock in its header, or arm another track.'
 
+/** why the last recording had no microphone (a few words), null: it had one */
+let noMic: string | null = null
+export const micProblem = (): string | null => noMic
+
 export async function startRecording(): Promise<string | null> {
   if (recorder) return null
+  noMic = null
+  useAudioStore.setState({ recNote: null })
   const store = useProjectStore.getState()
   // the armed track (red button in its header), else the selected audio track, else a new audio track
   const armed = armedTrack(store.project)
   let trackId = armed && canRecordAudio(armed) ? armed.id : store.selectedTrackId
   const sel = store.project.tracks.find((t) => t.id === trackId)
   if (sel?.locked && canRecordAudio(sel)) return LOCKED_TRACK
+  let added = ''
   if (!sel || !canRecordAudio(sel)) {
     store.addTrack('audio')
     const tracks = useProjectStore.getState().project.tracks
     trackId = tracks[tracks.length - 1].id
+    added = trackId
     useProjectStore.getState().selectTrack(trackId)
   }
   const target = useProjectStore.getState().project.tracks.find((t) => t.id === trackId)
   // the take is drawn on the track it goes to: arm it, so it is clear where the recording lands
-  if (target && !target.armed) {
+  const arm = !!target && !target.armed
+  const before = store.selectedTrackId, armedBefore = armed?.id
+  const without = (why: string): void => {                       // no microphone: the track made or armed for it goes back to what it was
+    noMic = why
+    useAudioStore.setState({ isRecording: false })
+    const st = useProjectStore.getState()
+    if (added) { st.removeTrack(added); if (before) useProjectStore.getState().selectTrack(before) } else if (arm) st.updateTrack(trackId!, { armed: false })
+    if (arm && armedBefore) useProjectStore.getState().updateTrack(armedBefore, { armed: true })
+  }
+  if (target && arm) {
     for (const t of useProjectStore.getState().project.tracks) if (t.armed && t.id !== trackId) useProjectStore.getState().updateTrack(t.id, { armed: false })
     useProjectStore.getState().updateTrack(trackId!, { armed: true })
   }
   try {
-    if (!target?.inputDevice && audioSettings().inputId === 'none') { useAudioStore.setState({ isRecording: false }); return 'No input device is chosen: pick one in the input list of the track (next to its volume) or in Settings → Audio.' }
+    if (!target?.inputDevice && audioSettings().inputId === 'none') { without('No microphone is chosen'); return 'No input device is chosen: pick one in the input list of the track (next to its volume) or in Settings → Audio.' }
     // both channels of the device, so a track can take input 1 or input 2 as mono; the track's own device first
     recStream = await navigator.mediaDevices.getUserMedia({ audio: { ...inputConstraints(target?.inputDevice), channelCount: { ideal: 2 } } })
   } catch (e) {
-    useAudioStore.setState({ isRecording: false })
     // "Permission denied by system": Windows' privacy settings block the microphone for desktop apps
-    if ((e as Error).name === 'NotAllowedError') {
-      void window.api.shell?.openProject?.('micPrivacy')
+    const name = (e as Error).name
+    without(name === 'NotAllowedError' ? 'Windows blocks the microphone (Windows settings → Privacy & security → Microphone)' : name === 'NotFoundError' ? 'No microphone found' : 'The microphone does not start')
+    if (name === 'NotAllowedError') {
       return 'Windows does not let the app use the microphone or audio input. The Windows settings open: Privacy & security → Microphone → switch on "Microphone access" and "Let desktop apps access your microphone", then record again.'
     }
-    if ((e as Error).name === 'NotFoundError') return 'No input device found: connect a microphone or audio interface, or pick another device in the input list of the track.'
+    if (name === 'NotFoundError') return 'No input device found: connect a microphone or audio interface, or pick another device in the input list of the track.'
     return `No microphone access: ${(e as Error).message}`
   }
   const c = ensureContext()

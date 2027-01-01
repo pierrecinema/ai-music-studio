@@ -65,6 +65,10 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
     - **The owner wants to try the other model (ACE Music v1 Flash) in the app.** First part: `.github/workflows/acemusic-cpp.yml` builds its Windows program (`acemusic.cpp`, Vulkan). Files for the user: 1.45 + 2.21 + 0.72 GB. The transcriber of that project is for non-commercial use only, so the app writes the score itself: the chords it finds (or new ones) and a short riff of its own in the drops. **Built in 1.0.251** (`services/acemusic_cpp.py`, `main/flashcpp.ts`, engine id `ace-music-cpp`) for songs and remixes. Open: the time on a Radeon with 4 GB, and whether the owner likes it.
     - **Models for non-commercial use (the owner wants to try one too, 1.1.2027):** MuLaCover runs only on NVIDIA with Linux. **YuE2** (CC BY-NC 4.0) has a program for Vulkan (`ServeurpersoCom/yue2.cpp`, 3.2 GB of files), but is slow: users report about an hour for 3 minutes on cards with 8 GB or less. A sample first; the app would have to say clearly that its songs must not be sold.
 
+33. **MIDI controller, owner's test of 1.0.250 (1.1.2027), built in 1.0.252:** the knobs of the owner's device are endless (steps 1 / 127), so the value jumped
+    between minimum and full (`midi/relative.ts` finds the kind of knob by what it sends); every fader and effect setting can be linked (`components/common/MidiLearn.tsx`,
+    attribute `data-learn`); Record without a microphone records the movements only. Open: how fast an endless knob should turn the value (`speedUp`) on the real device.
+
 ## Settings tutorial: content (owner, 28.12.2026)
 
 All 14 pages in Settings, in this order. Style as in the voice cloner video (rack look, zoom on the button that is pressed).

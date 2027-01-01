@@ -17,6 +17,7 @@ import { AUTO_HEIGHT, AUTO_MIN_HEIGHT, FX_HEIGHT, HEADER_WIDTH, openLanes, RETUR
 import { aboutFx } from '../../lib/about'
 import { AUTOMATABLE, fromUnit, INSERT_LABEL, INSERT_PARAMS, insertDefaults, shownParams, toUnit } from '../../audio/fx'
 import { WIDEN_METHODS, WIDEN_NOTES, WIDEN_START } from '../../audio/master/chain'
+import { learnKey } from '../common/MidiLearn'
 import { FxAmount } from './FxAmount'
 import { useAudioStore } from '../../stores/audio.store'
 import { nanoid } from 'nanoid'
@@ -380,7 +381,7 @@ function FxParams({ track, fx, set }: { track: Track; fx: InsertFx; set: (patch:
             </select>
           </label>
         ) : (
-          <label key={d.key} title={`${d.label}: ${label}${d.unit ? ' ' + d.unit : ''} (double-click: default)`} style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <label key={d.key} {...learnKey(track.id, `fx:${fx.id}:${d.key}`)} title={`${tr(d.label)}: ${label}${d.unit ? ' ' + d.unit : ''} · ${tr('double-click: usual value, Ctrl+M: learn a MIDI knob')}`} style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             {tr(d.label)}
             <input type="range" min={d.min} max={d.max} step={d.step} value={v} style={{ width: 56 }}
               onChange={(e) => set({ p: { ...fx.p, [d.key]: Number(e.target.value) } })}
@@ -414,7 +415,7 @@ export function FxLane({ track, onSet, sticky = true }: { track: Track; onSet?: 
         <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 6px', borderRadius: 6, border: `1px solid ${f.on ? track.color : 'var(--border-mid)'}`, background: 'var(--bg-secondary)', opacity: f.on ? 1 : 0.55, fontSize: 10, color: 'var(--text-secondary)', flexShrink: 0 }}>
           <button className="btn btn-ghost" style={{ ...small, padding: '0 4px', color: f.on ? 'var(--green)' : 'var(--text-muted)' }} title={f.on ? tr('On: click to bypass') : tr('Bypassed: click to switch on')} onClick={() => set(f.id, { on: !f.on })}>⏻</button>
           <b title={aboutFx(f)} style={{ color: 'var(--text-primary)', cursor: 'help' }}>{f.type === 'vst' ? f.vst?.name ?? tr('VST plugin') : tr(INSERT_LABEL[f.type])}</b>
-          <FxAmount fx={f} set={(patch) => set(f.id, patch)} />
+          <FxAmount trackId={track.id} fx={f} set={(patch) => set(f.id, patch)} />
           {f.type === 'vst' && <VstControls fx={f} track={track} />}
           <FxParams track={track} fx={f} set={(patch) => set(f.id, patch)} />
           {f.type !== 'vst' && <AutomateButton track={track} fx={f} />}

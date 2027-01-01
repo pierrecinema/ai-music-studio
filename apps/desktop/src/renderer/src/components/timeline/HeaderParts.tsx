@@ -1,5 +1,6 @@
 // Small parts of the Studio track header (0.99.4): the square ● M S buttons, the pan knob and the dB value.
 import React, { useRef } from 'react'
+import { learnKey } from '../common/MidiLearn'
 import { tr } from '../../i18n/tr'
 import { dbText, panOf, percentOf, volumeOf } from '../../lib/typedValue'
 import { newTrackVolume } from '../../lib/trackDefaults'
@@ -43,12 +44,12 @@ export function LockBtn({ on, disabled, onClick }: { on: boolean; disabled?: boo
 }
 
 /** pan −1 … +1: drag up / down, double-click: middle */
-export function PanKnob({ value, onChange, color, locked = false }: { value: number; onChange: (v: number) => void; color: string; locked?: boolean }): React.ReactElement {
+export function PanKnob({ value, onChange, color, locked = false, learn }: { learn?: Record<string, string>; value: number; onChange: (v: number) => void; color: string; locked?: boolean }): React.ReactElement {
   const drag = useRef<{ y: number; v: number } | null>(null)
   const ang = value * 135
   const label = Math.abs(value) < 0.01 ? 'C' : `${Math.round(Math.abs(value) * 100)} ${value < 0 ? 'L' : 'R'}`
   return (
-    <span title={`${tr('Pan')}: ${label} · ${tr(locked ? LOCKED_HINT : 'drag up / down, double-click: middle')}`}
+    <span {...learn} title={`${tr('Pan')}: ${label} · ${tr(locked ? LOCKED_HINT : 'drag up / down, double-click: middle')}`}
       onClick={(e) => e.stopPropagation()}
       onDoubleClick={(e) => { e.stopPropagation(); if (!locked) onChange(0) }}
       onPointerDown={(e) => {
@@ -74,18 +75,18 @@ export function HeaderMix({ track, returns }: { track: Track; returns: ReturnTra
   const volume = now.value('volume', track.volume)
   return (
     <>
-      <input type="range" data-fader={track.id} min={0} max={1} step={0.01} value={volume} disabled={now.locked('volume')} title={`${tr('Volume')}: ${dbOf(volume)} dB${now.locked('volume') ? ` · ${tr(LOCKED_HINT)}` : ''}`} onClick={(e) => e.stopPropagation()}
+      <input type="range" {...learnKey(track.id, 'volume')} data-fader={track.id} min={0} max={1} step={0.01} value={volume} disabled={now.locked('volume')} title={`${tr('Volume')}: ${dbOf(volume)} dB${now.locked('volume') ? ` · ${tr(LOCKED_HINT)}` : ''}`} onClick={(e) => e.stopPropagation()}
         onDoubleClick={(e) => { e.stopPropagation(); updateTrack(track.id, { volume: newTrackVolume() }) }}
         onChange={(e) => updateTrack(track.id, { volume: parseFloat(e.target.value) })} style={{ flex: 1, minWidth: 40, accentColor: track.color }} />
       <ValueText text={dbOf(volume)} raw={dbText(volume)} parse={volumeOf} disabled={now.locked('volume')} title={`${tr('Volume')} (dB)`} onSet={(v) => updateTrack(track.id, { volume: v })} editWidth={42}
         style={{ fontSize: 10, fontFamily: 'ui-monospace, Consolas, monospace', color: 'var(--text-secondary)', width: 38, textAlign: 'right', flexShrink: 0 }} />
-      <PanKnob value={now.value('pan', track.pan ?? 0)} locked={now.locked('pan')} color={track.color} onChange={(v) => updateTrack(track.id, { pan: v })} />
+      <PanKnob value={now.value('pan', track.pan ?? 0)} locked={now.locked('pan')} learn={learnKey(track.id, 'pan')} color={track.color} onChange={(v) => updateTrack(track.id, { pan: v })} />
       {returns.map((r, k) => {
         const key = `send:${r.id}` as AutoParam
         return (
           <label key={r.id} title={`Send to ${r.name}`} onClick={(e) => e.stopPropagation()} style={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: 9, color: 'var(--text-muted)' }}>
             <ValueText text={String.fromCharCode(65 + k)} raw={String(Math.round(now.value(key, track.sends?.[r.id] ?? 0) * 100))} parse={percentOf} disabled={now.locked(key)} title={`${r.name} (%)`} onSet={(v) => setSend(track.id, r.id, v)} editWidth={30} />
-            <input type="range" min={0} max={1} step={0.01} value={now.value(key, track.sends?.[r.id] ?? 0)} disabled={now.locked(key)} style={{ width: 26, accentColor: '#0ea5e9' }}
+            <input type="range" {...learnKey(track.id, key)} min={0} max={1} step={0.01} value={now.value(key, track.sends?.[r.id] ?? 0)} disabled={now.locked(key)} style={{ width: 26, accentColor: '#0ea5e9' }}
               onChange={(e) => setSend(track.id, r.id, Number(e.target.value))} />
           </label>
         )

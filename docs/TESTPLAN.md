@@ -2782,3 +2782,10 @@ Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit 
 3. Der fertige Song steht in der Bibliothek mit beiden Namen im Titel. Singt in jeder Strophe die richtige Stimme, und klingt der Refrain sauber?
 4. Nur „Frau“ wählen und „Mann“ auf „bleibt wie im Song“ lassen: Der Mann klingt wie vorher.
 5. Ein Song mit nur einer Stimme zeigt das Feld nicht.
+
+## 311. Version 1.0.246: Remix näher am Song oder mit mehr Freiheit
+
+1. „Musik erstellen“ → „Remix“: einen Song mit Gesang und einen Stil wählen, Modell „XL Turbo (fast)“, keine LoRA, Seed „Fest“ 777.
+2. Bei „Wie nah am Song“ auf „Näher am Song“ lassen und den Remix machen.
+3. Auf „Mehr Freiheit“ stellen, alles andere gleich lassen, und noch einen machen.
+4. Klingt der zweite eigenständiger? Passt der Gesang bei beiden zur Musik?

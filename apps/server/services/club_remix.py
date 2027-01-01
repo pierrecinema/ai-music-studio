@@ -25,6 +25,7 @@ MODES = ("keep", "sing", "none")
 BLOCK = 4                                   # bars: songs are cut and lengthened in whole phrases
 EXTRA_BARS = 2                              # the model may begin on any beat of the bar and play a little faster than asked for
 CLOSENESS = 0.444                           # how close it stays to the song (acecpp.cover_params): the song decides the first half of its steps, the style the second
+FREER = 0.167                                # "More freedom": only the first quarter of its steps (owner, 1.1.2027: both sound good, let the user choose)
 # what makes a style that style: one word alone gives the model too much room
 STYLES = {
     "tech house": "tech house, hard punchy four-on-the-floor kick, groovy rolling deep bassline, crisp off-beat hi-hats, percussive loops, short funky synth stabs, tight dry drums",

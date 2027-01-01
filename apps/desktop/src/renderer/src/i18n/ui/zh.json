@@ -3117,5 +3117,10 @@
  "Whole duet": "整首二重唱",
  "stays as in the song": "保持歌曲原声",
  "This song is a duet: the man and the woman each get their own voice. The music stays as it is.": "这首歌是二重唱：男声和女声各换成自己的声音。音乐保持不变。",
- "Make the whole song with these voices. It is saved in the Library.": "用这些声音制作整首歌，并保存到音乐库。"
+ "Make the whole song with these voices. It is saved in the Library.": "用这些声音制作整首歌，并保存到音乐库。",
+ "How close to the song": "与原曲的接近程度",
+ "More freedom": "更自由",
+ "Closer to the song": "更接近原曲",
+ "The new music goes its own way more. The vocals may fit it a little less.": "新音乐更加自由发挥，人声与其契合度可能略低。",
+ "The new music follows the melody and the chords of the song.": "新音乐沿用原曲的旋律与和弦。"
 }

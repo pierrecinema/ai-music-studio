@@ -68,9 +68,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.245: change both voices of a finished duet
+### New in 1.0.246: remixes with more freedom
 
-- **Both voices of a duet:** in the Library under *Change the voice*, choose one voice for the man and one for the woman. Only the singing changes, the song is not made again.
+- **Remix:** choose how close the new music stays to the song: *Closer to the song* or *More freedom*. The original vocals stay in both.
+- Since 1.0.245: **Both voices of a duet:** in the Library under *Change the voice*, choose one voice for the man and one for the woman. Only the singing changes, the song is not made again.
 - Since 1.0.244: **Go on after a crash:** the voice exchange keeps every finished piece. If the PC or the app stops in the middle, *Create* offers **Finish the exchange**. Silent places cost no time any more. (Keeping the pieces and leaving out the silence: AMD graphics cards.)
 - Since 1.0.243: **Score first (ACE Music v1 Flash):** the model writes melody and chords, you edit them in the Studio, and it makes the song from your notes. The score can also be printed as sheet music or saved as MIDI. Needs an NVIDIA card with 8 GB and the free ACE Music app.
 - Since 1.0.242: **Audio → MIDI with Dettato:** a second method that hears all instruments of a song at once and gives each one its own MIDI track, drums included. An optional package under *Settings → AI Engines*, free also for commercial use.

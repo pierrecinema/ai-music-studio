@@ -3143,5 +3143,9 @@
  "Much freedom": "Много свободы",
  "Mega much freedom": "Полная свобода",
  "Only the chords of the song stay, everything else is new. The vocals may fit less well in places.": "От песни остаются только аккорды, всё остальное новое. Местами вокал может подходить хуже.",
- "New chords too, chosen to fit the vocals. Sounds least like the original, and the vocals may be off in places.": "Аккорды тоже новые, подобранные под вокал. Меньше всего похоже на оригинал, местами вокал может звучать мимо."
+ "New chords too, chosen to fit the vocals. Sounds least like the original, and the vocals may be off in places.": "Аккорды тоже новые, подобранные под вокал. Меньше всего похоже на оригинал, местами вокал может звучать мимо.",
+ "Delete {n} tracks": "Удалить дорожки: {n}",
+ "Ctrl+click: mark several tracks · Shift+click: all up to this one": "Ctrl+щелчок: выделить несколько дорожек · Shift+щелчок: все до этой",
+ "Separating on the processor": "Разделение на процессоре",
+ "Separating on the graphics card": "Разделение на видеокарте"
 }

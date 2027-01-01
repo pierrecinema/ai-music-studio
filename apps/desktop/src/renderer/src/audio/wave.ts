@@ -54,3 +54,28 @@ export function minMax(buf: WaveSource, t0: number, t1: number): [number, number
   }
   return [lo, hi]
 }
+
+/** How a song looks when its loudness is drawn and not its peaks: `columns` values of 0 to 1. `outer`: the peaks of every 5 ms on average, `body`: the
+ *  power (RMS). A mastered song touches full scale all the time, its peaks alone are a solid block. */
+export function shapeOf(buffer: { length: number; sampleRate: number; numberOfChannels: number; getChannelData(c: number): Float32Array }, columns: number): { outer: Float32Array; body: Float32Array } {
+  const outer = new Float32Array(columns), body = new Float32Array(columns)
+  const channels = Array.from({ length: Math.min(2, buffer.numberOfChannels) }, (_, c) => buffer.getChannelData(c))
+  const short = Math.max(1, Math.round(buffer.sampleRate * 0.005))
+  for (let x = 0; x < columns; x++) {
+    const a = Math.floor(x / columns * buffer.length), b = Math.max(a + 1, Math.floor((x + 1) / columns * buffer.length))
+    let peaks = 0, blocks = 0, power = 0, n = 0
+    for (let i = a; i < b; i += short) {
+      let top = 0
+      for (let k = i; k < Math.min(b, i + short); k += 2) {
+        for (const d of channels) { const v = d[k] ?? 0; power += v * v; n++; const u = v < 0 ? -v : v; if (u > top) top = u }
+      }
+      peaks += top; blocks++
+    }
+    outer[x] = peaks / Math.max(1, blocks); body[x] = Math.sqrt(power / Math.max(1, n))
+  }
+  // the loudest places reach most of the height; a soft stem stays visibly softer
+  const loud = Float32Array.from(outer).sort()[Math.floor(columns * 0.98)] || 0
+  const scale = loud > 0 ? Math.min(1.8, 0.88 / loud) : 1
+  for (let x = 0; x < columns; x++) { outer[x] = Math.min(1, outer[x] * scale); body[x] = Math.min(outer[x], body[x] * scale) }
+  return { outer, body }
+}

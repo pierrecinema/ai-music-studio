@@ -1,4 +1,5 @@
 import { nanoid } from 'nanoid'
+import { chosenTracks } from '../lib/trackSelection'
 import { useAudioStore } from '../stores/audio.store'
 import { useProjectStore } from '../stores/project.store'
 import { useUIStore } from '../stores/ui.store'
@@ -181,14 +182,14 @@ const HANDLERS: Record<string, () => void> = {
     const owner = st.project.tracks.find((t) => t.clips.some((c) => c.id === st.selectedClipId))
     if (owner && st.selectedClipId) { st.removeClip(owner.id, st.selectedClipId); return }
     const t = selectedTrack()
-    if (t) st.removeTrack(t.id)                       // no question: Ctrl+Z brings the track back
+    if (t) for (const id of chosenTracks(st)) st.removeTrack(id)                       // no question: Ctrl+Z brings the tracks back
   },
 
   'track.addAudio': () => addTrack('audio'),
   'track.addMidi': () => addTrack('midi'),
   'track.delete': () => {
     const t = selectedTrack()
-    if (t) useProjectStore.getState().removeTrack(t.id)
+    if (t) for (const id of chosenTracks(useProjectStore.getState())) useProjectStore.getState().removeTrack(id)
   },
   'track.mute': () => {
     const t = selectedTrack()

@@ -3,6 +3,13 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.248
+
+- **Remix in its tracks.** The new music of a remix now comes in separate tracks: drums, bass, guitar, piano and synths next to the vocals and the vocal effects. **→ Studio** opens all of them in one group, and they are saved in the Library under *Stems*. The remix itself sounds exactly the same. Needs Stem separation (Demucs) under *Settings → AI Engines*; without it the music stays one track. The separation adds a little time.
+- **Studio: mark several tracks.** Ctrl+click marks as many tracks as you like, Shift+click all up to the clicked one. Mute, solo, colour, a new group (Ctrl+G) and delete then work on all of them. Marked tracks are now clearly visible in every look.
+- **Stems: a much higher waveform** that shows how loud the song is at every place. A mastered song no longer looks like a solid block. The waveforms of the separated stems are higher too.
+- **Fixed: only 4 stems although guitar and piano were chosen.** Only the model *6 Stems* can separate guitar and piano, but they could be ticked with every model and were then missing in the result. Ticking one of them now chooses *6 Stems*.
+
 ## 1.0.247
 
 - **Remix: much more freedom.** *How close to the song* has two new steps. **Much freedom**: the music model hears only the chords of your song and invents everything else. **Mega much freedom**: the chords are new too, chosen by the app to fit the vocals. The original vocals stay in both; they may fit less well in places.

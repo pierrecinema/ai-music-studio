@@ -55,6 +55,7 @@ Under the tracks (when no Piano Roll or Mixer panel is open below):
 <summary><b>Tracks and clips</b> &nbsp;<sub>Drag clips to move them (also to another track), drag their edges to trim.</sub></summary>
 
 - **Drag** clips to move them (also to another track), drag their edges to trim. **Drag a clip onto the dashed area under the last track** ("+ Drag a clip here for a new track"): a new track is made for it (audio or MIDI).
+- **Mark several tracks (since 1.0.248):** Ctrl+click on a track marks it as well, Ctrl+click again takes it out, Shift+click marks all up to this one. **M**, **S**, the track colour, **Put into a new group (Ctrl+G)** and **Delete** then work on all marked tracks. A plain click marks only that track again.
 - **Select several clips:** Ctrl+click or Shift+click, drag a frame, or **Ctrl+A**. A bar shows *N clips selected* with **Sync together**, **Consolidate**, **Loop selection**, **Group tracks** and **Clear selection**.
 - **Ctrl+C / Ctrl+X / Ctrl+V:** paste at the playhead; pressing again puts the next copy right behind. **Ctrl+D** duplicates right after the clip (loops line up without a gap).
 - **Split at the playhead:** Ctrl+E (Cubase Alt+X). **Delete:** Del (Ctrl+Z brings it back).

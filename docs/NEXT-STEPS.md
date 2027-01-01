@@ -57,6 +57,8 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
     - **Built in 1.0.247:** `club_arrange.contrast` (bass out in breaks and build-ups), engine build 5 (`dit_attn_window_f32`: the layers with a sliding window compute only 512 instead of all keys; `DIT_WINDOW=0` switches it off; same samples bit for bit on the processor).
     - **Built in 1.0.247 after he had heard the samples C and D ("C und D einbauen"):** `remix_freedom` 0 to 3 (`club_remix.prepare`, `club_arrange.new_chords`, `chord_sketch`). Flash is not built in; he has its sample.
     - To look at: the 5 minutes around the engine.
+30. **Remix in six tracks (1.1.2027), built in 1.0.248:** the finished music of the remix is separated (Demucs, 6 stems) for the Studio (`club_remix.in_tracks`); the remix itself is not touched. An **arrangement made from the tracks** (kick looped into the intro and verse, tracks taken away and added, fills, a stutter before every eighth bar) was tried and thrown out: the owner heard two samples, "they sound terrible", "like the 90s". Do not build it that way again. The same words may be why the two free steps sound like the 90s: the model is asked for a "catchy memorable synth lead riff, call and response", and the sketch of the chords has short stabs. A sample without both is in work.
+    - Also built: several marked tracks in the Studio (`lib/trackSelection.ts`), the waveform on the Stems page by loudness (`audio/wave.ts`, `shapeOf`), guitar and piano choose "6 Stems" (`lib/stemModels.ts`).
 
 ## Settings tutorial: content (owner, 28.12.2026)
 

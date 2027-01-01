@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { minMax } from '../../audio/wave'
+import { shapeOf } from '../../audio/wave'
 
-// A waveform drawn from the samples (lowest / highest of every pixel column), with a play position line.
+// A waveform that shows how loud the song is (see shapeOf), with a play position line.
 // Click or drag to jump. Used by the stem lanes and by the original song at the top of the Stem Splitter.
 
 interface Props {
@@ -37,12 +37,10 @@ export function StemWave({ buffer, color, height = 40, time, onSeek, dim }: Prop
     const mid = height / 2
     g.fillStyle = color + '33'; g.fillRect(0, mid, w, 1)
     if (!buffer) return
-    g.fillStyle = color
-    const dur = buffer.duration
-    for (let x = 0; x < w; x++) {
-      const [lo, hi] = minMax(buffer, (x / w) * dur, ((x + 1) / w) * dur)
-      const top = Math.min(mid - 1, mid - hi * mid * 0.95), bot = Math.max(mid + 1, mid - lo * mid * 0.95)
-      g.fillRect(x, top, 1, Math.max(1, bot - top))
+    const n = c.width, { outer, body } = shapeOf(buffer, n)               // one column per pixel of the screen
+    for (const [row, fill] of [[outer, color + '77'], [body, color]] as const) {
+      g.fillStyle = fill
+      for (let x = 0; x < n; x++) { const h = Math.max(0.5, row[x] * mid * 0.97); g.fillRect(x / dpr, mid - h, 1 / dpr, 2 * h) }
     }
   }, [buffer, color, w, height])
 

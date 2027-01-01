@@ -28,6 +28,7 @@ import { LiveTake } from './LiveTake'
 import { canRecordAudio } from '../../audio/recInput'
 import { TrackInput } from './TrackInput'
 import { tr, trf } from '../../i18n/tr'
+import { chosenTracks, rangeTo, toggleTrack, withTrack } from '../../lib/trackSelection'
 import { parseMidi, writeMidi } from '../../lib/midiFile'
 import {
   AUTO_HEIGHT, BEAT_WIDTH, buildRows, TRACK_HEIGHT, groupBigHeight, GROUP_MAX_HEIGHT, HANDLE, HEADER_WIDTH, RULER_HEIGHT, rowHeight, rowTops, TAKE_HEIGHT, TEMPO_HEIGHT, TRACK_MAX_HEIGHT, TRACK_MIN_HEIGHT, trackHeight, trackPointer, openLanes, toggleAutomationLanes, type Row
@@ -251,6 +252,8 @@ interface ClipDrag { kind: 'move' | 'trimL' | 'trimR' | 'fadeIn' | 'fadeOut' | '
 export function Timeline({ fill = false }: { fill?: boolean }): React.ReactElement {
   const project = useProjectStore((s) => s.project)
   const selectedTrackId = useProjectStore((s) => s.selectedTrackId)
+  const markedList = useProjectStore((s) => s.selectedTrackIds)
+  const marked = useMemo(() => chosenTracks({ selectedTrackId, selectedTrackIds: markedList }), [selectedTrackId, markedList])
   const selectedClipIds = useProjectStore((s) => s.selectedClipIds)
   const { addTrack, updateTrack, removeTrack, selectTrack, selectClip, selectClips, toggleClipSelection, updateClip, moveClip, addClip, moveTrack, addReturn, promoteTake } = useProjectStore.getState()
   const zoom = useUIStore((s) => s.zoom)
@@ -456,7 +459,12 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
     if (e.button !== 0) return
     e.stopPropagation()
     if (useUIStore.getState().tool === 'scissors') { startScissors(e, { trackId: track.id, clip }); return }
-    if (e.ctrlKey || e.metaKey || e.shiftKey) { toggleClipSelection(clip.id); selectTrack(track.id); return }
+    if (e.ctrlKey || e.metaKey || e.shiftKey) {                            // its track is marked with it, as long as one of its clips is
+      toggleClipSelection(clip.id)
+      const st = useProjectStore.getState()
+      st.markTracks(toggleTrack(st, track.id, track.clips.some((c) => st.selectedClipIds.includes(c.id))))
+      return
+    }
     const keepGroup = selected.has(clip.id) && selected.size > 1
     selectTrack(track.id)
     if (!keepGroup) selectClip(clip.id)
@@ -645,10 +653,22 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
   const childCount = (g: Track): number => project.tracks.filter((t) => t.parentId === g.id).length
 
   // ── one row: header on the left, lane on the right ──
+  // the track menu works on all marked tracks when it was opened on one of them
+  const menuTracks = menu ? withTrack({ selectedTrackId, selectedTrackIds: markedList }, menu.trackId) : []
+  // Ctrl+click marks one more track, Shift+click all up to this one
+  const markWith = (e: React.MouseEvent, id: string): boolean => {
+    const st = useProjectStore.getState()
+    if (e.shiftKey) st.markTracks(rangeTo(st, id, rows.filter((r) => r.kind === 'track').map((r) => r.track.id)))
+    else if (e.ctrlKey || e.metaKey) st.markTracks(toggleTrack(st, id))
+    else return false
+    return true
+  }
+
   const renderRow = (row: Row, i: number): React.ReactElement => {
     const h = rowHeight(row)
     const track = row.track
-    const isSel = selectedTrackId === track.id && row.kind === 'track'
+    const isSel = marked.includes(track.id) && row.kind === 'track'
+    const all = (patch: Partial<Track>): void => { for (const id of withTrack({ selectedTrackId, selectedTrackIds: markedList }, track.id)) updateTrack(id, patch) }
     let header: React.ReactNode
     let lane: React.ReactNode
     if (row.kind === 'auto') {
@@ -690,7 +710,7 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
                   onBlur={(e) => { updateTrack(track.id, { name: e.target.value.trim() || track.name }); setRenaming(null) }}
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(null); e.stopPropagation() }} />
               ) : (
-                <div className="track-title" onDoubleClick={() => setRenaming(track.id)} title={`${track.name} · ${tr('Double-click to rename')}`}
+                <div className="track-title" onDoubleClick={() => setRenaming(track.id)} title={`${track.name} · ${tr('Double-click to rename')}\n${tr('Ctrl+click: mark several tracks · Shift+click: all up to this one')}`}
                   style={{ fontSize: 12.5, fontWeight: 650, color: 'var(--text-primary)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{track.name}</div>
               )}
             </div>
@@ -713,13 +733,13 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
                 title={track.armed ? tr('Armed for recording: Record (Ctrl+R) records on this track. Click to disarm') : tr('Arm for recording: Record (Ctrl+R) records on this track')}
                 onClick={() => { for (const t of project.tracks) if (t.armed && t.id !== track.id) updateTrack(t.id, { armed: false }); updateTrack(track.id, { armed: !track.armed }); selectTrack(track.id) }}>●</SquareBtn>
             )}
-            <SquareBtn on={!!track.muted} onColor="#b45309" title={tr('Mute')} onClick={() => updateTrack(track.id, { muted: !track.muted })}>M</SquareBtn>
-            <SquareBtn on={!!track.soloed} onColor="#0e7490" title={tr('Solo')} onClick={() => updateTrack(track.id, { soloed: !track.soloed })}>S</SquareBtn>
+            <SquareBtn on={!!track.muted} onColor="#b45309" title={tr('Mute')} onClick={() => all({ muted: !track.muted })}>M</SquareBtn>
+            <SquareBtn on={!!track.soloed} onColor="#0e7490" title={tr('Solo')} onClick={() => all({ soloed: !track.soloed })}>S</SquareBtn>
             {(track.fx?.length ?? 0) > 0 && (
               <button onClick={(e) => { e.stopPropagation(); updateTrack(track.id, { showFx: !track.showFx }) }} title={tr('Effects of this track (EQ, compressor, delay, reverb, filter)')}
                 style={{ ...tinyBtn, width: 22, height: 20, color: track.showFx ? 'var(--accent-light)' : '#22c55e' }}>FX</button>
             )}
-            <button onClick={(e) => { e.stopPropagation(); selectTrack(track.id); setMenu({ x: e.clientX, y: e.clientY, kind: 'track', trackId: track.id }) }}
+            <button onClick={(e) => { e.stopPropagation(); if (!marked.includes(track.id)) selectTrack(track.id); setMenu({ x: e.clientX, y: e.clientY, kind: 'track', trackId: track.id }) }}
               title={tr('More: effects, channel, automation, takes, colour, delete')} style={{ ...tinyBtn, width: 22, height: 20, fontSize: 12 }}>⋯</button>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
@@ -760,8 +780,8 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
             style={{ position: 'absolute', left: 0, right: 0, bottom: -3, height: 7, cursor: 'ns-resize', zIndex: 6 }} />
         )}
         <div
-          onContextMenu={row.kind === 'track' ? (e) => { e.preventDefault(); selectTrack(track.id); selectClip(null); setMenu({ x: e.clientX, y: e.clientY, kind: 'track', trackId: track.id }) } : undefined}
-          onClick={row.kind === 'track' ? () => { selectTrack(track.id); selectClip(null) } : undefined}
+          onContextMenu={row.kind === 'track' ? (e) => { e.preventDefault(); if (!marked.includes(track.id)) selectTrack(track.id); selectClip(null); setMenu({ x: e.clientX, y: e.clientY, kind: 'track', trackId: track.id }) } : undefined}
+          onClick={row.kind === 'track' ? (e) => { if (!markWith(e, track.id)) { selectTrack(track.id); selectClip(null) } } : undefined}
           onDragOver={(e) => { if (e.dataTransfer.types.includes('text/ams-track')) { e.preventDefault(); e.stopPropagation() } }}
           onDrop={(e) => {
             const id = e.dataTransfer.getData('text/ams-track')
@@ -774,12 +794,13 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
           }}
           style={{
             width: HEADER_WIDTH, flexShrink: 0, position: 'sticky', left: 0, zIndex: 4, boxSizing: 'border-box',
-            borderBottom: '1px solid var(--border)', borderRight: '1px solid var(--border)', borderLeft: `5px solid ${track.color}`, boxShadow: row.kind === 'track' && track.armed ? `inset 0 0 0 1px ${isRecording ? '#ef4444' : '#ef444466'}` : undefined,
+            borderBottom: '1px solid var(--border)', borderRight: '1px solid var(--border)', borderLeft: `5px solid ${track.color}`, boxShadow: row.kind === 'track' && track.armed ? `inset 0 0 0 1px ${isRecording ? '#ef4444' : '#ef444466'}` : isSel ? 'inset 0 0 0 1.5px var(--accent)' : undefined,
             padding: row.kind === 'track' ? `5px 12px 3px ${8 + (row.depth ?? 0) * 12}px` : 0, cursor: row.kind === 'track' ? 'pointer' : 'default',
             // always opaque: the selected colour is see-through in some looks, and clips scrolled under the header showed
             // through it (owner: a clicked clip covered the track header)
             backgroundColor: row.kind === 'track' ? (track.type === 'group' ? 'var(--bg-panel)' : 'var(--bg-secondary)') : 'var(--bg-primary)',
-            backgroundImage: isSel ? 'linear-gradient(var(--bg-hover), var(--bg-hover))' : undefined
+            // clearly marked in every look: a tint and a frame in the accent colour
+            backgroundImage: isSel ? 'linear-gradient(color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 22%, transparent))' : undefined
           }}>
           {row.kind === 'track' && (
             <div title={tr('Track colour: click to change')} onClick={(e) => { e.stopPropagation(); setMenu({ x: e.clientX, y: e.clientY, kind: 'track', trackId: track.id }) }}
@@ -790,8 +811,8 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
         <div
           data-lane={track.id}
           onDoubleClick={row.kind === 'track' ? (e) => { if (e.target !== e.currentTarget) return; if (track.type === 'group') openGroup(track); else void laneDoubleClick(e, track) } : undefined}
-          onPointerDown={row.kind === 'track' ? (e) => { if (e.target === e.currentTarget) { selectTrack(track.id); if (useUIStore.getState().tool === 'scissors') startScissors(e); else startFrame(e) } } : undefined}
-          style={{ flex: 1, position: 'relative', zIndex: 1, borderBottom: '1px solid var(--border)', background: isSel ? 'color-mix(in srgb, var(--accent) 5%, transparent)' : 'transparent' }}>
+          onPointerDown={row.kind === 'track' ? (e) => { if (e.target === e.currentTarget) { if (e.button === 0 && markWith(e, track.id)) return; selectTrack(track.id); if (useUIStore.getState().tool === 'scissors') startScissors(e); else startFrame(e) } } : undefined}
+          style={{ flex: 1, position: 'relative', zIndex: 1, borderBottom: '1px solid var(--border)', background: isSel ? 'color-mix(in srgb, var(--accent) 9%, transparent)' : 'transparent' }}>
           {lane}
         </div>
       </div>
@@ -1036,7 +1057,7 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
               <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>{tr('Track colour')}</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, maxWidth: 200 }}>
                 {TRACK_PALETTE.map((c) => (
-                  <span key={c} title={c} onClick={() => { updateTrack(menu.trackId, { color: c }); setMenu(null) }}
+                  <span key={c} title={c} onClick={() => { for (const id of menuTracks) updateTrack(id, { color: c }); setMenu(null) }}
                     style={{ width: 18, height: 18, borderRadius: 4, background: c, cursor: 'pointer',
                       outline: project.tracks.find((t) => t.id === menu.trackId)?.color === c ? '2px solid #fff' : 'none' }} />
                 ))}
@@ -1056,9 +1077,9 @@ export function Timeline({ fill = false }: { fill?: boolean }): React.ReactEleme
               { label: 'Duplicate track', run: () => { selectTrack(menu.trackId); runAction('edit.duplicate') } },
               ...(project.tracks.find((t) => t.id === menu.trackId)?.type === 'group'
                 ? [{ label: 'Ungroup (keep the tracks)', run: () => useProjectStore.getState().ungroup(menu.trackId) }]
-                : [{ label: 'Put into a new group (Ctrl+G)', run: () => useProjectStore.getState().groupTracks([menu.trackId]) },
+                : [{ label: 'Put into a new group (Ctrl+G)', run: () => useProjectStore.getState().groupTracks(menuTracks) },
                   ...(project.tracks.find((t) => t.id === menu.trackId)?.parentId ? [{ label: 'Take out of the group', run: () => updateTrack(menu.trackId, { parentId: undefined }) }] : [])]),
-              { label: 'Delete track', run: () => removeTrack(menu.trackId), danger: true }
+              { label: menuTracks.length > 1 ? trf('Delete {n} tracks', { n: menuTracks.length }) : 'Delete track', run: () => { for (const id of menuTracks) removeTrack(id) }, danger: true }
             ]
             : menu.kind === 'take'
               ? [

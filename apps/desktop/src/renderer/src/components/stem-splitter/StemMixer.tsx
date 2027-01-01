@@ -249,7 +249,7 @@ export function StemMixer({ stems, colors, labels, title, source }: Props): Reac
                 title={tr('Mute: leave this stem out (also in the remix)')} onClick={() => set(n, { mute: !s.mute })}>M</button>
               <button className="btn btn-ghost" style={{ ...small, background: s.solo ? '#0e7490' : undefined, color: s.solo ? 'white' : undefined, fontWeight: 800 }}
                 title={tr('Solo: hear only the soloed stems')} onClick={() => set(n, { solo: !s.solo })}>S</button>
-              <StemWave buffer={loaded ? (loaded[names.indexOf(n)] ?? null) : null} color={c} height={40} time={pos} onSeek={seek} dim={!on} />
+              <StemWave buffer={loaded ? (loaded[names.indexOf(n)] ?? null) : null} color={c} height={76} time={pos} onSeek={seek} dim={!on} />
               <input type="range" min={0} max={1.5} step={0.01} value={s.volume} style={{ width: 90 }} title={`${tr('Volume')}: ${Math.round(s.volume * 100)} %`}
                 onChange={(e) => set(n, { volume: Number(e.target.value) })} onDoubleClick={() => set(n, { volume: 1 })} />
               <button className="btn btn-ghost" style={{ ...small, borderRadius: '50%', width: 28, height: 28, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: only && playing ? c : undefined, color: only && playing ? 'white' : undefined }}

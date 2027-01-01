@@ -14,7 +14,7 @@ def test_the_remix_job(tmp_path, monkeypatch, mode, form, free):
     plan = {"mode": mode, "wav": str(tmp_path / "laid.wav"), "heard": str(tmp_path / "heard.wav"), "bpm": 122, "tempo": 122.0, "seconds": 90.0, "key": "D minor", "warnings": ["note"], "files": [], "lyrics": "[Drop]"}
     monkeypatch.setattr(library, "_duration", lambda p: 200.0)
     monkeypatch.setattr(club_remix, "prepare", lambda path, m, bpm, secs, out, say, semitones=0, style="", power=60, freedom=0: asked.update(bpm=bpm, secs=secs) or {**plan, **({"freedom": freedom} if freedom >= 2 else {})})
-    monkeypatch.setattr(club_remix, "finish", lambda wav, p: finished.append(wav) or ({"Music": str(tmp_path / "k.flac"), "Vocals": str(tmp_path / "v.flac")} if mode == "keep" else {}))
+    monkeypatch.setattr(club_remix, "finish", lambda wav, p, report=None: finished.append(wav) or ({"Music": str(tmp_path / "k.flac"), "Vocals": str(tmp_path / "v.flac")} if mode == "keep" else {}))
 
     def generate(song, wav, on_done=None, **k):
         asked["song"] = song

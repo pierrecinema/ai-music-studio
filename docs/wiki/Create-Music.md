@@ -208,7 +208,7 @@ Next to *Loops*: this page makes a **club version** (or any other version) of a 
 
 **Which model:** *ACE-Step 1.5 XL Turbo, fast* plays the styles more clearly than the small Turbo model, so the page chooses it by itself when it is installed (since 1.0.216). Every seed gives another remix: if one does not sound like the style, make another one.
 
-**Mix it yourself:** with the original vocals, **→ Studio** puts the tracks of the remix (vocals, vocal effects, music, and drums if the app added them) on tracks of their own, in one group and in time. They are also saved in the [[Library]] under *Stems*: **All stems into the Studio**.
+**Mix it yourself:** with the original vocals, **→ Studio** puts the tracks of the remix on tracks of their own, in one group and in time: vocals, vocal effects, drums, bass, synths and, where the music has them, guitar and piano (since 1.0.248; needs *Stem separation (Demucs)* under Settings → AI Engines, without it the music is one track). They are also saved in the [[Library]] under *Stems*: **All stems into the Studio**.
 
 **Tip:** with *Fast vocal separation* (Settings → AI Engines) the vocals are separated on the graphics card, also on AMD and Intel cards. Without it, Demucs separates them, which runs on the processor when there is no NVIDIA card.
 

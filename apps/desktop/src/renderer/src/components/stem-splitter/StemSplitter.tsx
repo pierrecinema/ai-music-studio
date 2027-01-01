@@ -5,6 +5,7 @@ import { api } from '../../lib/api'
 import type { StemResult } from '../../types'
 import { ExportDialog, parseTags } from '../common/ExportDialog'
 import { useUIStore } from '../../stores/ui.store'
+import { stemsFor, withStem } from '../../lib/stemModels'
 import { useSplitState, useStemSplit, type StemModel } from '../../stores/stemSplit.store'
 import { StemMixer } from './StemMixer'
 import { StemWave, decodeForPicture } from './StemWave'
@@ -112,7 +113,8 @@ export function StemSplitter(): React.ReactElement {
   }
 
   const toggleStem = (stem: string) => {
-    setStems(s => s.includes(stem) ? s.filter(x => x !== stem) : [...s, stem])
+    const next = withStem(model, stems, stem)
+    setModel(next.model); setStems(next.stems)
   }
 
   const modelNames: Record<typeof model, string> = {
@@ -120,14 +122,10 @@ export function StemSplitter(): React.ReactElement {
     htdemucs_ft: tr('Balanced'), mdx_extra: tr('Quality'), htdemucs_6s: tr('6 Stems')
   }
   const chooseModel = (m: StemModel): void => {
-    setModel(m)
-    if (m === 'htdemucs_6s') setStems(['vocals', 'drums', 'bass', 'piano', 'guitar', 'other'])
-    if (m === 'mdx_vocals') setStems(['vocals', 'instrumental'])
-    else if (m === 'mdx_4stems') setStems(['vocals', 'drums', 'bass', 'other'])
-    else if (stems.includes('instrumental')) setStems(['vocals', 'drums', 'bass', 'other'])
+    setModel(m); setStems(stemsFor(m, stems))
   }
   const mmss = (sec: number): string => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`
-  const visibleStems = Object.keys(STEM_COLORS).filter((st) => (model === 'mdx_vocals' ? st === 'vocals' || st === 'instrumental' : model === 'mdx_4stems' ? ['vocals', 'drums', 'bass', 'other'].includes(st) : st !== 'instrumental'))
+  const visibleStems = Object.keys(STEM_COLORS).filter((st) => st !== 'lead' && st !== 'backing').filter((st) => (model === 'mdx_vocals' ? st === 'vocals' || st === 'instrumental' : model === 'mdx_4stems' ? ['vocals', 'drums', 'bass', 'other'].includes(st) : st !== 'instrumental'))
   const left = isProcessing && progress > 8 && progress < 100 ? (elapsed / (progress - 5)) * (100 - progress) : null
   const stemWord = (st: string): string => t(`stemSplitter.${st}`, { defaultValue: st.charAt(0).toUpperCase() + st.slice(1) })
 
@@ -161,7 +159,7 @@ export function StemSplitter(): React.ReactElement {
               <span style={labelStyle0}>{tr('Original')}</span>
               <span style={chip}>{tr('drag a song here to replace it')}</span>
             </div>
-            <div style={{ marginTop: 6 }}><StemWave buffer={originalBuf} color="#64748b" height={54} /></div>
+            <div style={{ marginTop: 6 }}><StemWave buffer={originalBuf} color="#8ba0bd" height={result ? 150 : 280} /></div>
           </div>
         )}
 
@@ -217,7 +215,7 @@ export function StemSplitter(): React.ReactElement {
             </div>
             <div style={{ display: 'flex', gap: 10, fontSize: 12, color: 'var(--text-secondary)' }}>
               <b>{Math.floor(progress)} %</b>
-              <span>{stage}</span>
+              <span>{tr(stage)}</span>
               <span style={{ flex: 1 }} />
               <span>{mmss(elapsed)}{left !== null ? ` · ${trf('about {t} left', { t: mmss(left) })}` : ''}</span>
             </div>

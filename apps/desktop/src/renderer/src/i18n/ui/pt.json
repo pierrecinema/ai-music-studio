@@ -3126,5 +3126,9 @@
  "Much freedom": "Muita liberdade",
  "Mega much freedom": "Liberdade total",
  "Only the chords of the song stay, everything else is new. The vocals may fit less well in places.": "Só os acordes da música ficam, todo o resto é novo. A voz pode combinar menos em alguns trechos.",
- "New chords too, chosen to fit the vocals. Sounds least like the original, and the vocals may be off in places.": "Os acordes também são novos, escolhidos para a voz. É o que menos lembra o original, e a voz pode desafinar em alguns trechos."
+ "New chords too, chosen to fit the vocals. Sounds least like the original, and the vocals may be off in places.": "Os acordes também são novos, escolhidos para a voz. É o que menos lembra o original, e a voz pode desafinar em alguns trechos.",
+ "Delete {n} tracks": "Excluir {n} faixas",
+ "Ctrl+click: mark several tracks · Shift+click: all up to this one": "Ctrl+clique: marcar várias faixas · Shift+clique: todas até esta",
+ "Separating on the processor": "Separando no processador",
+ "Separating on the graphics card": "Separando na placa de vídeo"
 }

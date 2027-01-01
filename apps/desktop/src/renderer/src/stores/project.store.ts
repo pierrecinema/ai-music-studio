@@ -1,3 +1,4 @@
+import type { TrackChoice } from '../lib/trackSelection'
 import { newTrackVolume } from '../lib/trackDefaults'
 import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
@@ -10,6 +11,7 @@ import { lockedChange, lockedClips } from './trackLock'
 interface ProjectState {
   project: Project
   selectedTrackId: string | null
+  selectedTrackIds: string[]                                   // several marked tracks: read them with chosenTracks (lib/trackSelection)
   selectedClipId: string | null
   selectedClipIds: string[]     // several clips (Ctrl/Shift+click, drag a frame); selectedClipId is one of them
   selectedNoteIds: string[]
@@ -53,6 +55,7 @@ interface ProjectState {
   updateTrack: (id: string, patch: Partial<Track>) => void
   removeTrack: (id: string) => void
   selectTrack: (id: string | null) => void
+  markTracks: (next: TrackChoice) => void
   moveTrack: (id: string, toIndex: number) => void
   selectNotes: (ids: string[]) => void
 
@@ -129,6 +132,7 @@ export const useProjectStore = create<ProjectState>()(
     return ({
     project: defaultProject(),
     selectedTrackId: null,
+    selectedTrackIds: [],
     selectedClipId: null,
     selectedClipIds: [],
     selectedNoteIds: [],
@@ -376,8 +380,9 @@ export const useProjectStore = create<ProjectState>()(
     selectTrack: (id) =>
       set((s) => {
         const owner = s.project.tracks.find((t) => t.clips.some((c) => c.id === s.selectedClipId))
-        return { selectedTrackId: id, selectedClipId: owner && owner.id !== id ? null : s.selectedClipId }
+        return { selectedTrackId: id, selectedTrackIds: id ? [id] : [], selectedClipId: owner && owner.id !== id ? null : s.selectedClipId }
       }),
+    markTracks: (next) => set(() => next),
 
     moveTrack: (id, toIndex) =>
       set((s) => {

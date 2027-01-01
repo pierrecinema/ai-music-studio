@@ -25,6 +25,9 @@ import { conversation, doneBefore } from '../src/renderer/src/lib/aiConversation
 import { apiKeyFor, baseUrlFor, migrateAI, modelFor, readyProviders, useAIStore } from '../src/renderer/src/stores/ai.store'
 import { fixedPython, LINUX_TARGET, pickPythonAsset } from '../src/main/macPythonLogic'
 import { useMasteringStore } from '../src/renderer/src/stores/mastering.store'
+import { chosenTracks, rangeTo, toggleTrack, withTrack } from '../src/renderer/src/lib/trackSelection'
+import { shapeOf } from '../src/renderer/src/audio/wave'
+import { stemsFor, withStem } from '../src/renderer/src/lib/stemModels'
 import { DEFAULT_PARAMS, paramsFromSettings, remixRequest, settingsOf, toRequest } from '../src/renderer/src/components/create/params'
 import { settingLines } from '../src/renderer/src/lib/songSettings'
 import { checkLyrics, fillPart, inWords, isRap, syllables, wordGoal, writeAs } from '../src/renderer/src/lib/lyricCheck'
@@ -968,6 +971,23 @@ check('plugins: null and nameless entries are left out', cleanPlugins([null, { i
   check('remix: the preview has parts for every length', [16, 32, 60, 72, 96, 160].every((n) => remixForm(n).reduce((s, [, b]) => s + b, 0) === n) && previewWave([], 0, 0, 60, 120).length === 0)
   check('remix: the volume goes along with the original vocals only', remixRequest({ ...club, remixVoice: -4 }).remix_voice === -4 && remixRequest({ ...club, remixVoice: -4, remixVocals: 'none' }).remix_voice === 0)
   check('remix: how close to the song', remixRequest(club).remix_freedom === 0 && remixRequest({ ...club, remixFreedom: 3 }).remix_freedom === 3)
+  const four = ['vocals', 'drums', 'bass', 'other']
+  const withGuitar = withStem('htdemucs_ft', four, 'guitar')
+  check('stems: guitar and piano choose the model that can make them', withGuitar.model === 'htdemucs_6s' && withGuitar.stems.includes('guitar') && withStem('htdemucs', four, 'bass').model === 'htdemucs')
+  let marks = toggleTrack(toggleTrack({ selectedTrackId: 'a', selectedTrackIds: ['a'] }, 'c'), 'd')
+  check('tracks: Ctrl+click keeps every track marked', chosenTracks(marks).join() === 'a,c,d' && marks.selectedTrackId === 'd' && withTrack(marks, 'a').length === 3 && withTrack(marks, 'b').join() === 'b')
+  marks = toggleTrack(marks, 'd')
+  check('tracks: Ctrl+click again takes one out', chosenTracks(marks).join() === 'a,c' && marks.selectedTrackId === 'c')
+  check('tracks: just choosing one ends the marking', chosenTracks({ ...marks, selectedTrackId: 'b' }).join() === 'b' && chosenTracks({ ...marks, selectedTrackId: null }).length === 0)
+  check('tracks: Shift+click marks the range', chosenTracks(rangeTo({ selectedTrackId: 'd', selectedTrackIds: ['d'] }, 'b', ['a', 'b', 'c', 'd'])).sort().join() === 'b,c,d')
+  const toneOf = (f: (i: number) => number): { length: number; sampleRate: number; numberOfChannels: number; getChannelData: () => Float32Array } => {
+    const d = Float32Array.from({ length: 44100 }, (_, i) => f(i)); return { length: d.length, sampleRate: 44100, numberOfChannels: 1, getChannelData: () => d }
+  }
+  // a mastered song: every beat touches full scale, but is loud only for a moment
+  const beat = shapeOf(toneOf((i) => Math.sin(i / 3) * Math.exp(-(i % 11025) / 1500)), 40)
+  check('stems: the wave shows the beat, not a block', Math.max(...beat.outer) > 0.85 && Math.min(...beat.outer) < 0.05 && beat.body.every((v, i) => v <= beat.outer[i]))
+  check('stems: silence stays silent, a soft stem stays soft', shapeOf(toneOf(() => 0), 10).outer.every((v) => v === 0) && Math.max(...shapeOf(toneOf((i) => 0.1 * Math.sin(i)), 10).outer) < 0.2)
+  check('stems: a model keeps only what it can make', stemsFor('mdx_extra', [...four, 'piano', 'guitar']).join() === four.join() && stemsFor('htdemucs_6s', four).length === 6 && stemsFor('htdemucs', ['drums']).join() === 'drums')
   check('remix: a song of 1.0.246 keeps its freedom', paramsFromSettings({ remixFree: true }, {}).remixFreedom === 1 && paramsFromSettings({ remixFree: false }, {}).remixFreedom === 0)
   check('remix: the power goes along', remixRequest({ ...club, remixPower: 85 }).remix_power === 85)
   const book: Record<string, string> = { 'loading {a} of {b} MB': '{a} von {b} MB geladen', plain: 'einfach' }

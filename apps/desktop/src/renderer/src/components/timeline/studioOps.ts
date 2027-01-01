@@ -1,4 +1,5 @@
 // Studio commands that menus, buttons and keyboard shortcuts share (Ableton / Cubase functions).
+import { chosenTracks } from '../../lib/trackSelection'
 import { nanoid } from 'nanoid'
 import { useProjectStore } from '../../stores/project.store'
 import { useAudioStore } from '../../stores/audio.store'
@@ -197,7 +198,8 @@ export function togglePunch(which: 'punchIn' | 'punchOut'): void {
 export function groupSelectedTracks(): void {
   const st = useProjectStore.getState()
   const fromClips = selectedClips().map((x) => x.track.id)
-  const ids = [...new Set(fromClips.length ? fromClips : st.selectedTrackId ? [st.selectedTrackId] : [])]
+  const marked = chosenTracks(st)
+  const ids = [...new Set(marked.length > 1 || !fromClips.length ? marked : fromClips)]
   if (ids.length) st.groupTracks(ids)
 }
 

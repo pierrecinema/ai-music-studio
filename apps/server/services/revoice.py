@@ -699,6 +699,110 @@ def sing_with(voice: str, vocals: np.ndarray, music: np.ndarray, sr: int, steps=
     return mix(m, sr, new, vsr, v)
 
 
+PAUSE = 0.6                 # seconds of silence between two parts that go to a voice together
+EDGE = 0.12                 # a part is changed with this much around it, and fades over to the next voice
+
+
+def turns(found: list[dict], voices: list[str]) -> list[tuple[float, float, str]]:
+    """(start, end, voice) one after the other; neighbours with the same voice are one turn, parts that are not in the song are left out"""
+    out: list[tuple[float, float, str]] = []
+    for p in found:
+        v = voices[p["part"]]
+        if p["end"] - p["start"] < 0.5:
+            continue
+        start = out[-1][1] if out else 0.0                                # no hole where a part was left out
+        if out and out[-1][2] == v:
+            out[-1] = (out[-1][0], p["end"], v)
+        else:
+            out.append((start, p["end"], v))
+    if out:
+        out[-1] = (out[-1][0], max(out[-1][1], found[-1]["end"]), out[-1][2])
+    return out
+
+
+def sing_parts(vocals: np.ndarray, music: np.ndarray, sr: int, plan: list[tuple[float, float, str]], steps, report=lambda p, t: None,
+               cancelled=lambda: False, words: str = "", lyrics: str = "") -> np.ndarray:
+    """The song with every turn of `plan` in its voice; "" stays as the music model sang it. Each voice gets only what it has to sing,
+    its turns behind each other: that is quicker, and an online voice costs only its own part."""
+    import soundfile as sf
+    from services.library import resample
+    n, edge, gap = len(vocals), int(EDGE * sr), int(PAUSE * sr)
+    own = np.zeros(n, np.float32)                                         # how much of the model's own singing stays
+    new_all = np.zeros(n, np.float32)
+    who = list(dict.fromkeys(v for _, _, v in plan if v))
+
+    def window(a: float, b: float) -> tuple[int, int, np.ndarray]:
+        """from, to and the fades of a turn: together with its neighbours always 1"""
+        i, j = max(0, int(a * sr) - edge), min(n, int(b * sr) + edge)
+        w = np.ones(j - i, np.float32)
+        if a > 0:
+            w[:2 * edge] = np.linspace(0, 1, 2 * edge, dtype=np.float32)[:len(w)]
+        if b * sr < n - edge:
+            w[-2 * edge:] = np.minimum(w[-2 * edge:], np.linspace(1, 0, 2 * edge, dtype=np.float32)[-len(w):])
+        return i, j, w
+    for a, b, v in plan:
+        if not v:
+            i, j, w = window(a, b)
+            own[i:j] += w
+    todo = {v: [window(a, b) for a, b, x in plan if x == v] for v in who}
+    whole, before = sum(j - i for t in todo.values() for i, j, _ in t) or 1, 0
+    with tempfile.TemporaryDirectory() as tmp:
+        for k, v in enumerate(who):
+            src = np.concatenate([np.concatenate([vocals[i:j], np.zeros((gap, vocals.shape[1]), np.float32)]) for i, j, _ in todo[v]])
+            share = sum(j - i for i, j, _ in todo[v]) / whole
+            if _rms(src) < 1e-3:                                          # nobody sings there
+                before += share
+                continue
+            a, b = os.path.join(tmp, f"{k}.wav"), os.path.join(tmp, f"{k}.new.wav")
+            sf.write(a, src, sr)
+            name = voice_name(v)
+            change(v, a, b, steps, lambda t, f=None, at=before, s=share, who_=name: report(30 + int(62 * (at + s * (f or 0))), f"{who_} sings: {t}"), cancelled,
+                   rap_shift(v, src, sr, words, lyrics))
+            new, vsr = sf.read(b, dtype="float32", always_2d=True)
+            new = new.mean(1)
+            if vsr != sr:
+                new = resample(new, vsr, sr)
+            new = new * (_rms(src) / _rms(new))                           # the voices as loud as each other before mix() goes over the lines
+            new = np.pad(new, (0, max(0, len(src) - len(new))))
+            at = 0
+            for i, j, w in todo[v]:
+                new_all[i:j] += new[at:at + j - i] * w
+                at += j - i + gap
+            before += share
+    report(95, "Mixing the new voices with the music")
+    return mix(music + vocals * own[:, None], sr, new_all, sr, vocals * (1 - own)[:, None])
+
+
+def revoice_parts(path: str, voices: list[str], lyrics: str, language: str = "", steps=25, report=lambda p, t: None,
+                  cancelled=lambda: False, words: str = "") -> list[str]:
+    """The song at `path` with a voice for each part of its lyrics (services/sections.py; the file is replaced). `voices`: one for every
+    part, "" = as the music model sang it. Returns the names of parts that are not in the song."""
+    import soundfile as sf
+    from services import sections
+    for v in dict.fromkeys(v for v in voices if v):
+        problem = problem_with(v)
+        if problem:
+            raise RuntimeError(problem)
+    folder = sections.ensure(lambda t: report(2, t))
+    if not folder:
+        raise RuntimeError("The speech recognition that finds the verses could not be downloaded.")
+    report(5, "Separating the vocals from the music")
+    vocals, music, sr = separate(path)
+    if not _has_vocals(vocals, music):
+        raise RuntimeError("The song has no vocals to sing with another voice.")
+    report(20, "Finding the verses and choruses")
+    heard = sections.listen(vocals, sr, folder, sections.LANGUAGES.get((language or "").lower()), lambda f: report(20 + int(10 * f), "Finding the verses and choruses"), cancelled)
+    found, sure = sections.find(lyrics, heard, sections.loud(vocals, sr), len(vocals) / sr)
+    print(f"[revoice] {sure:.0%} of the lyrics heard: " + ", ".join(f"{p['name'] or 'start'} {p['start']:.1f}-{p['end']:.1f}" for p in found), flush=True)
+    if sure < sections.ENOUGH:
+        raise RuntimeError("The app could not hear where the verses and choruses begin.")
+    voices = (voices + [""] * len(found))[:max(len(voices), max(p["part"] for p in found) + 1)]
+    plan = turns(found, voices)
+    sf.write(path, sing_parts(vocals, music, sr, plan, steps, report, cancelled, words, lyrics), sr, subtype="PCM_16")
+    there = {p["part"] for p in found if p["sung"]}
+    return [p["name"] for k, p in enumerate(sections.parts(lyrics)) if k not in there and p["name"]]
+
+
 def revoice(path: str, voice: str, steps=25, report=lambda p, t: None, cancelled=lambda: False, words: str = "",
             new_song: bool = False, lyrics: str = "") -> None:
     """Turn the vocals of the song at `path` into the voice `voice` (the file is replaced). `new_song`: just made and free in its

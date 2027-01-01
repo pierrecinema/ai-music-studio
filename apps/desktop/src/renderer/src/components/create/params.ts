@@ -1,3 +1,5 @@
+import { partVoices } from '../../lib/lyrics'
+
 export interface MusicParams {
   engine: string
   compute: 'auto' | 'gpu' | 'cpu'
@@ -14,6 +16,7 @@ export interface MusicParams {
   voice: 'any' | 'male' | 'female'
   singerVoice?: string      // a voice of the Vocal Editor: the finished song is sung again with it ('' = the model's own)
   singerSteps?: number      // voice exchange quality: 0 auto, 10 fast, 25 normal, 40 best (slower)
+  singerParts?: Record<string, string>   // several voices in one song: part of the lyrics (key of lyricParts) -> voice
   singerVoices?: string[]   // vocal versions: one more take per voice with the same music
   duration: string          // '' = auto
   bpm: string
@@ -95,6 +98,7 @@ export const DEFAULT_PARAMS: MusicParams = {
   voice: 'any',
   singerVoice: '',
   singerSteps: 0,
+  singerParts: {},
   singerVoices: [],
   duration: '',
   bpm: '',
@@ -223,7 +227,8 @@ export function remixRequest(p: MusicParams): Record<string, unknown> {
     ...body, ui_settings: { ...settingsOf(p), remix: true }, source_task: 'cover', remix_vocals: p.remixVocals, remix_pitch: p.remixVocals === 'keep' ? p.remixPitch : 0, instrumental: p.remixVocals !== 'sing',
     remix_power: p.remixPower, remix_voice: p.remixVocals === 'keep' ? p.remixVoice : 0,
     lyrics: p.remixVocals === 'sing' ? p.lyrics : '', bpm: int(p.remixBpm, 60, 200), duration: int(p.remixSeconds, 15, 600), key: null,
-    singer_voice: p.remixVocals === 'sing' ? p.singerVoice ?? '' : '', singer_voices: []
+    singer_voice: p.remixVocals === 'sing' ? p.singerVoice ?? '' : '', singer_voices: [],
+    singer_parts: p.remixVocals === 'sing' ? partVoices(p.lyrics, p.singerParts ?? {}) : []
   }
 }
 
@@ -246,6 +251,7 @@ export function toRequest(p: MusicParams): Record<string, unknown> {
     voice: p.voice,
     singer_voice: p.singerVoice ?? '',
     singer_steps: p.singerSteps ?? 0,
+    singer_parts: partVoices(p.lyrics, p.singerParts ?? {}),
     singer_voices: (p.singerVoices ?? []).slice(0, 6),
     duration: int(p.duration, 5, 600),
     bpm: int(p.bpm, 30, 300),

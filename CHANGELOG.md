@@ -3,6 +3,13 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.235
+
+- **Several voices in one song:** in Create, below **Singer**, the new **Voice per part** lets you choose who sings each part of the lyrics, for example verse 1 and verse 2 with two different rappers and the chorus with your own voice. It works with your own voices, the built-in ones and ElevenLabs voices, and a part can also stay with the music model's own singer. The app listens to the finished song to find where each part begins (for the first such song it downloads 250 MB).
+- ElevenLabs only gets the parts its voice sings, so a song with two online voices costs no more credits than one with a single voice.
+- The app says when the music model left out a part of the lyrics in such a song.
+- **Vocal versions** says more clearly that it makes one track per voice, and it is translated now.
+
 ## 1.0.234
 
 - **20 more genres in the song generator,** 33 in all: indie, punk rock, rock 'n' roll, blues, country, deep house, progressive house, techno, melodic techno, trance, EDM, drum & bass, disco, synthwave, hip-hop, lo-fi, soul / R&B, Latin pop, bossa nova and chill-out. Each has its own tempo, chords, song form, band and instruments.

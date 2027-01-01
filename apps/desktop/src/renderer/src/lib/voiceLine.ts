@@ -14,7 +14,10 @@ export function numberedLine(tr: Tr, trf: Trf, text: string): string {
  *  about 3 min left") in the user's language. `short`: without percent and time left, where a progress bar shows them. */
 export function voiceLine(tr: Tr, trf: Trf, text: string, short = false): string {
   const m = /^(.*?) sings(?: \((\d+) of (\d+)\))?(?:: (.*))?$/.exec(text)
-  if (!m) return numberedLine(tr, trf, text)
+  if (!m) {                                              // "a known sentence: names or another message"
+    const at = text.indexOf(': '), head = text.slice(0, at)
+    return at > 0 && tr(text) === text && tr(head) !== head ? `${tr(head)}: ${voiceLine(tr, trf, text.slice(at + 2), short)}` : numberedLine(tr, trf, text)
+  }
   const parts = (m[4] ?? '').split(' · ').filter(Boolean).map((p) => {
     let x: RegExpExecArray | null
     if ((x = /^Changing the voice: (\d+) %$/.exec(p))) return short ? '' : trf('Changing the voice: {n} %', { n: x[1] })

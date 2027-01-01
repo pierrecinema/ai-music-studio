@@ -1,7 +1,7 @@
 import { sendToMastering } from '../../stores/mastering.store'
 import { sendToStemSplitter, sendToAudioToMidi } from '../../stores/stemHandoff'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { autoStructure, hasSections, SECTION_TAGS } from '../../lib/lyrics'
+import { autoStructure, hasSections, lyricParts, partVoices, SECTION_TAGS } from '../../lib/lyrics'
 import { api, type EngineState, type Lora, type MusicEngineInfo, type MusicJob, type MusicResult, type Resources, type Usage } from '../../lib/api'
 import { apiKeyFor, baseUrlFor, modelFor, useAIStore } from '../../stores/ai.store'
 import { useProjectStore } from '../../stores/project.store'
@@ -317,7 +317,10 @@ interface SingerVoice { id: string; name: string; singer?: string; gender: strin
 /** a voice of the user's ElevenLabs account (My Voices → Online voice): its folder is called el-… */
 const isOnline = (id: string): boolean => id.startsWith('el-')
 
-function SingerVoiceSelect({ value, onChange, more, onMore }: { value: string; onChange: (v: string) => void; more: string[]; onMore: (v: string[]) => void }): React.ReactElement | null {
+function SingerVoiceSelect({ value, onChange, more, onMore, lyrics, parts, onParts }: {
+  value: string; onChange: (v: string) => void; more: string[]; onMore: (v: string[]) => void
+  lyrics: string; parts: Record<string, string>; onParts: (v: Record<string, string>) => void
+}): React.ReactElement | null {
   const [list, setList] = useState<{ voices: SingerVoice[]; convert?: string | null } | null>(null)
   const reload = (): void => { api.singer.builtin().then((b) => setList(b as { voices: SingerVoice[]; convert?: string | null })).catch(() => setList(null)) }
   useEffect(() => {                                      // again while the backend is still starting
@@ -332,30 +335,58 @@ function SingerVoiceSelect({ value, onChange, more, onMore }: { value: string; o
   const online = list.voices.filter((v) => v.online)      // computed at ElevenLabs: they work without the voice exchange
   const label = (v: SingerVoice): string => v.online ? `☁ ${v.name} (ElevenLabs)` : `${v.singer ?? v.name}${v.id.endsWith('-2') ? ' 2' : ''} · ${v.description}`
   const groups: Array<['female' | 'male', string]> = [['female', tr('Women')], ['male', tr('Men')]]
+  const sections = lyricParts(lyrics)
+  const inParts = partVoices(lyrics, parts)
+  const singers = new Set(inParts.map((v) => v || value)).size
+  const voices = (
+    <>
+      {list.voices.some((v) => v.own || v.online) && (
+        <optgroup label={tr('My voices')}>
+          {list.voices.filter((v) => v.own && !v.online).map((v) => <option key={v.id} value={v.id} disabled={!!missing}>{v.name}</option>)}
+          {online.map((v) => <option key={v.id} value={v.id}>{label(v)}</option>)}
+        </optgroup>
+      )}
+      {groups.map(([g, name]) => (
+        <optgroup key={g} label={name}>
+          {list.voices.filter((v) => v.gender === g && !v.own).map((v) => <option key={v.id} value={v.id} disabled={!!missing}>{label(v)}</option>)}
+        </optgroup>
+      ))}
+    </>
+  )
   return (
     <>
     <RackRow k={tr('Singer')}>
       <select value={value} onChange={(e) => onChange(e.target.value)} onMouseDown={reload} disabled={!!missing && !value && !online.length} style={{ width: '100%' }}
         title={missing ? tr(missing) : tr('The music model makes the song with a singer of the same sex, then its vocals are turned into this voice (a few minutes more per song)')}>
         <option value="">{missing && !online.length ? tr('Not installed: Settings → AI Engines → Voice exchange') : tr('None: the music model sings')}</option>
-        {list.voices.some((v) => v.own || v.online) && (
-          <optgroup label={tr('My voices')}>
-            {list.voices.filter((v) => v.own && !v.online).map((v) => <option key={v.id} value={v.id} disabled={!!missing}>{v.name}</option>)}
-            {online.map((v) => <option key={v.id} value={v.id}>{label(v)}</option>)}
-          </optgroup>
-        )}
-        {groups.map(([g, name]) => (
-          <optgroup key={g} label={name}>
-            {list.voices.filter((v) => v.gender === g && !v.own).map((v) => <option key={v.id} value={v.id} disabled={!!missing}>{label(v)}</option>)}
-          </optgroup>
-        ))}
+        {voices}
       </select>
     </RackRow>
-    {[value, ...more].some(isOnline) && (
+    {(!missing || online.length > 0) && (
+      <RackRow k={tr('Voice per part')} title={tr('Several voices in one song: choose who sings each part of the lyrics, for example verse 1 and verse 2 with different voices. The app listens for where each part begins (the first time it downloads 250 MB for that). Best with voices of the same sex.')}>
+        {sections.length < 2 ? <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{tr('Needs lyrics with parts like [Verse 1] and [Chorus]')}</span> : (
+          <details style={{ width: '100%' }}>
+            <summary style={{ cursor: 'pointer', fontSize: 12 }}>{singers > 1 ? trf('{n} voices in one song', { n: singers }) : tr('One voice for the whole song')}</summary>
+            <div style={{ maxHeight: 190, overflowY: 'auto', marginTop: 4, display: 'grid', gap: 3 }}>
+              {sections.map((s) => (
+                <label key={s.key} title={s.line} style={{ fontSize: 11, display: 'grid', gridTemplateColumns: 'minmax(56px, 2fr) minmax(0, 3fr)', gap: 6, alignItems: 'center' }}>
+                  <span className="truncate">{s.name || s.line}</span>
+                  <select value={parts[s.key] ?? ''} onChange={(e) => onParts({ ...parts, [s.key]: e.target.value })} onMouseDown={reload} style={{ width: '100%', fontSize: 11 }}>
+                    <option value="">{tr('same as Singer')}</option>
+                    {voices}
+                  </select>
+                </label>
+              ))}
+            </div>
+          </details>
+        )}
+      </RackRow>
+    )}
+    {[value, ...more, ...inParts].some(isOnline) && (
       <div style={{ fontSize: 11, color: '#eab308', padding: '6px 12px' }}>{tr('Online: the vocals of the song are sent to ElevenLabs and cost credits of your account.')}</div>
     )}
     {(!missing || online.length > 0) && (
-      <RackRow k={tr('Vocal versions')} title={tr('One more take per ticked voice: the same music, sung by that voice (up to 6; each one takes a few minutes more). Best with voices of the same sex as the model singer.')}>
+      <RackRow k={tr('Vocal versions')} title={tr('One more track per ticked voice: the same music, the whole song sung by that voice (up to 6; each one takes a few minutes more). For several voices in one song use Voice per part. Best with voices of the same sex as the model singer.')}>
         <details style={{ width: '100%' }}>
           <summary style={{ cursor: 'pointer', fontSize: 12 }}>{more.length ? `${more.length} ${tr('voices ticked')}` : tr('None: only one take per song')}</summary>
           <div style={{ maxHeight: 130, overflowY: 'auto', marginTop: 4, display: 'grid', gap: 2 }}>
@@ -958,8 +989,9 @@ export function CreateMusic(): React.ReactElement {
                       <MiniSeg value={p.voice} onChange={(v) => set('voice', v as MusicParams['voice'])}
                         options={[['any', tr('Any')], ['male', tr('Male')], ['female', tr('Female')]]} />
                     </RackRow>
-                    <SingerVoiceSelect value={p.singerVoice ?? ''} onChange={(v) => set('singerVoice', v)} more={p.singerVoices ?? []} onMore={(v) => set('singerVoices', v)} />
-                    {[p.singerVoice ?? '', ...(p.singerVoices ?? [])].some((v) => v && !isOnline(v)) && (
+                    <SingerVoiceSelect value={p.singerVoice ?? ''} onChange={(v) => set('singerVoice', v)} more={p.singerVoices ?? []} onMore={(v) => set('singerVoices', v)}
+                      lyrics={p.lyrics} parts={p.singerParts ?? {}} onParts={(v) => set('singerParts', v)} />
+                    {[p.singerVoice ?? '', ...(p.singerVoices ?? []), ...partVoices(p.lyrics, p.singerParts ?? {})].some((v) => v && !isOnline(v)) && (
                       <RackRow k={tr("Voice exchange quality")} help={tr("The song is first sung by the model, then turned into the chosen voice. Auto: Normal with a graphics card that can do it, Fast without one (the processor is slow at this). Fast: 10 steps, Best: 40 steps (about 1.6 times longer than Normal).")}>
                         <MiniSeg value={String(p.singerSteps ?? 0)} onChange={(v) => set('singerSteps', Number(v))}
                           options={[['0', tr('Auto')], ['10', tr('Fast')], ['25', tr('Normal')], ['40', tr('Best (slower)')]]} />

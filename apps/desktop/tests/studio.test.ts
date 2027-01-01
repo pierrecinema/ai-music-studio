@@ -26,7 +26,7 @@ import { fixedPython, LINUX_TARGET, pickPythonAsset } from '../src/main/macPytho
 import { useMasteringStore } from '../src/renderer/src/stores/mastering.store'
 import { DEFAULT_PARAMS, paramsFromSettings, remixRequest, settingsOf, toRequest } from '../src/renderer/src/components/create/params'
 import { settingLines } from '../src/renderer/src/lib/songSettings'
-import { autoStructure } from '../src/renderer/src/lib/lyrics'
+import { autoStructure, lyricParts, partVoices } from '../src/renderer/src/lib/lyrics'
 import { isNewer, pickMacUpdate, pickNewestMacUpdate, swapScript } from '../src/main/macUpdateLogic'
 import { installProgress, rapLyrics } from '../src/renderer/src/lib/singer'
 import { snapDrag } from '../src/renderer/src/edit/grid'
@@ -1491,7 +1491,24 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   const t = 'Anna sings: Graphics card · Changing the voice: 40 % · part 1 of 2 · step 9 of 40 · about 3 min left'
   check('voice exchange text: whole', voiceText(t) === t.replace(' sings', ''), voiceText(t))
   check('voice exchange text: short', voiceText(t, true) === 'Graphics card · part 1 of 2 · step 9 of 40', voiceText(t, true))
+  const fill = (s: string, v: Record<string, string | number>): string => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k]))
+  const known = (s: string): string => ({ 'Only one voice sings the whole song': 'Nur eine Stimme', 'The app could not hear it.': 'Nicht gehört.' } as Record<string, string>)[s] ?? s
+  check('a known sentence with names or a reason behind it', voiceLine(known, fill, 'Only one voice sings the whole song: The app could not hear it.') === 'Nur eine Stimme: Nicht gehört.'
+    && voiceLine(known, fill, 'Only one voice sings the whole song: Verse 2, Outro') === 'Nur eine Stimme: Verse 2, Outro' && voiceLine(known, fill, 'Something: else') === 'Something: else')
   check('voice exchange text: several voices, other lines', voiceText('Anna sings (2 of 3)') === 'Anna (2/3): Changing the voice' && voiceText('Rendering') === 'Rendering')
+}
+{
+  // several voices in one song: the parts must be counted as in services/sections.py (tests/test_sections.py has the same lyrics)
+  const text = '[Intro]\n(ooh ooh)\n\n[Verse 1]\nSilver trains\n\n[Chorus]\nCarry me\n\n[Verse 2]\nMorning coffee\n\n[Chorus]\nCarry me\n'
+  const parts = lyricParts(text)
+  check('parts of the lyrics: those with words, names that come again are told apart', parts.map((x) => x.key).join() === 'verse 1#1,chorus#1,verse 2#1,chorus#2' && parts[0].line === 'Silver trains', JSON.stringify(parts))
+  check('parts of the lyrics: lines before the first tag, no lyrics', lyricParts('la la\n[Bridge]\n夜空に')[0].name === '' && lyricParts('la la\n[Bridge]\n夜空に').length === 2 && !lyricParts('[Intro]\n[Outro]').length)
+  check('a voice for each part', partVoices(text, { 'verse 2#1': 'b' }).join() === ',,b,' && !partVoices(text, { 'bridge#1': 'b', 'chorus#1': '' }).length)
+  const q = { ...DEFAULT_PARAMS, lyrics: text, singerVoice: 'a', singerParts: { 'verse 2#1': 'b' } }
+  check('request: the voices of the parts', JSON.stringify(toRequest(q).singer_parts) === '["","","b",""]' && JSON.stringify(toRequest(DEFAULT_PARAMS).singer_parts) === '[]')
+  check('request: a remix keeps them only when it is sung anew', JSON.stringify(remixRequest({ ...q, engine: 'ace-step-cpp-xl', remixVocals: 'keep' }).singer_parts) === '[]'
+    && JSON.stringify(remixRequest({ ...q, engine: 'ace-step-cpp-xl', remixVocals: 'sing' }).singer_parts) === '["","","b",""]')
+  check('open in Create: the voices come back', paramsFromSettings(settingsOf(q), {}).singerParts?.['verse 2#1'] === 'b' && JSON.stringify(paramsFromSettings({}, {}).singerParts) === '{}')
 }
 {
   // problem reports: the last actions, without anything the user typed

@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.257
+
+- **Fixed: VST plugins sounded distorted while playing, but clean in the export (#428).** With a large buffer size in *Settings → Audio* (2048 or 4096 samples) a plugin's answer came too late, and part of the sound was silent many times per second. The time a plugin gets now follows the buffer size. The other tracks stay in time with it.
+- **Fixed: effects missing in the effect lists.** *Surge XT Effects* and some other effect plugins were taken for instruments because of their name or category. They are now offered on every track, on the master and in Mastering. A plugin that is both is in both lists.
+
 ## 1.0.256
 
 - **ACE Music v1 Flash: an honest progress bar.** It could stand at about 91 % for many minutes with "one minute left", because the last part of the work, turning the music into sound, was not counted. Now one bar covers the whole song and moves with every piece, and after the first song the time left follows the speed of your own computer.

@@ -4,10 +4,11 @@
 //   track ── ams-vst worklet ⇄ MessagePort ⇄ audio worker ⇄ WebSocket (binary) ⇄ ams-plugin-host ⇄ plugin
 //   this module ⇄ WebSocket (JSON commands: scan, load, state, editor)
 import type { InsertFx, Project, VstRef } from '../../types'
-import { AUDIO_MAGIC } from './link'
+import { AUDIO_MAGIC, blocksAhead } from './link'
+import { audioSettings } from '../output'
 
 export const VST_BLOCK = 512           // samples per block sent to the host
-export const VST_BLOCKS_AHEAD = 3      // blocks of headroom for the round trip (about 32 ms at 48 kHz)
+export const VST_BLOCKS_AHEAD = 3      // blocks of headroom for the round trip (about 32 ms at 48 kHz), more with a large audio buffer
 export const VST_DELAY = VST_BLOCK * VST_BLOCKS_AHEAD
 // Offline rendering (export, Mastering) has no time limit, so it uses big blocks: every block costs a round trip through the
 // audio worker and the host, and with 512 samples that is 94 round trips per second of audio.
@@ -18,12 +19,18 @@ export interface PluginInfo {
   file: string; version: string; inputs: number; outputs: number; xml: string
   arch?: 'x64' | 'x86'        // a 32-bit plugin runs in the 32-bit host
 }
+const SYNTHS = /\b(dexed|surge|vital|helm|odin|obxd|tal-?noisemaker|dragonfly synth|zebralette|tyrell|synth1)\b/i
+/** an effect by its own account: its category begins with Fx, or its name says so ("Surge XT Effects", the effects of a synth) */
+const saysEffect = (p: Pick<PluginInfo, 'category' | 'name' | 'inputs'>): boolean =>
+  p.inputs !== 0 && (/\b(fx|effects?)\b/i.test(p.name ?? '') || (/^fx\b/i.test(p.category ?? '') && !SYNTHS.test(p.name ?? '')))
 /** an instrument (plays notes): what the plugin says, its category, no audio input, or a known synth. Some plugins
  *  (newer Dexed builds, for one) do not mark themselves as instruments. */
 export function isInstrumentLike(p: Pick<PluginInfo, 'isInstrument' | 'category' | 'name' | 'inputs' | 'outputs'>): boolean {
-  return p.isInstrument || /instrument|synth|generator|sampler|drum/i.test(p.category ?? '') || (p.inputs === 0 && p.outputs > 0)
-    || /\b(dexed|surge|vital|helm|odin|obxd|tal-?noisemaker|dragonfly synth|zebralette|tyrell|synth1)\b/i.test(p.name ?? '')
+  if (p.isInstrument || (p.inputs === 0 && p.outputs > 0)) return true
+  return !saysEffect(p) && (/instrument|synth|generator|sampler|drum/i.test(p.category ?? '') || SYNTHS.test(p.name ?? ''))
 }
+/** offered among the effects: everything that is no instrument, and what is both (category "Fx|Instrument") */
+export const isEffectLike = (p: Pick<PluginInfo, 'isInstrument' | 'category' | 'name' | 'inputs' | 'outputs'>): boolean => !isInstrumentLike(p) || saysEffect(p)
 export interface FailedPlugin { file: string; format: string; reason: string }
 
 type Pending = { res: (v: any) => void; rej: (e: Error) => void }   // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -565,10 +572,17 @@ export function pumpOffline(ctx: OfflineAudioContext, seconds: number, onProgres
 // ── the insert node ──────────────────────────────────────────────────────────────
 let nodeCount = 0
 
+/** samples between a sound going to the plugin and its answer being played */
+function headroom(ctx: BaseAudioContext, block: number): number {
+  if (offline.has(ctx) || !('baseLatency' in ctx)) return block * VST_BLOCKS_AHEAD          // an export waits for every block
+  const buffer = Math.max((ctx as AudioContext).baseLatency * ctx.sampleRate || 0, audioSettings().buffer)
+  return block * blocksAhead(Math.round(buffer), block, VST_BLOCKS_AHEAD)
+}
+
 /** the delay (seconds) a plugin insert adds; the track is fed this much earlier so it stays in time */
 export function vstDelaySeconds(ctx: BaseAudioContext, fx: InsertFx): number {
   const inst = instanceFor(ctx, fx)
-  return ((inst?.block ?? VST_BLOCK) * VST_BLOCKS_AHEAD + (inst?.latency ?? 0)) / ctx.sampleRate
+  return (headroom(ctx, inst?.block ?? VST_BLOCK) + (inst?.latency ?? 0)) / ctx.sampleRate
 }
 
 function instanceFor(ctx: BaseAudioContext, fx: InsertFx): { instance: number; latency: number; client: HostClient; block?: number } | undefined {
@@ -582,7 +596,7 @@ export function makeVstInsert(ctx: BaseAudioContext, fx: InsertFx): { input: Aud
   const node = new AudioWorkletNode(ctx, 'ams-vst', {
     numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit',
     // a plugin that could not be loaded plays the sound unchanged (with the same delay)
-    processorOptions: { block: inst?.block ?? VST_BLOCK, delay: (inst?.block ?? VST_BLOCK) * VST_BLOCKS_AHEAD, latency: inst?.latency ?? 0, wet: fx.wet ?? 1, on: fx.on && !!inst },
+    processorOptions: { block: inst?.block ?? VST_BLOCK, delay: headroom(ctx, inst?.block ?? VST_BLOCK), latency: inst?.latency ?? 0, wet: fx.wet ?? 1, on: fx.on && !!inst },
   })
   const key = `${offline.has(ctx) ? 'off:' : 'live:'}${fx.id}#${nodeCount++}`
   if (inst) inst.client.attach(node, key, inst.instance)
@@ -609,7 +623,7 @@ export function makeVstInstrument(ctx: BaseAudioContext, fx: InsertFx): { output
   if (!inst || !fx.on) return null
   const node = new AudioWorkletNode(ctx, 'ams-vst', {
     numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit',
-    processorOptions: { block: inst.block ?? VST_BLOCK, delay: (inst.block ?? VST_BLOCK) * VST_BLOCKS_AHEAD, latency: inst.latency, on: true },
+    processorOptions: { block: inst.block ?? VST_BLOCK, delay: headroom(ctx, inst.block ?? VST_BLOCK), latency: inst.latency, on: true },
   })
   const key = `${offline.has(ctx) ? 'off:' : 'live:'}${fx.id}#${nodeCount++}`
   inst.client.attach(node, key, inst.instance)

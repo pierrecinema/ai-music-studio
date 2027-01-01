@@ -10,7 +10,7 @@ import { useProjectStore } from '../stores/project.store'
 import { usePluginsStore } from '../stores/plugins.store'
 import { useAudioStore } from '../stores/audio.store'
 import { useUIStore } from '../stores/ui.store'
-import { isInstrumentLike, type PluginInfo } from '../audio/vst/host'
+import { isEffectLike, isInstrumentLike, type PluginInfo } from '../audio/vst/host'
 import { FREE_PLUGINS } from './freeCatalog'
 import { PACK_INSTRUMENTS, roomShown } from '../audio/soundbank'
 import { isDrumSound, TIMBRES } from '../audio/synth'
@@ -75,7 +75,7 @@ function pluginOf(name: string, want: 'instrument' | 'midi' | 'effect' | 'any'):
   const hits = all.filter((p) => p.name.toLowerCase().includes(n) || `${p.vendor} ${p.name}`.toLowerCase().includes(n))
   if (!hits.length) throw new Error(`No plugin "${name}" found. Search for plugins in Settings → Plugins first. Found: ${all.map((p) => p.name).slice(0, 40).join(', ') || 'none'}`)
   const score = (p: PluginInfo): number => (p.name.toLowerCase() === n ? 4 : 0) + (want === 'instrument' && isInstrumentLike(p) ? 2 : 0)
-    + (want === 'midi' && isMidiPlugin(p) ? 2 : 0) + (want === 'effect' && !isInstrumentLike(p) && !isMidiPlugin(p) ? 2 : 0) + (p.format === 'VST3' ? 1 : 0)
+    + (want === 'midi' && isMidiPlugin(p) ? 2 : 0) + (want === 'effect' && isEffectLike(p) && !isMidiPlugin(p) ? 2 : 0) + (p.format === 'VST3' ? 1 : 0)
   return hits.sort((a, b) => score(b) - score(a))[0]
 }
 
@@ -416,7 +416,7 @@ const HANDLERS: Record<string, (a: Args) => unknown | Promise<unknown>> = {
     const st = usePluginsStore.getState()
     const all = st.plugins.filter((p) => !st.off.includes(p.id))
     const kind = a.kind ?? 'all'
-    const pick = all.filter((p) => kind === 'all' || (kind === 'midi' ? isMidiPlugin(p) : kind === 'instrument' ? isInstrumentLike(p) && !isMidiPlugin(p) : !isInstrumentLike(p) && !isMidiPlugin(p)))
+    const pick = all.filter((p) => kind === 'all' || (kind === 'midi' ? isMidiPlugin(p) : kind === 'instrument' ? isInstrumentLike(p) && !isMidiPlugin(p) : isEffectLike(p) && !isMidiPlugin(p)))
     return {
       plugins: pick.map((p) => ({ name: p.name, vendor: p.vendor, format: p.format, kind: isMidiPlugin(p) ? 'midi' : isInstrumentLike(p) ? 'instrument' : 'effect' })),
       builtInSounds: TIMBRES.map((x) => x.id),

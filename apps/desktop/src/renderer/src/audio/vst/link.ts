@@ -126,6 +126,12 @@ export class VstLink {
   }
 }
 
+/** Blocks of headroom for the way to the plugin host and back, for a sound card that takes `buffer` samples at once. The audio thread
+ *  makes a whole buffer in one go, and no answer can arrive meanwhile: with less headroom than that, every buffer had a silent part
+ *  (at 4096 samples more than half of it; #428). One block to fill, and one of time, come on top. */
+export const blocksAhead = (buffer: number, block: number, least: number): number =>
+  Math.max(least, Math.ceil((Number.isFinite(buffer) ? Math.max(0, buffer) : 0) / block) + 2)
+
 // ── the binary audio frame of the host protocol (see packages/plugin-host/src/PluginHost.h) ──
 export const AUDIO_MAGIC = 0x41534d41
 

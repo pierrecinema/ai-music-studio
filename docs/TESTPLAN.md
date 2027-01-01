@@ -2880,3 +2880,9 @@ Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit 
 1. Einen Remix mit „ACE Music v1 Flash (AMD / Intel / NVIDIA …)“ machen: Läuft der Balken durchgehend weiter, auch bei „Musik wird in hörbaren Ton umgerechnet“?
 2. Steht danach „Letzter Schritt, die neue Musik wird in ihre Spuren zerlegt: … %“?
 3. Einen zweiten Remix machen: Stimmt die Restzeit jetzt besser?
+
+## 324. Version 1.0.257: VST-Plugins bei grossem Puffer
+
+1. „Einstellungen → Audio“: „Puffergröße“ auf 4096 stellen. Ein Projekt mit einem VST-Instrument (zum Beispiel Dexed oder Surge XT) abspielen: Klingt es sauber und im Takt mit den anderen Spuren?
+2. Wieder auf „Automatisch (klein)“: Klingt es gleich und immer noch im Takt?
+3. Auf einer Audiospur „+ Effekt…“ öffnen: Steht „Surge XT Effects“ bei den VST-Plugins (wenn installiert)?

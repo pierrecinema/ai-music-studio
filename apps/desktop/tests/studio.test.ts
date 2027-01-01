@@ -63,12 +63,12 @@ import { measureBalance, PROFILES, suggest, bassWidth } from '../src/renderer/sr
 import { defaultChain } from '../src/renderer/src/audio/master/chain'
 import { applyEdits, applyOp, copyPart, fadeShape } from '../src/renderer/src/audio/master/edit'
 import { checkSong, repair, setting, type Spot } from '../src/renderer/src/audio/master/check'
-import { VstLink, packBlock, unpackBlock } from '../src/renderer/src/audio/vst/link'
+import { VstLink, blocksAhead, packBlock, unpackBlock } from '../src/renderer/src/audio/vst/link'
 import { paramEvents, fxParamOf } from '../src/renderer/src/audio/automation'
 import { buildMap, comboTaken, eventToCombo } from '../src/renderer/src/shortcuts/registry'
 import { parseMidi, writeMidi } from '../src/renderer/src/lib/midiFile'
 import { keyOf, profileFor, specialKey, keyLabel } from '../src/renderer/src/midi/devices'
-import { isInstrumentLike } from '../src/renderer/src/audio/vst/host'
+import { isEffectLike, isInstrumentLike } from '../src/renderer/src/audio/vst/host'
 import { parseProject } from '../src/renderer/src/project/format'
 import { findGenre, GENRES, generateSong, hasRealDrummer, otherGenres, romanChord, toMode } from '../src/renderer/src/lib/songgen'
 import { buildKits, buildMultiBank, JAZZ_KIT, noteNumber, PACK_INSTRUMENTS, playSampleNote, presetFor, presetForKey, formerRoom, roomLevels, ROCK_KIT, setSoundBank, soundBank } from '../src/renderer/src/audio/soundbank'
@@ -484,6 +484,19 @@ check('search by stem name and several words', matchesQuery(stemT, 'vocals midni
   check('vst link: silent for the delay', out.slice(0, 512).every((x) => x === 0))
   check('vst link: processed and delayed exactly', [600, 1000, 3000, 5000].every((i) => near(out[i], inp[i - 512] * 0.5, 1e-6)))
   check('vst link: no underruns when answers come in time', link.underruns === 0, String(link.underruns))
+  // the sound card takes 128 to 8192 samples at once, and answers only come between two buffers (#428)
+  const silent = [128, 256, 512, 1024, 2048, 4096, 8192].map((buffer) => {
+    const back: Array<[number, Float32Array[]]> = [], D = 512 * blocksAhead(buffer, 512, 3)
+    const l = new VstLink({ block: 512, delay: D, send: (seq, b) => back.push([seq, b]) })
+    const one = [new Float32Array(128).fill(1)], o = [new Float32Array(128)]
+    let zero = 0
+    for (let t = 0; t < 60; t++) {
+      for (let i = 0; i < buffer; i += 128) { l.process(one, o, 128); if (t * buffer + i >= D) zero += o[0].filter((x) => x === 0).length }
+      for (const [seq, b] of back.splice(0)) l.receive(seq, b)
+    }
+    return zero + l.underruns
+  })
+  check('vst link: no gaps with any buffer of the sound card', silent.every((x) => x === 0) && blocksAhead(0, 512, 3) === 3 && blocksAhead(NaN, 512, 3) === 3 && blocksAhead(512, 512, 3) === 3, JSON.stringify(silent))
   // answers that never come: silence and counted, no drift afterwards
   const lost = new VstLink({ block: 256, delay: 512, send: () => {} })
   const o2 = [new Float32Array(128), new Float32Array(128)]
@@ -620,6 +633,9 @@ check('search by stem name and several words', matchesQuery(stemT, 'vocals midni
 {
   const base = { isInstrument: false, category: 'Fx', name: 'X', inputs: 2, outputs: 2 }
   check('instrument flags', isInstrumentLike({ ...base, name: 'Dexed' }) && isInstrumentLike({ ...base, category: 'Instrument|Synth' }) && isInstrumentLike({ ...base, inputs: 0 }) && !isInstrumentLike(base) && !isInstrumentLike({ ...base, name: 'ValhallaSupermassive' }))
+  const fx = { ...base, name: 'Surge XT Effects' }, both = { ...base, isInstrument: true, category: 'Fx|Instrument' }
+  check('the effects of a synth are effects, what is both is in both lists', isEffectLike(fx) && !isInstrumentLike(fx) && isInstrumentLike({ ...base, name: 'Surge XT' }) && !isEffectLike({ ...base, isInstrument: true, category: 'Instrument|Synth', name: 'Surge XT' })
+    && isEffectLike(both) && isInstrumentLike(both) && isEffectLike({ ...base, category: 'Fx|Generator' }) && !isEffectLike({ ...base, name: 'Dexed' }))
 }
 
 // ── the virtual band ──

@@ -2774,3 +2774,11 @@ Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit 
 3. „Musik erstellen“: Unten bei „Takes“ steht „Der Stimmentausch von … wurde unterbrochen“. „Weitermachen“ drücken: Der Fortschritt beginnt nicht bei 0.
 4. Den fertigen Song anhören: Sind an den Übergängen zwischen den Stücken (etwa alle 45 Sekunden) Sprünge oder Knackser zu hören?
 5. Im Log steht „… parts in … pieces, … of them from before“ und wie viele Sekunden Gesang gerechnet wurden.
+
+## 310. Version 1.0.245: beide Stimmen eines fertigen Duetts tauschen
+
+1. „Bibliothek“: beim Duett mit dem Zusatz „(before the voice exchange)“ auf „Stimme tauschen“ klicken.
+2. Im Feld „Duett: beide Stimmen“ bei „Mann“ und bei „Frau“ je eine eigene Stimme wählen und „Ganzes Duett“ drücken.
+3. Der fertige Song steht in der Bibliothek mit beiden Namen im Titel. Singt in jeder Strophe die richtige Stimme, und klingt der Refrain sauber?
+4. Nur „Frau“ wählen und „Mann“ auf „bleibt wie im Song“ lassen: Der Mann klingt wie vorher.
+5. Ein Song mit nur einer Stimme zeigt das Feld nicht.

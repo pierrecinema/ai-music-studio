@@ -51,6 +51,17 @@ export function partVoices(lyrics: string, voices: Record<string, string>, singe
   return list.some((v) => v && v !== 'both') ? list.map((v) => v === 'both' ? all.join('+') : v) : []
 }
 
+/** A finished song that is a duet: who sings each part with these voices ('' = as in the song); [] when it is none. It is one when it was made
+ *  as a duet (`settings`: of the Create page) or when its tags name a man and a woman. */
+export function duetParts(lyrics: string, settings: Record<string, unknown> | null | undefined, man: string, woman: string): string[] {
+  const names = lyricParts(lyrics).map((p) => p.name).join('\n')
+  const told = /\b(female|woman|girl)\b/i.test(names) && /\b(male|man|boy)\b/i.test(names)
+  if (settings?.voice !== 'duet' && !told) return []
+  // a choice per part counts, but not the voices of that time: only man, woman, both
+  const chosen = Object.entries((settings?.singerParts ?? {}) as Record<string, string>).filter(([, v]) => ['man', 'woman', 'both'].includes(v))
+  return partVoices(lyrics, settings?.voice === 'duet' ? Object.fromEntries(chosen) : {}, man, true, woman)
+}
+
 export function hasSections(text: string): boolean {
   return TAG.test(text)
 }

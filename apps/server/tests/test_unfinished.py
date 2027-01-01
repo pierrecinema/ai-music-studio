@@ -162,3 +162,45 @@ def test_a_running_job_is_not_offered(monkeypatch):
     assert len(m._unfinished()) == 1
     monkeypatch.setitem(m._jobs, "now", {"id": "now", "status": "running"})
     assert m._unfinished() == []
+
+
+def test_a_finished_duet_gets_both_voices(tmp_path, monkeypatch):
+    """Library -> Change the voice -> Duet: the parts go to the two voices, the library's file stays as it is"""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from api.routes import music_gen as m
+    from services import library, soulx
+    app = FastAPI()
+    app.include_router(m.router, prefix="/music")
+    web = TestClient(app)
+    song, got = tmp_path / "duet.wav", {}
+    sf.write(str(song), np.full((SR, 2), 0.1), SR)
+    before = song.read_bytes()
+    track = {"id": "t", "title": "Night (before the voice exchange)", "prompt": "pop", "lyrics": "[Verse 1 - Female]\na\n[Verse 2 - Male]\nb", "seed": 777,
+             "settings": {"voice": "duet", "language": "English"}}
+    monkeypatch.setattr(library, "list_tracks", lambda: [track])
+    monkeypatch.setattr(soulx, "voices", lambda: [{"id": "he"}, {"id": "she"}])
+    monkeypatch.setattr(revoice, "problem_with", lambda v: None)
+    monkeypatch.setattr(revoice, "voice_name", lambda v: v.title())
+    monkeypatch.setattr(revoice, "separate", lambda p: (np.full((SR, 2), 0.1, "f4"), np.zeros((SR, 2), "f4"), SR))
+    monkeypatch.setattr(revoice, "_has_vocals", lambda v, mu: True)
+
+    def parts(path, voices, lyrics, language, steps, report, cancelled, words, sex, out):
+        got.update(path=path, voices=voices, language=language, steps=steps, sex=sex)
+        report(50, "He sings: Changing the voice: 50 %")
+        sf.write(out, np.zeros((SR, 2)), SR)
+        return []
+    monkeypatch.setattr(revoice, "revoice_parts", parts)
+    monkeypatch.setattr(m, "_finalize", lambda w, r, warnings: w)
+    monkeypatch.setattr(m, "_keep", lambda p, r, seed, secs, engine: {"audio_file": p, "title": r.title, "seed": seed, "settings": r.ui_settings})
+    body = {"audio_file": str(song), "mode": "full", "library_id": "t", "title": track["title"], "steps": 40, "parts": ["she", "he"], "man": "he", "woman": "she"}
+    job = web.post("/music/revoice", json=body).json()["jobId"]
+    end = time.time() + 10
+    while m._jobs[job]["status"] not in ("done", "error") and time.time() < end:
+        time.sleep(0.02)
+    assert m._jobs[job]["status"] == "done", m._jobs[job]
+    r = m._jobs[job]["results"]
+    assert len(r) == 1 and r[0]["title"] == "Night - She + He" and r[0]["seed"] == 777 and r[0]["settings"]["voice"] == "duet"
+    assert got == {"path": str(song), "voices": ["she", "he"], "language": "English", "steps": 40, "sex": {"he": "male", "she": "female"}}
+    assert song.read_bytes() == before and not unfinished.items()
+    assert web.post("/music/revoice", json={**body, "parts": ["gone", "he"]}).status_code == 400

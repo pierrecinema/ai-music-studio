@@ -28,7 +28,7 @@ import { useMasteringStore } from '../src/renderer/src/stores/mastering.store'
 import { DEFAULT_PARAMS, paramsFromSettings, remixRequest, settingsOf, toRequest } from '../src/renderer/src/components/create/params'
 import { settingLines } from '../src/renderer/src/lib/songSettings'
 import { checkLyrics, fillPart, inWords, isRap, syllables, wordGoal, writeAs } from '../src/renderer/src/lib/lyricCheck'
-import { autoStructure, duetTurns, lyricParts, partVoices } from '../src/renderer/src/lib/lyrics'
+import { autoStructure, duetParts, duetTurns, lyricParts, partVoices } from '../src/renderer/src/lib/lyrics'
 import { isNewer, pickMacUpdate, pickNewestMacUpdate, swapScript } from '../src/main/macUpdateLogic'
 import { installProgress, rapLyrics } from '../src/renderer/src/lib/singer'
 import { snapDrag } from '../src/renderer/src/edit/grid'
@@ -1549,6 +1549,14 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   check('duet: the tag says who', names('Verse 1 - Female', 'Verse 2', 'Verse 3: Male Vocal', 'Bridge - Both') === 'woman,man,man,both', names('Verse 1 - Female', 'Verse 2', 'Verse 3: Male Vocal', 'Bridge - Both'))
   check('duet: the singers of the music model', partVoices(text, {}, '', true).join() === 'model:male,model:male+model:female,model:female,model:male+model:female', partVoices(text, {}, '', true).join())
   check('duet: own voices and a choice', partVoices(text, { 'chorus#1': 'woman', 'verse 2#1': 'z' }, 'a', true, 'b').join() === 'a,b,z,a+b')
+  {
+    const tagged = '[Verse 1 - Female]\na b\n[Verse 2 - Male]\nc d\n[Chorus - Both]\ne f'
+    check('a finished duet: both voices changed', duetParts(tagged, null, 'a', 'b').join() === 'b,a,a+b', duetParts(tagged, null, 'a', 'b').join())
+    check('a finished duet: one voice stays', duetParts(tagged, null, '', 'b').join() === 'b,model:male,model:male+b')
+    check('no duet, no voices', !duetParts(text, null, 'a', 'b').length && !duetParts('[Verse - Female]\na\n[Chorus]\nb', {}, 'a', 'b').length)
+    check('made as a duet: the choice per part counts, old voices do not',
+      duetParts(text, { voice: 'duet', singerParts: { 'chorus#1': 'woman', 'verse 2#1': 'old' } }, 'a', 'b').join() === partVoices(text, { 'chorus#1': 'woman' }, 'a', true, 'b').join())
+  }
   check('all together: every voice of the song', partVoices(text, { 'verse 2#1': 'b', 'chorus#1': 'both' }, 'a').join() === ',a+b,b,' && partVoices(text, { 'verse 2#1': 'b', 'chorus#1': 'both' }).join() === ',model:+b,b,' && !partVoices(text, { 'chorus#1': 'both' }, 'a').length)
   const du = toRequest({ ...q, voice: 'duet', singerParts: {}, singerPartner: 'b', singerVoices: ['c'] })
   check('request: a duet', du.voice === 'duet' && du.singer_voice === 'a' && du.singer_partner === 'b' && JSON.stringify(du.singer_parts) === '["a","a+b","b","a+b"]' && JSON.stringify(du.singer_voices) === '[]', JSON.stringify(du.singer_parts))

@@ -146,6 +146,10 @@ function Select({ value, onChange, options, placeholder }: {
 // (not the XL ones), the other models none.
 /** ACE Music v1 Flash on any graphics card (services/acemusic_cpp.py); 'ace-music-flash' is the one in its own app */
 const FLASH = 'ace-music-cpp'
+/** YuE2 (services/yue2_cpp.py): remixes only, for non-commercial use only */
+const YUE = 'yue2-cpp'
+/** these do not hear the song of a remix, they get its chords, and cannot sing it anew */
+const fromChords = (engine: string): boolean => engine === FLASH || engine === YUE
 /** the ACE-Step 1.5 models of the fast engine (acestep.cpp): always 8 steps, no PyTorch status to wait for */
 const isFastAce = (engine: string): boolean => engine === 'ace-step-cpp' || engine === 'ace-step-cpp-xl'
 
@@ -183,9 +187,9 @@ function Segmented<T extends string>({ value, onChange, options }: {
 }
 
 // the models that can make a remix (cover) of a source song: ACE-Step v1, 1.5 Turbo and the fast (acestep.cpp) Turbo models
-const COVER_ENGINES = ['ace-step-cpp-xl', 'ace-step-cpp', 'ace-step-1.5', 'ace-step', FLASH]
+const COVER_ENGINES = ['ace-step-cpp-xl', 'ace-step-cpp', 'ace-step-1.5', 'ace-step', FLASH, YUE]
 /** the models that can keep the original vocals in a remix */
-const canKeepVocals = (engine: string): boolean => isFastAce(engine) || engine === FLASH
+const canKeepVocals = (engine: string): boolean => isFastAce(engine) || fromChords(engine)
 
 const AUDIO_FILE = /\.(wav|mp3|flac|ogg|m4a|aac|aiff?|opus)$/i
 
@@ -787,10 +791,11 @@ export function CreateMusic(): React.ReactElement {
   const overall = stepFrac === null ? null : job?.progress && job.progress.total > 1 ? (job.progress.done + stepFrac) / job.progress.total : stepFrac
   const remixTooSmall = false                          // small cards remix too (shorter songs, slower): the server limits the length
   // a remix must work from the song: a model that cannot do that (MusicGen ...) would ignore it and make music from the text alone
-  const remixBlocked = mode === 'remix' && (!COVER_ENGINES.includes(p.engine) || remixTooSmall || !p.sourceTrack || (p.remixVocals === 'keep' && !canKeepVocals(p.engine)) || (p.remixVocals === 'sing' && p.engine === FLASH))
+  const remixBlocked = mode === 'remix' && (!COVER_ENGINES.includes(p.engine) || remixTooSmall || !p.sourceTrack || (p.remixVocals === 'keep' && !canKeepVocals(p.engine)) || (p.remixVocals === 'sing' && fromChords(p.engine)))
+  const remixOnly = p.engine === YUE && mode !== 'remix'             // YuE2 makes no songs (yet)
   const fastAlt = ['ace-step-cpp-xl', 'ace-step-cpp'].map((id) => engines.find((e) => e.id === id)).find((e) => e && e.usable && e.installed !== false)
   const remixOwn = mode === 'remix' && p.engine !== 'ace-step'      // the Remix page has its own tempo and length
-  const canCreate = !busy && (p.prompt.trim() || p.lyrics.trim() || p.sourceTrack) && online && !remixBlocked
+  const canCreate = !busy && (p.prompt.trim() || p.lyrics.trim() || p.sourceTrack) && online && !remixBlocked && !remixOnly
   const takeName = (i: number): string => `${p.title || tr('Untitled')} · ${tr('take')} ${i + 1}`
 
   return (
@@ -840,7 +845,7 @@ export function CreateMusic(): React.ReactElement {
               vocals={p.remixVocals} onVocals={(v) => set('remixVocals', v)}
               bpm={p.remixBpm} onBpm={(v) => set('remixBpm', v)}
               seconds={p.remixSeconds} onSeconds={(v) => set('remixSeconds', v)}
-              plainOnly={p.engine === 'ace-step'} canKeep={canKeepVocals(p.engine)} flash={p.engine === FLASH}
+              plainOnly={p.engine === 'ace-step'} canKeep={canKeepVocals(p.engine)} flash={fromChords(p.engine)}
               better={p.engine === 'ace-step-cpp' ? xl?.name ?? '' : ''} onUseBetter={() => xl && set('engine', xl.id)}
               fastName={fastAlt?.name ?? ''} onUseFast={() => fastAlt && set('engine', fastAlt.id)}
               lyrics={p.lyrics} onLyrics={(v) => set('lyrics', v)}
@@ -938,7 +943,7 @@ export function CreateMusic(): React.ReactElement {
               <RackRow k={tr("Model")} help={hp("Model")} title={cur ? `${cur.description}${cur.reason ? ` ${cur.reason}` : ''}${cur.license ? ` ${tr('Licence')}: ${cur.license}.` : ''}${!cur.vocals ? ` ${tr('Instrumental only.')}` : ''}` : undefined}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4, width: '100%' }}>
                 <select value={p.engine} onChange={(e) => { try { localStorage.setItem('ams-engine-chosen', '1') } catch { /* private mode */ } set('engine', e.target.value) }} style={{ ...full, flex: 1, minWidth: 0 }}>
-                  {engines.map((e) => (
+                  {engines.filter((e) => e.id !== YUE || mode === 'remix' || p.engine === YUE).map((e) => (
                     <option key={e.id} value={e.id} disabled={!e.usable}>
                       {e.name}{e.recommended ? ` (${tr('recommended for this PC')})` : ''} — {e.kind === 'planned' ? tr('soon') : e.installed === false ? tr('not installed') : e.status === 'ready' ? tr('runs well') : e.status === 'slow' ? tr('slow here') : tr('not enough memory')}
                     </option>
@@ -963,6 +968,11 @@ export function CreateMusic(): React.ReactElement {
             {p.engine === FLASH && (
               <div style={{ fontSize: 11, color: 'var(--text-muted)', padding: '2px 8px 6px', lineHeight: 1.5 }}>
                 {tr('Music model by')} <a href="https://acemusic.ai" target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>ACE Music</a>. {tr('A test: how fast it is depends on your graphics card. It uses no LoRA.')}
+              </div>
+            )}
+            {p.engine === YUE && (
+              <div style={{ fontSize: 11, color: remixOnly ? 'var(--orange)' : 'var(--text-muted)', padding: '2px 8px 6px', lineHeight: 1.5 }}>
+                {remixOnly ? tr('YuE2 makes remixes only so far. Choose another model for a song.') : tr('Plays a new track from the chords of the song, up to 5:30. How fast it is depends on your graphics card: try 60 seconds first. It uses no LoRA.')}
               </div>
             )}
             {p.engine === 'ace-music-flash' && mode !== 'remix' && <ScoreBox request={() => toRequest(p)} title={p.title} />}
@@ -1040,7 +1050,7 @@ export function CreateMusic(): React.ReactElement {
               </>
             )}
             {/* the Turbo engine always renders with 8 steps: the slider would do nothing there; the fast engine can try more */}
-            {p.engine !== 'ace-music-flash' && p.engine !== FLASH && (
+            {p.engine !== 'ace-music-flash' && !fromChords(p.engine) && (
             <RackRow k={tr("Steps")} help={hp("Steps")} title={p.engine === 'ace-step-1.5' ? tr("The Turbo model always renders with 8 steps.") : fast ? tr("The Turbo models are made for 8 steps. More steps take longer (8 steps is about 30 seconds of the song on a fast card) and can sound cleaner or not.") : tr("More steps are slower and usually cleaner. Turbo models need only about 8.")}>
               <input type="range" min={fast ? 8 : 4} max={100} step={1} value={p.engine === 'ace-step-1.5' ? 8 : fast ? p.fastSteps : p.steps} disabled={p.engine === 'ace-step-1.5'}
                 onChange={(e) => set(fast ? 'fastSteps' : 'steps', Number(e.target.value))} style={{ flex: 1, accentColor: 'var(--accent)', opacity: p.engine === 'ace-step-1.5' ? 0.45 : 1 }} />

@@ -3,6 +3,13 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.259
+
+- **New: YuE2, a model for real remixes.** It plays a new track with its own drums, bass and melodies in the style you choose, from the chords of your song, up to 5:30. Your original vocals are mixed into the track, a little below the music, with loud and soft words evened out and some room around them. For AMD, Intel and NVIDIA graphics cards from 4 GB (Windows): install *YuE2 for remixes* in *Settings → AI Engines* (3.2 GB), then choose it as the model in *Create → Remix*. It takes longer than the other models, so try 60 seconds first.
+- **YuE2 is for non-commercial use only** (licence of the model, CC BY-NC 4.0). The app says so at the model, with the finished remix and in the details of the song in the Library.
+- **Fixed: songs with ACE Music v1 Flash stopped when a language was chosen (#478).** The app sent "English" where the program expects "en". All 14 languages of the list work now. ACE-Step 1.5 is now also told when a song is Turkish, Arabic or Hindi.
+- **Faster installation:** ACE Music v1 Flash and YuE2 alone no longer go through the Python packages first.
+
 ## 1.0.258
 
 - **Fixed: VST instruments still sounded distorted while playing (#428).** As soon as a plugin was chosen for a track, its channel for notes played by hand kept running next to the song, and each of the two got only every second piece of the sound. The same happened at every pass of a loop. Now only one of them plays a plugin at a time, and notes you play during the song join in.

@@ -61,6 +61,13 @@ ENGINES: list[EngineInfo] = [
                "ACE Music v1 Flash Community License (free to use; credit \"ACE Music\" with a link to acemusic.ai); acemusic.cpp: MIT",
                True, 600, 8, 4, "very slow without a graphics card", False, "Serveurperso/ACE-Music-V1-Flash-GGUF",
                "Install it in Settings → AI Engines → ACE Music v1 Flash."),
+    EngineInfo("yue2-cpp", "YuE2 (remixes only, AMD / Intel / NVIDIA, non-commercial)", "built-in",
+               "The model for remixes: it plays a new track from the style you choose and the chords of your song, with real drums, bass and "
+               "melodies, and your original vocals are mixed under it. Up to 5:30. It runs on graphics cards of any make from 4 GB (Vulkan) and "
+               "takes its time: try 60 seconds first.",
+               "YuE2 model: CC BY-NC 4.0 (non-commercial use only); yue2.cpp: MIT",
+               False, 330, 8, 4, "far too slow without a graphics card", False, "Serveurperso/YuE2-GGUF",
+               "Install it in Settings → AI Engines → YuE2."),
     EngineInfo("stable-audio-open", "Stable Audio Open (1.1B)", "planned",
                "Sound effects, loops and short music up to 47 s. Needs a free Hugging Face account to accept the licence.",
                "Stability AI Community licence", False, 47, 12, 8, "very slow on a CPU", True,
@@ -156,12 +163,12 @@ def rate(e: EngineInfo, m: Machine) -> dict:
                                     "processor, which is slow.")
         elif status != "unavailable":
             status, why = "slow", "Not installed yet: Settings → AI Engines → ACE-Step fast (Vulkan / CUDA)."
-    if e.id == "ace-music-cpp":
-        from services import acemusic_cpp
-        there = acemusic_cpp.installed()
+    if e.id in ("ace-music-cpp", "yue2-cpp"):
+        from services import acemusic_cpp, yue2_cpp
+        there = (yue2_cpp if e.id == "yue2-cpp" else acemusic_cpp).installed()
         if status != "unavailable":
             status, why = ("ready", "Runs on your graphics card (Vulkan); on a PC without one it falls back to the processor, which is very slow.") if there else \
-                ("slow", "Not installed yet: Settings → AI Engines → ACE Music v1 Flash.")
+                ("slow", "Not installed yet: Settings → AI Engines → " + ("YuE2." if e.id == "yue2-cpp" else "ACE Music v1 Flash."))
         d = asdict(e)
         d.update(status=status, reason=why, usable=there and status != "unavailable", accel="gpu" if there else "", installed=there)
         return d
@@ -489,7 +496,7 @@ def generate_dml(engine_id: str, prompt: str, seconds: int, seed: int, wav_path:
 # ── ACE-Step 1.5 (own environment, cloned repository, subprocess) ──────────────
 
 LANG_CODES = {"english": "en", "german": "de", "deutsch": "de", "french": "fr", "spanish": "es", "italian": "it",
-              "portuguese": "pt", "chinese": "zh", "japanese": "ja", "korean": "ko", "russian": "ru", "dutch": "nl"}
+              "portuguese": "pt", "chinese": "zh", "japanese": "ja", "korean": "ko", "russian": "ru", "dutch": "nl", "turkish": "tr", "arabic": "ar", "hindi": "hi"}
 
 
 def ace15_python() -> str | None:

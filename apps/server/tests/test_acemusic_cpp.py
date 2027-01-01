@@ -3,6 +3,7 @@ only pretends to be acemusic.cpp."""
 import io
 import json
 import os
+import re
 import stat
 import sys
 import wave
@@ -182,3 +183,13 @@ def test_the_list_of_models_says_whether_it_is_there(program, monkeypatch):
     assert card()["installed"] is True
     monkeypatch.delenv("AMS_FLASHCPP_DIR")
     assert card()["installed"] is False and card()["usable"] is False and "Not installed yet" in card()["reason"]
+
+
+def test_every_language_of_the_page_reaches_the_program_as_a_code():
+    page = open(os.path.join(os.path.dirname(__file__), "..", "..", "desktop", "src", "renderer", "src", "components", "create", "params.ts"), encoding="utf-8").read()
+    names = re.findall(r"'(\w+)'", page.split("export const LANGUAGES = [")[1].split("]")[0])
+    assert len(names) >= 14
+    for n in names:
+        assert re.fullmatch("[a-z]{2}", ace.build_request({"caption": "pop", "lyrics": "la", "seconds": 60, "language": n}, 1)["language"]), n
+    for n in (None, "", "auto", "unknown", "Klingon"):
+        assert "language" not in ace.build_request({"caption": "pop", "lyrics": "la", "seconds": 60, "language": n}, 1)

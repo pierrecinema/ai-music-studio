@@ -13,6 +13,7 @@ import sys
 import time
 
 ENGINE_ID = "ace-music-cpp"
+NAME, PROGRAM = "ACE Music v1 Flash", "acemusic.cpp"
 PARTS = {"lm": r"ACE-Music-V1-Flash-lm-Q.*\.gguf$", "dit": r"ACE-Music-V1-Flash-dit-Q.*\.gguf$", "decoder": r"ACE-Music-V1-Flash-decoder-F32\.gguf$"}
 NOT_INSTALLED = "ACE Music v1 Flash is not installed. Open Settings → AI Engines, tick it and press Install selected."
 TOKENS_PER_SECOND = 25
@@ -175,8 +176,11 @@ def build_request(song: dict, seed: int | None) -> dict:
     if song.get("time_signature"):
         t = str(song["time_signature"])
         r["timesignature"] = t if "/" in t else t + "/4" if t != "6" else "6/8"
-    if lyrics and song.get("language") not in (None, "", "auto", "unknown"):
-        r["language"] = song["language"]
+    from services.music_engines import LANG_CODES
+    lang = (song.get("language") or "").strip().lower()
+    lang = LANG_CODES.get(lang, lang if len(lang) == 2 else "")        # the page sends "English", the program takes only "en" and stops at anything else
+    if lyrics and lang:
+        r["language"] = lang
     if song.get("score"):
         r["score"] = song["score"]
     return r
@@ -192,26 +196,34 @@ def _times_file() -> str:
     return os.path.join(os.environ.get("AMS_FLASHCPP_DIR", "").strip(), "times.json")
 
 
-def shares() -> dict[str, float]:
+def shares(path: str | None = None, usual: dict[str, float] = USUAL) -> dict[str, float]:
     try:
-        with open(_times_file(), encoding="utf-8") as f:
-            t = {k: float(v) for k, v in json.load(f).items() if k in USUAL}
+        with open(path or _times_file(), encoding="utf-8") as f:
+            t = {k: float(v) for k, v in json.load(f).items() if k in usual}
         whole = sum(t.values())
-        return {k: t[k] / whole for k in USUAL} if len(t) == len(USUAL) and whole > 0 and min(t.values()) > 0 else dict(USUAL)
+        return {k: t[k] / whole for k in usual} if len(t) == len(usual) and whole > 0 and min(t.values()) > 0 else dict(usual)
     except (OSError, ValueError, TypeError, AttributeError):
-        return dict(USUAL)
+        return dict(usual)
 
 
-def keep_times(state: dict) -> None:
+def keep_times(state: dict, path: str | None = None) -> None:
     """the times of a finished song, for the bar of the next one"""
     at = state.get("at", {})
     if not all(k in at for k in ("music", "window", "audio", "end")):
         return
     try:
-        with open(_times_file(), "w", encoding="utf-8") as f:
+        with open(path or _times_file(), "w", encoding="utf-8") as f:
             json.dump({"music": at["window"] - at["music"], "window": at["audio"] - at["window"], "audio": at["end"] - at["audio"]}, f)
     except OSError:
         pass
+
+
+def whole_bar(state: dict, part: str, done: float) -> int:
+    """how far the whole song is, in thousandths, when `done` (0..1) of this part of the work is"""
+    share = state["shares"]
+    before = sum(share[p] for p in PARTS_OF_WORK[:PARTS_OF_WORK.index(part)])
+    state["bar"] = max(state.get("bar", 0), round(1000 * (before + share[part] * max(0.0, min(1.0, done)))))
+    return state["bar"]
 
 
 def progress(line: str, seconds: float, state: dict, now: float | None = None) -> tuple[str, int, int] | None:
@@ -221,12 +233,7 @@ def progress(line: str, seconds: float, state: dict, now: float | None = None) -
     at = state.setdefault("at", {})
     if "shares" not in state:
         state["shares"] = shares()
-    share = state["shares"]
-
-    def bar(part: str, done: float) -> int:
-        before = sum(share[p] for p in PARTS_OF_WORK[:PARTS_OF_WORK.index(part)])
-        state["bar"] = max(state.get("bar", 0), round(1000 * (before + share[part] * max(0.0, min(1.0, done)))))
-        return state["bar"]
+    bar = lambda part, done: whole_bar(state, part, done)  # noqa: E731
 
     if "[LM] Plan" in line and not state.get("music"):
         return "planning the song", 0, 0
@@ -252,14 +259,15 @@ def progress(line: str, seconds: float, state: dict, now: float | None = None) -
     return None
 
 
-def _server(files: dict[str, str], log, extra: list[str]):
+def program(name: str, exe: str | None, command: list[str], log, extra: list[str], notes: tuple[str, ...], env: dict[str, str] | None = None):
+    """The engine program for the length of a job. `notes`: lines after which the graphics memory is worth a line in the log"""
     from services import acecpp
 
-    class Flash(acecpp.Server):
+    class Program(acecpp.Server):
         on_line = None
 
         def command(self) -> list[str]:
-            cmd = [self.exe, "--lm", files["lm"], "--dit", files["dit"], "--decoder", files["decoder"], "--low-vram", "--host", "127.0.0.1", "--port", str(self.port)]
+            cmd = [self.exe, *command, "--host", "127.0.0.1", "--port", str(self.port)]
             device = os.environ.get("AMS_ACECPP_DEVICE", "").strip()
             return cmd + (["--device", device] if device and "--device" not in extra else []) + extra
 
@@ -272,28 +280,37 @@ def _server(files: dict[str, str], log, extra: list[str]):
                     self.lines.append(line)
                     del self.lines[:-60]
                     if "Graph:" not in line:
-                        self.log("[acemusic.cpp] " + line)
+                        self.log(f"[{name}] {line[:300]}")
                     if self.on_line:
                         self.on_line(line)
-                    if "[DiT] Loaded" in line or "[LM] Loaded" in line:
+                    if any(n in line for n in notes):
                         self._note_memory()
             except Exception:  # noqa: BLE001
                 pass
-    return Flash("", log=log, exe=server_exe())
+    return Program("", log=log, exe=exe, env=env)
+
+
+def start_with(tries: list[str], songs: list[dict], log):
+    """the program for these songs. tries: why it had to be started again, if it had to"""
+    files = models()
+    extra = ["--no-fa"] if tries else []               # some older cards fail in this fast way of computing
+    return program(PROGRAM, server_exe(), ["--lm", files["lm"], "--dit", files["dit"], "--decoder", files["decoder"], "--low-vram"], log, extra, ("[DiT] Loaded", "[LM] Loaded"))
 
 
 def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=None, log=print, on_warning=None, more: list[dict] | None = None,
-             on_done=None, cancelled=None, free_card: bool = False, **_) -> float:
-    """Make the song and every take in `more`; on_done(index, seconds) after each. Same use as acecpp.generate."""
+             on_done=None, cancelled=None, free_card: bool = False, kit=None, **_) -> float:
+    """Make the song and every take in `more`; on_done(index, seconds) after each. Same use as acecpp.generate. kit: the module of the
+    engine (this one, or yue2_cpp, which works the same way with a program of its own)."""
     from services import acecpp
-    if not installed():
-        raise RuntimeError(NOT_INSTALLED)
-    files, stage = models(), on_stage or (lambda *_: None)
+    kit = kit or sys.modules[__name__]
+    if not kit.installed():
+        raise RuntimeError(kit.NOT_INSTALLED)
+    stage = on_stage or (lambda *_: None)
     takes = [{"seed": song.get("seed"), "out": wav_path}] + list(more or [])
-    seconds, srv, extra, secs = float(song["seconds"]), None, [], 0.0
+    seconds, srv, tries, secs = float(song["seconds"]), None, [], 0.0
 
     def line_seen(text: str, state: dict, prefix: str) -> None:
-        now = progress(text, seconds, state)
+        now = kit.progress(text, seconds, state)
         if not now:
             return
         what, step, of = now
@@ -302,21 +319,24 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
         if of and on_step:
             on_step(min(step, of), of)
     try:
+        bodies = [kit.build_request(song if not callable(song.get("score")) else {**song, "score": song["score"](take.get("seed"))}, take.get("seed")) for take in takes]
         for i, take in enumerate(takes):
             prefix = f"Song {i + 1} of {len(takes)}: " if len(takes) > 1 else ""
-            body = build_request(song if not callable(song.get("score")) else {**song, "score": song["score"](take.get("seed"))}, take.get("seed"))
-            for attempt in range(1, TRIES + 1):
+            for attempt in range(1, kit.TRIES + 1):
                 try:
                     if srv is None or not srv.alive():
-                        stage("load", prefix + "starting ACE Music v1 Flash")
-                        srv = _server(files, log, extra)
+                        stage("load", prefix + f"starting {kit.NAME}")
+                        srv = kit.start_with(tries, bodies, log)
                         proc = srv.start()
                         if on_proc:
                             on_proc(proc)
                     state: dict = {}
                     srv.on_line = lambda text, s=state, p=prefix: line_seen(text, s, p)
-                    sound = _make(srv, body, cancelled)
-                    keep_times(state)
+                    sound = kit.make(srv, bodies[i], cancelled)
+                    kit.keep_times(state)
+                    if tries and hasattr(kit, "remember"):
+                        kit.remember(len(tries))
+                        tries = []
                     break
                 except RuntimeError as e:
                     text = str(e)
@@ -328,11 +348,10 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
                     if srv:
                         srv.stop()
                     srv = None
-                    if not lost or attempt == TRIES:
-                        raise RuntimeError((acecpp.explain(text) or "ACE Music v1 Flash could not make the song.") + " " + text) from None
-                    if "--no-fa" not in extra:         # some older cards fail in this fast way of computing
-                        extra = ["--no-fa"]
-                    log("[acemusic.cpp] the graphics card failed, once more: " + text)
+                    if not lost or attempt == kit.TRIES:
+                        raise RuntimeError((acecpp.explain(text) or f"{kit.NAME} could not make the song.") + " " + text) from None
+                    tries.append(text)
+                    log(f"[{kit.PROGRAM}] the graphics card failed, once more: " + text)
             with open(take["out"], "wb") as f:
                 f.write(sound)
             import soundfile as sf
@@ -357,9 +376,8 @@ def whole_wav(sound: bytes) -> bytes:
     return sound[:4] + (len(sound) - 8).to_bytes(4, "little") + sound[8:at + 4] + size.to_bytes(4, "little") + sound[at + 8:]
 
 
-def _make(srv, body: dict, cancelled) -> bytes:
+def make(srv, body: dict, cancelled) -> bytes:
     """one song: sent, waited for, and its sound fetched (it is the stream of the job, not its result)"""
-    import json
     job = str(srv.post_json("/synth", body)["id"])
     while True:
         if cancelled and cancelled():

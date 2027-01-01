@@ -51,7 +51,7 @@ export function importTranscription(res: SongToMidiResult, o: ImportOptions = {}
   for (const p of res.parts) {
     if (o.parts && !o.parts[p.stem]) continue
     const program = o.programs?.[p.stem] ?? p.program
-    add(`${tr(p.name)} (MIDI)`, { color: STEM_COLORS[p.stem] ?? '#94a3b8', program, sound: program >= 128 ? 'drums' : undefined }, p.notes)
+    add(`${tr(p.name)} (MIDI)`, { color: STEM_COLORS[p.stem] ?? STEM_COLORS[p.kind] ?? '#94a3b8', program, sound: program >= 128 ? 'drums' : undefined }, p.notes)
   }
   if (o.chordTrack && res.chords.length) {
     const notes = res.chords.flatMap((c) => [36 + c.root, ...chordTones({ root: c.root, quality: QUAL[c.quality] ?? 'maj' }).map((t) => 60 + t)]

@@ -1,4 +1,4 @@
-"""Audio-to-MIDI: basic-pitch (default) or MuScriptor (optional, CC BY-NC 4.0)."""
+"""Audio-to-MIDI: basic-pitch (default), MuScriptor (optional, CC BY-NC 4.0) or Dettato (optional, whole songs)."""
 import asyncio
 import glob
 import os
@@ -88,7 +88,9 @@ async def engines():
         bp = True
     except ImportError:
         bp = False
+    from services import dettato_midi as dettato
     return {
+        "dettato": dettato.installed(),
         "basic-pitch": bp,
         "muscriptor": _muscriptor_cli() is not None,
         "muscriptor_license": MUSCRIPTOR_LICENSE,
@@ -175,6 +177,7 @@ STEM_NAME = {"vocals": "Vocals (melody)", "bass": "Bass", "drums": "Drums", "pia
 
 class SongToMidiRequest(BaseModel):
     filePath: str
+    method: str = "stems"                     # stems: split, then each stem with its own method; dettato: hears all instruments at once
     separate: bool = True                     # split into stems first (Demucs 6 stems); off: the file is one stem
     stem: str = "other"                       # without separating: what the file is (vocals, bass, drums, piano, guitar, other)
     stems: dict[str, str] | None = None       # stems that are already split (name -> wav): no new separation
@@ -210,6 +213,27 @@ def _log(text: str) -> None:
     print(f"[audio-to-midi] {text}", flush=True)
 
 
+def _dettato_parts(req: SongToMidiRequest, song: dict, say, job: dict) -> tuple[list[dict], list[str]]:
+    """The parts of the song as Dettato hears them; an instrument with fewer than 4 notes is left out"""
+    from services import dettato_midi as dettato, transcribe as tr
+    parts, skipped, names = [], [], {}
+    for p in dettato.transcribe(req.filePath, lambda f, text: say(12 + 86 * f, text), lambda: bool(job.get("cancel")), _log):
+        if p["kind"] not in req.want:
+            continue
+        voice = p["kind"] == "vocals"
+        name = STEM_NAME[p["kind"]] if p["kind"] in ("vocals", "drums") else p["name"][:1].upper() + p["name"][1:]
+        if len(p["notes"]) < 4:
+            skipped.append(name)
+            continue
+        names[name] = names.get(name, 0) + 1
+        stem = (p["kind"] if p["kind"] in ("vocals", "drums") else name.lower()) + (f" {names[name]}" if names[name] > 1 else "")
+        notes = tr.to_beats(p["notes"], song["bpm"], song["firstBeat"], min(req.quantize, 0.25) * 0.5 if voice else req.quantize, req.strength)
+        parts.append({"stem": stem, "name": name + (f" {names[name]}" if names[name] > 1 else ""), "kind": p["kind"], "method": "Dettato",
+                      "program": STEM_PROGRAM[p["kind"]] if p["kind"] in ("vocals", "drums") else p["program"], "notes": notes,
+                      "confidence": None, "audio": ""})
+    return parts, skipped
+
+
 def _song_job(job: dict, req: SongToMidiRequest) -> None:
     from services import transcribe as tr
 
@@ -221,6 +245,13 @@ def _song_job(job: dict, req: SongToMidiRequest) -> None:
 
     try:
         say(1, "Reading the song")
+        if req.method == "dettato":
+            say(2, "Finding tempo, bars, key and chords")
+            song = tr.analyze_song(req.filePath, req.bpm)
+            parts, skipped = _dettato_parts(req, song, say, job)
+            job["result"] = _plain({**song, "parts": parts, "skipped": skipped, "stems": {}})
+            job["status"] = "done"; say(100, "Done")
+            return
         if req.stems:
             stems = {k: v for k, v in req.stems.items() if k in req.want and os.path.exists(v)}
         elif req.separate:
@@ -274,8 +305,12 @@ def _song_job(job: dict, req: SongToMidiRequest) -> None:
 @router.post("/song")
 async def start_song(req: SongToMidiRequest):
     """Start turning a song into MIDI tracks in the background; poll GET /audio-to-midi/song/{id}."""
-    if not os.path.exists(req.filePath) and not req.stems:
+    if not os.path.exists(req.filePath) and (not req.stems or req.method == "dettato"):
         raise HTTPException(400, f"File not found: {req.filePath}")
+    if req.method == "dettato":
+        from services import dettato_midi as dettato
+        if not dettato.installed():
+            raise HTTPException(501, "Dettato is not installed: Settings → AI Engines → Audio → MIDI (Dettato).")
     jid = uuid.uuid4().hex[:10]
     job = {"id": jid, "status": "running", "progress": 0.0, "text": "Starting", "result": None, "error": None, "started": time.time()}
     _song_jobs[jid] = job

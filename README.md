@@ -68,9 +68,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.241: Mastering checks your song
+### New in 1.0.242: every instrument of a song as its own MIDI track
 
-- **Check the song:** Mastering marks the spots that may be a problem (tone balance, bass in mono, phase, loudness, peaks, clicks), explains each one and lets you hear it and put right just that spot. Nothing is changed by itself.
+- **Audio → MIDI with Dettato:** a second method that hears all instruments of a song at once and gives each one its own MIDI track, drums included. An optional package under *Settings → AI Engines*, free also for commercial use.
+- Since 1.0.241: **Check the song:** Mastering marks the spots that may be a problem (tone balance, bass in mono, phase, loudness, peaks, clicks), explains each one and lets you hear it and put right just that spot. Nothing is changed by itself.
 - Since 1.0.240: **Vocal Editor:** the built-in voices sing the notes you entered. If the melody is far too high or too low for a voice, the whole song moves by full octaves and stays in key.
 - Since 1.0.239: **Lyrics check:** the hints are shown at once below the lyrics, with buttons that put them right.
 - Since 1.0.238: **Duets with chosen voices:** in parts for both, the man and the woman now sing an octave apart, so that you hear two people, and the woman's voice stays in her range.

@@ -3071,5 +3071,20 @@
  "Width {p} % {a}–{b}": "Anchura {p} % {a}–{b}",
  "EQ {hz} Hz {db} dB {a}–{b}": "EQ {hz} Hz {db} dB {a}–{b}",
  "Peaks to {db} dB {a}–{b}": "Picos a {db} dB {a}–{b}",
- "Remove clicks {a}–{b}": "Quitar clics {a}–{b}"
+ "Remove clicks {a}–{b}": "Quitar clics {a}–{b}",
+ "Method": "Método",
+ "Standard: split, then each instrument": "Estándar: separar y luego cada instrumento",
+ "Dettato: all instruments at once": "Dettato: todos los instrumentos a la vez",
+ "Dettato is installed under Settings → AI Engines.": "Dettato se instala en Ajustes → Motores de IA.",
+ "Every instrument gets its own track. About twice the length of the song without an NVIDIA card; some notes can land in the wrong track.": "Cada instrumento recibe su propia pista. Sin tarjeta NVIDIA tarda cerca del doble de la canción; algunas notas pueden acabar en la pista equivocada.",
+ "Audio → MIDI (Dettato): all instruments of a song at once": "Audio → MIDI (Dettato): todos los instrumentos de una canción a la vez",
+ "Hears a whole song without splitting it first and gives every instrument its own MIDI track, drums included. Needs PyTorch. Without an NVIDIA card it takes about twice the length of the song.": "Escucha una canción entera sin separarla antes y da a cada instrumento su propia pista MIDI, batería incluida. Necesita PyTorch. Sin tarjeta NVIDIA tarda cerca del doble de la canción.",
+ "Free, also for commercial use (Apache 2.0). Its models (113 MB) download on first use.": "Gratis, también para uso comercial (Apache 2.0). Sus modelos (113 MB) se descargan en el primer uso.",
+ "Dettato is not installed: Settings → AI Engines → Audio → MIDI (Dettato).": "Dettato no está instalado: Ajustes → Motores de IA → Audio → MIDI (Dettato).",
+ "Hearing the notes": "Escuchando las notas",
+ "Sorting the notes by instrument": "Repartiendo las notas por instrumento",
+ "Hearing the drums": "Escuchando la batería",
+ "Loading Dettato": "Cargando Dettato",
+ "Finding tempo, bars, key and chords": "Buscando tempo, compases, tonalidad y acordes",
+ "The Dettato models could not be downloaded from huggingface.co. Check the internet connection and try again.": "No se pudieron descargar los modelos de Dettato de huggingface.co. Comprueba la conexión a internet e inténtalo de nuevo."
 }

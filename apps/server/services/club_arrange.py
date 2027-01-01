@@ -476,6 +476,31 @@ def contrast(pieces: list[np.ndarray], sr: int, bar: float, plan: list[dict]) ->
     return out
 
 
+# ── the new music in its tracks ──────────────────────────────────────────────
+
+def whole(stems: dict[str, np.ndarray], music: np.ndarray) -> dict[str, np.ndarray]:
+    """What the separation lost (10 to 13 dB below the music) goes back to the tracks, to each what sounds like it: together they are the
+    music again. In short pieces, a long song would need gigabytes."""
+    n, hop = 4096, 1024
+    window = np.hanning(n + 1)[:n].astype(np.float32)[:, None]
+    names = list(stems)
+    rest = music - sum(stems.values())
+    out = {k: v.copy() for k, v in stems.items()}
+    pad = lambda x: np.pad(x, ((n, n + hop), (0, 0)))  # noqa: E731
+    lost, parts, add = pad(rest), [pad(stems[k]) for k in names], [np.zeros((len(music) + 2 * n + hop, music.shape[1]), np.float32) for _ in names]
+    for at in range(0, len(lost) - n + 1, hop):
+        r = lost[at:at + n]
+        if not r.any():
+            continue
+        size = [np.abs(np.fft.rfft(p[at:at + n] * window, axis=0)) + 1e-9 for p in parts]
+        spec, total = np.fft.rfft(r * window, axis=0), sum(size)
+        for a, s in zip(add, size):
+            a[at:at + n] += (np.fft.irfft(spec * (s / total), n, axis=0) * window / 1.5).astype(np.float32)
+    for k, a in zip(names, add):
+        out[k] += a[n:n + len(music)]
+    return out
+
+
 def loudness_gain(x: np.ndarray, sr: int, target: float = 0.25) -> float:
     """brings the loud parts to a club level that still leaves room for the kick"""
     return target / float(np.sqrt(np.percentile(_power(_as_heard(x, sr), sr), 90)))

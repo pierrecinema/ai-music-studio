@@ -319,3 +319,61 @@ def test_a_free_remix_hears_only_chords(tmp_path, monkeypatch, freedom, key, got
     assert free.get("freedom") == got and "freedom" not in close and a.shape == b.shape
     assert np.allclose(a, b) == (got is None) and a.std() > 0.01
     assert cr.closeness(freedom, free.get("freedom", 0)) == (cr.FREEST if got == 3 else cr.FREER)
+
+
+def _six(sr, bar, bars):
+    """drums, bass, a guitar and a pad, and as the model often does it: no drums in the intro"""
+    t = np.arange(int(bars * bar * sr)) / sr
+    two = lambda x: x.astype(np.float32)[:, None].repeat(2, 1)  # noqa: E731
+    beat = np.exp(-(t % (bar / 4)) * 30)
+    drums = two((0.5 * np.sin(2 * np.pi * 60 * t) + 0.1 * np.sin(2 * np.pi * 2500 * t)) * beat * (t >= 8 * bar))
+    tone = lambda f, a: two(a * np.sin(2 * np.pi * f * t))  # noqa: E731
+    return {"drums": drums, "bass": tone(90, 0.2), "guitar": tone(700, 0.1), "other": tone(440, 0.2), "piano": tone(900, 0.0001), "vocals": tone(300, 0.0001)}
+
+
+def test_the_tracks_add_up_to_the_music_again():
+    pytest.importorskip("scipy")
+    from services import club_arrange as ca
+    sr, bar = 8000, 1.0
+    six = _six(sr, bar, 12)
+    lost = 0.05 * np.random.default_rng(5).normal(0, 1, six["bass"].shape).astype(np.float32)
+    music = sum(six.values()) + lost
+    done = ca.whole(six, music)
+    assert np.abs(sum(done.values()) - music)[100:-100].max() < 1e-3
+
+
+@pytest.mark.parametrize("mode", ["keep", "none"])
+def test_a_remix_comes_in_its_tracks_and_sounds_the_same(tmp_path, mode):
+    sf = pytest.importorskip("soundfile")
+    pytest.importorskip("librosa")
+    sr, bar = 44100, 240 / 126
+    six = _six(sr, bar, 16)
+    plan = {"mode": mode, "tempo": 126.0, "bars": 16, "seconds": 16 * bar, "kit": "techno", "pump": True, "contrast": True, "voice": str(tmp_path / "v.flac"),
+            "plan": [{"part": "verse", "at": 0, "bars": 8, "song": [0, 4]}, {"part": "drop", "at": 8, "bars": 8, "song": [0, 4]}]}
+    sf.write(plan["voice"], 0.3 * six["other"], sr)
+    made, heard = {}, {}
+    for name, split in (("tracks", lambda x, r, near, report: ({k: v * 0.9 for k, v in six.items()}, sr)), ("one", lambda *a: None)):
+        out = str(tmp_path / f"{name}.wav")
+        sf.write(out, sum(six.values()), sr, subtype="FLOAT")
+        made[name] = cr.finish(out, plan, tracker=lambda x, r: None, without=lambda p: None, split=split)
+        heard[name] = sf.read(out)[0]
+    assert np.array_equal(heard["tracks"], heard["one"])                   # the remix itself is not touched
+    vocals = {"Vocals", "Vocal effects"} if mode == "keep" else set()
+    assert set(made["tracks"]) == {"Drums", "Bass", "Guitar", "Synths"} | vocals                # the piano is empty
+    assert set(made["one"]) >= ({"Music"} | vocals if mode == "keep" else set())
+    if mode == "keep":
+        add = lambda m: sum(sf.read(f)[0] for f in m.values())  # noqa: E731
+        assert np.abs(add(made["tracks"]) - add(made["one"]))[2000:-2000].max() < 0.01           # and its tracks add up to it
+
+
+def test_without_demucs_the_remix_is_made_as_before(monkeypatch, tmp_path):
+    pytest.importorskip("soundfile")
+    stems = pytest.importorskip("api.routes.stems")
+
+    def missing(*a, **k):
+        raise stems.HTTPException(503, "Demucs is not installed")
+    monkeypatch.setattr(stems, "run_split", missing)
+    assert cr.six_tracks(np.zeros((1000, 2), np.float32), 8000, str(tmp_path / "x.wav")) is None and not list(tmp_path.iterdir())
+    monkeypatch.setattr(stems, "run_split", lambda *a, **k: (_ for _ in ()).throw(stems.Cancelled()))
+    with pytest.raises(stems.Cancelled):
+        cr.six_tracks(np.zeros((1000, 2), np.float32), 8000, str(tmp_path / "x.wav"))

@@ -3126,5 +3126,9 @@
  "Much freedom": "非常自由",
  "Mega much freedom": "完全自由",
  "Only the chords of the song stay, everything else is new. The vocals may fit less well in places.": "只保留原曲的和弦，其余全部重新创作。人声在某些地方可能不太契合。",
- "New chords too, chosen to fit the vocals. Sounds least like the original, and the vocals may be off in places.": "和弦也是全新的，并根据人声选择。与原曲最不相似，人声在某些地方可能会不合调。"
+ "New chords too, chosen to fit the vocals. Sounds least like the original, and the vocals may be off in places.": "和弦也是全新的，并根据人声选择。与原曲最不相似，人声在某些地方可能会不合调。",
+ "Delete {n} tracks": "删除 {n} 条轨道",
+ "Ctrl+click: mark several tracks · Shift+click: all up to this one": "Ctrl+单击：选择多条轨道 · Shift+单击：选择到此轨道为止的全部",
+ "Separating on the processor": "正在处理器上分离",
+ "Separating on the graphics card": "正在显卡上分离"
 }

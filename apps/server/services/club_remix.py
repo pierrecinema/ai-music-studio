@@ -570,7 +570,54 @@ def without_singing(path: str) -> tuple[np.ndarray, int] | None:
         return None
 
 
-def finish(music_wav: str, plan: dict, tracker=None, without=None) -> dict[str, str]:
+def six_tracks(music: np.ndarray, sr: int, near: str, report=lambda text: None) -> tuple[dict[str, np.ndarray], int] | None:
+    """The new music in drums, bass, guitar, piano, vocals and other, as on the Stems page (Demucs, 6 stems). None: Demucs is not installed"""
+    import shutil
+    import soundfile as sf
+    from api.routes.stems import StemSplitRequest, run_split
+    path = os.path.splitext(near)[0] + "_six.wav"
+    folder = None
+    try:
+        sf.write(path, music, sr, subtype="FLOAT")
+        files = run_split(StemSplitRequest(filePath=path, model="htdemucs_6s"),
+                          lambda pct, text=None: report(f"separating the new music into six tracks: {int(pct)} %"))
+        folder = os.path.dirname(next(iter(files.values())))
+        read = {k: sf.read(f, dtype="float32", always_2d=True) for k, f in files.items()}
+        return {k: x for k, (x, _) in read.items()}, next(iter(read.values()))[1]
+    except Exception as e:  # noqa: BLE001 - without the tracks: the remix as it was before
+        if type(e).__name__ == "Cancelled":
+            raise
+        print(f"[remix] no six tracks: {getattr(e, 'detail', e)}", flush=True)
+        return None
+    finally:
+        if os.path.exists(path):
+            os.remove(path)
+        if folder and os.path.basename(folder).startswith("stems_"):
+            shutil.rmtree(folder, ignore_errors=True)
+
+
+TRACKS = {"drums": "Drums", "bass": "Bass", "guitar": "Guitar", "piano": "Piano", "other": "Synths"}
+
+
+def in_tracks(music: np.ndarray, sr: int, near: str, split=None, report=lambda text: None) -> list[tuple[str, np.ndarray]] | None:
+    """The finished music of the remix in its tracks, for the Studio: together they are this music again. The remix itself is not made from them: an
+    arrangement made by taking tracks away and looping the kick sounded terrible to the owner (1.1.2027)."""
+    from services import club_arrange as ca
+    from services.library import resample
+    got = (split or six_tracks)(music, sr, near, report)
+    if not got:
+        return None
+    fit = lambda x: np.pad(x, ((0, max(0, len(music) - len(x))), (0, 0)))[: len(music)]  # noqa: E731
+    stems = ca.whole({k: fit(resample(x, got[1], sr) if got[1] != sr else x) for k, x in got[0].items()}, music)
+    stems["other"] = stems["other"] + stems.pop("vocals", 0)             # its singing was taken out before: what sounds like a voice is a synth
+    size = {k: float(np.mean(x ** 2)) for k, x in stems.items()}
+    for k in ("guitar", "piano", "bass", "drums"):                       # 40 dB below the music: an empty track, its rest joins the synths
+        if size[k] < 1e-4 * sum(size.values()):
+            stems["other"] = stems["other"] + stems.pop(k)
+    return [(name, stems[k]) for k, name in TRACKS.items() if k in stems]
+
+
+def finish(music_wav: str, plan: dict, tracker=None, without=None, split=None, report=lambda text: None) -> dict[str, str]:
     """The new music exactly on the grid, and with keep the original vocals on it in place of the model's own singing. The music itself stays as
     the model made it. Writes over `music_wav`. Returns the tracks it is made of (name → file, all from bar 1 and as loud as in the remix), for
     the Studio."""
@@ -581,11 +628,18 @@ def finish(music_wav: str, plan: dict, tracker=None, without=None) -> dict[str, 
     from services.library import resample
     from services.revoice import limit
     beat, bar = 60 / plan["tempo"], 240 / plan["tempo"]
+
+    def write(pieces: list, gain: float) -> dict[str, str]:
+        files = {name: f"{os.path.splitext(music_wav)[0]}_{name.lower().replace(' ', '_')}.flac" for name, _ in pieces}
+        for name, x in pieces:
+            sf.write(files[name], limit(x * gain, sr, 0.98), sr, subtype="PCM_16")
+        return files
     music, sr = sf.read(music_wav, dtype="float32", always_2d=True)
     if music.shape[1] == 1:
         music = np.repeat(music, 2, 1)
     heard = (tracker or beats.track)(music.mean(1), sr)
     if plan["mode"] == "keep":
+        report("taking out what the model sings itself")
         music, sr = (without or without_singing)(music_wav) or (music, sr)
     total = int(round(plan["bars"] * bar * sr))
     where = ca.beat_positions(heard["beats"], beat, plan["seconds"]) if heard else None
@@ -607,8 +661,9 @@ def finish(music_wav: str, plan: dict, tracker=None, without=None) -> dict[str, 
         music = music + drums
     if plan["mode"] == "none":
         music = ca.contrast([music], sr, bar, plan["plan"])[0] if plan.get("contrast") else music
-        sf.write(music_wav, ready(music * min(1.0, ca.loudness_gain(music, sr)), sr), sr, subtype="PCM_16")
-        return {}
+        gain = min(1.0, ca.loudness_gain(music, sr))
+        sf.write(music_wav, ready(music * gain, sr), sr, subtype="PCM_16")
+        return write(in_tracks(music, sr, music_wav, split, report) or [], gain) if plan.get("kit") else {}
     voice, vsr = sf.read(plan["voice"], dtype="float32", always_2d=True)
     dry, fx = ca.vocals(even(resample(voice, vsr, sr) if vsr != sr else voice, sr), sr, bar, plan["plan"])
     level = ca.voice_gain(dry, music, sr) * 10 ** (plan.get("voice_db", 0) / 20)
@@ -618,11 +673,11 @@ def finish(music_wav: str, plan: dict, tracker=None, without=None) -> dict[str, 
         new = ca.contrast([dry, fx, music] + ([drums] if drums is not None else []), sr, bar, plan["plan"])
         dry, fx, music, drums = new[0], new[1], new[2], new[3] if drums is not None else None
     gain = ca.loudness_gain(music + dry + fx, sr)
-    root, tracks = os.path.splitext(music_wav)[0], {}
-    pieces = [("Vocals", dry), ("Vocal effects", fx)] + ([("Drums", drums), ("Music", music - drums)] if drums is not None else [("Music", music)])
-    for name, x in pieces:
-        tracks[name] = f"{root}_{name.lower().replace(' ', '_')}.flac"
-        sf.write(tracks[name], limit(x * gain, sr, 0.98), sr, subtype="PCM_16")
+    rest = music - drums if drums is not None else music                 # the kit of the app stays apart: it is clean already
+    new = in_tracks(rest, sr, music_wav, split, report) or [("Music", rest)]
+    if drums is not None:
+        new = [("Drums", drums + dict(new).get("Drums", 0))] + [(n, x) for n, x in new if n != "Drums"]
+    tracks = write([("Vocals", dry), ("Vocal effects", fx)] + new, gain)
     out, push = (music + dry + fx) * gain, 0.5 + 0.005 * plan.get("power", 60)
     sf.write(music_wav, ready(np.tanh(out * push) / np.tanh(push), sr), sr, subtype="PCM_16")
     return tracks

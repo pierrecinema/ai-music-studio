@@ -68,11 +68,12 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.247: remixes with much more freedom
+### New in 1.0.248: remixes in their tracks
 
-- **Remix:** four steps from *Closer to the song* to *Mega much freedom*, where even the chords are new. The original vocals stay.
-- **Remix:** the bass goes out in breaks and build-ups and comes back with the drop.
-- **Faster long songs** on older graphics cards, with exactly the same result.
+- **Remix:** the new music comes in separate tracks (drums, bass, guitar, piano, synths) next to the vocals, ready to mix in the Studio.
+- **Studio:** mark several tracks with Ctrl+click or Shift+click, then mute, solo, colour, group or delete them together.
+- **Stems:** a much higher waveform that shows the real dynamics of a song; guitar and piano always choose the model that can separate them.
+- Since 1.0.247: **Remix with much more freedom:** four steps from *Closer to the song* to *Mega much freedom*, where even the chords are new. The bass goes out before a drop and comes back with it. Long songs are faster on older graphics cards.
 - Since 1.0.246: **Remix:** choose how close the new music stays to the song: *Closer to the song* or *More freedom*. The original vocals stay in both.
 - Since 1.0.245: **Both voices of a duet:** in the Library under *Change the voice*, choose one voice for the man and one for the woman. Only the singing changes, the song is not made again.
 - Since 1.0.244: **Go on after a crash:** the voice exchange keeps every finished piece. If the PC or the app stops in the middle, *Create* offers **Finish the exchange**. Silent places cost no time any more. (Keeping the pieces and leaving out the silence: AMD graphics cards.)

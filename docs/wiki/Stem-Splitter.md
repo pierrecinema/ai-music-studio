@@ -27,6 +27,8 @@ Drop a file on the page or choose one, or send a song here with the **Stem Split
 | **Quality** | 4 stems | processor / NVIDIA | Demucs |
 | **6 Stems** | adds piano and guitar | processor / NVIDIA | Demucs |
 
+Only **6 Stems** can separate piano and guitar: choosing one of them switches to this model by itself (since 1.0.248).
+
 **Tip for the cleanest vocals:** *Vocals + Instrumental (fastest)* is quick but can leave a little of the beat in the vocal. For a clean vocal take **4 Stems on the graphics card** (tested: no beat left in the vocal) or **Quality**, and use the *Vocals* lane.
 
 **Lead + Backing:** next to the stem buttons, this option splits the *vocals* further into **Lead** (the main voice) and **Backing** (the backing voices). It needs *Fast vocal separation* (a small extra model of about 50 MB is downloaded the first time) and adds some time after the normal split; the two lanes replace the Vocals lane.

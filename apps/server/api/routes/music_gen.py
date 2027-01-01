@@ -816,7 +816,7 @@ def _keep_remix_tracks(made: dict[str, str], title: str, bpm: float, req: "Gener
     """The tracks of a remix go into the library as stems, so that the Studio can open them one by one."""
     try:
         from services import library
-        order = ["Vocals", "Vocal effects", "Drums", "Instruments"]
+        order = ["Vocals", "Vocal effects", "Drums", "Kick", "Percussion", "Bass", "Synths", "Synth pads", "Synth plucks", "Guitar", "Piano", "Music"]
         saved = library.add_stems({k: made[k] for k in sorted(made, key=lambda k: order.index(k) if k in order else 9)}, title, tags=req.tags, bpm=bpm)
         return {"stems": [{"name": s["stem"], "path": s["path"]} for s in saved], "stems_bpm": bpm}
     except Exception as e:  # noqa: BLE001 - the remix itself is there
@@ -1446,7 +1446,7 @@ def _run_ace15_job(job_id: str, req: GenerateMusicRequest) -> None:
                 made: dict[str, str] = {}
                 if plan and plan["mode"] != "sing":
                     _stage(job, "finish", f"{label(i)}arranging the remix")
-                    made = club_remix.finish(wav, plan)
+                    made = club_remix.finish(wav, plan, report=lambda text, i=i: _stage(job, "finish", label(i) + text))
                 _stage(job, "finish", f"{label(i)}saving and converting")
                 if not req.fade_out:
                     _fade_end(wav, ACE15_FADE)

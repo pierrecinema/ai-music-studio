@@ -2797,3 +2797,11 @@ Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit 
 3. Wie lange hat er gedauert? Vorher: 17:10 für 3:30 (78 Sekunden je Schritt).
 4. Nach dem Remix das Log schicken: dort steht die Zeit je Schritt.
 5. „Wie nah am Song“ auf „Viel Freiheit“ stellen (Länge 90 zum Ausprobieren), dann auf „Mega viel Freiheit“: Ist die Musik neu? Liegt der Gesang irgendwo schief?
+
+## 313. Version 1.0.248: Remix in Spuren, mehrere Spuren markieren, Stems
+
+1. „Musik erstellen“ → „Remix“: einen Remix mit „Original behalten“ machen. In den Takes auf „→ Studio“: Kommen Gesang, Gesangs-Effekte, Schlagzeug, Bass und Synths (und je nach Song Gitarre und Klavier) als eigene Spuren?
+2. Klingen alle Spuren zusammen wie der Remix?
+3. Im Studio: eine Spur anklicken, dann mit gedrückter Strg-Taste zwei weitere. Bleiben alle drei markiert? M drücken: Sind alle drei stumm? Rechtsklick → „3 Spuren löschen“, danach Strg+Z.
+4. „Stems“: einen gut gemasterten Song öffnen. Ist die Wellenform hoch genug und sieht man laute und leise Stellen?
+5. „Ausgewogen“ wählen und „Gitarre“ anklicken: Springt das Modell auf „6 Stems“? Kommen am Schluss sechs Spuren?

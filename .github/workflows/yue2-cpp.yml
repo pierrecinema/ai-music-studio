@@ -1,0 +1,107 @@
+name: Build yue2.cpp (YuE2 engine for remixes)
+
+# Builds the Windows program that runs the music model "YuE2" on any graphics card (Vulkan) or the processor, from
+# the upstream source (https://github.com/ServeurpersoCom/yue2.cpp, MIT) at a fixed commit, and attaches it to a
+# pre-release of this repository: the app downloads it from there. It is run by hand, only when the commit below changes.
+# It is not the "latest" release, so the app's own update check never sees it. The model itself (CC BY-NC 4.0) is not part of it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Commit of ServeurpersoCom/yue2.cpp to build'
+        required: false
+        default: '6958f1ed508d9742451ae5e8a9ae75387ab5a8d5'
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  BUILD: 1          # count up when the recipe changes at the same commit
+
+jobs:
+  build-windows:
+    name: "yue2.cpp (Windows x64, Vulkan and CPU)"
+    runs-on: windows-latest
+    steps:
+      - name: Get the source
+        shell: bash
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          git clone -c core.autocrlf=false https://github.com/ServeurpersoCom/yue2.cpp src
+          cd src
+          git checkout "$REF"
+          git submodule update --init --recursive
+          echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Install Vulkan SDK
+        uses: humbletim/install-vulkan-sdk@v1.2
+        with:
+          version: 1.4.309.0
+          cache: true
+
+      - name: SPIRV-Headers (the Vulkan part of ggml needs its CMake package)
+        shell: pwsh
+        run: |
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install spirv-headers --triplet x64-windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "SPIRV_PREFIX=$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Configure and build
+        shell: pwsh
+        working-directory: src
+        run: |
+          cmake -S . -B build-msvc `
+            -DGGML_CPU_ALL_VARIANTS=ON `
+            -DGGML_VULKAN=ON `
+            -DGGML_BACKEND_DL=ON `
+            "-DCMAKE_PREFIX_PATH=$env:SPIRV_PREFIX" `
+            --log-level=ERROR
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-msvc --config Release -j $env:NUMBER_OF_PROCESSORS -- /v:minimal /consoleloggerparameters:ErrorsOnly
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Package
+        shell: pwsh
+        working-directory: src
+        run: |
+          New-Item -ItemType Directory -Path ../dist | Out-Null
+          Copy-Item "build-msvc\Release\yue-server.exe" ../dist/
+          Copy-Item "build-msvc\Release\*.dll" ../dist/ -ErrorAction SilentlyContinue
+          Copy-Item LICENSE ../dist/LICENSE-yue2.cpp.txt
+          if (Test-Path ggml/LICENSE) { Copy-Item ggml/LICENSE ../dist/LICENSE-ggml.txt }
+          "$env:BUILD" | Set-Content -NoNewline ../dist/build.txt
+          "yue2.cpp, commit $env:SHA, built from https://github.com/ServeurpersoCom/yue2.cpp (MIT)." | Set-Content ../dist/SOURCE.txt
+          Get-ChildItem ../dist | Select-Object Name, Length
+          # the parts for the graphics card and the processor are files of their own: without them nothing could be computed
+          foreach ($f in "ggml-vulkan.dll", "ggml-cpu-sandybridge.dll", "ggml-cpu-haswell.dll") { if (-not (Test-Path "../dist/$f")) { Write-Error "$f is missing"; exit 1 } }
+
+      - name: Smoke test (the program starts, finds its libraries and looks for models)
+        shell: pwsh
+        run: |
+          # without models the program ends at once and names the file it cannot open: that proves that the
+          # program and its DLLs load; a missing DLL or a crash would end without it
+          $p = Start-Process -FilePath "dist\yue-server.exe" -ArgumentList "--model","missing.gguf","--vae","missing.gguf","--port","18085" -WorkingDirectory "dist" -PassThru -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          $p | Wait-Process -Timeout 60 -ErrorAction SilentlyContinue
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+          $text = (Get-Content out.txt, err.txt -ErrorAction SilentlyContinue) -join "`n"
+          Write-Host $text
+          if ($text -notmatch "missing.gguf") { Write-Error "yue-server did not start as expected"; exit 1 }
+
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path dist\* -DestinationPath yue2-windows-x64.zip
+
+      - name: Attach to a pre-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="yue2-cpp-${SHA:0:8}-$BUILD"
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
+              --title "yue2.cpp ${SHA:0:8} build $BUILD (engine program for YuE2)" \
+              --notes "Windows build of yue2.cpp (commit $SHA, MIT) for AI Music Studio: Settings → AI Engines downloads it from here. Not an app version."
+          gh release upload "$tag" yue2-windows-x64.zip --repo "$GITHUB_REPOSITORY" --clobber

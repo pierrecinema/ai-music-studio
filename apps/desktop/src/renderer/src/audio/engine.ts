@@ -726,6 +726,17 @@ export function setRecordingClip(id: string | null): void {
 // an insert in the signature: without the plugin's state and without the amount of the effect, which applyMix sets live
 const fxSig = (f: InsertFx): unknown => ({ ...f, wet: undefined, ...(f.vst ? { vst: { ...f.vst, state: undefined } } : {}) })
 
+// written down once per state of the clips: a fader or a knob that is moved does not change them, and a song has thousands of notes
+const clipsWritten = new WeakMap<object, string>()
+function clipsSignature(clips: Project['tracks'][number]['clips']): string {
+  const known = recordingClips.size ? undefined : clipsWritten.get(clips)
+  if (known !== undefined) return known
+  const text = JSON.stringify(clips.filter((c) => !recordingClips.has(c.id)).map((c) => [c.id, c.startTime, c.duration, c.offset ?? 0, c.audioFile ?? '', c.gain ?? 1, c.warpBpm ?? 0, c.fadeIn ?? 0, c.fadeOut ?? 0,
+    c.warpMarkers ?? [], (c.notes ?? []).map((n) => `${n.pitch}/${n.startTime}/${n.duration}/${n.velocity}`).join(';')]))
+  if (!recordingClips.size) clipsWritten.set(clips, text)
+  return text
+}
+
 function structureSignature(p: Project): string {
   return JSON.stringify([
     p.bpm, p.tempoMap ?? [], p.returns?.map((r) => [r.id, r.effect, r.decay, r.delayBeats, r.feedback]) ?? [],
@@ -735,8 +746,7 @@ function structureSignature(p: Project): string {
       t.id, t.type, t.name, t.parentId ?? '', Object.entries(t.automation ?? {}).filter(([k]) => k.startsWith('fx:')),
       (p.returns ?? []).filter((r) => (t.sends?.[r.id] ?? 0) > 0 || hasAutomation(t, `send:${r.id}`)).map((r) => r.id), (t.fx ?? []).map(fxSig),
       t.instrument ? [t.instrument.id, t.instrument.on] : 0,
-      t.clips.filter((c) => !recordingClips.has(c.id)).map((c) => [c.id, c.startTime, c.duration, c.offset ?? 0, c.audioFile ?? '', c.gain ?? 1, c.warpBpm ?? 0, c.fadeIn ?? 0, c.fadeOut ?? 0,
-        c.warpMarkers ?? [], (c.notes ?? []).map((n) => `${n.pitch}/${n.startTime}/${n.duration}/${n.velocity}`).join(';')])
+      clipsSignature(t.clips)
     ])
   ])
 }

@@ -196,6 +196,8 @@ Next to *Loops*: this page makes a **club version** (or any other version) of a 
 5. **Your own prompt** (optional): more words for the music, for example *with saxophone, dark, a warm bass*. English words work best.
 6. **Make remix.** The result appears in the takes list with the buttons for the [[Studio]], [[Mastering]] and the Library.
 
+**Breaks and drops** (since 1.0.247): in every break and build-up the bass goes out and comes back with the drop, and the first half of the intro has less bass, so that a DJ can mix it in. Hip hop, lo-fi, disco, synthwave and amapiano stay even.
+
 **How close to the song** (since 1.0.246): with **Closer to the song** the new music follows the melody and the chords of the song. With **More freedom** it goes its own way more and sounds less like the original; the vocals may then fit a little less. Tip: make both with the same seed and compare.
 
 **On the beat:** the app follows every beat of the song (model "Beat This!", 83 MB, downloaded with the first remix) and puts it exactly on the beat of the remix, also when the song gets a little faster or slower.

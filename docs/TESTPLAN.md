@@ -2789,3 +2789,10 @@ Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit 
 2. Bei „Wie nah am Song“ auf „Näher am Song“ lassen und den Remix machen.
 3. Auf „Mehr Freiheit“ stellen, alles andere gleich lassen, und noch einen machen.
 4. Klingt der zweite eigenständiger? Passt der Gesang bei beiden zur Musik?
+
+## 312. Version 1.0.247: Remix mit mehr Aufbau, lange Songs schneller
+
+1. Nach dem Update einen Song oder Remix starten: beim ersten Mal wird das Engine-Programm einmal neu geladen.
+2. Remix wie in 311 (gleicher Song, „Tech House“, Seed „Fest“ 777, gleiche Länge): Ist der Bass in den Breaks und Build-ups weg und im Drop voll da?
+3. Wie lange hat er gedauert? Vorher: 17:10 für 3:30 (78 Sekunden je Schritt).
+4. Nach dem Remix das Log schicken: dort steht die Zeit je Schritt.

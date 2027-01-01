@@ -258,3 +258,27 @@ def test_a_faint_kick_is_taken_out_before_the_kick_of_the_app_joins():
     own = club_drums.render("house", 126.0, [True] * 8, sr, "Kick")[0]
     strike = lambda x: np.sqrt(np.mean([np.mean(club_drums._band(x.mean(1), sr, 35, 400)[int(k * beat * sr):int((k * beat + 0.05) * sr)] ** 2) for k in range(1, 30)]))  # noqa: E731
     assert strike(cr.without_kick(own, sr)) < 0.3 * strike(own)
+
+
+def test_the_bass_goes_out_before_the_drop_and_comes_back_with_it():
+    from services import club_arrange as ca
+    sr, tempo = 22050, 120.0
+    bar, parts, at = 240 / tempo, [], 0
+    for part, bars in (("intro", 4), ("verse", 4), ("build", 4), ("drop", 4), ("break", 4), ("build", 4), ("drop", 4)):
+        parts.append({"part": part, "at": at, "bars": bars, "song": [0]})
+        at += bars
+    t = np.arange(int(at * bar * sr)) / sr
+    bass, high = (np.repeat((0.3 * np.sin(2 * np.pi * f * t))[:, None], 2, 1).astype(np.float32) for f in (55, 2000))
+    low, top = ca.contrast([bass, high], sr, bar, parts)
+    level = lambda x, b: float(np.sqrt(np.mean(x[int((b + 0.1) * bar * sr):int((b + 0.6) * bar * sr)] ** 2)) / (0.3 / np.sqrt(2)))  # noqa: E731
+    assert level(low, 1) < 0.15 and level(low, 3) == pytest.approx(1, abs=0.02)            # the second half of the intro has its bass
+    assert max(level(low, b) for b in (8, 11, 16, 19, 20, 23)) < 0.15                     # build-ups and the break
+    assert all(level(x, b) == pytest.approx(1, abs=0.02) for x in (low, top) for b in (12, 15, 24, 27))      # the drops stay as they are
+    assert level(top, 17) == pytest.approx(0.79, abs=0.03)                                # what is above the bass plays on in the break
+    assert np.abs(top[int(11.8 * bar * sr):int(11.98 * bar * sr)]).max() < 0.09            # nearly silent just before the drop
+    both = ca.contrast([bass + high], sr, bar, parts)[0]
+    assert np.allclose(both, low + top, atol=1e-4)                                         # the tracks for the Studio still add up
+
+
+def test_only_styles_with_a_drop_get_the_contrast():
+    assert [cr.is_calm(s) for s in ("tech house, dark", "lofi hip hop", "disco", "hard techno")] == [False, True, True, False]

@@ -385,6 +385,36 @@ def make_room(music: np.ndarray, voice: np.ndarray, sr: int) -> np.ndarray:
     return music - middle * (0.22 * env)
 
 
+def contrast(pieces: list[np.ndarray], sr: int, bar: float, plan: list[dict]) -> list[np.ndarray]:
+    """The parts of the track told apart: the bass goes out in every break and build-up and is back with the drop, just before the drop it
+    is nearly silent for a moment, and the first half of the intro has no bass (room to mix it in). The music model plays nearly everything
+    at full power: in the owner's remixes of 1.1.2027 the intro was only 1.5 dB softer than the drop. With this he found his own much better.
+    Every piece gets the same, so that they still add up to the remix."""
+    from scipy.signal import butter, sosfiltfilt
+    total = max(len(x) for x in pieces)
+    some, more, gain = (np.zeros(total, np.float32), np.zeros(total, np.float32), np.ones(total, np.float32))
+    for s in plan:
+        a, b = int(s["at"] * bar * sr), min(total, int((s["at"] + s["bars"]) * bar * sr))
+        t = np.linspace(0, 1, max(0, b - a), dtype=np.float32)
+        if s["part"] == "intro":
+            some[a:a + len(t) // 2] = 1
+        elif s["part"] == "verse":
+            gain[a:b] = 10 ** (-1.5 / 20)
+        elif s["part"] == "break":
+            some[a:b], gain[a:b] = 1, 10 ** (-2 / 20)
+        elif s["part"] == "build":
+            some[a:b], more[a:b], gain[a:b] = 1 - t, t, 10 ** ((2 * t - 2) / 20)
+            gain[max(a, b - int(bar / 4 * sr)):b] *= 0.25
+    k = max(1, int(0.01 * sr))                                              # no clicks: every change takes 10 ms
+    some, more, gain = (np.convolve(np.pad(x, k, mode="edge"), np.ones(k, np.float32) / k, "same")[k:-k][:, None] for x in (some, more, gain))
+    out = []
+    for x in pieces:
+        low, lower = (sosfiltfilt(butter(2, f, "high", fs=sr, output="sos"), x, axis=0).astype(np.float32) for f in (160, 450))
+        n = len(x)
+        out.append((x * (1 - some[:n] - more[:n]) + low * some[:n] + lower * more[:n]) * gain[:n])
+    return out
+
+
 def loudness_gain(x: np.ndarray, sr: int, target: float = 0.25) -> float:
     """brings the loud parts to a club level that still leaves room for the kick"""
     return target / float(np.sqrt(np.percentile(_power(_as_heard(x, sr), sr), 90)))

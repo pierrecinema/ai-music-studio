@@ -53,6 +53,9 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
     - **Built in 1.0.246:** *How close to the song* (`remix_free`, cover strength 0.5 or 0.25). Owner on both samples (tech house, XL Turbo, no LoRA): "much better than what we had". The notes of the freer one agree less with the song in the drop (0.22 against 0.37).
     - **Owner, 1.1.2027:** functions with a non-commercial licence may be in the free app and are left out of a possible paid version.
     - Owner's idea: a remix into **every genre**, also those without a drop (rock, reggae, jazz): the song keeps its form, only the band behind the vocals changes.
+29. **Remix, owner's feedback on 1.0.246 (1.1.2027):** "closer" sounds really good, "more freedom" nearly the same (their notes agree to 87 % bar by bar). He wants two more steps, **much freedom** and **mega much freedom**: in work as samples (only the chords of the song as the source; new chords chosen to fit the vocals; ACE Music Flash from the score). Only what he likes goes in. A remix of 3:30 took 17:10 on his card: 624 s of it the music model (78 s per step, 0.73 GB did not fit on the card), about 5 minutes before and after the engine.
+    - **Built in 1.0.247:** `club_arrange.contrast` (bass out in breaks and build-ups), engine build 5 (`dit_attn_window_f32`: the layers with a sliding window compute only 512 instead of all keys; `DIT_WINDOW=0` switches it off; same samples bit for bit on the processor).
+    - To look at: the 5 minutes around the engine.
 
 ## Settings tutorial: content (owner, 28.12.2026)
 

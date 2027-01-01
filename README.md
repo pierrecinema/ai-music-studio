@@ -68,9 +68,11 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.246: remixes with more freedom
+### New in 1.0.247: remixes with drops that hit
 
-- **Remix:** choose how close the new music stays to the song: *Closer to the song* or *More freedom*. The original vocals stay in both.
+- **Remix:** the bass goes out in breaks and build-ups and comes back with the drop.
+- **Faster long songs** on older graphics cards, with exactly the same result.
+- Since 1.0.246: **Remix:** choose how close the new music stays to the song: *Closer to the song* or *More freedom*. The original vocals stay in both.
 - Since 1.0.245: **Both voices of a duet:** in the Library under *Change the voice*, choose one voice for the man and one for the woman. Only the singing changes, the song is not made again.
 - Since 1.0.244: **Go on after a crash:** the voice exchange keeps every finished piece. If the PC or the app stops in the middle, *Create* offers **Finish the exchange**. Silent places cost no time any more. (Keeping the pieces and leaving out the silence: AMD graphics cards.)
 - Since 1.0.243: **Score first (ACE Music v1 Flash):** the model writes melody and chords, you edit them in the Studio, and it makes the song from your notes. The score can also be printed as sheet music or saved as MIDI. Needs an NVIDIA card with 8 GB and the free ACE Music app.

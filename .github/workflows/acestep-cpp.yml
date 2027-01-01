@@ -18,7 +18,7 @@ permissions:
   contents: write
 
 env:
-  BUILD: 4          # count up with every change of changes.patch, together with ACECPP_BUILD (acecpp-files.ts)
+  BUILD: 5          # count up with every change of changes.patch, together with ACECPP_BUILD (acecpp-files.ts)
 
 jobs:
   build-windows:

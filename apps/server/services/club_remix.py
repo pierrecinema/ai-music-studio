@@ -52,6 +52,10 @@ STYLES = {
 CALM = ("lofi hip hop", "hip hop", "synthwave", "disco", "amapiano")       # styles without a big drop
 
 
+def is_calm(caption: str) -> bool:
+    return any(re.search(r"\b" + n + r"\b", caption, re.I) for n in CALM)
+
+
 def style_text(prompt: str) -> str:
     """The user's words with the first style named in them written out."""
     names = sorted(STYLES, key=len, reverse=True)
@@ -125,7 +129,7 @@ def club_caption(caption: str, power: int = 60, sung: bool = False) -> str:
     remix he called better than everything before (28.12.2026). What the kick, the bass and the drums are like stands in STYLES, for every
     style its own. power: 0 relaxed .. 100 peak time. sung: the original vocals are in what the model hears"""
     said = [t for t in (x.strip() for x in caption.split(",")) if t and t.lower() != "instrumental"]
-    calm = any(re.search(r"\b" + n + r"\b", caption, re.I) for n in CALM)
+    calm = is_calm(caption)
     feel = ["laid-back club track"] if power <= 40 else ["high energy", "peak time club track"] if power >= 75 else ["club track"] if calm else ["peak time club track"]
     build = [] if calm else ["long build-up and heavy drop"]
     return ", ".join(said + feel + build + ["modern polished club mix", "short repeated vocal hook" if sung else "instrumental"])
@@ -435,7 +439,7 @@ def prepare(path: str, mode: str, bpm: float | None, seconds: float | None, out_
         sf.write(files[-1], voice * min(1.0, 0.98 / peak), sr, subtype="PCM_24")
     return {**made, "heard": out_wav, "voice": files[-1] if mode == "keep" else None,
             "song": files[0], "kit": kit, "pump": len(club_drums.KITS[kit]["kick"]) == 4, "files": files, "seconds": want * bar, "key": key,
-            "plan": plan, "parts": parts, "tuned": round(up, 1), "power": power, "lyrics": ca.words(plan)}
+            "plan": plan, "parts": parts, "tuned": round(up, 1), "power": power, "contrast": not is_calm(style), "lyrics": ca.words(plan)}
 
 
 def even(voice: np.ndarray, sr: int) -> np.ndarray:
@@ -582,6 +586,7 @@ def finish(music_wav: str, plan: dict, tracker=None, without=None) -> dict[str, 
             music = club_drums.duck(top, sr, hits, 0.5) + club_drums.duck(music - top, sr, hits, 0.92, 0.3)
         music = music + drums
     if plan["mode"] == "none":
+        music = ca.contrast([music], sr, bar, plan["plan"])[0] if plan.get("contrast") else music
         sf.write(music_wav, ready(music * min(1.0, ca.loudness_gain(music, sr)), sr), sr, subtype="PCM_16")
         return {}
     voice, vsr = sf.read(plan["voice"], dtype="float32", always_2d=True)
@@ -589,6 +594,9 @@ def finish(music_wav: str, plan: dict, tracker=None, without=None) -> dict[str, 
     level = ca.voice_gain(dry, music, sr) * 10 ** (plan.get("voice_db", 0) / 20)
     dry, fx = dry * level, fx * level
     music = ca.make_room(music, dry, sr)
+    if plan.get("contrast"):
+        new = ca.contrast([dry, fx, music] + ([drums] if drums is not None else []), sr, bar, plan["plan"])
+        dry, fx, music, drums = new[0], new[1], new[2], new[3] if drums is not None else None
     gain = ca.loudness_gain(music + dry + fx, sr)
     root, tracks = os.path.splitext(music_wav)[0], {}
     pieces = [("Vocals", dry), ("Vocal effects", fx)] + ([("Drums", drums), ("Music", music - drums)] if drums is not None else [("Music", music)])

@@ -9,6 +9,7 @@ import { isPlaying, pause, play, stop, stopByChoice } from '../audio/engine'
 import { startAnyRecording } from '../audio/midiRecord'
 import { tr } from '../i18n/tr'
 import { mapAutomationLane } from '../midi/hardware'
+import { learnMarked } from '../components/common/MidiLearn'
 import { masterPlayer } from '../audio/master/player'
 import { newProject, openProject, saveProject, saveProjectAs } from '../project/io'
 import { narrowerGrid, nudgeStep, snapStep, tripletToggle, widerGrid } from '../edit/grid'
@@ -152,7 +153,7 @@ const HANDLERS: Record<string, () => void> = {
   'clip.crossfade': () => { const m = crossfade(); if (m) window.alert(m) },
   'track.group': () => groupSelectedTracks(),
   'track.automation': () => toggleAutomationLane(),
-  'midi.map': () => mapAutomationLane(),
+  'midi.map': () => { if (!learnMarked()) mapAutomationLane() },
 
   'edit.undo': () => void undo(),
   'edit.redo': () => void redo(),

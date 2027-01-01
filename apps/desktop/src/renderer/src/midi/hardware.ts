@@ -11,13 +11,16 @@ import { noteOff, noteOn, startAnyRecording } from '../audio/midiRecord'
 import { jumpMarker, toggleAutomationLane, toggleLoop } from '../components/timeline/studioOps'
 import { vstParams, vstSetParam, type VstParam } from '../audio/vst/host'
 import { liveSampleRate } from '../audio/engine'
-import { INSERT_PARAMS, fromUnit } from '../audio/fx'
+import { INSERT_PARAMS, amountOf, fromUnit, toUnit, withAmount } from '../audio/fx'
+import { valueAt } from '../audio/automation'
+import { isTouched } from '../audio/autoWrite'
 import { keyOf, specialKey, profileFor, type Mapping, type Target } from './devices'
 import { newestOnly, oncePerPicture } from '../lib/newestOnly'
+import { readKnob, speedUp, stepsOf, unseen, type Rel, type Seen } from './relative'
 import { launchpadAttach, launchpadMessage } from './launchpad'
-import type { InsertFx, Track } from '../types'
+import type { AutoParam, InsertFx, Track } from '../types'
 
-export interface DeviceSettings { notes: boolean; control: boolean; mappings?: Mapping[] }   // no mappings: the profile's
+export interface DeviceSettings { notes: boolean; control: boolean; mappings?: Mapping[]; rel?: Record<string, Rel> }   // no mappings: the profile's; rel: its endless knobs
 export interface Port { id: string; name: string; type: 'input' | 'output'; manufacturer: string; state: string }
 
 interface MidiHwState {
@@ -25,6 +28,7 @@ interface MidiHwState {
   ports: Port[]                       // not saved: what is connected now
   learning: { device: string; target: Target } | null
   last: { device: string; key: string; value: number } | null   // the last control message (shown in Settings)
+  learned: string | null              // the control that was linked last (for a moment, to say so)
   available: boolean
   octave: number                      // keyboard transposition in octaves (-4..4), for small keyboards
   setOctave: (n: number) => void
@@ -40,6 +44,7 @@ export const useMidiHw = create<MidiHwState>()(
       ports: [] as Port[],
       learning: null,
       last: null,
+      learned: null,
       available: true,
       octave: 0,
       setOctave: (n: number): void => set({ octave: Math.max(-4, Math.min(4, Math.round(n))) }),
@@ -90,23 +95,110 @@ async function turnPlugin(slot: number, v: number): Promise<void> {
   useProjectStore.getState().updateTrack(t.id, { fx: (t.fx ?? []).map((f) => (f.id === fx.id ? { ...f, p: { ...f.p, [d.key]: value } } : f)) })
 }
 
+/** the track a linked control belongs to; the master of the Studio counts as one (only its effects) */
+const MASTER = '__master__'                                  // MASTER_TRACK_ID of the Studio
+function holder(trackId: string): { track?: Track; fx: InsertFx[]; put: (fx: InsertFx[]) => void } | null {
+  const pst = useProjectStore.getState()
+  if (trackId === MASTER) return { fx: pst.project.masterFx ?? [], put: (masterFx) => pst.updateProject({ masterFx }) }
+  const t = pst.project.tracks.find((x) => x.id === trackId)
+  return t ? { track: t, fx: t.fx ?? [], put: (fx) => pst.updateTrack(t.id, { fx }) } : null
+}
+
 /** sets one automation parameter of a track live: volume, pan, a send, or an effect / plugin setting (value 0..1) */
 function setParam(trackId: string, key: string, v: number): void {
   const pst = useProjectStore.getState()
-  const t = pst.project.tracks.find((x) => x.id === trackId)
-  if (!t) return
-  if (key === 'volume') { pst.updateTrack(t.id, { volume: v }); return }
-  if (key === 'pan') { pst.updateTrack(t.id, { pan: Math.abs(v * 2 - 1) < 0.02 ? 0 : v * 2 - 1 }); return }
-  if (key.startsWith('send:')) { pst.updateTrack(t.id, { sends: { ...(t.sends ?? {}), [key.slice(5)]: v } }); return }
+  const h = holder(trackId)
+  const t = h?.track
+  if (!h) return
+  if (!t && !key.startsWith('fx:')) return
+  if (t && key === 'volume') { pst.updateTrack(t.id, { volume: v }); return }
+  if (t && key === 'pan') { pst.updateTrack(t.id, { pan: Math.abs(v * 2 - 1) < 0.02 ? 0 : v * 2 - 1 }); return }
+  if (t && key.startsWith('send:')) { pst.updateTrack(t.id, { sends: { ...(t.sends ?? {}), [key.slice(5)]: v } }); return }
   const m = /^fx:([^:]+):(.+)$/.exec(key)
   if (!m) return
-  const fx = [...(t.fx ?? []), ...(t.instrument ? [t.instrument] : [])].find((f) => f.id === m[1])
+  const fx = [...h.fx, ...(t?.instrument ? [t.instrument] : [])].find((f) => f.id === m[1])
   if (!fx) return
+  const change = (patch: Partial<InsertFx>): void => h.put(h.fx.map((f) => (f.id === fx.id ? { ...f, ...patch } : f)))
+  if (m[2] === WET) { change(withAmount(fx, v)); return }
   if (fx.type === 'vst') { void sendToPlugin(fx, Number(m[2]), v); return }
   const d = INSERT_PARAMS[fx.type]?.find((x) => x.key === m[2])
   if (!d) return
   const value = Math.round(fromUnit(fx.type, m[2], v) / d.step) * d.step
-  pst.updateTrack(t.id, { fx: (t.fx ?? []).map((f) => (f.id === fx.id ? { ...f, p: { ...f.p, [d.key]: value } } : f)) })
+  change({ p: { ...fx.p, [d.key]: value } })
+}
+
+/** where a target stands now, 0..1 (an automated value: where its curve is); null: only the plugin knows */
+function valueOf(target: Target): number | null {
+  const pst = useProjectStore.getState()
+  const audio = useAudioStore.getState()
+  if (target.kind === 'master') return audio.masterVolume
+  if (target.kind === 'bpm') return (pst.project.bpm - 60) / 140
+  const param = (trackId: string, key: string): number | null => {
+    const h = holder(trackId)
+    const t = h?.track
+    if (!h) return null
+    const heard = (own: number): number => {
+      const lane = t?.automation?.[key as AutoParam]
+      return lane?.length && audio.isPlaying && !isTouched(trackId, key) ? valueAt(lane, audio.currentBeat, own) : own
+    }
+    if (t && key === 'volume') return heard(t.volume)
+    if (t && key === 'pan') return (heard(t.pan ?? 0) + 1) / 2
+    if (t && key.startsWith('send:')) return heard(t.sends?.[key.slice(5)] ?? 0)
+    const m = /^fx:([^:]+):(.+)$/.exec(key)
+    const fx = m && h.fx.find((f) => f.id === m[1])
+    if (!m || !fx) return null
+    if (m[2] === WET) return amountOf(fx)
+    const d = fx.type === 'vst' ? undefined : INSERT_PARAMS[fx.type]?.find((x) => x.key === m[2])
+    return d ? heard(Math.max(0, Math.min(1, toUnit(fx.type, d.key, fx.p[d.key] ?? d.def)))) : null
+  }
+  if (target.kind === 'param') return param(target.trackId, target.key)
+  const t = selectedTrack()
+  if (!t) return null
+  if (target.kind === 'selected') {
+    if (target.what === 'volume' || target.what === 'pan') return param(t.id, target.what)
+    const r = pst.project.returns?.[0]
+    return target.what === 'send' && r ? param(t.id, `send:${r.id}`) : null
+  }
+  if (target.kind === 'plugin') {
+    const fx = pluginOf(t)
+    const d = fx && fx.type !== 'vst' ? INSERT_PARAMS[fx.type]?.[target.slot] : undefined
+    return fx && d ? ((fx.p[d.key] ?? d.def) - d.min) / (d.max - d.min) : null
+  }
+  return null
+}
+
+/** the same for the knob of a plugin: it has to be asked */
+async function askPlugin(target: Target): Promise<number> {
+  try {
+    const t = target.kind === 'param' ? holder(target.trackId)?.track : selectedTrack()
+    const id = target.kind === 'param' ? /^fx:([^:]+):(\d+)$/.exec(target.key) : null
+    const fx = target.kind === 'param' ? [...(holder(target.trackId)?.fx ?? []), ...(t?.instrument ? [t.instrument] : [])].find((f) => f.id === id?.[1]) : t && pluginOf(t)
+    if (!fx || fx.type !== 'vst') return 0.5
+    const list = await vstParams(fx, liveSampleRate())
+    const p = target.kind === 'plugin' ? list.filter((x) => !/bypass/i.test(x.name))[target.slot] : list.find((x) => x.i === Number(id?.[2]))
+    return p?.value ?? 0.5
+  } catch { return 0.5 }
+}
+
+/** the amount of an effect (dry / wet), a control of every effect */
+export const WET = 'wet'
+
+const sameTarget = (a: Target, b: Target): boolean => JSON.stringify(a) === JSON.stringify(b)
+
+/** the control that is linked to a target, on any device: what it is called there */
+export function linkOf(target: Target): { device: string; key: string } | null {
+  for (const device of Object.keys(useMidiHw.getState().devices)) {
+    const m = mappingsOf(device).find((x) => sameTarget(x.target, target))
+    if (m) return { device, key: m.key }
+  }
+  return null
+}
+export function unlink(target: Target): void {
+  const st = useMidiHw.getState()
+  for (const device of Object.keys(st.devices)) {
+    const list = mappingsOf(device)
+    if (list.some((m) => sameTarget(m.target, target))) st.set(device, { mappings: list.filter((m) => !sameTarget(m.target, target)) })
+  }
 }
 
 /** Ctrl+M: the next knob or fader moved on any MIDI device controls the open automation lane of the selected track */
@@ -170,6 +262,55 @@ const turn = oncePerPicture((go) => { if (document.hidden) window.setTimeout(go,
 const isKnob = (t: Target): boolean => t.kind === 'plugin' || t.kind === 'param' || t.kind === 'master' || t.kind === 'bpm' ||
   (t.kind === 'selected' && (t.what === 'volume' || t.what === 'pan' || t.what === 'send'))
 
+// ── endless knobs ─────────────────────────────────────────────────────────────
+
+const seen = new Map<string, Seen>()
+interface Spot { target: string; pos: number; was: number | null; waits: boolean; at: number; ready: boolean }
+const spots = new Map<string, Spot>()
+const unit = (v: number): number => Math.max(0, Math.min(1, v))
+
+/** an endless knob was turned by `steps`: on from where the value stands now (and finer than the setting can show, so slow turning adds up) */
+function turnBy(id: string, target: Target, steps: number): void {
+  const now = Date.now()
+  const key = JSON.stringify(target)
+  let s = spots.get(id)
+  const fresh = !s || s.target !== key
+  if (!s || fresh) { s = { target: key, pos: 0, was: null, waits: false, at: 0, ready: true }; spots.set(id, s) }
+  const spot = s
+  const gap = now - spot.at
+  const cur = valueOf(target)
+  if (cur !== null) { if (!spot.waits && (spot.was === null || Math.abs(cur - spot.was) > 1e-6)) spot.pos = cur }
+  else if (fresh || gap > 1500) {                            // a plugin: what is turned until it answers is added to its answer
+    spot.ready = false; spot.pos = 0
+    void askPlugin(target).then((v) => { spot.pos = unit(v + spot.pos); spot.ready = true; runTarget(target, spot.pos, false) })
+  }
+  spot.at = now
+  const by = (steps * speedUp(gap)) / 127
+  if (!spot.ready) { spot.pos += by; return }
+  spot.pos = unit(spot.pos + by)
+  spot.waits = true
+  turn(id, () => { spot.waits = false; runTarget(target, spot.pos, false); spot.was = valueOf(target) })
+}
+
+/** a knob or fader that sends numbers: its position, or the steps of an endless one */
+function turned(name: string, key: string, target: Target, v: number): void {
+  const id = `${name}:${key}`
+  const st = useMidiHw.getState()
+  const known = settingsOf(name).rel?.[key] ?? null
+  let s = seen.get(id)
+  if (!s) { s = unseen(); seen.set(id, s) }
+  const before = s.last
+  const { kind, wait } = readKnob(s, v, known)
+  if (kind !== known) {
+    const rel = { ...(settingsOf(name).rel ?? {}) }
+    if (kind) rel[key] = kind; else delete rel[key]
+    st.set(name, { rel })
+  }
+  if (wait) return
+  if (kind) turnBy(id, target, stepsOf(kind, v) + (kind !== known && before !== null ? stepsOf(kind, before) : 0))
+  else turn(id, () => runTarget(target, v / 127, v > 63))
+}
+
 /** one message from a device (exported for tests) */
 export function onMessage(name: string, data: Uint8Array): void {
   const [status, d1 = 0, d2 = 0] = Array.from(data)
@@ -196,7 +337,8 @@ export function onMessage(name: string, data: Uint8Array): void {
   if (st.learning && (st.learning.device === name || st.learning.device === '*') && key && (kind === 0xb0 || isOn)) {
     const list = mappingsOf(name).filter((m) => m.key !== key && JSON.stringify(m.target) !== JSON.stringify(st.learning!.target))
     st.set(name, { mappings: [...list, { key, target: st.learning.target }] })
-    useMidiHw.setState({ learning: null })
+    useMidiHw.setState({ learning: null, learned: key })
+    if (kind === 0xb0) { const s = seen.get(`${name}:${key}`) ?? unseen(); seen.set(`${name}:${key}`, s); readKnob(s, d2, settingsOf(name).rel?.[key]) }
     return
   }
   const cfg = settingsOf(name)
@@ -205,7 +347,7 @@ export function onMessage(name: string, data: Uint8Array): void {
   if (cfg.control && key) {
     const m = mappingsOf(name).find((x) => x.key === key)
     if (m) {
-      if (kind === 0xb0 && isKnob(m.target)) turn(`${name}:${key}`, () => runTarget(m.target, d2 / 127, d2 > 63))
+      if (kind === 0xb0 && isKnob(m.target)) turned(name, key, m.target, d2)
       else if (kind === 0xb0) runTarget(m.target, d2 / 127, d2 > 63)
       else if (isOn) runTarget(m.target, d2 / 127, true)
       return                                              // a mapped pad does not also play a note

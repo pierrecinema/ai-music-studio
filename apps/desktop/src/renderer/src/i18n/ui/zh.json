@@ -3136,5 +3136,15 @@
  "This model cannot sing the song anew. Choose “Keep the original” or “No vocals”.": "此模型无法重新演唱这首歌。请选择“保留原声”或“无人声”。",
  "ACE Music v1 Flash (AMD / Intel / NVIDIA graphics cards, Vulkan, test)": "ACE Music v1 Flash(AMD / Intel / NVIDIA 显卡,Vulkan,测试)",
  "Another music model for songs with vocals and for remixes, for graphics cards of any make from 4 GB. Adds \"ACE Music v1 Flash\" to the models in Create.": "另一个音乐模型,用于带人声的歌曲和混音,适用于 4 GB 起的任何品牌显卡。会在“创作”的模型列表中添加“ACE Music v1 Flash”。",
- "About 4.4 GB: the program (acemusic.cpp, MIT) and the model by ACE Music (acemusic.ai, ACE Music v1 Flash Community License: free to use, the credit \"ACE Music\" is needed).": "约 4.4 GB:程序(acemusic.cpp,MIT)和 ACE Music 的模型(acemusic.ai,ACE Music v1 Flash Community License:可免费使用,需注明“ACE Music”)。"
+ "About 4.4 GB: the program (acemusic.cpp, MIT) and the model by ACE Music (acemusic.ai, ACE Music v1 Flash Community License: free to use, the credit \"ACE Music\" is needed).": "约 4.4 GB:程序(acemusic.cpp,MIT)和 ACE Music 的模型(acemusic.ai,ACE Music v1 Flash Community License:可免费使用,需注明“ACE Music”)。",
+ "Move a knob or fader on your MIDI device now (Esc: cancel)": "请转动 MIDI 设备上的旋钮或推子(Esc:取消)",
+ "Linked with {knob}": "已关联 {knob}",
+ "Learn a MIDI knob…": "学习 MIDI 旋钮…",
+ "Remove the link with {knob}": "移除与 {knob} 的关联",
+ "double-click: usual value, Ctrl+M: learn a MIDI knob": "双击:默认值,Ctrl+M:学习 MIDI 旋钮",
+ "{why}: only the movements of knobs and faders are recorded.": "{why}:仅录制旋钮和推子的动作。",
+ "No microphone is chosen": "未选择麦克风",
+ "No microphone found": "未找到麦克风",
+ "The microphone does not start": "麦克风无法启动",
+ "Windows blocks the microphone (Windows settings → Privacy & security → Microphone)": "Windows 阻止了麦克风(Windows 设置 → 隐私和安全性 → 麦克风)"
 }

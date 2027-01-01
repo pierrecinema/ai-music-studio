@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useProjectStore } from '../../stores/project.store'
 import { useAudioStore } from '../../stores/audio.store'
 import { masterLevel, trackLevel } from '../../audio/engine'
+import { learnKey } from '../common/MidiLearn'
 import { tr } from '../../i18n/tr'
 import { MasterFxBar } from '../timeline/StudioLanes'
 import { SongStrip } from './SongStrip'
@@ -238,9 +239,9 @@ function Card({ track, height, returns, hints, groupName }: { track: Track; heig
         {hints.length > 0 && <span title={hints.map((h) => `${h.text}\n${h.why}`).join('\n\n')} style={{ display: 'inline-block', fontSize: 10, color: '#fde68a', border: '1px solid #a16207', borderRadius: 999, padding: '1px 7px', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>⚠ {hints[0].text}</span>}
       </div>
       <div style={{ display: 'flex', justifyContent: 'center', gap: 4, padding: '4px 4px 6px', background: 'rgba(0,0,0,0.14)', borderTop: '1px solid rgba(0,0,0,0.3)' }} title={now.locked('volume') ? tr(LOCKED_HINT) : undefined}>
-        <div style={now.locked('volume') ? { pointerEvents: 'none' } : undefined}>
+        <div {...learnKey(track.id, 'volume')}><div style={now.locked('volume') ? { pointerEvents: 'none' } : undefined}>
           <Fader value={volume} onChange={(v) => updateTrack(track.id, { volume: Math.min(1, v) })} height={height} />
-        </div>
+        </div></div>
         <LedMeter read={() => trackLevel(track.id)} peakRef={peak} height={height} />
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-around', padding: '3px 6px', fontSize: 10.5, color: C.text, fontVariantNumeric: 'tabular-nums' }}>
@@ -248,7 +249,7 @@ function Card({ track, height, returns, hints, groupName }: { track: Track; heig
         <span ref={peak} title={tr('Peak (dB)')} style={{ color: C.orange }}>-∞</span>
       </div>
       <div style={{ padding: '2px 0 4px', display: 'flex', justifyContent: 'center', background: C.panel, borderTop: '1px solid #11161b' }} title={now.locked('pan') ? tr(LOCKED_HINT) : undefined}>
-        <div style={now.locked('pan') ? { pointerEvents: 'none' } : undefined}><PanKnob value={now.value('pan', track.pan ?? 0)} onChange={(v) => updateTrack(track.id, { pan: v })} /></div>
+        <div {...learnKey(track.id, 'pan')}><div style={now.locked('pan') ? { pointerEvents: 'none' } : undefined}><PanKnob value={now.value('pan', track.pan ?? 0)} onChange={(v) => updateTrack(track.id, { pan: v })} /></div></div>
       </div>
       {returns.length > 0 && (
         <div style={{ padding: '4px 8px', display: 'flex', flexDirection: 'column', gap: 3, background: C.panel, borderTop: '1px solid #11161b' }} title={tr('Sends: how much of this track goes into the reverb or delay (after the fader)')}>
@@ -256,7 +257,7 @@ function Card({ track, height, returns, hints, groupName }: { track: Track; heig
             <label key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 9.5, color: C.label }}>
               <ValueText text={`${r.effect === 'reverb' ? tr('Reverb') : tr('Delay')} ${String.fromCharCode(65 + k)}`} raw={String(Math.round(now.value(`send:${r.id}`, track.sends?.[r.id] ?? 0) * 100))} title={`${Math.round(now.value(`send:${r.id}`, track.sends?.[r.id] ?? 0) * 100)} %`} parse={percentOf} disabled={now.locked(`send:${r.id}`)} onSet={(v) => setSend(track.id, r.id, v)} editWidth={34}
                 style={{ width: 34, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} />
-              <input type="range" min={0} max={1} step={0.01} value={now.value(`send:${r.id}`, track.sends?.[r.id] ?? 0)} disabled={now.locked(`send:${r.id}`)} onChange={(e) => setSend(track.id, r.id, Number(e.target.value))} style={{ flex: 1, minWidth: 0, accentColor: '#0ea5e9', height: 12 }} />
+              <input type="range" {...learnKey(track.id, `send:${r.id}`)} min={0} max={1} step={0.01} value={now.value(`send:${r.id}`, track.sends?.[r.id] ?? 0)} disabled={now.locked(`send:${r.id}`)} onChange={(e) => setSend(track.id, r.id, Number(e.target.value))} style={{ flex: 1, minWidth: 0, accentColor: '#0ea5e9', height: 12 }} />
             </label>
           ))}
         </div>
@@ -283,7 +284,7 @@ function MasterStrip({ height }: { height: number }): React.ReactElement {
       <div style={{ height: 4, background: '#c9d2db' }} />
       <div style={{ padding: '7px 6px 6px', color: C.text, fontSize: 12.5, fontWeight: 800, textAlign: 'center', letterSpacing: '0.12em' }}>{tr('MASTER')}</div>
       <div style={{ display: 'flex', justifyContent: 'center', gap: 4, padding: '4px 4px 6px', background: 'rgba(0,0,0,0.14)', borderTop: '1px solid rgba(0,0,0,0.3)' }}>
-        <Fader value={masterVolume} onChange={(v) => setMasterVolume(Math.min(1, v))} height={height} />
+        <div {...learnKey('master', '')}><Fader value={masterVolume} onChange={(v) => setMasterVolume(Math.min(1, v))} height={height} /></div>
         <LedMeter read={masterLevel} peakRef={peak} height={height} />
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-around', padding: '4px 6px 8px', fontSize: 10.5, color: C.text, fontVariantNumeric: 'tabular-nums' }}>

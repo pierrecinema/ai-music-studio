@@ -5,9 +5,10 @@ import { amountOf, hasOwnMix, INSERT_PARAMS, withAmount } from '../../audio/fx'
 import { tr } from '../../i18n/tr'
 import { percentOf } from '../../lib/typedValue'
 import type { InsertFx } from '../../types'
+import { learnKey } from '../common/MidiLearn'
 import { ValueText } from '../common/ValueText'
 
-export function FxAmount({ fx, set, value }: { fx: InsertFx; set: (patch: Partial<InsertFx>) => void; value?: number }): React.ReactElement {
+export function FxAmount({ trackId, fx, set, value }: { trackId: string; fx: InsertFx; set: (patch: Partial<InsertFx>) => void; value?: number }): React.ReactElement {
   const v = value ?? amountOf(fx)
   const now = useRef({ fx, set }); now.current = { fx, set }
   const usual = hasOwnMix(fx.type) ? INSERT_PARAMS[fx.type].find((d) => d.key === 'mix')!.def : 1
@@ -15,7 +16,7 @@ export function FxAmount({ fx, set, value }: { fx: InsertFx; set: (patch: Partia
   const pct = Math.round(v * 100)
   const title = `${tr('Amount of the effect (dry / wet)')}: ${pct} %`
   return (
-    <span data-fx-amount={fx.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
+    <span data-fx-amount={fx.id} {...learnKey(trackId, `fx:${fx.id}:${hasOwnMix(fx.type) ? 'mix' : 'wet'}`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
       <span title={`${title} · ${tr('drag up / down, double-click: usual value')}`}
         onDoubleClick={(e) => { e.stopPropagation(); put(usual) }}
         onWheel={(e) => { e.stopPropagation(); put(v - Math.sign(e.deltaY) * 0.05) }}

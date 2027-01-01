@@ -3,6 +3,7 @@
 import React from 'react'
 import { useProjectStore } from '../../stores/project.store'
 import { hasOwnMix, INSERT_LABEL, INSERT_PARAMS, shownParams } from '../../audio/fx'
+import { learnKey } from '../common/MidiLearn'
 import { FxAmount } from '../timeline/FxAmount'
 import { Knob } from '../mastering/MasterRack'
 import { AutomateButton, FxAddSelect, FxCopySelect, FxReplaceSelect, InstrumentSelect, openPlugin, PresetSelect, useAutomatedP, WidenMethod } from '../timeline/StudioLanes'
@@ -35,8 +36,8 @@ function RackKnobs({ track, fx, set }: { track: Track; fx: InsertFx; set: (patch
     <>
       {fx.type === 'widen' && <div style={{ width: '100%', textAlign: 'center' }}><WidenMethod fx={fx} set={set} /></div>}
       {shownParams(fx).map((d) => (
-        <Knob key={d.key} name={tr(d.label)} value={shown[d.key] ?? d.def} refv={d.def} min={d.min} max={d.max} step={d.step} unit={d.unit}
-          onChange={(v) => set({ p: { ...fx.p, [d.key]: v } })} />
+        <span key={d.key} {...learnKey(track.id, `fx:${fx.id}:${d.key}`)} style={{ display: 'contents' }}><Knob name={tr(d.label)} value={shown[d.key] ?? d.def} refv={d.def} min={d.min} max={d.max} step={d.step} unit={d.unit}
+          onChange={(v) => set({ p: { ...fx.p, [d.key]: v } })} /></span>
       ))}
     </>
   )
@@ -83,12 +84,12 @@ export function RackPanel(): React.ReactElement {
         const remove = <button className="btn btn-ghost" style={{ ...small, color: 'var(--red)' }} title={tr('Remove this effect')} onClick={() => updateTrack(t.id, { fx: list.filter((x) => x.id !== f.id) })}>×</button>
         if (f.type === 'vst') {
           return <Module key={f.id} title={f.vst?.name ?? tr('VST plugin')} about={aboutFx(f)} on={f.on} onToggle={() => set({ on: !f.on })}
-            extra={<><FxAmount fx={f} set={set} /><button className="btn btn-ghost" style={small} onClick={() => void openPlugin(f, t.name)}>{tr('Open')}</button><FxCopySelect track={t} fx={f} /><FxReplaceSelect track={t} fx={f} />{remove}</>}>
+            extra={<><FxAmount trackId={t.id} fx={f} set={set} /><button className="btn btn-ghost" style={small} onClick={() => void openPlugin(f, t.name)}>{tr('Open')}</button><FxCopySelect track={t} fx={f} /><FxReplaceSelect track={t} fx={f} />{remove}</>}>
             <div style={{ width: '100%', display: 'flex', gap: 4, alignItems: 'center' }}><PresetSelect fx={f} style={{ maxWidth: '100%', width: '100%' }} /><AutomateButton track={t} fx={f} /></div>
           </Module>
         }
         return (
-          <Module key={f.id} title={tr(INSERT_LABEL[f.type])} about={aboutFx(f)} on={f.on} onToggle={() => set({ on: !f.on })} extra={<>{!hasOwnMix(f.type) && <FxAmount fx={f} set={set} />}<AutomateButton track={t} fx={f} /><FxCopySelect track={t} fx={f} /><FxReplaceSelect track={t} fx={f} />{remove}</>}>
+          <Module key={f.id} title={tr(INSERT_LABEL[f.type])} about={aboutFx(f)} on={f.on} onToggle={() => set({ on: !f.on })} extra={<>{!hasOwnMix(f.type) && <FxAmount trackId={t.id} fx={f} set={set} />}<AutomateButton track={t} fx={f} /><FxCopySelect track={t} fx={f} /><FxReplaceSelect track={t} fx={f} />{remove}</>}>
             <RackKnobs track={t} fx={f} set={set} />
           </Module>
         )

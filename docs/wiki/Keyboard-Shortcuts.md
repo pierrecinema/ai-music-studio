@@ -69,7 +69,7 @@ Choose the layout in [[Settings]] → Shortcuts: **Ableton Live** or **Cubase**.
 | Solo selected track | S | S |
 | Group the selected tracks | Ctrl+G | – |
 | Show / hide the automation lane | A | – |
-| MIDI map: the next knob moved controls the open automation lane | Ctrl+M | – |
+| MIDI map: the next knob moved controls the fader or effect setting clicked last, or the open automation lane | Ctrl+M | – |
 
 ### Tools
 

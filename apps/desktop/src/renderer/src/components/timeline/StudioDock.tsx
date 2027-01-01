@@ -147,7 +147,7 @@ function FxPart({ track }: { track: Track }): React.ReactElement {
           <button className="btn btn-ghost" style={{ fontSize: 10.5, padding: '0 6px', color: f.on ? 'var(--green, #22c55e)' : 'var(--text-muted)' }}
             title={f.on ? tr('On: click to bypass') : tr('Bypassed: click to switch on')}
             onClick={() => set(list.map((x) => (x.id === f.id ? { ...x, on: !x.on } : x)))}>{f.on ? `● ${tr('on')}` : `○ ${tr('off')}`}</button>
-          <FxAmount fx={f} set={(patch) => set(list.map((x) => (x.id === f.id ? { ...x, ...patch } : x)))} />
+          <FxAmount trackId={track.id} fx={f} set={(patch) => set(list.map((x) => (x.id === f.id ? { ...x, ...patch } : x)))} />
           <button className="btn btn-ghost" style={{ fontSize: 10.5, padding: '0 5px', color: 'var(--red)' }} title={tr('Remove this effect')}
             onClick={() => set(list.filter((x) => x.id !== f.id))}>×</button>
         </div>

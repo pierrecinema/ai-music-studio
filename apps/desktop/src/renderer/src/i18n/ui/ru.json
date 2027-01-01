@@ -3153,5 +3153,15 @@
  "This model cannot sing the song anew. Choose “Keep the original” or “No vocals”.": "Эта модель не может спеть песню заново. Выберите «Оставить оригинал» или «Без вокала».",
  "ACE Music v1 Flash (AMD / Intel / NVIDIA graphics cards, Vulkan, test)": "ACE Music v1 Flash (видеокарты AMD / Intel / NVIDIA, Vulkan, тест)",
  "Another music model for songs with vocals and for remixes, for graphics cards of any make from 4 GB. Adds \"ACE Music v1 Flash\" to the models in Create.": "Ещё одна музыкальная модель для песен с вокалом и для ремиксов, для видеокарт любых производителей от 4 ГБ. Добавляет «ACE Music v1 Flash» к моделям в разделе «Создать».",
- "About 4.4 GB: the program (acemusic.cpp, MIT) and the model by ACE Music (acemusic.ai, ACE Music v1 Flash Community License: free to use, the credit \"ACE Music\" is needed).": "Около 4,4 ГБ: программа (acemusic.cpp, MIT) и модель от ACE Music (acemusic.ai, ACE Music v1 Flash Community License: бесплатно, нужно указывать «ACE Music»)."
+ "About 4.4 GB: the program (acemusic.cpp, MIT) and the model by ACE Music (acemusic.ai, ACE Music v1 Flash Community License: free to use, the credit \"ACE Music\" is needed).": "Около 4,4 ГБ: программа (acemusic.cpp, MIT) и модель от ACE Music (acemusic.ai, ACE Music v1 Flash Community License: бесплатно, нужно указывать «ACE Music»).",
+ "Move a knob or fader on your MIDI device now (Esc: cancel)": "Поверните ручку или сдвиньте фейдер на MIDI-устройстве (Esc: отмена)",
+ "Linked with {knob}": "Связано с {knob}",
+ "Learn a MIDI knob…": "Назначить MIDI-ручку…",
+ "Remove the link with {knob}": "Удалить связь с {knob}",
+ "double-click: usual value, Ctrl+M: learn a MIDI knob": "двойной щелчок: обычное значение, Ctrl+M: назначить MIDI-ручку",
+ "{why}: only the movements of knobs and faders are recorded.": "{why}: записываются только движения ручек и фейдеров.",
+ "No microphone is chosen": "Микрофон не выбран",
+ "No microphone found": "Микрофон не найден",
+ "The microphone does not start": "Микрофон не запускается",
+ "Windows blocks the microphone (Windows settings → Privacy & security → Microphone)": "Windows блокирует микрофон (Параметры Windows → Конфиденциальность и защита → Микрофон)"
 }

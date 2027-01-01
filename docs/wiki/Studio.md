@@ -115,6 +115,8 @@ The line in the accent colour shows where the song plays. **Click or double-clic
 
 **Record automation with the Record button (since 1.0.250):** while **●** is on and the song plays, every fader and knob you move is recorded, with the mouse or a MIDI controller. An existing curve is corrected only where you moved it; where there is none, a new one is made and stays where you left the knob. Without recording, a MIDI knob is heard while you turn it, and the curve then goes on unchanged.
 
+On an audio track ● also records the microphone. Without one (none chosen, none found, or blocked by Windows) the song plays and only the movements are recorded (since 1.0.252); a line at the bottom says so. To link a knob of your controller with a fader or an effect setting: click it, press **Ctrl+M**, move the knob ([[Settings]] → MIDI).
+
 **Record automation (A next to the Record button, since 1.0.180):** press Play and move a control; its movement is written into its lane, which opens by itself. It works with volume, pan, sends, the settings of the built-in effects and **the knobs in the window of a VST effect or instrument** on a track, in the Studio, the [[Mixer]], the *Channel* panel and with MIDI faders and knobs that are linked to them. Click **A** to change the mode:
 - **Touch:** records while you move or hold the control. When you let go, the lane goes on as before.
 - **Latch:** records from the first movement until you stop; the control stays where you left it.
@@ -154,7 +156,7 @@ Right-click a track header, or click the colour strip at its left: pick a colour
 **Audio:** on an audio track the same buttons record from the microphone or audio interface. In a loop, every pass becomes a take in its own lane (**T** on the track shows them); click a take to use it.
 **Arm a track:** the red **●** in a track header arms it (one track at a time): the recording goes to that track, audio or MIDI, whichever track is selected. While recording, the armed track has a red frame and the take grows on it as a red clip with the input's waveform.
 **Input (audio tracks):** the small list next to the volume slider chooses the input device of the track (*Settings → Audio*, or any microphone, line input, audio interface or USB device) and which of its inputs: **In 1+2** (stereo), **In 1** or **In 2** (mono). A device chosen here applies to this track only. A microphone or guitar on one input of a stereo interface belongs on **In 1** / **In 2**: it is then recorded in the middle (pan it with the track's pan) instead of on one side.
-**"Permission denied by system"**: Windows blocks the microphone for desktop apps. The app opens *Windows Settings → Privacy & security → Microphone*: switch on *Microphone access* and *Let desktop apps access your microphone*, then record again.
+**"Permission denied by system"**: Windows blocks the microphone for desktop apps. Open *Windows Settings → Privacy & security → Microphone* (with an empty Studio the app opens it): switch on *Microphone access* and *Let desktop apps access your microphone*, then record again.
 
 </details>
 

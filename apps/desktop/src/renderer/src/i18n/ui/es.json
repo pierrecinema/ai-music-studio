@@ -3136,5 +3136,15 @@
  "This model cannot sing the song anew. Choose “Keep the original” or “No vocals”.": "Este modelo no puede volver a cantar la canción. Elige «Mantener el original» o «Sin voz».",
  "ACE Music v1 Flash (AMD / Intel / NVIDIA graphics cards, Vulkan, test)": "ACE Music v1 Flash (tarjetas gráficas AMD / Intel / NVIDIA, Vulkan, prueba)",
  "Another music model for songs with vocals and for remixes, for graphics cards of any make from 4 GB. Adds \"ACE Music v1 Flash\" to the models in Create.": "Otro modelo de música para canciones con voz y para remixes, para tarjetas gráficas de cualquier marca desde 4 GB. Añade «ACE Music v1 Flash» a los modelos en Crear.",
- "About 4.4 GB: the program (acemusic.cpp, MIT) and the model by ACE Music (acemusic.ai, ACE Music v1 Flash Community License: free to use, the credit \"ACE Music\" is needed).": "Unos 4,4 GB: el programa (acemusic.cpp, MIT) y el modelo de ACE Music (acemusic.ai, ACE Music v1 Flash Community License: uso gratuito, hay que mencionar «ACE Music»)."
+ "About 4.4 GB: the program (acemusic.cpp, MIT) and the model by ACE Music (acemusic.ai, ACE Music v1 Flash Community License: free to use, the credit \"ACE Music\" is needed).": "Unos 4,4 GB: el programa (acemusic.cpp, MIT) y el modelo de ACE Music (acemusic.ai, ACE Music v1 Flash Community License: uso gratuito, hay que mencionar «ACE Music»).",
+ "Move a knob or fader on your MIDI device now (Esc: cancel)": "Mueve ahora un control de tu dispositivo MIDI (Esc: cancelar)",
+ "Linked with {knob}": "Vinculado con {knob}",
+ "Learn a MIDI knob…": "Asignar un control MIDI…",
+ "Remove the link with {knob}": "Quitar el vínculo con {knob}",
+ "double-click: usual value, Ctrl+M: learn a MIDI knob": "doble clic: valor habitual, Ctrl+M: asignar un control MIDI",
+ "{why}: only the movements of knobs and faders are recorded.": "{why}: solo se graban los movimientos de los controles.",
+ "No microphone is chosen": "No hay micrófono elegido",
+ "No microphone found": "No se encontró ningún micrófono",
+ "The microphone does not start": "El micrófono no se inicia",
+ "Windows blocks the microphone (Windows settings → Privacy & security → Microphone)": "Windows bloquea el micrófono (Configuración de Windows → Privacidad y seguridad → Micrófono)"
 }

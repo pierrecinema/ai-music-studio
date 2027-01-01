@@ -5,10 +5,12 @@ Songs are made from the style and the lyrics. A remix gives the model a score: t
 the app's own in the drops. The singing of the song joins it in club_remix.finish, as with ACE-Step."""
 from __future__ import annotations
 
+import json
 import os
 import random
 import re
 import sys
+import time
 
 ENGINE_ID = "ace-music-cpp"
 PARTS = {"lm": r"ACE-Music-V1-Flash-lm-Q.*\.gguf$", "dit": r"ACE-Music-V1-Flash-dit-Q.*\.gguf$", "decoder": r"ACE-Music-V1-Flash-decoder-F32\.gguf$"}
@@ -180,17 +182,73 @@ def build_request(song: dict, seed: int | None) -> dict:
     return r
 
 
-def progress(line: str, seconds: float, state: dict) -> tuple[str, int, int] | None:
-    """What a line of the program says: (what it does, step, of how many)"""
-    m = re.search(r"\[LM\] Music step (\d+)", line)
-    if m:
-        return "writing the music", int(m.group(1)), int(seconds * TOKENS_PER_SECOND)
+# How long the three parts of the work take, as shares of the whole: writing the codes, making the windows, turning them into sound.
+# A guess for the first song; then the times of the last song on this computer (times.json next to the program).
+PARTS_OF_WORK = ("music", "window", "audio")
+USUAL = {"music": 0.35, "window": 0.35, "audio": 0.3}
+
+
+def _times_file() -> str:
+    return os.path.join(os.environ.get("AMS_FLASHCPP_DIR", "").strip(), "times.json")
+
+
+def shares() -> dict[str, float]:
+    try:
+        with open(_times_file(), encoding="utf-8") as f:
+            t = {k: float(v) for k, v in json.load(f).items() if k in USUAL}
+        whole = sum(t.values())
+        return {k: t[k] / whole for k in USUAL} if len(t) == len(USUAL) and whole > 0 and min(t.values()) > 0 else dict(USUAL)
+    except (OSError, ValueError, TypeError, AttributeError):
+        return dict(USUAL)
+
+
+def keep_times(state: dict) -> None:
+    """the times of a finished song, for the bar of the next one"""
+    at = state.get("at", {})
+    if not all(k in at for k in ("music", "window", "audio", "end")):
+        return
+    try:
+        with open(_times_file(), "w", encoding="utf-8") as f:
+            json.dump({"music": at["window"] - at["music"], "window": at["audio"] - at["window"], "audio": at["end"] - at["audio"]}, f)
+    except OSError:
+        pass
+
+
+def progress(line: str, seconds: float, state: dict, now: float | None = None) -> tuple[str, int, int] | None:
+    """What a line of the program says: (what it does, step, of how many). One bar for the whole song, in thousandths:
+    it goes on while the finished music is turned into sound, which can take a third of the time."""
+    now = time.time() if now is None else now
+    at = state.setdefault("at", {})
+    if "shares" not in state:
+        state["shares"] = shares()
+    share = state["shares"]
+
+    def bar(part: str, done: float) -> int:
+        before = sum(share[p] for p in PARTS_OF_WORK[:PARTS_OF_WORK.index(part)])
+        state["bar"] = max(state.get("bar", 0), round(1000 * (before + share[part] * max(0.0, min(1.0, done)))))
+        return state["bar"]
+
     if "[LM] Plan" in line and not state.get("music"):
         return "planning the song", 0, 0
-    if "[Render] Window" in line:
-        state["window"] = state.get("window", 0) + 1
-    if "[Render] Window" in line or "[Render] Conditions" in line:
-        return "making the sound", state.get("window", 0), max(1, 1 + -(-max(0, int(seconds * 25) - WINDOW) // HOP))
+    m = re.search(r"\[LM\] Music step (\d+)", line)
+    if m:
+        at.setdefault("music", now)
+        return "writing the music", bar("music", int(m.group(1)) / max(1.0, seconds * TOKENS_PER_SECOND)), 1000
+    if "[Render] Conditions" in line or "[Render] Window" in line:
+        at.setdefault("window", now)
+        if "Window" in line:
+            state["window"] = state.get("window", 0) + 1
+            if ", last" in line:                                        # the model may end the song before its time is up
+                state["windows"] = state["window"]
+                at.setdefault("audio", now)
+        of = state.get("windows") or max(1, 1 + -(-max(0, int(seconds * 25) - WINDOW) // HOP))
+        return ("turning the music into sound" if state.get("windows") else "making the sound"), bar("window", state.get("window", 0) / of), 1000
+    if "[Render] Audio" in line:
+        state["audio"] = state.get("audio", 0) + 1
+        of = state.get("windows") or max(state.get("window", 1), 1)
+        if state["audio"] >= of:
+            at["end"] = now
+        return "turning the music into sound", bar("audio", state["audio"] / of) if state.get("windows") else state.get("bar", 0), 1000
     return None
 
 
@@ -258,6 +316,7 @@ def generate(song: dict, wav_path: str, on_stage=None, on_step=None, on_proc=Non
                     state: dict = {}
                     srv.on_line = lambda text, s=state, p=prefix: line_seen(text, s, p)
                     sound = _make(srv, body, cancelled)
+                    keep_times(state)
                     break
                 except RuntimeError as e:
                     text = str(e)
@@ -301,7 +360,6 @@ def whole_wav(sound: bytes) -> bytes:
 def _make(srv, body: dict, cancelled) -> bytes:
     """one song: sent, waited for, and its sound fetched (it is the stream of the job, not its result)"""
     import json
-    import time
     job = str(srv.post_json("/synth", body)["id"])
     while True:
         if cancelled and cancelled():

@@ -3430,5 +3430,14 @@
  "MIDI learn: click the control you want to turn": "MIDI-Anlernen: Klicke auf den Regler, den du drehen willst",
  "click the next control": "klicke den nächsten Regler an",
  "MIDI map: click a control, then move a knob on your MIDI device": "MIDI-Anlernen: einen Regler anklicken, dann am MIDI-Gerät drehen",
- "Show the old part markers (Intro, Verse …) again?": "Die alten Abschnitts-Marker (Intro, Verse …) wieder anzeigen?"
+ "Show the old part markers (Intro, Verse …) again?": "Die alten Abschnitts-Marker (Intro, Verse …) wieder anzeigen?",
+ "last step, splitting the new music into its tracks: {a} %": "Letzter Schritt, die neue Musik wird in ihre Spuren zerlegt: {a} %",
+ "starting ACE Music v1 Flash": "ACE Music v1 Flash wird gestartet",
+ "planning the song": "Song wird geplant",
+ "writing the music": "Musik wird komponiert",
+ "making the sound": "Klang wird erzeugt",
+ "turning the music into sound": "Musik wird in hörbaren Ton umgerechnet",
+ "choosing new chords for the vocals": "Neue Akkorde zum Gesang werden gesucht",
+ "taking out what the model sings itself": "Was das Modell selbst singt, wird entfernt",
+ "saving and converting": "Wird gespeichert und umgewandelt"
 }

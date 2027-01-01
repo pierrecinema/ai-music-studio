@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.256
+
+- **ACE Music v1 Flash: an honest progress bar.** It could stand at about 91 % for many minutes with "one minute left", because the last part of the work, turning the music into sound, was not counted. Now one bar covers the whole song and moves with every piece, and after the first song the time left follows the speed of your own computer.
+- **Remix:** splitting the new music into its tracks, after the music is made, is now called the *last step*, so its own percentage no longer looks as if the remix began again. These lines are also translated now.
+
 ## 1.0.255
 
 - **No more part markers in the Studio.** The song generator stopped setting markers such as *Intro*, *Verse* and *Drop* in 1.0.241, but projects from before still brought them along every time they were opened. They are now taken out when a project is opened. Markers you set yourself stay. If you want the old ones back: right-click the empty marker strip above the ruler.

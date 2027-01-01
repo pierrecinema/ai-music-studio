@@ -3148,5 +3148,14 @@
  "MIDI learn: click the control you want to turn": "MIDI 学习：点击你想用旋钮控制的控件",
  "click the next control": "点击下一个控件",
  "MIDI map: click a control, then move a knob on your MIDI device": "MIDI 学习：点击一个控件，然后转动 MIDI 设备上的旋钮",
- "Show the old part markers (Intro, Verse …) again?": "重新显示旧的段落标记（Intro、Verse……）？"
+ "Show the old part markers (Intro, Verse …) again?": "重新显示旧的段落标记（Intro、Verse……）？",
+ "last step, splitting the new music into its tracks: {a} %": "最后一步，正在将新音乐拆分为各个音轨：{a} %",
+ "starting ACE Music v1 Flash": "正在启动 ACE Music v1 Flash",
+ "planning the song": "正在规划歌曲",
+ "writing the music": "正在创作音乐",
+ "making the sound": "正在生成声音",
+ "turning the music into sound": "正在将音乐转换为可听的声音",
+ "choosing new chords for the vocals": "正在为人声选择新和弦",
+ "taking out what the model sings itself": "正在去除模型自己演唱的部分",
+ "saving and converting": "正在保存并转换"
 }

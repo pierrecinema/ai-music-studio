@@ -82,6 +82,8 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
     sustain pedal in the Piano Roll; curves for the master fader and for the dry / wet amount of every effect; one look for the knobs; score (MIDI, ABC, sheet music) from the
     Library for songs made from a score; the whole song as one MIDI file. Confirmed there: score first works on an RTX 5060 with 8 GB (3 minutes of music in about 3 minutes).
 
+37. **ACE Music v1 Flash on the owner's card (1.1.2027):** works; a remix of a song of 3:30 took 23:50 (with ACE-Step 17:10). The last part of the work was missing in the progress bar (1.0.256).
+
 ## Settings tutorial: content (owner, 28.12.2026)
 
 All 14 pages in Settings, in this order. Style as in the voice cloner video (rack look, zoom on the button that is pressed).

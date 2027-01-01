@@ -580,7 +580,7 @@ def six_tracks(music: np.ndarray, sr: int, near: str, report=lambda text: None) 
     try:
         sf.write(path, music, sr, subtype="FLOAT")
         files = run_split(StemSplitRequest(filePath=path, model="htdemucs_6s"),
-                          lambda pct, text=None: report(f"separating the new music into six tracks: {int(pct)} %"))
+                          lambda pct, text=None: report(f"last step, splitting the new music into its tracks: {int(pct)} %"))
         folder = os.path.dirname(next(iter(files.values())))
         read = {k: sf.read(f, dtype="float32", always_2d=True) for k, f in files.items()}
         return {k: x for k, (x, _) in read.items()}, next(iter(read.values()))[1]

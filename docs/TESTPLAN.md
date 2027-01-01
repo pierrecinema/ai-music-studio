@@ -2874,3 +2874,9 @@ Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit 
 1. Das Projekt mit dem Duett öffnen: Ist die Zeile über den Taktzahlen leer (kein Intro, Verse, Bridge, Drop, Outro)?
 2. Speichern, App neu starten, Projekt wieder öffnen: Bleibt sie leer?
 3. Einen Song aus der Bibliothek ins Studio nehmen: Kommen keine Marker mit?
+
+## 323. Version 1.0.256: Fortschritt bei ACE Music v1 Flash
+
+1. Einen Remix mit „ACE Music v1 Flash (AMD / Intel / NVIDIA …)“ machen: Läuft der Balken durchgehend weiter, auch bei „Musik wird in hörbaren Ton umgerechnet“?
+2. Steht danach „Letzter Schritt, die neue Musik wird in ihre Spuren zerlegt: … %“?
+3. Einen zweiten Remix machen: Stimmt die Restzeit jetzt besser?

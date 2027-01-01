@@ -84,6 +84,11 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
 
 37. **ACE Music v1 Flash on the owner's card (1.1.2027):** works; a remix of a song of 3:30 took 23:50 (with ACE-Step 17:10). The last part of the work was missing in the progress bar (1.0.256).
 
+38. **Remix, where we stopped (1.1.2027):** samples with ACE Music v1 Flash, same song. Owner: his own tech house remix "has something of its own, not bad at all", reggae "not bad either",
+    rock "good track, but not as a remix, the original voice far too loud". Mixed again with the voice about 5 dB lower, following the loudness of the band, a little room (rock, reggae).
+    Open: his verdict on those two and on *Mega much freedom*, the log of his Flash remix (why 23:50), the YuE2 sample. If he likes the mix: build it into the remix; if Flash holds in more
+    styles: suggest it as the first choice for remixes. The waiting time bothers him: short excerpts (60 s) for tests, and look for ways to be faster.
+
 ## Settings tutorial: content (owner, 28.12.2026)
 
 All 14 pages in Settings, in this order. Style as in the voice cloner video (rack look, zoom on the button that is pressed).

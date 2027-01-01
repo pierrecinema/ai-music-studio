@@ -20,6 +20,23 @@ ACE Music v1 Flash is a song model with vocals in many languages, up to 10 minut
    - **greyed out:** no NVIDIA card was found; the tooltip says so.
 5. Write style and lyrics as usual and press Create. The song lands in the Library with the model name "ACE Music v1 Flash".
 
+## Score first: edit the notes before the song is made
+
+*Create → Model → ACE Music v1 Flash*, box **🎼 Score first** below the model (since 1.0.243):
+
+1. Write style and lyrics as usual and press **Write the score**. The model writes only melody and chords, no audio yet.
+2. **Edit in the Studio** puts the score into the Studio, from bar 1: one MIDI track for the vocal melody, one for the instrument melody and one for the chords. Change the notes in the [[Piano Roll]], play them with any sound or VST instrument, change the tempo.
+3. Go back to **Create**. The box says *with your changes from the Studio*. Leave **Make the next song from this score** ticked and press **Create**: the model sings and plays your version. Length, tempo, key and time come from the score.
+
+**Sheet music** shows the score as notes, with your changes: **Print…** (choose a PDF printer for a PDF file), **Save as MIDI…**, **Save as ABC…**.
+
+Good to know:
+- Notes go back to the model on a grid of sixteenths. Finer timing and the loudness of single notes stay in the Studio.
+- On the chord track the lowest note is the bass. The chords become names (C, Am7, D/F#) for the model; notes that form no known chord are left out. Delete the chord track, and the model chooses the chords itself.
+- If you delete all tracks of the score in the Studio, the song follows the score as the model wrote it.
+- The model follows the score, but it is no exact player: small differences are normal.
+- This was built without an NVIDIA card, tested with a stand-in for the ACE Music app. Please tell us how it does on yours (issue #332).
+
 ## What does not work with it
 
 LoRA styles, source song and the Steps line are not available with this model (the app leaves them out and says so).

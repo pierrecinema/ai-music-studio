@@ -244,6 +244,7 @@ class GenerateMusicRequest(BaseModel):
     source_track: str | None = None
     source_task: str = "cover"              # cover | repaint | extend
     source_strength: float = Field(0.7, ge=0.0, le=1.0)
+    score: str = Field("", max_length=200_000)   # ACE Music v1 Flash: follow this score (ABC notation) instead of writing one
     remix_vocals: str = ""                  # a remix as a club version (services/club_remix.py): keep | sing | none; "" = the plain cover
     remix_power: int = Field(60, ge=0, le=100)       # how hard the remix is: 0 relaxed .. 100 peak time
     remix_voice: float = Field(0, ge=-12, le=6)      # keep: the original vocals this many dB louder or quieter than set by ear
@@ -1496,13 +1497,13 @@ def _run_acemusic_job(job_id: str, req: GenerateMusicRequest) -> None:
                 wav = str(out_dir / f"song_{job_id}_{i + 1}.wav")
                 caption = _compose_prompt(req)
                 song = {"caption": caption, "lyrics": _ace_lyrics(req) if not req.instrumental else "",
-                        "instrumental": req.instrumental, "seconds": min(600, duration + (0 if req.preview else ACE15_TAIL)),
-                        "bpm": req.bpm, "key": req.key, "time_signature": req.time_signature, "seed": seed}
+                        "instrumental": req.instrumental, "seconds": min(600, duration + (0 if req.preview or req.score.strip() else ACE15_TAIL)),
+                        "score": req.score.strip(), "bpm": req.bpm, "key": req.key, "time_signature": req.time_signature, "seed": seed}
                 secs = acemusic_ext.generate(
                     song, wav, on_stage=lambda st, tx, i=i: _stage(job, st, f"{label(i)}{tx}"),
                     cancelled=lambda: bool(job.get("cancel")))
                 _stage(job, "finish", f"{label(i)}saving and converting")
-                if not req.fade_out:
+                if not req.fade_out and not req.score.strip():          # a song made from a score ends where the score ends
                     _fade_end(wav, ACE15_FADE)
                 final = _finalize(wav, req, warnings if i == 0 else [])
                 results.append({"seed": seed, "duration": round(secs, 1), **_keep(final, req, seed, secs, "ace-music-flash")})
@@ -1516,6 +1517,45 @@ def _run_acemusic_job(job_id: str, req: GenerateMusicRequest) -> None:
     job.update(status="done", engine="ace-music-flash", audio_file=results[0]["audio_file"], results=results,
                duration=results[0]["duration"], warnings=warnings, finished=time.time(),
                stage="done", stage_text="Done", step=None, step_total=None)
+
+
+_scores: dict[str, dict] = {}
+
+
+@router.post("/score")
+async def write_score(req: GenerateMusicRequest):
+    """ACE Music v1 Flash writes only the score (melody and chords) for the style and the lyrics; no audio yet."""
+    from services import acemusic_ext
+    if not req.prompt.strip() and not req.lyrics.strip():
+        raise HTTPException(400, "Describe the music (style) or provide lyrics.")
+    job = {"id": uuid.uuid4().hex[:10], "status": "running", "text": "ACE Music: starting", "abc": "", "error": None}
+    _scores[job["id"]] = job
+    song = {"caption": _compose_prompt(req), "lyrics": _ace_lyrics(req) if not req.instrumental else "", "instrumental": req.instrumental,
+            "seconds": max(10, min(req.duration or 60, 600)), "bpm": req.bpm, "key": req.key, "time_signature": req.time_signature,
+            "seed": random.randint(0, 2**31 - 1) if req.randomize_seed or req.seed is None else req.seed}
+
+    def work() -> None:
+        try:
+            job["abc"] = acemusic_ext.write_score(song, lambda st, tx: job.update(text=tx), lambda: bool(job.get("cancel")))
+            job["status"] = "done"
+        except Exception as e:  # noqa: BLE001
+            job.update(status="cancelled" if job.get("cancel") else "error", error=_short(e))
+    threading.Thread(target=work, daemon=True).start()
+    return {"jobId": job["id"]}
+
+
+@router.get("/score/{job_id}")
+async def score_job(job_id: str):
+    if job_id not in _scores:
+        raise HTTPException(404, "Job not found")
+    return _scores[job_id]
+
+
+@router.post("/score/{job_id}/cancel")
+async def cancel_score(job_id: str):
+    if job_id in _scores:
+        _scores[job_id]["cancel"] = True
+    return {"ok": True}
 
 
 def _run_engine_job(job_id: str, req: GenerateMusicRequest) -> None:

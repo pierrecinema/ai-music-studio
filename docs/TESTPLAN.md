@@ -2756,3 +2756,13 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 4. „Umwandeln: Ganzer Song“ drücken. Beim ersten Mal werden 113 MB geladen. Dauer notieren (erwartet: etwa doppelt so lange wie der Song).
 5. In der Tabelle steht jedes erkannte Instrument mit eigenem Namen, dazu das Schlagzeug. „… Spuren ins Studio legen“ drücken und im Studio abspielen.
 6. Denselben Song mit der Methode „Standard“ umwandeln: Welche klingt näher am Original?
+
+## 308. Version 1.0.243: Zuerst die Noten, dann der Song (#332)
+
+Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit AMD-Karte ist das Modell grau, dort gibt es nichts zu testen.
+
+1. „ACE Music“ starten. In AI Music Studio „Musik erstellen“ öffnen und bei „Modell“ „ACE Music v1 Flash“ wählen.
+2. Stil und Songtext eingeben, dann unter dem Modell bei „Zuerst die Noten“ auf „Noten schreiben lassen“ drücken. Dauer notieren.
+3. „Im Studio bearbeiten“: Im Studio stehen „Gesangsmelodie“, „Instrumentmelodie“ und „Akkorde“. Abspielen und in der „Piano-Roll“ ein paar Noten der Gesangsmelodie deutlich ändern.
+4. Zurück zu „Musik erstellen“: Dort steht „mit deinen Änderungen aus dem Studio“. „Notenblatt“ öffnen: Die Änderungen sind zu sehen, „Drucken…“ öffnet das Druckfenster.
+5. „Erstellen“ drücken: Singt das Modell die geänderte Melodie?

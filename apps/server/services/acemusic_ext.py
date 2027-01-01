@@ -18,6 +18,8 @@ PORTS = range(23765, 23785)
 HOME = "https://acemusic.ai"
 DOWNLOAD = "https://github.com/ACE-Music/ACE-Music-V1-Flash/releases/latest"
 ENGINE_ID = "ace-music-flash"
+NOT_RUNNING = ("ACE Music is not running. This model works only with an NVIDIA graphics card and the ACE Music app (https://acemusic.ai): start that app (it starts its service), then try again. "
+               "On AMD or Intel cards use the other models.")
 
 
 class AceMusicError(RuntimeError):
@@ -88,6 +90,9 @@ def _request_body(song: dict) -> dict:
         body["duration"] = float(song["seconds"])
     if song.get("seed") is not None:
         body["seed"] = int(song["seed"])
+    if song.get("score"):
+        # tempo, key and metre are in the score; given again they would move it
+        return {**body, "score": song["score"], **({"score_instrumental": True} if song.get("instrumental") else {})}
     if song.get("bpm"):
         body["bpm"] = int(song["bpm"])
     if song.get("key"):
@@ -98,14 +103,9 @@ def _request_body(song: dict) -> dict:
     return body
 
 
-def generate(song: dict, out_wav: str, on_stage=None, cancelled=None, poll: float = 2.0, limit_s: float = 3600.0) -> float:
-    """Make one song and save it as a WAV file. Returns its length in seconds."""
-    base = find_service()
-    if not base:
-        raise AceMusicError("ACE Music is not running. This model works only with an NVIDIA graphics card and the ACE Music app (https://acemusic.ai): start that app (it starts its service), then try again. On AMD or Intel cards use the other models.")
-    say = on_stage or (lambda st, tx: None)
-    say("render", "ACE Music: starting the song")
-    made = _json(base + "/api/sessions", _request_body(song))
+def _run(base: str, body: dict, say, cancelled, poll: float, limit_s: float, doing: str) -> str:
+    """Starts a session and waits until it is finished; returns its id"""
+    made = _json(base + "/api/sessions", body)
     sid = made.get("id")
     if not sid:
         raise AceMusicError("ACE Music did not start the song (no id in its answer).")
@@ -120,14 +120,44 @@ def generate(song: dict, out_wav: str, on_stage=None, cancelled=None, poll: floa
                     pass
                 raise AceMusicError("Cancelled.")
             if time.time() - t0 > limit_s:
-                raise AceMusicError("ACE Music took too long (over an hour); the song was stopped.")
+                raise AceMusicError("ACE Music took too long; this try was given up.")
             time.sleep(poll)
             state = str(_json(f"{base}/api/sessions/{sid}").get("status", ""))
-            say("render", "ACE Music: " + ("waiting in its queue" if state in ("created", "queued") else "composing the song"))
+            say("render", "ACE Music: " + ("waiting in its queue" if state in ("created", "queued") else doing))
     except AceMusicError:
         raise
     if state == "failed":
         raise AceMusicError("ACE Music could not make the song (see its own window or log for the reason).")
+    return sid
+
+
+def write_score(song: dict, on_stage=None, cancelled=None, poll: float = 1.5, limit_s: float = 1200.0) -> str:
+    """Let the model write only the score (melody and chords, ABC notation), without any audio."""
+    base = find_service()
+    if not base:
+        raise AceMusicError(NOT_RUNNING)
+    say = on_stage or (lambda st, tx: None)
+    sid = _run(base, {**_request_body(song), "abc": True, "music": False}, say, cancelled, poll, limit_s, "writing the score")
+    abc = ""
+    try:
+        abc = str(json.loads(_get(f"{base}/api/sessions/{sid}/visuals", 30.0).decode("utf-8")).get("abc") or "")
+    except Exception:  # noqa: BLE001 - older versions: the other address
+        pass
+    if not abc.strip():
+        abc = str(_json(f"{base}/api/sessions/{sid}/score", {}, 120.0).get("abc") or "")
+    if "K:" not in abc:
+        raise AceMusicError("ACE Music wrote no score for this song. Try again, or change the style text.")
+    return abc
+
+
+def generate(song: dict, out_wav: str, on_stage=None, cancelled=None, poll: float = 2.0, limit_s: float = 3600.0) -> float:
+    """Make one song and save it as a WAV file. Returns its length in seconds."""
+    base = find_service()
+    if not base:
+        raise AceMusicError(NOT_RUNNING)
+    say = on_stage or (lambda st, tx: None)
+    say("render", "ACE Music: starting the song")
+    sid = _run(base, _request_body(song), say, cancelled, poll, limit_s, "composing the song")
     say("finish", "ACE Music: fetching the song")
     try:
         data = _get(f"{base}/api/sessions/{sid}/wav", 600.0)

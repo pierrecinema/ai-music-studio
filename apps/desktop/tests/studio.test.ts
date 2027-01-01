@@ -12,6 +12,7 @@ import { isAudible, recordingPieces } from '../src/renderer/src/audio/engine'
 import { pastLock, useProjectStore } from '../src/renderer/src/stores/project.store'
 import type { Project, Track } from '../src/renderer/src/types'
 import { forgetTag, joinTags, offeredTags, rememberTags, rememberedTags } from '../src/renderer/src/lib/tagMemory'
+import { chordOf, chordPitches, keyFifths, parseAbc, writeAbc } from '../src/renderer/src/lib/abcScore'
 import { matchesQuery, tagCounts } from '../src/renderer/src/lib/librarySearch'
 import type { LibraryTrack } from '../src/renderer/src/lib/api'
 import { alignStarts, leadBeats, phaseAlign } from '../src/renderer/src/beatmatch/store'
@@ -1831,6 +1832,31 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
     && ['1', '101', '1987', '2024', '31'].map((n) => inWords(n, 'German')).join() === 'eins,einhunderteins,neunzehnhundertsiebenundachtzig,zweitausendvierundzwanzig,einunddreissig' && !inWords('007', 'English'), ['1', '101', '1987', '2024', '31'].map((n) => inWords(n, 'German')).join())
   check('a word written as it sounds', writeAs('[Live]\nLive, alive and live', 'live', 'lyve') === '[Live]\nLyve, alive and lyve' && writeAs('5% of R&B', '%', 'percent') === '5 percent of R&B' && writeAs('you & me', '&', 'and') === 'you and me', writeAs('5% of R&B', '%', 'percent'))
   check('rap and the words for the AI', isRap('90s hip-hop') && isRap('pop', '[Verse 1 - Male Rap]\nx') && !isRap('strap pop') && wordGoal(60, false) === '75 to 100' && wordGoal(null, true) === '335 to 435', wordGoal(null, true))
+}
+// scores (ACE Music v1 Flash, #332)
+{
+  const score = 'X:1\nT:\nM:4/4\nL:1/16\nQ:1/4=120\nV: Vocal clef=treble name="Vocal Melody" snm="Vocal"\nV: Ins clef=treble name="Ins Melody" snm="Inst."\nK:Bb\n% verse\n'
+    + 'V: Vocal\n"Bb"B2c2c2c2c4E2F2-|"Eb"F2d4d6z4|\nV: Ins\nZ|z12z2d2|\n'
+  const s = parseAbc(score), v = s.voices[0].notes
+  check('a score is read: tempo, bars, chords, part', s.bpm === 120 && s.bars.join() === '0,4,8' && s.chords.map((c) => c.name).join() === 'Bb,Eb' && s.parts[0].text === 'verse', JSON.stringify(s))
+  check('a score is read: key signature and ties', v.map((n) => n.pitch).join() === '70,72,72,72,72,63,65,74,74' && v[6].startTime === 3.5 && v[6].duration === 1 && s.voices[1].notes[0].startTime === 7.5, JSON.stringify(v))
+  check('a score is written in the same form', writeAbc(s).replace('z14', 'z12z2') === score, writeAbc(s))
+  const hard = parseAbc('X:1\nM:3/4\nL:1/8\nQ:3/8=60\nK:F#m\n(3abc ^G2 A>B|[FAc]4- [FAc]2|\nM:4/4\n=c3_d4z|[CE-]4E4|\n')
+  const back = parseAbc(writeAbc(hard)), flat = (x: typeof hard): string => x.voices[0].notes.map((n) => `${n.pitch}:${Math.round(n.startTime * 4)}`).join()
+  check('triplets, dotted pairs, chords, a new metre', hard.bpm === 90 && hard.bars.join() === '0,3,6,10,14' && flat(back) === flat(hard) && back.metres.length === 2 && hard.voices[0].notes[0].duration.toFixed(3) === '0.333', flat(back) + ' ' + hard.bars)
+  // random notes in every key, also several at once: written and read again they are the same
+  let seed = 11, wrong = 0
+  const rnd = (n: number): number => (seed = (seed * 48271) % 2147483647) % n
+  for (let i = 0; i < 150; i++) {
+    const key = ['C', 'G', 'A', 'B', 'F#', 'F', 'Eb', 'Db', 'Am', 'F#m', 'Cm', 'Ddor'][rnd(12)], notes: Array<{ pitch: number; startTime: number; duration: number }> = []
+    for (let p = 40; p < 80; p += 1 + rnd(4)) for (let t = rnd(20); t < 60;) { const d = 1 + rnd(18); notes.push({ pitch: p, startTime: t / 4, duration: d / 4 }); t += d + 1 + rnd(30) }
+    const b = parseAbc(writeAbc({ ...s, key, voices: [{ id: 'x', name: 'x', notes }], chordVoice: 'x' }))
+    const k = (x: typeof notes): string => x.map((n) => `${n.pitch}:${n.startTime}:${n.duration}`).sort().join()
+    if (k(b.voices[0].notes) !== k(notes)) wrong++
+  }
+  check('random scores survive writing and reading', wrong === 0, `${wrong} of 150`)
+  const names = ['C', 'Am', 'F#m7', 'D/F#', 'Gsus4', 'Edim', 'G7', 'Am7/G', 'Dm9'], got = names.map((n) => chordOf(chordPitches(n)!, 'G'))
+  check('chord names to notes and back', got.join() === names.join() && chordOf(chordPitches('Bbmaj7')!, 'F') === 'Bbmaj7' && chordOf([60, 61, 62]) === null && keyFifths('Ebm') === -6, got.join())
 }
 console.log(`${passed} passed, ${failed} failed`)
 if (failed) process.exit(1)

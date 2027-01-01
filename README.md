@@ -68,9 +68,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.242: every instrument of a song as its own MIDI track
+### New in 1.0.243: score first, then the song
 
-- **Audio → MIDI with Dettato:** a second method that hears all instruments of a song at once and gives each one its own MIDI track, drums included. An optional package under *Settings → AI Engines*, free also for commercial use.
+- **Score first (ACE Music v1 Flash):** the model writes melody and chords, you edit them in the Studio, and it makes the song from your notes. The score can also be printed as sheet music or saved as MIDI. Needs an NVIDIA card with 8 GB and the free ACE Music app.
+- Since 1.0.242: **Audio → MIDI with Dettato:** a second method that hears all instruments of a song at once and gives each one its own MIDI track, drums included. An optional package under *Settings → AI Engines*, free also for commercial use.
 - Since 1.0.241: **Check the song:** Mastering marks the spots that may be a problem (tone balance, bass in mono, phase, loudness, peaks, clicks), explains each one and lets you hear it and put right just that spot. Nothing is changed by itself.
 - Since 1.0.240: **Vocal Editor:** the built-in voices sing the notes you entered. If the melody is far too high or too low for a voice, the whole song moves by full octaves and stays in key.
 - Since 1.0.239: **Lyrics check:** the hints are shown at once below the lyrics, with buttons that put them right.

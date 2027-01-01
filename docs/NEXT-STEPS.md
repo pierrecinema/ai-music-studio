@@ -59,6 +59,7 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
     - To look at: the 5 minutes around the engine.
 30. **Remix in six tracks (1.1.2027), built in 1.0.248:** the finished music of the remix is separated (Demucs, 6 stems) for the Studio (`club_remix.in_tracks`); the remix itself is not touched. An **arrangement made from the tracks** (kick looped into the intro and verse, tracks taken away and added, fills, a stutter before every eighth bar) was tried and thrown out: the owner heard two samples, "they sound terrible", "like the 90s". Do not build it that way again. The same words may be why the two free steps sound like the 90s: the model is asked for a "catchy memorable synth lead riff, call and response", and the sketch of the chords has short stabs. A sample without both is in work.
     - Also built: several marked tracks in the Studio (`lib/trackSelection.ts`), the waveform on the Stems page by loudness (`audio/wave.ts`, `shapeOf`), guitar and piano choose "6 Stems" (`lib/stemModels.ts`).
+31. **MIDI knobs too late (1.1.2027), fixed in 1.0.249:** each of the 150 or so values a second drew the whole Studio anew and they queued up (simulated: 2 s of turning, the end value 13 s late; now 0.1 s). `lib/newestOnly.ts`. Still open: the settings of **built-in effects** restart the playback 90 ms after the last movement (`restartSoon`), so they are heard only when the knob rests.
 
 ## Settings tutorial: content (owner, 28.12.2026)
 

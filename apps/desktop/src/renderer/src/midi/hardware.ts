@@ -13,6 +13,7 @@ import { vstParams, vstSetParam, type VstParam } from '../audio/vst/host'
 import { liveSampleRate } from '../audio/engine'
 import { INSERT_PARAMS, fromUnit } from '../audio/fx'
 import { keyOf, specialKey, profileFor, type Mapping, type Target } from './devices'
+import { newestOnly, oncePerPicture } from '../lib/newestOnly'
 import { launchpadAttach, launchpadMessage } from './launchpad'
 import type { InsertFx, Track } from '../types'
 
@@ -65,21 +66,22 @@ const selectedTrack = (): Track | undefined => {
 // the effect (or instrument) whose knobs the plugin targets turn: the instrument of a MIDI track, else its first effect
 const pluginOf = (t: Track): InsertFx | undefined => (t.instrument?.vst ? t.instrument : t.fx?.[0])
 const paramCache = new Map<string, VstParam[]>()
-let paramBusy = false
+
+// a plugin answers every setting: only the newest value waits for it
+const newest = newestOnly()
+const sendToPlugin = (fx: InsertFx, index: number, v: number): Promise<void> => newest(`${fx.id}:${index}`, v, (x) => vstSetParam(fx, liveSampleRate(), index, x))
 
 async function turnPlugin(slot: number, v: number): Promise<void> {
   const t = selectedTrack()
   const fx = t && pluginOf(t)
   if (!t || !fx) return
   if (fx.type === 'vst') {
-    if (paramBusy) return                                // knobs send many messages: drop the ones in between
-    paramBusy = true
     try {
       let list = paramCache.get(fx.id)
       if (!list) { list = (await vstParams(fx, liveSampleRate())).filter((p) => !/bypass/i.test(p.name)); paramCache.set(fx.id, list) }
       const p = list[slot]
-      if (p) await vstSetParam(fx, liveSampleRate(), p.i, v)
-    } catch { /* plugin not loaded */ } finally { paramBusy = false }
+      if (p) await sendToPlugin(fx, p.i, v)
+    } catch { /* plugin not loaded */ }
     return
   }
   const d = INSERT_PARAMS[fx.type]?.[slot]
@@ -100,7 +102,7 @@ function setParam(trackId: string, key: string, v: number): void {
   if (!m) return
   const fx = [...(t.fx ?? []), ...(t.instrument ? [t.instrument] : [])].find((f) => f.id === m[1])
   if (!fx) return
-  if (fx.type === 'vst') { void vstSetParam(fx, liveSampleRate(), Number(m[2]), v).catch(() => undefined); return }
+  if (fx.type === 'vst') { void sendToPlugin(fx, Number(m[2]), v); return }
   const d = INSERT_PARAMS[fx.type]?.find((x) => x.key === m[2])
   if (!d) return
   const value = Math.round(fromUnit(fx.type, m[2], v) / d.step) * d.step
@@ -162,6 +164,12 @@ export function runTarget(target: Target, v: number, press: boolean): void {
 
 const held = new Map<string, number>()
 
+// Every value used to draw the whole Studio anew, and they queued up. Now a knob moves once per picture, to where it stands then.
+// A hidden window gets no pictures, so it takes a timer.
+const turn = oncePerPicture((go) => { if (document.hidden) window.setTimeout(go, 16); else requestAnimationFrame(go) })
+const isKnob = (t: Target): boolean => t.kind === 'plugin' || t.kind === 'param' || t.kind === 'master' || t.kind === 'bpm' ||
+  (t.kind === 'selected' && (t.what === 'volume' || t.what === 'pan' || t.what === 'send'))
+
 /** one message from a device (exported for tests) */
 export function onMessage(name: string, data: Uint8Array): void {
   const [status, d1 = 0, d2 = 0] = Array.from(data)
@@ -192,12 +200,13 @@ export function onMessage(name: string, data: Uint8Array): void {
     return
   }
   const cfg = settingsOf(name)
-  if (key && (kind === 0xb0 || kind === 0x90 || kind === 0x80)) useMidiHw.setState({ last: { device: name, key, value: d2 } })
+  if (key && (kind === 0xb0 || kind === 0x90 || kind === 0x80)) turn('last', () => useMidiHw.setState({ last: { device: name, key, value: d2 } }))
   if (launchpadMessage(name, status, d1, d2)) return
   if (cfg.control && key) {
     const m = mappingsOf(name).find((x) => x.key === key)
     if (m) {
-      if (kind === 0xb0) runTarget(m.target, d2 / 127, d2 > 63)
+      if (kind === 0xb0 && isKnob(m.target)) turn(`${name}:${key}`, () => runTarget(m.target, d2 / 127, d2 > 63))
+      else if (kind === 0xb0) runTarget(m.target, d2 / 127, d2 > 63)
       else if (isOn) runTarget(m.target, d2 / 127, true)
       return                                              // a mapped pad does not also play a note
     }

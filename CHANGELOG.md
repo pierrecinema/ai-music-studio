@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.249
+
+- **Fixed: MIDI knobs follow your hand.** A knob or fader of a MIDI controller that was linked to a track (Ctrl+M) moved the volume seconds too late and unevenly, above all in projects with many tracks and notes. It now follows almost at once, also while the song plays. The same goes for pan, sends, master, tempo and plugin settings.
+- **Fixed:** a quick turn on a plugin knob could stop short of the last position. The last value now always arrives.
+- **Faster:** moving a fader while a song with many notes plays takes less work.
+
 ## 1.0.248
 
 - **Remix in its tracks.** The new music of a remix now comes in separate tracks: drums, bass, guitar, piano and synths next to the vocals and the vocal effects. **→ Studio** opens all of them in one group, and they are saved in the Library under *Stems*. The remix itself sounds exactly the same. Needs Stem separation (Demucs) under *Settings → AI Engines*; without it the music stays one track. The separation adds a little time.

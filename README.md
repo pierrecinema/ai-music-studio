@@ -68,11 +68,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.248: remixes in their tracks
+### New in 1.0.249: MIDI knobs without delay
 
-- **Remix:** the new music comes in separate tracks (drums, bass, guitar, piano, synths) next to the vocals, ready to mix in the Studio.
-- **Studio:** mark several tracks with Ctrl+click or Shift+click, then mute, solo, colour, group or delete them together.
-- **Stems:** a much higher waveform that shows the real dynamics of a song; guitar and piano always choose the model that can separate them.
+- **MIDI controllers:** a knob or fader linked to a track, a send or a plugin now follows your hand almost at once, also while the song plays.
+- Since 1.0.248: **Remix in its tracks** (drums, bass, guitar, piano, synths next to the vocals), several tracks marked with Ctrl+click in the Studio, and a higher waveform for Stems.
 - Since 1.0.247: **Remix with much more freedom:** four steps from *Closer to the song* to *Mega much freedom*, where even the chords are new. The bass goes out before a drop and comes back with it. Long songs are faster on older graphics cards.
 - Since 1.0.246: **Remix:** choose how close the new music stays to the song: *Closer to the song* or *More freedom*. The original vocals stay in both.
 - Since 1.0.245: **Both voices of a duet:** in the Library under *Change the voice*, choose one voice for the man and one for the woman. Only the singing changes, the song is not made again.

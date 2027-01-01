@@ -27,6 +27,7 @@ import { fixedPython, LINUX_TARGET, pickPythonAsset } from '../src/main/macPytho
 import { useMasteringStore } from '../src/renderer/src/stores/mastering.store'
 import { chosenTracks, rangeTo, toggleTrack, withTrack } from '../src/renderer/src/lib/trackSelection'
 import { shapeOf } from '../src/renderer/src/audio/wave'
+import { newestOnly, oncePerPicture } from '../src/renderer/src/lib/newestOnly'
 import { stemsFor, withStem } from '../src/renderer/src/lib/stemModels'
 import { DEFAULT_PARAMS, paramsFromSettings, remixRequest, settingsOf, toRequest } from '../src/renderer/src/components/create/params'
 import { settingLines } from '../src/renderer/src/lib/songSettings'
@@ -1887,6 +1888,19 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   check('random scores survive writing and reading', wrong === 0, `${wrong} of 150`)
   const names = ['C', 'Am', 'F#m7', 'D/F#', 'Gsus4', 'Edim', 'G7', 'Am7/G', 'Dm9'], got = names.map((n) => chordOf(chordPitches(n)!, 'G'))
   check('chord names to notes and back', got.join() === names.join() && chordOf(chordPitches('Bbmaj7')!, 'F') === 'Bbmaj7' && chordOf([60, 61, 62]) === null && keyFifths('Ebm') === -6, got.join())
+}
+{ // MIDI knobs: a turn of 300 values moves the fader once per picture, and always ends where the knob stands
+  const pictures: Array<() => void> = [], seen: string[] = []
+  const turn = oncePerPicture((go) => { pictures.push(go) })
+  for (let i = 1; i <= 300; i++) { turn('volume', () => seen.push(`v${i}`)); if (i % 2) turn('pan', () => seen.push(`p${i}`)) }
+  const asked = pictures.length; pictures.shift()!()
+  turn('volume', () => seen.push('v301')); pictures.shift()!()
+  check('a knob moves once per picture, to the newest value', asked === 1 && seen.join() === 'v300,p299,v301' && pictures.length === 0, seen.join())
+  const sent: number[] = [], answers: Array<() => void> = [], send = newestOnly(), slow = (v: number): Promise<void> => { sent.push(v); return new Promise((r) => { answers.push(r) }) }
+  const all = [1, 2, 3, 4].map((v) => send('fx:0', v, slow))
+  answers.shift()!(); await new Promise((r) => setTimeout(r, 0)); answers.shift()!(); await Promise.all(all)
+  await send('fx:0', 9, async (v) => { sent.push(v); throw new Error('gone') }); await send('fx:0', 5, async (v) => { sent.push(v) })
+  check('a plugin gets the first and the last value, none is left behind', sent.join() === '1,4,9,5', sent.join())
 }
 console.log(`${passed} passed, ${failed} failed`)
 if (failed) process.exit(1)

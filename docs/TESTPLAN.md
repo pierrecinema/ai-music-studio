@@ -2805,3 +2805,10 @@ Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit 
 3. Im Studio: eine Spur anklicken, dann mit gedrückter Strg-Taste zwei weitere. Bleiben alle drei markiert? M drücken: Sind alle drei stumm? Rechtsklick → „3 Spuren löschen“, danach Strg+Z.
 4. „Stems“: einen gut gemasterten Song öffnen. Ist die Wellenform hoch genug und sieht man laute und leise Stellen?
 5. „Ausgewogen“ wählen und „Gitarre“ anklicken: Springt das Modell auf „6 Stems“? Kommen am Schluss sechs Spuren?
+
+## 314. Version 1.0.249: MIDI-Regler ohne Verzögerung
+
+1. Im Studio ein Projekt mit mehreren Spuren öffnen und eine Spur anklicken.
+2. Strg+M drücken, dann den Drehregler am Controller bewegen: Er ist jetzt angelernt.
+3. Den Regler langsam und dann schnell drehen, erst im Stillstand, dann während der Song läuft: Folgen Regler und Lautstärke sofort und gleichmässig?
+4. Ganz auf- und ganz zudrehen: Stimmt die Endstellung?

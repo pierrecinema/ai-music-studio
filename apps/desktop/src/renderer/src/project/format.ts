@@ -1,5 +1,5 @@
 // Reading a project file: kept apart from io.ts (no stores, no audio) so the tests can use it.
-import type { Project } from '../types'
+import type { Marker, Project } from '../types'
 import { formerRoom } from '../audio/soundbank'
 
 const FORMAT = 'ams-project'
@@ -14,6 +14,17 @@ function savedBefore(savedWith: string | undefined, than: string): boolean {
   return i >= 0 && a[i] < b[i]
 }
 
+// Up to 1.0.240 the song generator put a marker at every part of a song, and a project kept them for ever, whatever was done in it
+// later. The owner does not want them in the Studio (1.1.2027). They are told by their names (in the language of the app then), on whole
+// bars, three or more of them; other markers stay. Nothing is lost: they are kept aside and can be brought back.
+const PARTS = new Set(['Bridge', 'Chorus', 'Couplet', 'Drop', 'Estribillo', 'Estrofa', 'Intro', 'Outro', 'Pont', 'Ponte', 'Pre-Chorus', 'Pre-chorus', 'Pre-estribillo', 'Pre-ritornello', 'Pré-refrain', 'Pré-refrão', 'Puente', 'Refrain', 'Refrão', 'Ritornello', 'Strofa', 'Strophe', 'Verse', 'Verso', 'Бридж', 'Вступление', 'Дроп', 'Концовка', 'Куплет', 'Предприпев', 'Припев', '主歌', '前奏', '副歌', '尾奏', '桥段', '预副歌'])
+function withoutParts(p: Project): Pick<Project, 'markers' | 'partMarkers'> {
+  const isPart = (m: Marker): boolean => m.end === undefined && PARTS.has(m.name) && Math.abs(m.beat / 4 - Math.round(m.beat / 4)) < 0.01
+  const parts = (p.markers ?? []).filter(isPart)
+  if (p.keepParts || parts.length < 3) return { markers: p.markers, partMarkers: p.partMarkers }
+  return { markers: p.markers!.filter((m) => !isPart(m)), partMarkers: [...(p.partMarkers ?? []), ...parts] }
+}
+
 export function parseProject(text: string): Project {
   const data = JSON.parse(text) as Partial<ProjectFile>
   if (data.format !== FORMAT || !data.project) throw new Error('This is not an AI Music Studio project file.')
@@ -24,6 +35,7 @@ export function parseProject(text: string): Project {
   // be forgiving with missing fields so that old or hand-edited files still open
   return {
     ...p,                                // everything else (markers, loop, tempo and signature changes, returns, master effects, …)
+    ...withoutParts(p),
     id: p.id ?? crypto.randomUUID(),
     name: p.name ?? 'Untitled Project',
     bpm: p.bpm || 120,

@@ -11,7 +11,7 @@ import { useAudioStore } from '../src/renderer/src/stores/audio.store'
 import { beatOfSrc, srcOfBeat, validMarkers, warpSegments } from '../src/renderer/src/audio/warp'
 import { isAudible, recordingPieces } from '../src/renderer/src/audio/engine'
 import { pastLock, useProjectStore } from '../src/renderer/src/stores/project.store'
-import type { Project, Track } from '../src/renderer/src/types'
+import type { Marker, Project, Track } from '../src/renderer/src/types'
 import { forgetTag, joinTags, offeredTags, rememberTags, rememberedTags } from '../src/renderer/src/lib/tagMemory'
 import { chordOf, chordPitches, keyFifths, parseAbc, writeAbc } from '../src/renderer/src/lib/abcScore'
 import { matchesQuery, tagCounts } from '../src/renderer/src/lib/librarySearch'
@@ -568,6 +568,14 @@ check('search by stem name and several words', matchesQuery(stemT, 'vocals midni
   const proj = { id: 'p', name: 'P', bpm: 100, timeSignature: [4, 4], sampleRate: 44100, tracks: [], createdAt: '', updatedAt: '',
     masterFx: [{ id: 'm', type: 'eq', on: true, p: { low: 2 } }], markers: [{ id: 'k', beat: 4, name: 'Verse' }], loop: { start: 0, end: 8, enabled: true },
     returns: [{ id: 'r', name: 'Reverb', effect: 'reverb', volume: 0.7, muted: false, pan: 0 }], tempoMap: [{ beat: 16, bpm: 90 }] } as unknown as Project
+  {
+    const open = (markers: Marker[], more = {}): Project => parseProject(JSON.stringify({ format: 'ams-project', version: 1, savedWith: '1.0.253', project: { ...more, tracks: [], markers } }))
+    const old = ['Intro', 'Verse', 'Bridge', 'Drop', 'Verse', 'Bridge', 'Drop', 'Outro'].map((name, i) => ({ id: `p${i}`, name, beat: i * 32 }))
+    const own = { id: 'own', name: 'Solo here', beat: 50 }
+    const one = open([...old, own])
+    check('old part markers of the song generator are not in the Studio any more, own markers stay, nothing is lost', one.markers!.length === 1 && one.markers![0].id === 'own' && one.partMarkers!.length === 8)
+    check('... brought back they stay, and one or two markers with such a name are the user’s', open(old, { keepParts: true }).markers!.length === 8 && open(old.slice(0, 2)).markers!.length === 2)
+  }
   const back = parseProject(JSON.stringify({ format: 'ams-project', version: 1, savedWith: 'test', project: proj }))
   check('project file keeps master effects, markers, loop, returns, tempo changes',
     back.masterFx?.[0]?.p.low === 2 && back.markers?.[0]?.name === 'Verse' && back.loop?.end === 8 && back.returns?.length === 1 && back.tempoMap?.[0]?.bpm === 90, JSON.stringify(back))

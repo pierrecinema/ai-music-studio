@@ -3147,5 +3147,6 @@
  "Windows blocks the microphone (Windows settings → Privacy & security → Microphone)": "Windows blocca il microfono (Impostazioni di Windows → Privacy e sicurezza → Microfono)",
  "MIDI learn: click the control you want to turn": "Apprendimento MIDI: fai clic sul controllo che vuoi girare",
  "click the next control": "fai clic sul controllo successivo",
- "MIDI map: click a control, then move a knob on your MIDI device": "Apprendimento MIDI: fai clic su un controllo, poi gira una manopola del dispositivo MIDI"
+ "MIDI map: click a control, then move a knob on your MIDI device": "Apprendimento MIDI: fai clic su un controllo, poi gira una manopola del dispositivo MIDI",
+ "Show the old part markers (Intro, Verse …) again?": "Mostrare di nuovo i vecchi marker delle parti (Intro, Verse…)?"
 }

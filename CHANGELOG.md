@@ -3,6 +3,10 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.255
+
+- **No more part markers in the Studio.** The song generator stopped setting markers such as *Intro*, *Verse* and *Drop* in 1.0.241, but projects from before still brought them along every time they were opened. They are now taken out when a project is opened. Markers you set yourself stay. If you want the old ones back: right-click the empty marker strip above the ruler.
+
 ## 1.0.254
 
 - **MIDI knobs are heard at once.** A turned knob waited for the next picture, and every value drew the whole Studio again, so the sound came late, above all in big projects and on older computers. Now every value goes straight to the sound (volume, pan, sends, built-in effects, the master volume), the control on the screen follows, and the project is written when the knob rests.

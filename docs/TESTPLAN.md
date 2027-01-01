@@ -2868,3 +2868,9 @@ Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit 
 2. Dasselbe mit „Feedback“ oder „Mix“ im Delay und mit einem Filter.
 3. Bei ● drehen: Ist die Kurve da, und hört man sie beim Abspielen genau so?
 4. Ist es noch verzögert: „Einstellungen → Audio“, Abschnitt „Latenz“: Was steht bei „Gesamt-Latenz“ und bei „Puffergröße“?
+
+## 322. Version 1.0.255: keine Abschnitts-Marker mehr im Studio
+
+1. Das Projekt mit dem Duett öffnen: Ist die Zeile über den Taktzahlen leer (kein Intro, Verse, Bridge, Drop, Outro)?
+2. Speichern, App neu starten, Projekt wieder öffnen: Bleibt sie leer?
+3. Einen Song aus der Bibliothek ins Studio nehmen: Kommen keine Marker mit?

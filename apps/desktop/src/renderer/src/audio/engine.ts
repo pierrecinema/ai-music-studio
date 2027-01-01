@@ -17,6 +17,7 @@ import { MAX_STRETCH_SECONDS, stretchBuffer } from './stretch'
 import { beatToSec, bpmAt, barAt, isDownbeat, secToBeat, tempoPoints } from './timemap'
 import { fxParamOf, hasAutomation, paramEvents, scheduleLane } from './automation'
 import { isTouched, pluginMoved, useAutoWrite } from './autoWrite'
+import { onLive, withLive } from './live'
 import { AUTOMATABLE, INSERT_PARAMS, makeEffect, makeInsert } from './fx'
 import { applyOutput, audioSettings, outputBus, contextOptions, inputConstraints, onAudioSettings, stopTests } from './output'
 import { liveInstance, makeVstInstrument, onVstMoved, prepareMidiFx, prepareOne, prepareVst, prepareVstOffline, projectHasVst, pumpOffline, releaseVstOffline, vstDelaySeconds } from './vst/host'
@@ -984,18 +985,20 @@ function follow(sched: Scheduled, s: Strip, t: Track, key: AutoParam, param: Aud
     if (typeof param.cancelAndHoldAtTime === 'function') param.cancelAndHoldAtTime(now)
     else param.cancelScheduledValues(0)
   }
-  param.setTargetAtTime(value, now, 0.012)
+  param.setTargetAtTime(value, now, 0.006)
 }
 
-function applyMix(): void {
+/** `only`: just this track, for a knob that is being turned */
+function applyMix(only?: string): void {
   if (!playing || !current || !ctx) return
   const project = useProjectStore.getState().project
   const now = ctx.currentTime
   for (const sched of [current, pendingLoop?.sched]) {
     if (!sched) continue
-    for (const t of project.tracks) {
-      const s = sched.strips.get(t.id)
-      if (!s) continue
+    for (const t0 of project.tracks) {
+      const s = sched.strips.get(t0.id)
+      if (!s || (only && t0.id !== only)) continue
+      const t = withLive(t0)
       s.mute.gain.setTargetAtTime(isAudible(t, project.tracks) ? 1 : 0, now, 0.012)
       for (const f of t.fx ?? []) s.wet.get(f.id)?.(f.wet ?? 1)
       const from = sched === current ? currentBeat() : pendingLoop!.beat
@@ -1004,8 +1007,11 @@ function applyMix(): void {
       follow(sched, s, t, 'pan', s.pan.pan, Math.max(-1, Math.min(1, t.pan)), from, now)
       for (const [rid, send] of s.sends) follow(sched, s, t, `send:${rid}`, send.gain, t.sends?.[rid] ?? 0, from, now)
     }
-    for (const f of project.masterFx ?? []) sched.master?.wet.get(f.id)?.(f.wet ?? 1)
-    if (sched.master) followFx(sched.master, { id: '__master__', fx: project.masterFx }, 0, sched.at, now)
+    if (only && only !== '__master__') continue
+    const end = withLive({ id: '__master__', fx: project.masterFx ?? [] })
+    for (const f of end.fx) sched.master?.wet.get(f.id)?.(f.wet ?? 1)
+    if (sched.master) followFx(sched.master, end, 0, sched.at, now)
+    if (only) continue
     for (const r of project.returns ?? []) {
       const s = sched.returns.get(r.id)
       if (!s) continue
@@ -1015,6 +1021,10 @@ function applyMix(): void {
     }
   }
 }
+
+onLive((_, now) => applyMix(now.id))
+/** the knob of the whole volume: heard before it is drawn */
+export function liveMaster(v: number): void { if (master && ctx) master.gain.setTargetAtTime(v, ctx.currentTime, 0.006) }
 
 useProjectStore.subscribe((s, prev) => {
   if (s.project === prev.project || !playing) return

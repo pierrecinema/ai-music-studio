@@ -3,6 +3,10 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.254
+
+- **MIDI knobs are heard at once.** A turned knob waited for the next picture, and every value drew the whole Studio again, so the sound came late, above all in big projects and on older computers. Now every value goes straight to the sound (volume, pan, sends, built-in effects, the master volume), the control on the screen follows, and the project is written when the knob rests.
+
 ## 1.0.253
 
 - **MIDI learn mode:** **Ctrl+M** now shows every control that can be linked with a frame: click one, turn the knob on your device, click the next one, and end with Esc or *Done*. Linked controls are green and show the number of their knob. While the mode is on, a click does not move anything.

@@ -2,13 +2,16 @@
 // effect alone, 0 % the sound before it. Effects with a Mix setting of their own (delay, reverb, saturation) use that.
 import React, { useRef } from 'react'
 import { amountOf, hasOwnMix, INSERT_PARAMS, withAmount } from '../../audio/fx'
+import { useLive, withLive } from '../../audio/live'
 import { tr } from '../../i18n/tr'
 import { percentOf } from '../../lib/typedValue'
 import type { InsertFx } from '../../types'
 import { learnKey } from '../common/MidiLearn'
 import { ValueText } from '../common/ValueText'
 
-export function FxAmount({ trackId, fx, set, value }: { trackId: string; fx: InsertFx; set: (patch: Partial<InsertFx>) => void; value?: number }): React.ReactElement {
+export function FxAmount({ trackId, fx: own, set, value }: { trackId: string; fx: InsertFx; set: (patch: Partial<InsertFx>) => void; value?: number }): React.ReactElement {
+  const live = useLive((s) => s.tracks[trackId])                   // being turned on a MIDI device
+  const fx = (live && withLive({ id: trackId, fx: [own] }).fx[0]) || own
   const v = value ?? amountOf(fx)
   const now = useRef({ fx, set }); now.current = { fx, set }
   const usual = hasOwnMix(fx.type) ? INSERT_PARAMS[fx.type].find((d) => d.key === 'mix')!.def : 1

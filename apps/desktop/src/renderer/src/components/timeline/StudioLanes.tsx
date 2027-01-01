@@ -18,6 +18,7 @@ import { aboutFx } from '../../lib/about'
 import { AUTOMATABLE, fromUnit, INSERT_LABEL, INSERT_PARAMS, insertDefaults, shownParams, toUnit } from '../../audio/fx'
 import { WIDEN_METHODS, WIDEN_NOTES, WIDEN_START } from '../../audio/master/chain'
 import { learnKey } from '../common/MidiLearn'
+import { useLive, withLive } from '../../audio/live'
 import { FxAmount } from './FxAmount'
 import { useAudioStore } from '../../stores/audio.store'
 import { nanoid } from 'nanoid'
@@ -330,7 +331,9 @@ export function FxHeader({ track }: { track: Track }): React.ReactElement {
 }
 
 /** the settings of a built-in effect as they sound now: an automated setting follows its lane at the playhead */
-export function useAutomatedP(track: Track, fx: InsertFx): Record<string, number> {
+export function useAutomatedP(track: Track, fx0: InsertFx): Record<string, number> {
+  const live = useLive((s) => s.tracks[track.id])                  // being turned on a MIDI device
+  const fx = (live && withLive({ id: track.id, fx: [fx0] }).fx[0]) || fx0
   const keys = fx.type === 'vst' ? [] : (AUTOMATABLE[fx.type] ?? []).filter((k) => (track.automation?.[`fx:${fx.id}:${k}` as AutoParam]?.length ?? 0) > 0)
   const beat = useAudioStore((s) => (keys.length ? s.currentBeat : 0))
   const touched = useAutoWrite((s) => s.touched)

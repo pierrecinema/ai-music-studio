@@ -2948,5 +2948,19 @@
  "The same question to this model. It has the most free requests and answers from now on.": "向该模型提出同一问题。它的免费请求最多,此后由它回答。",
  "One key for hundreds of models. The free ones allow about 50 requests a day; every step the AI takes in the Studio counts.": "一个密钥可用数百个模型。免费模型每天约 50 次请求;AI 在工作室中的每一步都算一次。",
  "The free trial key allows about 1,000 requests a month.": "免费试用密钥每月约 1000 次请求。",
- "GLM 4.7 Flash is free. All others cost money, GLM 5.3 Flash too.": "GLM 4.7 Flash 免费。其他模型都收费,包括 GLM 5.3 Flash。"
+ "GLM 4.7 Flash is free. All others cost money, GLM 5.3 Flash too.": "GLM 4.7 Flash 免费。其他模型都收费,包括 GLM 5.3 Flash。",
+ "Indie / alternative": "独立 / 另类",
+ "Punk rock": "朋克摇滚",
+ "Rock 'n' roll": "摇滚乐 Rock 'n' roll",
+ "Blues": "布鲁斯",
+ "Country": "乡村",
+ "Deep house": "深浩室",
+ "Progressive house": "前卫浩室",
+ "Melodic techno": "旋律 Techno",
+ "EDM / festival": "EDM / 电音节",
+ "Synthwave / 80s": "合成器浪潮 / 80 年代",
+ "Lo-fi / chill beats": "Lo-fi / 放松节拍",
+ "Soul / R&B": "灵魂乐 / R&B",
+ "Latin pop": "拉丁流行",
+ "Chill-out / ambient": "弛放 / 氛围"
 }

@@ -62,11 +62,11 @@ import { parseMidi, writeMidi } from '../src/renderer/src/lib/midiFile'
 import { keyOf, profileFor, specialKey, keyLabel } from '../src/renderer/src/midi/devices'
 import { isInstrumentLike } from '../src/renderer/src/audio/vst/host'
 import { parseProject } from '../src/renderer/src/project/format'
-import { GENRES, generateSong, hasRealDrummer, romanChord, toMode } from '../src/renderer/src/lib/songgen'
+import { findGenre, GENRES, generateSong, hasRealDrummer, otherGenres, romanChord, toMode } from '../src/renderer/src/lib/songgen'
 import { buildKits, buildMultiBank, JAZZ_KIT, noteNumber, PACK_INSTRUMENTS, playSampleNote, presetFor, presetForKey, formerRoom, roomLevels, ROCK_KIT, setSoundBank, soundBank } from '../src/renderer/src/audio/soundbank'
 import { BASS_LINES, GUITAR_LINES } from '../src/renderer/src/lib/bandLines'
 import { BAND_FILLS, CLUB_FILLS, LANE_KEY, MORE_GROOVES } from '../src/renderer/src/lib/drumPatterns'
-import { bassist, bassRoot, chordName, drumGrooves, detectChords, drummer, drumKitFor, DRUM, DRUM_STYLES, realDrummers, fillChords, guitarist, guitarVoicing, parseChord, parseProgression, BASS_STYLES, GUITAR_STYLES } from '../src/renderer/src/lib/band'
+import { bassist, bassRoot, chordName, chordTones, drumGrooves, detectChords, drummer, drumKitFor, DRUM, DRUM_STYLES, realDrummers, fillChords, guitarist, guitarVoicing, parseChord, parseProgression, BASS_STYLES, GUITAR_STYLES } from '../src/renderer/src/lib/band'
 import { analyze, BiquadBank, CompressorCore, crossover, LimiterCore, MultibandCore, StereoCore, truePeakTaps, WidenCore } from '../src/renderer/src/audio/master/dsp'
 import { HELP_TEXTS } from '../src/renderer/src/components/create/createHelpTexts'
 import { readdirSync, readFileSync } from 'fs'
@@ -686,6 +686,21 @@ check('search by stem name and several words', matchesQuery(stemT, 'vocals midni
     const drums = b.parts.find((p) => p.id === 'drums')!.notes
     check(`song ${g.id}: a real drummer changes only the drums${hasRealDrummer(g.id) ? '' : ' (none for this genre)'}`, ['melody', 'chords', 'bass', 'guitar'].every(same) && same('drums') !== hasRealDrummer(g.id) && drums.every((n) => n.startTime >= 0 && n.startTime < b.bars * 4))
   }
+  check('genres: every one has its own instruments or sounds', new Set(GENRES.map((g) => g.id)).size === GENRES.length && GENRES.length >= 33 && new Set(GENRES.map((g) => g.label)).size === GENRES.length)
+  for (const g of GENRES) {
+    const song = generateSong({ genre: g.id, key: 9, seed: 3 })
+    const notes = song.parts.find((p) => p.id === 'melody')!.notes, sc = (g.mode === 'major' ? [0, 2, 4, 5, 7, 9, 11] : [0, 2, 3, 5, 7, 8, 10]).map((x) => (x + 9) % 12)
+    const fits = (n: { pitch: number; startTime: number }): boolean => sc.includes(n.pitch % 12) || chordTones(song.chords.find((c) => n.startTime >= c.beat && n.startTime < c.beat + c.length)!).includes(n.pitch % 12)
+    check(`song ${g.id}: the melody fits the key or the chord, no part is silent at the loudest place`, notes.every(fits) && song.parts.every((p) => song.sections.filter((s) => s.kind === 'chorus' || s.kind === 'drop').every((s) => p.notes.some((n) => n.startTime >= s.bar * 4 && n.startTime < (s.bar + s.bars) * 4))), notes.filter((n) => !fits(n)).length + ' notes')
+  }
+  const is = (text: string, id: string | undefined, loose = false): boolean => findGenre(text, (x) => x, loose)?.id === id
+  check('genres: known by other spellings', is('Tech House (126 BPM)', 'techhouse') && is('R&B', 'soul') && is('Drum and Bass', 'dnb') && is("Rock 'n' Roll", 'rocknroll') && is('Rock n Roll', 'rocknroll') && is('Hip-Hop', 'hiphop') && is('Rap', 'trap')
+    && is('LoFi', 'lofi') && is('Melodic Techno – dark', 'melodictechno') && is('80s', 'synthwave') && is('latin', 'latinpop') && is('House', 'house') && is('pop', 'pop') && is('Something else', undefined) && is('', undefined), JSON.stringify(['Tech House (126 BPM)', 'R&B', 'Drum and Bass', "Rock 'n' Roll", 'Rock n Roll', 'Hip-Hop', 'Rap', 'LoFi', 'Melodic Techno – dark', '80s', 'latin'].map((t) => findGenre(t)?.id)))
+  check('genres: a longer description finds the closest one', is('uplifting trance', 'trance', true) && is('deep tech house', 'techhouse', true) && is('afro', 'afrohouse', true) && is('polka', undefined, true) && is('uplifting trance', undefined))
+  const rest = otherGenres(['Tech House', 'Trance', 'Rock', 'Something else'])
+  check('genres: the AI names a few, the app adds all others', rest.length === GENRES.length - 3 && !rest.includes('Rock') && rest.includes('Blues') && !otherGenres(['Yes', 'No']).length && !otherGenres(['Bass', 'Drums', 'Pop']).length, String(rest.length))
+  const tools = readFileSync('../server/api/routes/mcp_server.py', 'utf-8')
+  check('genres: the tool for the AI names them all', tools.includes(`genre: ${GENRES.map((g) => g.id).join(', ')}; key`))
   check('parts can be left out', generateSong({ genre: 'rock', key: 4, parts: { guitar: false, melody: false } }).parts.map((p) => p.id).join(',') === 'bass,drums')
   check('every genre has sound-pack instruments and a mix', GENRES.every((g) => generateSong({ genre: g.id, key: 0, seed: 1 }).parts.every((p) => p.volume > 0 && p.volume <= 1
     && (p.program === undefined ? ['808', 'acid', 'rave', 'kit808', 'kit909'].includes(p.sound) : p.program >= 0 && p.program < 256 && (p.id === 'drums') === (p.program >= 128)))))

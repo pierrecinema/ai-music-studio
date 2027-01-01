@@ -2965,5 +2965,19 @@
  "The same question to this model. It has the most free requests and answers from now on.": "Тот же вопрос этой модели. У неё больше всего бесплатных запросов, теперь отвечает она.",
  "One key for hundreds of models. The free ones allow about 50 requests a day; every step the AI takes in the Studio counts.": "Один ключ для сотен моделей. Бесплатные разрешают около 50 запросов в день; каждый шаг ИИ в студии считается.",
  "The free trial key allows about 1,000 requests a month.": "Бесплатный пробный ключ разрешает около 1000 запросов в месяц.",
- "GLM 4.7 Flash is free. All others cost money, GLM 5.3 Flash too.": "GLM 4.7 Flash бесплатна. Все остальные платные, GLM 5.3 Flash тоже."
+ "GLM 4.7 Flash is free. All others cost money, GLM 5.3 Flash too.": "GLM 4.7 Flash бесплатна. Все остальные платные, GLM 5.3 Flash тоже.",
+ "Indie / alternative": "Инди / альтернатива",
+ "Punk rock": "Панк-рок",
+ "Rock 'n' roll": "Рок-н-ролл",
+ "Blues": "Блюз",
+ "Country": "Кантри",
+ "Deep house": "Дип-хаус",
+ "Progressive house": "Прогрессив-хаус",
+ "Melodic techno": "Мелодик-техно",
+ "EDM / festival": "EDM / фестиваль",
+ "Synthwave / 80s": "Синтвейв / 80-е",
+ "Lo-fi / chill beats": "Лоу-фай / чилл-биты",
+ "Soul / R&B": "Соул / R&B",
+ "Latin pop": "Латин-поп",
+ "Chill-out / ambient": "Чилаут / эмбиент"
 }

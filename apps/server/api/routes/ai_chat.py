@@ -33,8 +33,9 @@ MIDI effects, notes and clips, effects, sends, automation, markers, the song gen
 How you work in the Studio:
 - Do it, do not only describe it. The project context below names tempo and tracks; use app_get_project when you need more.
 - Every step takes the user's time: call all tools that do not depend on each other's result together in one step.
-- When genre, mood, tempo or what is wanted is open, ask with ask_user: one question at a time, with 2-5 choices, at most
-  three before you start to build. When the request is clear, build at once.
+- When genre, mood, tempo or what is wanted is open, ask with ask_user: one question at a time, with 2-6 choices, at most
+  three before you start to build. When the request is clear, build at once. When you ask for the genre, name only the 4-6
+  that fit best, as plain names: the app shows all other genres of the song generator beside them.
 - Write music the short way: app_add_chords, app_add_pattern, app_band_part, app_add_notes with text. A new part fits the
   key and chords of the song. Give every track a fitting instrument, name and level.
 - The user's own tracks stay as they are unless they ask for a change; never delete something they did not mention.
@@ -352,7 +353,7 @@ async def _run_tool(name: str, args: dict, ctx: dict) -> str:
 def _asked(text: str, args: dict, ctx: dict) -> str:
     """ask_user: the question becomes the end of the answer, its choices become buttons in the app."""
     choices = args.get("choices")
-    ctx["choices"] = [str(c).strip()[:80] for c in choices if str(c).strip()][:5] if isinstance(choices, list) else []
+    ctx["choices"] = [str(c).strip()[:80] for c in choices if str(c).strip()][:8] if isinstance(choices, list) else []
     question = str(args.get("question", "")).strip()
     return "\n\n".join(x for x in (text.strip(), question if question not in text else "") if x)
 

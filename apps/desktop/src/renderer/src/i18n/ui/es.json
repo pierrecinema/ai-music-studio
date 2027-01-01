@@ -2948,5 +2948,19 @@
  "The same question to this model. It has the most free requests and answers from now on.": "La misma pregunta a este modelo. Tiene más peticiones gratis y responde a partir de ahora.",
  "One key for hundreds of models. The free ones allow about 50 requests a day; every step the AI takes in the Studio counts.": "Una clave para cientos de modelos. Los gratuitos permiten unas 50 peticiones al día; cada paso de la IA en el estudio cuenta.",
  "The free trial key allows about 1,000 requests a month.": "La clave de prueba gratuita permite unas 1000 peticiones al mes.",
- "GLM 4.7 Flash is free. All others cost money, GLM 5.3 Flash too.": "GLM 4.7 Flash es gratis. Todos los demás cuestan dinero, también GLM 5.3 Flash."
+ "GLM 4.7 Flash is free. All others cost money, GLM 5.3 Flash too.": "GLM 4.7 Flash es gratis. Todos los demás cuestan dinero, también GLM 5.3 Flash.",
+ "Indie / alternative": "Indie / alternativo",
+ "Punk rock": "Punk rock",
+ "Rock 'n' roll": "Rock and roll",
+ "Blues": "Blues",
+ "Country": "Country",
+ "Deep house": "Deep house",
+ "Progressive house": "Progressive house",
+ "Melodic techno": "Melodic techno",
+ "EDM / festival": "EDM / festival",
+ "Synthwave / 80s": "Synthwave / años 80",
+ "Lo-fi / chill beats": "Lo-fi / chill beats",
+ "Soul / R&B": "Soul / R&B",
+ "Latin pop": "Pop latino",
+ "Chill-out / ambient": "Chill out / ambient"
 }

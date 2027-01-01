@@ -2683,3 +2683,9 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 1. „Einstellungen“ → „AI“ → „Z.ai (GLM)“: Key einfügen, Modell „GLM 4.7 Flash (gratis)“, dann „Prüfen“: Es steht in Grün, dass das Modell antwortet und nach wie vielen Sekunden. Ist es überlastet, steht genau das dort, nicht mehr „gibt es dort nicht“.
 2. „Diese nutzen“ klicken, im Studio denselben Beat bestellen wie bei Gemini und Sekunden und Klang vergleichen.
 3. Oben rechts in der Leiste: Die Pegelanzeige steht untereinander, oben der linke Kanal, darunter der rechte, beide laufen von links nach rechts von Grün bis Rot.
+
+## 299. Version 1.0.234: 33 Genres
+
+1. Studio → „AI-Assistent“: „Bau mir einen Song“ schreiben. Bei der Frage nach dem Genre stehen die Vorschläge der KI in Farbe, daneben alle anderen Genres (zusammen 33).
+2. Ein neues Genre anklicken, zum Beispiel „Melodic Techno“, die weiteren Fragen beantworten und den Song anhören: Passen Tempo, Akkorde und Schlagzeug zum Genre?
+3. „AI-Instrumente“ → „Komponist“: In der Liste „Genre“ stehen dieselben 33. Mit dem Vorhören ein paar neue vergleichen, zum Beispiel „Blues“, „Trance“, „Drum & Bass“ und „Lo-Fi / Chill-Beats“.

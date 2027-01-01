@@ -15,7 +15,8 @@ import { FREE_PLUGINS } from './freeCatalog'
 import { PACK_INSTRUMENTS, roomShown } from '../audio/soundbank'
 import { isDrumSound, TIMBRES } from '../audio/synth'
 import { AUTOMATABLE, fromUnit, toUnit, INSERT_PARAMS, INSERT_LABEL, insertDefaults, RETURN_DEFAULTS } from '../audio/fx'
-import { GENRES, generateSong, hasRealDrummer, SECTION_LABEL, type Mode } from './songgen'
+import { tr } from '../i18n/tr'
+import { findGenre, GENRES, generateSong, hasRealDrummer, SECTION_LABEL, type Mode } from './songgen'
 import { DRUM_CREDIT, DRUM_STYLES, realDrummers, BASS_STYLES, GUITAR_STYLES, drummer, bassist, guitarist, parseProgression, fillChords, detectChords, chordName,
   type DrumStyle, type BassStyle, type GuitarStyle, type BandNote, drumKitFor } from './band'
 import { writeMidi } from './midiFile'
@@ -791,8 +792,7 @@ const HANDLERS: Record<string, (a: Args) => unknown | Promise<unknown>> = {
 
   // ── song generator and band ──
   generate_song: (a) => {
-    const genre = String(a.genre ?? 'pop').toLowerCase().replace(/[\s-]/g, '')
-    const g = GENRES.find((x) => x.id === genre || x.label.toLowerCase().replace(/[\s/-]/g, '').startsWith(genre))
+    const g = findGenre(String(a.genre ?? 'pop'), tr, true)
     if (!g) throw new Error(`Genre: ${GENRES.map((x) => x.id).join(', ')}`)
     const k = keyOf(a.key)
     const mode: Mode = a.mode === 'major' || a.mode === 'minor' ? a.mode : k.mode ?? g.mode

@@ -319,6 +319,9 @@ export const api = {
       engine_state: EngineState; engine_error: string; engine_installed: boolean; resources: Resources
     }>('/music/status'),
     generate: (body: Record<string, unknown>) => post<{ jobId: string }>('/music/generate', body),
+    writeScore: (body: Record<string, unknown>) => post<{ jobId: string }>('/music/score', body),
+    score: (id: string) => get<{ status: 'running' | 'done' | 'error' | 'cancelled'; text: string; abc: string; error: string | null }>(`/music/score/${id}`),
+    cancelScore: (id: string) => post<{ ok: boolean }>(`/music/score/${id}/cancel`, {}),
     analyzeSong: (path: string) => post<SongFacts>('/music/analyze-song', { path }),
     songVoice: (path: string) => post<{ voice: SongFacts['voice'] }>('/music/song-voice', { path }),
     job: (id: string) => get<MusicJob>(`/music/jobs/${id}`),

@@ -3,6 +3,9 @@ import { sendToStemSplitter, sendToAudioToMidi } from '../../stores/stemHandoff'
 import React, { useLayoutEffect, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { isRap, wordGoal } from '../../lib/lyricCheck'
 import LyricCheck from './LyricCheck'
+import { ScoreBox } from './ScoreBox'
+import { useScore } from '../../stores/score.store'
+import { currentScore, scoreSeconds } from '../../lib/scoreStudio'
 import { autoStructure, duetTurns, hasSections, lyricParts, partVoices, SECTION_TAGS } from '../../lib/lyrics'
 import { api, type EngineState, type Lora, type MusicEngineInfo, type MusicJob, type MusicResult, type Resources, type Usage } from '../../lib/api'
 import { apiKeyFor, baseUrlFor, modelFor, useAIStore } from '../../stores/ai.store'
@@ -654,6 +657,8 @@ export function CreateMusic(): React.ReactElement {
     setError(null); setNotice(null); setJob(null); setPreviewJobId(null)
     try {
       const body = mode === 'remix' ? remixRequest(p) : toRequest(p)
+      const score = p.engine === 'ace-music-flash' && mode !== 'remix' && useScore.getState().use ? currentScore() : null
+      if (score) { body.score = score.abc; body.duration = Math.max(10, Math.min(600, Math.ceil(scoreSeconds(score.score)))) }
       if (mode === 'simple') body.queue = 1          // Songs and Versions are set on the page, the queue is a Studio setting
       if (sweep) {
         // one version per ticked LoRA: each its own render with the same seed(s), so the difference is the LoRA alone
@@ -950,6 +955,7 @@ export function CreateMusic(): React.ReactElement {
                 {tr('Made by the ACE Music app on this PC:')} <a href="https://acemusic.ai" target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>ACE Music</a>. {tr('Works only with an NVIDIA graphics card. Install and start the app first.')}
               </div>
             )}
+            {p.engine === 'ace-music-flash' && mode !== 'remix' && <ScoreBox request={() => toRequest(p)} title={p.title} />}
             {gpuModels.includes(p.engine) && (
               <RackRow k={tr("Compute")} help={hp("Compute")}>
                 <select value={p.compute} onChange={(e) => set('compute', e.target.value as MusicParams['compute'])} style={full}>

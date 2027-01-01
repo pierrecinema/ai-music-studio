@@ -3,6 +3,12 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.243
+
+- **Create: score first, then the song, with ACE Music v1 Flash (#332).** The model writes only melody and chords. Edit them as MIDI tracks in the Studio and the Piano Roll, with any sound or VST instrument, and then let the model make the song from your version. The box *Score first* is below the model.
+- **Sheet music:** the score can be shown as notes, printed and saved as MIDI or ABC, with your changes.
+- Needs an NVIDIA card with 8 GB and the free ACE Music app, like the model itself. Built without such a card, so feedback is welcome.
+
 ## 1.0.242
 
 - **Audio → MIDI: Dettato, a second method for whole songs (#421).** It hears all instruments of a song at once, without splitting it first, and gives each one its own MIDI track with its name and sound, drums included. Install it under *Settings → AI Engines*, then choose it under *More options → Method*. It is free, also for commercial use (Apache 2.0). Without an NVIDIA card it takes about twice the length of the song. Some notes can land in the track of another instrument, so try both methods and keep the better result.

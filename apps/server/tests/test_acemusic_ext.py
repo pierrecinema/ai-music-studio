@@ -24,11 +24,15 @@ def _wav(seconds: float = 1.0, rate: int = 48000) -> bytes:
             + b"data" + struct.pack("<I", len(data)) + data)
 
 
+SCORE = "X:1\nM:4/4\nL:1/16\nQ:1/4=120\nV: Vocal name=\"Vocal Melody\"\nK:Bb\nV: Vocal\n\"Bb\"B2c2c2c2c8|\n"
+
+
 class Fake(BaseHTTPRequestHandler):
     seen: list = []
     polls = 0
     fail = False
     stopped = False
+    old = False
 
     def log_message(self, *a):  # noqa: D102
         pass
@@ -51,6 +55,8 @@ class Fake(BaseHTTPRequestHandler):
             return self._send({"id": "abc", "status": st})
         if self.path == "/api/sessions/abc/wav":
             return self._send(None, raw=_wav(1.5))
+        if self.path == "/api/sessions/abc/visuals" and not Fake.old:
+            return self._send({"abc": SCORE, "rate": 25})
         self._send({"error": "no"}, 404)
 
     def do_POST(self):  # noqa: N802
@@ -59,6 +65,8 @@ class Fake(BaseHTTPRequestHandler):
         if self.path == "/api/sessions":
             Fake.seen.append(body)
             return self._send({"id": "abc", "status": "queued", "options": body})
+        if self.path == "/api/sessions/abc/score":
+            return self._send({"abc": SCORE, "source": "song", "seconds": 8.0})
         if self.path == "/api/sessions/abc/stop":
             Fake.stopped = True
             return self._send({"id": "abc", "status": "stopped"})
@@ -67,7 +75,7 @@ class Fake(BaseHTTPRequestHandler):
 
 @pytest.fixture()
 def service(monkeypatch):
-    Fake.seen, Fake.polls, Fake.fail, Fake.stopped = [], 0, False, False
+    Fake.seen, Fake.polls, Fake.fail, Fake.stopped, Fake.old = [], 0, False, False, False
     srv = HTTPServer(("127.0.0.1", 0), Fake)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     monkeypatch.setenv("ACEMUSIC_URL", f"http://127.0.0.1:{srv.server_port}")
@@ -147,3 +155,34 @@ def test_ports_are_asked_at_the_same_time(monkeypatch):
     t = time.time()
     assert ace.find_service() is None
     assert time.time() - t < 1.5
+
+
+@pytest.mark.parametrize("old", [False, True])
+def test_only_the_score_is_written(service, old):
+    Fake.old = old
+    abc = ace.write_score({"caption": "ballad", "lyrics": "la", "seconds": 60, "bpm": 90, "seed": 3}, poll=0.01)
+    assert abc == SCORE
+    assert Fake.seen[0]["abc"] is True and Fake.seen[0]["music"] is False and Fake.seen[0]["bpm"] == 90
+
+
+def test_a_song_from_a_score_leaves_tempo_and_key_to_the_score(service, tmp_path):
+    ace.generate({"caption": "ballad", "score": SCORE, "seconds": 8, "bpm": 90, "key": "C major", "time_signature": "4/4"}, str(tmp_path / "s.wav"), poll=0.01)
+    body = Fake.seen[0]
+    assert body["score"] == SCORE and body["duration"] == 8 and not {"bpm", "keyscale", "timesignature", "abc", "music"} & set(body)
+
+
+def test_the_score_route(service):
+    import time
+    fastapi = pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+    from api.routes import music_gen
+    app = fastapi.FastAPI(); app.include_router(music_gen.router, prefix="/music")
+    c = TestClient(app)
+    assert c.post("/music/score", json={"prompt": ""}).status_code == 400
+    jid = c.post("/music/score", json={"prompt": "ballad", "engine": "ace-music-flash"}).json()["jobId"]
+    for _ in range(100):
+        j = c.get(f"/music/score/{jid}").json()
+        if j["status"] != "running":
+            break
+        time.sleep(0.1)
+    assert j["status"] == "done" and j["abc"] == SCORE, j

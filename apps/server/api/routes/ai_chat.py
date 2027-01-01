@@ -149,12 +149,14 @@ def _explain(e: Exception, provider: str) -> str:
     if provider in ("ollama", "local"):
         return msg
     if code in (413, 429):
-        if "insufficient_quota" in _whole_error(e) or re.search(r"limit: 0\b", msg):
+        if "insufficient_quota" in _whole_error(e) or "insufficient balance" in msg.lower() or re.search(r"limit: 0\b", msg):
             return f"{NO_CREDIT} ({msg[:300]})"
         if _used_up(e):
             wait, which = _named_wait(e), re.search(r"limit: (\d+), model: ([\w./-]+)", msg)
             again = f" {AVAILABLE_AGAIN} {int(wait // 3600)} h {int(wait % 3600 // 60)} min." if wait else ""
             return f"{DAY_LIMIT}{again} ({which[2]}: {which[1]})" if which else f"{DAY_LIMIT}{again} ({msg[:300]})"
+        if "overload" in msg.lower():                # Z.ai says so with 429
+            return f"{OVERLOADED} ({msg})"
         return f"{LIMIT_REACHED} ({msg})"
     return f"{OVERLOADED} ({msg})" if code in BUSY and provider != "custom" else msg
 
@@ -169,7 +171,7 @@ def _named_wait(e: Exception) -> float | None:
 def _used_up(e: Exception) -> bool:
     """A limit that waiting a minute does not help against: the one per day."""
     text = re.sub(r"[\s_-]", "", _whole_error(e).lower())
-    return "perday" in text or "(tpd)" in text or "(rpd)" in text or (_named_wait(e) or 0) > 300
+    return "perday" in text or "daily" in text or "(tpd)" in text or "(rpd)" in text or (_named_wait(e) or 0) > 300
 
 
 DAY_LIMIT = "The daily limit of this AI is reached. Go on with another model or another AI."
@@ -209,7 +211,8 @@ async def _ask_service(call, wait: float, ctx: dict | None):
                 pause = busy.pop(0)
             elif code == 429 and full and not _used_up(e):
                 named, full = _named_wait(e), full - 1
-                pause = named + 1 if named is not None and named <= 65 else None
+                # no time in the message: in growing steps, as with an overloaded server
+                pause = (named + 1 if named <= 65 else None) if named is not None else busy.pop(0) if busy else None
             if pause is None:
                 raise
             end = time.monotonic() + pause
@@ -268,8 +271,9 @@ async def models(req: ModelsRequest):
 
 async def _with_answer(req: ModelsRequest, offered: list[str]) -> dict:
     """The offered models, and for a chosen one: does it answer, after how many seconds, else why not."""
-    if not req.model or (offered and req.model not in offered):
+    if not req.model:
         return {"models": offered}
+    # a model that is missing in the list is asked as well: Z.ai leaves its free one out
     ask, begin = [Message(role="user", content="Reply with the word OK.")], time.monotonic()
     wait = 120 if req.provider in ("ollama", "local", "custom") else 40
     try:

@@ -37,7 +37,7 @@ export const AI_PROVIDERS: AIProviderInfo[] = [
     note: 'The free trial key allows about 1,000 requests a month.',
     models: [{ id: 'command-a-plus-05-2026', label: 'Command A+' }] },
   { id: 'zai', name: 'Z.ai (GLM)', short: 'Z.ai', offer: 'free', keyUrl: 'https://z.ai/manage-apikey/apikey-list',
-    note: 'GLM 4.7 Flash is free, the larger models cost money.',
+    note: 'GLM 4.7 Flash is free. All others cost money, GLM 5.3 Flash too.',
     models: [{ id: 'glm-4.7-flash', label: 'GLM 4.7 Flash (free)' }, { id: 'glm-5.4', label: 'GLM 5.4' }] },
   { id: 'cerebras', name: 'Cerebras', short: 'Cerebras', offer: 'trial', keyUrl: 'https://cloud.cerebras.ai', keyHint: 'csk-...',
     note: 'Very fast. A small starting credit after adding a payment method, then paid.',

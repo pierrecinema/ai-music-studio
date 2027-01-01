@@ -60,8 +60,8 @@ function VolumeKnob({ value, set }: { value: number; set: (v: number) => void })
   )
 }
 
-// How loud it is, left and right on one line from the middle outwards, green to red, and at the far right the volume you
-// listen at: for everything that plays in the app
+// How loud it is, the left channel above the right one, green to red, and at the far right the volume you listen at: for
+// everything that plays in the app
 function Volume(): React.ReactElement {
   const { volume, setVolume } = useListenVolume()
   const box = useRef<HTMLDivElement>(null)

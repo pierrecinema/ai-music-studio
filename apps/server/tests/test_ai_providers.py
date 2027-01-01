@@ -119,12 +119,13 @@ def test_fetches_more_tools_and_uses_them(service):
     assert len(S.seen[-1]["messages"][-1]["content"]) < 2600
 
 
-def test_waits_when_the_service_asks_for_it_and_says_so_when_it_does_not_help(service):
+def test_waits_when_the_service_asks_for_it_and_says_so_when_it_does_not_help(service, monkeypatch):
     ai_chat, S, _ran = service
+    monkeypatch.setattr(ai_chat, "BUSY_WAITS", (0.01,))
     busy = (429, {"error": {"message": "Rate limit reached for tokens per minute"}})
     S.script = [busy, busy, _say("Hello")]
     assert _ask(ai_chat)["reply"] == "Hello"
-    S.script = [busy] * 6
+    S.script = [busy] * 12
     with pytest.raises(Exception) as e:
         _ask(ai_chat)
     assert e.value.detail.startswith(ai_chat.LIMIT_REACHED) and "tokens per minute" in e.value.detail
@@ -229,6 +230,20 @@ def test_a_limit_per_minute_is_waited_for_and_one_per_day_is_named(service, monk
     assert e.value.detail.startswith(ai_chat.NO_CREDIT)
 
 
+def test_zai_reports_overload_and_missing_credit_as_a_limit(service, monkeypatch):
+    ai_chat, S, _ran = service
+    monkeypatch.setattr(ai_chat, "BUSY_WAITS", (0.01,))
+    monkeypatch.setattr(ai_chat, "_address", lambda p, key, base: (key, P.PROVIDERS["groq"]["url"]))
+    full = (429, {"error": {"code": "1305", "message": "The service may be temporarily overloaded, please try again later"}})
+    S.script = [full] * 4 + [_say("Done")]
+    assert _ask(ai_chat, provider="zai")["reply"] == "Done"
+    for answer, begin in ((full, ai_chat.OVERLOADED), ((429, {"error": {"code": "1113", "message": "Insufficient balance or no resource package. Please recharge."}}), ai_chat.NO_CREDIT)):
+        S.script = [answer] * 6
+        with pytest.raises(Exception) as e:
+            _ask(ai_chat, provider="zai")
+        assert e.value.detail.startswith(begin)
+
+
 @pytest.mark.parametrize("text,seconds,day", [
     ("Rate limit reached for model `openai/gpt-oss-120b` on tokens per minute (TPM): Limit 8000, Used 7900. Please try again in 7.66s.", 7.66, False),
     ("Rate limit reached on tokens per day (TPD): Limit 200000. Please try again in 7m12.5s.", 432.5, True),
@@ -285,7 +300,9 @@ def test_the_check_asks_the_chosen_model(service):
     S.script = [(404, {"error": {"message": "Function not found for account"}})]
     r = check("a")
     assert not r["answer"]["ok"] and "Function not found" in r["answer"]["error"]
-    assert check("not there") == {"models": ["a", "b"]}
+    S.script = [_say("OK"), (400, {"error": {"code": "1211", "message": "Unknown Model"}})]
+    assert check("free, but not in the list")["answer"]["ok"]                     # Z.ai leaves its free model out
+    assert "Unknown Model" in check("not there")["answer"]["error"] and not S.script
 
 
 def test_newer_models_want_another_name_for_the_length(service):

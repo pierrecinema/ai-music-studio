@@ -2769,7 +2769,6 @@
  "Enter a key first": "Introduce primero una clave",
  "From Europe. Whether a new account can be used for free here depends on its plan: Mistral has changed this several times.": "De Europa. Que una cuenta nueva sirva aquí gratis depende del plan: Mistral lo ha cambiado varias veces.",
  "GLM 4.7 Flash (free)": "GLM 4.7 Flash (gratis)",
- "GLM 4.7 Flash is free, the larger models cost money.": "GLM 4.7 Flash es gratis, los modelos más grandes son de pago.",
  "In use": "En uso",
  "It works, but the model \"{m}\" is not offered. Choose another one.": "Funciona, pero no se ofrece el modelo «{m}». Elige otro.",
  "It works: {n} models": "Funciona: {n} modelos",
@@ -2948,5 +2947,6 @@
  "Gemini 3.5 Flash-Lite (most free requests)": "Gemini 3.5 Flash-Lite (más peticiones gratis)",
  "The same question to this model. It has the most free requests and answers from now on.": "La misma pregunta a este modelo. Tiene más peticiones gratis y responde a partir de ahora.",
  "One key for hundreds of models. The free ones allow about 50 requests a day; every step the AI takes in the Studio counts.": "Una clave para cientos de modelos. Los gratuitos permiten unas 50 peticiones al día; cada paso de la IA en el estudio cuenta.",
- "The free trial key allows about 1,000 requests a month.": "La clave de prueba gratuita permite unas 1000 peticiones al mes."
+ "The free trial key allows about 1,000 requests a month.": "La clave de prueba gratuita permite unas 1000 peticiones al mes.",
+ "GLM 4.7 Flash is free. All others cost money, GLM 5.3 Flash too.": "GLM 4.7 Flash es gratis. Todos los demás cuestan dinero, también GLM 5.3 Flash."
 }

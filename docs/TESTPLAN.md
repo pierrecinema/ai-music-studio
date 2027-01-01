@@ -2677,3 +2677,9 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 3. „Mach dazu eine Bassspur und eine Akkordspur in A-Moll über 8 Takte, der Bass soll zur Kick passen“.
 4. „Leg auf die Akkorde einen Filter, der über die 8 Takte langsam aufgeht“, sofort danach „Mach danach den Bass etwas leiser und gib den Akkorden mehr Hall“.
 5. Ist ein Tageslimit erreicht, steht dort „Das Tageslimit dieser KI ist erreicht …“ mit der Zeit, bis sie wieder verfügbar ist, und darunter „Weiter mit Gemini Flash-Lite“ und die anderen eingerichteten KIs.
+
+## 298. Version 1.0.233: Z.ai prüfen
+
+1. „Einstellungen“ → „AI“ → „Z.ai (GLM)“: Key einfügen, Modell „GLM 4.7 Flash (gratis)“, dann „Prüfen“: Es steht in Grün, dass das Modell antwortet und nach wie vielen Sekunden. Ist es überlastet, steht genau das dort, nicht mehr „gibt es dort nicht“.
+2. „Diese nutzen“ klicken, im Studio denselben Beat bestellen wie bei Gemini und Sekunden und Klang vergleichen.
+3. Oben rechts in der Leiste: Die Pegelanzeige steht untereinander, oben der linke Kanal, darunter der rechte, beide laufen von links nach rechts von Grün bis Rot.

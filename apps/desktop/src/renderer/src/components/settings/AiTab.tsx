@@ -57,7 +57,7 @@ function ProviderRow({ p }: { p: AIProviderInfo }): React.ReactElement {
       const { models, answer } = await api.ai.models({ provider: p.id, apiKey: pc ? 'local' : key.trim(), baseUrl, model: m })
       setFound(models)
       const known = !models.length || models.includes(m)
-      if (known && answer) {
+      if (answer) {              // what the model itself says counts: some services leave one out of their list that answers
         setCheck(answer.ok ? { state: 'ok', text: trf('It works: {n} models, "{m}" answers after {s} s', { n: models.length, m, s: answer.seconds ?? 0 }) }
           : { state: 'bad', text: `${trf('The key is right, but the model "{m}" gives no answer. Choose another one.', { m })} ${serverText(answer.error ?? '')}` })
       } else setCheck({ state: known ? 'ok' : 'bad', text: known ? trf('It works: {n} models', { n: models.length }) : trf('It works, but the model "{m}" is not offered. Choose another one.', { m }) })

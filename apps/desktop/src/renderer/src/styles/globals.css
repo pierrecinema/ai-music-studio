@@ -217,11 +217,10 @@ html, body, #root {
 [data-theme="rack"] .tb-knob .mark { stroke: #22252b; }
 /* left and right on one line, from the middle outwards: small lamps from green over yellow to red. All of them can be seen
    dimly, the lit ones up to --level */
-.tb-meter { display: flex; gap: 4px; width: 248px; box-sizing: border-box; padding: 3px; border-radius: 3px; background: #101113; }
-.tb-meter i:first-child { transform: scaleX(-1); }
+.tb-meter { display: flex; flex-direction: column; gap: 3px; width: 248px; box-sizing: border-box; padding: 3px; border-radius: 3px; background: #101113; }
 .tb-meter i {
   --level: 0; --lamps: linear-gradient(90deg, #22c55e 0 58%, #a3d62f 66%, #eab308 75% 86%, #f97316 91%, #ef4444 94%);
-  position: relative; display: block; flex: 1; height: 12px;
+  position: relative; display: block; flex: none; height: 10px;
   -webkit-mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 4px); mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 4px);
 }
 .tb-meter i::before, .tb-meter i::after { content: ''; position: absolute; inset: 0; background: var(--lamps); }

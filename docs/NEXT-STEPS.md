@@ -77,6 +77,13 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
     The way through the plugin host is no faster today: `AudioOut` keeps at least 1536 samples waiting (about 35 ms) plus blocks of 512. Idea: blocks of 128 and a small
     buffer that grows only after dropouts, with *Windows Audio (Low Latency / Exclusive Mode)*.
 
+36. **Wishes from #428 (1.1.2027), not decided yet:** *Surge XT Effects* counts as an instrument because `isInstrumentLike` looks for "surge" in the name, so it is missing
+    among the effects; Vital, Surge XT and Collective sound dirty (asked: is the export clean too, sample rate, buffer); random velocity and a pencil for the velocity lane;
+    sustain pedal in the Piano Roll; curves for the master fader and for the dry / wet amount of every effect; one look for the knobs; score (MIDI, ABC, sheet music) from the
+    Library for songs made from a score; the whole song as one MIDI file. Confirmed there: score first works on an RTX 5060 with 8 GB (3 minutes of music in about 3 minutes).
+
+37. **ACE Music v1 Flash on the owner's card (1.1.2027):** works; a remix of a song of 3:30 took 23:50 (with ACE-Step 17:10). The last part of the work was missing in the progress bar (1.0.256).
+
 ## Settings tutorial: content (owner, 28.12.2026)
 
 All 14 pages in Settings, in this order. Style as in the voice cloner video (rack look, zoom on the button that is pressed).

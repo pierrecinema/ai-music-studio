@@ -68,11 +68,12 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.255: a clean marker strip, MIDI knobs without delay
+### New in 1.0.256: a progress bar you can trust
 
-- **No more part markers** (*Intro*, *Verse* …) in the Studio, also in older projects. Markers you set yourself stay.
-- **Linked knobs are heard at once:** every value goes straight to the sound, also in big projects and on older computers.
-- **Press Ctrl+M in the Studio or the Mixer:** every fader, effect setting and automation lane that can be linked gets a frame. Click one, turn a knob on your MIDI device, click the next. Endless knobs work too, and **Record** writes the movements into curves that you see grow.
+- **ACE Music v1 Flash** no longer stands at 91 % for minutes: one bar covers the whole song, and the time left follows the speed of your computer.
+- Since 1.0.255: **No more part markers** (*Intro*, *Verse* …) in the Studio, also in older projects. Markers you set yourself stay.
+- Since 1.0.254: **Linked knobs are heard at once:** every value goes straight to the sound, also in big projects and on older computers.
+- Since 1.0.253: **Press Ctrl+M in the Studio or the Mixer:** every fader, effect setting and automation lane that can be linked gets a frame. Click one, turn a knob on your MIDI device, click the next. Endless knobs work too, and **Record** writes the movements into curves that you see grow.
 - Since 1.0.251: **ACE Music v1 Flash**, a second music model for AMD, Intel and NVIDIA cards from 4 GB (Windows), for songs and remixes. A test: install it in **Settings → AI Engines** (4.4 GB). Music model by [ACE Music](https://acemusic.ai).
 - Since 1.0.250: **Effects and automation in real time:** built-in effects are heard while you turn a knob, and **Record** corrects or makes automation curves.
 - Since 1.0.249: **MIDI controllers:** a knob or fader linked to a track, a send or a plugin follows your hand almost at once.

@@ -103,6 +103,30 @@ def test_request():
     assert q["lyrics"] == "" and "without any singing" in q["caption"] and q["score"] == "X:1" and "language" not in q and "bpm" not in q
 
 
+def test_the_bar_goes_on_while_the_music_is_turned_into_sound(program):
+    """a song of 3:34 whose music ends early: 10 windows instead of 11. It stood at 91 % for minutes with "one minute left"."""
+    def run():
+        state, seen, t = {}, [], 0.0
+        for step in range(0, 5100, 100):
+            t += 10; seen.append((t, *ace.progress(f"[LM] Music step {step}", 220, state, t)))
+        seen.append((t, *ace.progress("[Render] Conditions: prompt 121 tokens", 220, state, t)))
+        for w in range(10):
+            t += 40; seen.append((t, *ace.progress(f"[Render] Window: frames {w * 512} to {w * 512 + 768}{', last' if w == 9 else ''}, 40 ms", 220, state, t)))
+        for w in range(10):
+            t += 45; seen.append((t, *ace.progress("[Render] Audio: frames 0 to 768, 3 ms", 220, state, t)))
+        ace.keep_times(state)
+        return seen
+    first, second = run(), run()
+    for seen in (first, second):
+        bars = [b for _, _, b, _ in seen]
+        assert bars == sorted(bars) and bars[-1] == 1000
+        sound = [b for _, what, b, _ in seen if what == "turning the music into sound"]
+        assert len(sound) == 11 and len(set(sound)) == 11            # a step for every piece
+    whole = second[-1][0]                                            # the second song knows the times of the first one
+    left = [(t / (b / 1000) * (1 - b / 1000), whole - t) for t, _, b, _ in second if b > 200]
+    assert max(abs(said - real) for said, real in left) < 0.15 * whole
+
+
 def test_two_takes_with_a_score_of_their_own(program, tmp_path):
     steps, stages, done = [], [], []
     outs = [str(tmp_path / f"{i}.wav") for i in (1, 2)]
@@ -112,7 +136,7 @@ def test_two_takes_with_a_score_of_their_own(program, tmp_path):
     assert [(r["seed"], r["score"]) for r in asked] == [(1, "score 1"), (2, "score 2")]
     assert secs == 1 and done == [(0, 1.0), (1, 1.0)] and wave.open(outs[1]).getnframes() == 48000
     assert len((program / "calls.txt").read_text().splitlines()) == 1               # one program for both
-    assert (100, 250) in steps and (1, 1) in steps and "Song 1 of 2: writing the music" in stages
+    assert (140, 1000) in steps and (700, 1000) in steps and "Song 1 of 2: writing the music" in stages
 
 
 def test_a_lost_card_is_tried_again_in_another_way_and_then_said(program, tmp_path):

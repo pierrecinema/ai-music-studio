@@ -2730,3 +2730,9 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 
 1. „Musik erstellen“, Ansicht „Studio“: einen ganzen Songtext einfügen und „Länge“ auf 30 stellen: Die gelbe Warnung „Zu viel Text für 30 Sekunden …“ und die anderen Hinweise stehen sofort unter dem Songtext, ohne Klick. Sichtbar sind 5 Hinweise, der Rest durch Scrollen.
 2. Auf „… s einstellen“ klicken: Die Länge ändert sich und die Warnung verschwindet.
+
+## 305. Version 1.0.240: Vokal-Editor singt die richtigen Töne (#223)
+
+1. „Vokal-Editor“: eine kurze Melodie mit zwei Phrasen wählen, zu der es in „Studio“ auch eine Begleitung oder ein Klavier mit denselben Noten gibt. Eine der eingebauten Stimmen (z. B. Anna) wählen und den Gesang berechnen.
+2. Gesang und Klavier zusammen abspielen: Beide passen in der Tonart zusammen, auch in der zweiten Phrase.
+3. Dasselbe mit einer Männerstimme (z. B. Ben): Der Gesang darf eine ganze Oktave tiefer liegen, passt aber zum Klavier.

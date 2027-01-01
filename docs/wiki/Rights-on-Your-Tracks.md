@@ -22,7 +22,7 @@ AI Music Studio is free software under the **GNU GPL v3**. That licence covers t
 
 **Loops mode uses MusicGen small, so loops from the Loops mode are for non-commercial use.** For commercial loops use one of the ✅ models, or play your own loop in the Studio.
 
-Planned engines (Stable Audio Open, YuE) are not in the program yet.
+The planned engine Stable Audio Open is not in the program yet.
 
 ## 3. Voices, singers and other tools
 

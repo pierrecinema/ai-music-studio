@@ -68,9 +68,10 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.239: the lyrics check shows its hints at once
+### New in 1.0.240: the built-in voices sing in the right key
 
-- **Lyrics check:** the hints are shown at once below the lyrics, with buttons that put them right.
+- **Vocal Editor:** the built-in voices sing the notes you entered. If the melody is far too high or too low for a voice, the whole song moves by full octaves and stays in key.
+- Since 1.0.239: **Lyrics check:** the hints are shown at once below the lyrics, with buttons that put them right.
 - Since 1.0.238: **Duets with chosen voices:** in parts for both, the man and the woman now sing an octave apart, so that you hear two people, and the woman's voice stays in her range.
 - Since 1.0.237: **Lyrics check:** before the song is made, the app tells you when the text does not fit the length, when a part has no words and which words may be sung wrong. Most hints can be put right with one click. The AI that writes lyrics now fits them to the length of the song.
 - Since 1.0.236: **Duet:** a man and a woman in one song, taking turns in the verses and together in the chorus. Sung by the music model, by two voices you choose (own, built-in or ElevenLabs), or by your own voice and the music model.

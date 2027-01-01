@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.240
+
+- **Vocal Editor: the built-in voices sing the notes you entered (fixed, #223).** Every phrase was moved by a few semitones to a comfortable height for the voice, so a melody in C minor could come out in B minor. Singing now stays on your notes. Only when the melody is far too high or too low for the chosen voice is the whole song moved by full octaves, so it always stays in key.
+- **Create:** YuE is no longer listed as a planned engine. Its newer model may only be used for non-commercial songs (#172).
+
 ## 1.0.239
 
 - **Lyrics check:** the hints are now shown at once below the lyrics, with their buttons: up to five, more by scrolling; the warning about too much text comes first. Before, they were hidden until you opened them.

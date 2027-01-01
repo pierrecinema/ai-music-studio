@@ -348,7 +348,7 @@ async def builtin_render(req: BuiltinRequest):
             path = OUT / f"{safe}-{time.strftime('%Y%m%d-%H%M%S')}.wav"
             meta = json.load(open(vdir / "prompt.json", encoding="utf-8"))[0]
             soulx.worker.render(str(vdir / "prompt.wav"), meta, segs, str(path), max(4, min(64, req.steps)),
-                                lambda p, t: job.update(progress=round(p, 1), text=t), lambda: bool(job.get("cancel")))
+                                lambda p, t: job.update(progress=round(p, 1), text=t), lambda: bool(job.get("cancel")), rap=req.rap)
             import soundfile as sf
             secs = sf.info(str(path)).duration
             job.update(status="done", progress=100, text="Done", result={"file": str(path), "seconds": round(secs, 2), "unknown": sorted(set(unknown))})

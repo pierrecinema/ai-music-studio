@@ -1,6 +1,6 @@
 """The singer's worker: runs in the singer's own environment (PyTorch on the processor) with vendor/ on the path.
 Loads SoulX-Singer once, then reads one request per line on stdin and answers with JSON lines on stdout:
-  {"prompt_wav", "prompt_meta", "segments": [meta, ...], "out", "steps"} -> {"progress": [done, total]} ... {"done": true, "file"}
+  {"prompt_wav", "prompt_meta", "segments": [meta, ...], "out", "steps", "shift"} -> {"progress": [done, total]} ... {"done": true, "file"}
 Each segment is one phrase with its place in the song ("time" in ms); the result is one WAV of the whole song.
 """
 import copy
@@ -49,7 +49,7 @@ def main() -> None:
                 say(progress=[k, len(segs)])
                 target = dp.process(copy.deepcopy(meta), None)
                 with torch.no_grad():
-                    wav = model.infer({"prompt": prompt, "target": target}, auto_shift=True, pitch_shift=0,
+                    wav = model.infer({"prompt": prompt, "target": target}, auto_shift=False, pitch_shift=int(req.get("shift", 0)),
                                       n_steps=int(req.get("steps", 32)), cfg=cfg.infer.cfg, control="melody")
                 wav = wav.squeeze().cpu().numpy().astype(np.float32)
                 a = int(meta["time"][0] / 1000 * sr)

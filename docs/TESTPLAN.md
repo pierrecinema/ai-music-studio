@@ -2726,7 +2726,7 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 3. Ist die Frauenstimme in ihren eigenen Abschnitten nicht mehr zu tief?
 4. Klingt der Mann im letzten Refrain noch natürlich oder zu tief?
 
-## 304. Version 1.0.239: Warnung zur Länge immer sichtbar
+## 304. Version 1.0.239: Hinweise sofort sichtbar
 
-1. „Musik erstellen“, Ansicht „Studio“: einen ganzen Songtext einfügen und „Länge“ auf 30 stellen: Die gelbe Warnung „Zu viel Text für 30 Sekunden …“ steht sofort unter dem Songtext, ohne Klick auf das Dreieck.
+1. „Musik erstellen“, Ansicht „Studio“: einen ganzen Songtext einfügen und „Länge“ auf 30 stellen: Die gelbe Warnung „Zu viel Text für 30 Sekunden …“ und die anderen Hinweise stehen sofort unter dem Songtext, ohne Klick. Sichtbar sind 5 Hinweise, der Rest durch Scrollen.
 2. Auf „… s einstellen“ klicken: Die Länge ändert sich und die Warnung verschwindet.

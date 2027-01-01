@@ -5,7 +5,7 @@ on its GitHub release page, so every version needs a `## <version>` section here
 
 ## 1.0.239
 
-- **Lyrics check:** the warning that there is too much text for the chosen length is now always shown below the lyrics, with the button that sets a fitting length. Before, it was hidden until you opened the hints.
+- **Lyrics check:** the hints are now shown at once below the lyrics, with their buttons: up to five, more by scrolling; the warning about too much text comes first. Before, they were hidden until you opened them.
 
 ## 1.0.238
 

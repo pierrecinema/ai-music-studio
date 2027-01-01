@@ -73,6 +73,10 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
     knob rests. Measured in the browser: from 20 to 40 ms (slow computer: 50 to 100) down to under 1 ms, plus the buffer of the sound card. Not moved over yet: faders moved
     with the mouse, the knobs of VST plugins (they answer each value).
 
+35. **Latency of the sound card (owner, 1.1.2027):** the output latency shown on the owner's PC is 55.9 ms with *Windows (standard)*, a fixed 44.1 kHz and the automatic buffer.
+    The way through the plugin host is no faster today: `AudioOut` keeps at least 1536 samples waiting (about 35 ms) plus blocks of 512. Idea: blocks of 128 and a small
+    buffer that grows only after dropouts, with *Windows Audio (Low Latency / Exclusive Mode)*.
+
 ## Settings tutorial: content (owner, 28.12.2026)
 
 All 14 pages in Settings, in this order. Style as in the voice cloner video (rack look, zoom on the button that is pressed).

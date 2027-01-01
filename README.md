@@ -68,8 +68,9 @@ AI Music Studio is free and stays free, made in my spare time. If it saves you t
 
 ## What's new
 
-### New in 1.0.254: MIDI knobs without delay
+### New in 1.0.255: a clean marker strip, MIDI knobs without delay
 
+- **No more part markers** (*Intro*, *Verse* …) in the Studio, also in older projects. Markers you set yourself stay.
 - **Linked knobs are heard at once:** every value goes straight to the sound, also in big projects and on older computers.
 - **Press Ctrl+M in the Studio or the Mixer:** every fader, effect setting and automation lane that can be linked gets a frame. Click one, turn a knob on your MIDI device, click the next. Endless knobs work too, and **Record** writes the movements into curves that you see grow.
 - Since 1.0.251: **ACE Music v1 Flash**, a second music model for AMD, Intel and NVIDIA cards from 4 GB (Windows), for songs and remixes. A test: install it in **Settings → AI Engines** (4.4 GB). Music model by [ACE Music](https://acemusic.ai).

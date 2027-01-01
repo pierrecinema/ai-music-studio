@@ -121,6 +121,8 @@ export interface Project {
   tracks: Track[]
   loop?: LoopRange
   markers?: Marker[]
+  partMarkers?: Marker[]      // Intro, Verse, … that the song generator set before 1.0.241: kept, not shown
+  keepParts?: boolean         // the user wanted them back
   tempoMap?: TempoPoint[]          // tempo changes after beat 0 (beat 0 uses `bpm`)
   signatures?: SignaturePoint[]    // time signature changes after bar 0 (bar 0 uses `timeSignature`)
   returns?: ReturnTrack[]

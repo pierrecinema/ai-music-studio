@@ -3147,5 +3147,6 @@
  "Windows blocks the microphone (Windows settings → Privacy & security → Microphone)": "Windows 阻止了麦克风(Windows 设置 → 隐私和安全性 → 麦克风)",
  "MIDI learn: click the control you want to turn": "MIDI 学习：点击你想用旋钮控制的控件",
  "click the next control": "点击下一个控件",
- "MIDI map: click a control, then move a knob on your MIDI device": "MIDI 学习：点击一个控件，然后转动 MIDI 设备上的旋钮"
+ "MIDI map: click a control, then move a knob on your MIDI device": "MIDI 学习：点击一个控件，然后转动 MIDI 设备上的旋钮",
+ "Show the old part markers (Intro, Verse …) again?": "重新显示旧的段落标记（Intro、Verse……）？"
 }

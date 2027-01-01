@@ -119,8 +119,14 @@ export function Ruler({ beatWidth, totalBeats, popover, time = false }: { beatWi
   return (
     <div ref={ref} style={{ position: 'relative', flex: 1, height: '100%' }}>
       {/* markers */}
-      <div title={tr('Double-click: add a marker. Drag a marker to move it, click it to jump there, right-click to rename or delete. Double-click a cycle marker to loop it.')}
+      <div className="marker-strip" title={tr('Double-click: add a marker. Drag a marker to move it, click it to jump there, right-click to rename or delete. Double-click a cycle marker to loop it.')}
         onDoubleClick={(e) => { if (e.target === e.currentTarget) addMarker(snapBeat(beatAt(e.clientX))) }}
+        onContextMenu={(e) => {
+          if (e.target !== e.currentTarget || !project.partMarkers?.length) return
+          e.preventDefault()
+          popover({ x: e.clientX, y: e.clientY, title: tr('Show the old part markers (Intro, Verse …) again?'), fields: [],
+            onOk: () => updateProject({ markers: [...markers, ...project.partMarkers!].sort((a, b) => a.beat - b.beat), partMarkers: undefined, keepParts: true }) })
+        }}
         style={{ position: 'absolute', left: 0, right: 0, top: 0, height: MARKER_H, borderBottom: '1px solid var(--border)', background: 'var(--bg-primary)' }}>
         {markers.map((m) => (
           <div key={m.id} className="marker-label"

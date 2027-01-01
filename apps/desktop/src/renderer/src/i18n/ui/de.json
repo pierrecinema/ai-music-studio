@@ -2213,7 +2213,6 @@
  "Where the engines are installed (each takes 1 to 3 GB). Already installed engines stay in their old folder and are not found there any more after you change it: install them again in the new one. The models folder is set in Settings → Models.": "Hier werden die Engines installiert (jede braucht 1 bis 3 GB). Bereits installierte Engines bleiben im alten Ordner und werden nach der Änderung nicht mehr gefunden: installiere sie dann im neuen Ordner neu. Der Modelle-Ordner steht unter Einstellungen → Modelle.",
  "Where the sound of this track goes": "Wohin der Klang dieser Spur geht",
  "Where to search": "Wo gesucht wird",
- "Which kind of singer: any, male or female.": "Welche Art Sänger: beliebig, männlich oder weiblich.",
  "Which value this lane automates": "Welchen Wert diese Spur automatisiert",
  "Which waveform to show": "Welche Wellenform gezeigt wird",
  "While planning, the model may enrich your style text with more detail. Off keeps exactly your words.": "Beim Planen darf das Modell deinen Stil-Text mit mehr Details anreichern. Aus lässt genau deine Worte stehen.",
@@ -3249,7 +3248,6 @@
  "Latin pop": "Latin Pop",
  "Chill-out / ambient": "Chill-out / Ambient",
  "Voice per part": "Stimme je Abschnitt",
- "Several voices in one song: choose who sings each part of the lyrics, for example verse 1 and verse 2 with different voices. The app listens for where each part begins (the first time it downloads 250 MB for that). Best with voices of the same sex.": "Mehrere Stimmen in einem Song: Wähle, wer welchen Abschnitt des Textes singt, zum Beispiel Strophe 1 und Strophe 2 mit verschiedenen Stimmen. Die App hört heraus, wo jeder Abschnitt beginnt (beim ersten Mal lädt sie dafür 250 MB herunter). Am besten mit Stimmen des gleichen Geschlechts.",
  "Needs lyrics with parts like [Verse 1] and [Chorus]": "Braucht einen Songtext mit Abschnitten wie [Verse 1] und [Chorus]",
  "{n} voices in one song": "{n} Stimmen in einem Song",
  "One voice for the whole song": "Eine Stimme für den ganzen Song",
@@ -3265,5 +3263,15 @@
  "Only one voice sings the whole song": "Nur eine Stimme singt den ganzen Song",
  "The app could not hear where the verses and choruses begin.": "Die App konnte nicht heraushören, wo Strophen und Refrains beginnen.",
  "The speech recognition that finds the verses could not be downloaded.": "Die Spracherkennung, die die Strophen findet, konnte nicht heruntergeladen werden.",
- "The song has no vocals to sing with another voice.": "Der Song hat keinen Gesang, den eine andere Stimme singen könnte."
+ "The song has no vocals to sing with another voice.": "Der Song hat keinen Gesang, den eine andere Stimme singen könnte.",
+ "Several voices in one song: choose who sings each part of the lyrics, for example verse 1 and verse 2 with different voices. The app listens for where each part begins (the first time it downloads 250 MB for that).": "Mehrere Stimmen in einem Song: Wähle, wer welchen Abschnitt des Textes singt, zum Beispiel Strophe 1 und Strophe 2 mit verschiedenen Stimmen. Die App hört heraus, wo jeder Abschnitt beginnt (beim ersten Mal lädt sie dafür 250 MB herunter).",
+ "Duet": "Duett",
+ "Singer (man)": "Sänger",
+ "Singer (woman)": "Sängerin",
+ "Both together": "Beide zusammen",
+ "All together": "Alle zusammen",
+ "Man and woman take turns": "Mann und Frau im Wechsel",
+ "A man and a woman in one song: choose who sings each part of the lyrics. Without a choice they take turns and sing the choruses together.": "Ein Mann und eine Frau in einem Song: Wähle, wer welchen Abschnitt des Textes singt. Ohne Auswahl wechseln sie sich ab und singen die Refrains zusammen.",
+ "Which kind of singer: any, male, female, or a duet of a man and a woman.": "Was für eine Stimme singt: egal, männlich, weiblich oder ein Duett aus Mann und Frau.",
+ "The duet keeps the voices of the music model": "Das Duett behält die Stimmen des Musikmodells"
 }

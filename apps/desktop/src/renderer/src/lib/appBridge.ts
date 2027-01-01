@@ -386,7 +386,7 @@ const HANDLERS: Record<string, (a: Args) => unknown | Promise<unknown>> = {
     const patch: Record<string, unknown> = {}
     for (const k of ['title', 'prompt', 'lyrics', 'language', 'key', 'timeSignature'] as const) if (a[k] !== undefined) patch[k] = String(a[k])
     for (const k of ['duration', 'bpm'] as const) if (a[k] !== undefined) patch[k] = String(Math.round(Number(a[k])))
-    if (a.voice !== undefined) patch.voice = ['male', 'female'].includes(String(a.voice)) ? String(a.voice) : 'any'
+    if (a.voice !== undefined) patch.voice = ['male', 'female', 'duet'].includes(String(a.voice)) ? String(a.voice) : 'any'
     if (a.instrumental !== undefined) { patch.instrumental = !!a.instrumental; if (a.instrumental) patch.acapella = false }
     // the model: the favourite one (star in Create) unless another is named by id or name
     const want = String(a.engine ?? 'favourite').trim().toLowerCase()

@@ -26,7 +26,7 @@ import { fixedPython, LINUX_TARGET, pickPythonAsset } from '../src/main/macPytho
 import { useMasteringStore } from '../src/renderer/src/stores/mastering.store'
 import { DEFAULT_PARAMS, paramsFromSettings, remixRequest, settingsOf, toRequest } from '../src/renderer/src/components/create/params'
 import { settingLines } from '../src/renderer/src/lib/songSettings'
-import { autoStructure, lyricParts, partVoices } from '../src/renderer/src/lib/lyrics'
+import { autoStructure, duetTurns, lyricParts, partVoices } from '../src/renderer/src/lib/lyrics'
 import { isNewer, pickMacUpdate, pickNewestMacUpdate, swapScript } from '../src/main/macUpdateLogic'
 import { installProgress, rapLyrics } from '../src/renderer/src/lib/singer'
 import { snapDrag } from '../src/renderer/src/edit/grid'
@@ -1506,6 +1506,14 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   check('a voice for each part', partVoices(text, { 'verse 2#1': 'b' }).join() === ',,b,' && !partVoices(text, { 'bridge#1': 'b', 'chorus#1': '' }).length)
   const q = { ...DEFAULT_PARAMS, lyrics: text, singerVoice: 'a', singerParts: { 'verse 2#1': 'b' } }
   check('request: the voices of the parts', JSON.stringify(toRequest(q).singer_parts) === '["","","b",""]' && JSON.stringify(toRequest(DEFAULT_PARAMS).singer_parts) === '[]')
+  const names = (...n: string[]): string => duetTurns(n.map((name) => ({ name }))).join()
+  check('duet: turns, choruses together', names('Verse 1', 'Pre-Chorus', 'Chorus', 'Verse 2', 'Bridge', 'Final Chorus', 'Outro') === 'man,woman,both,man,woman,both,both', names('Verse 1', 'Pre-Chorus', 'Chorus', 'Verse 2', 'Bridge', 'Final Chorus', 'Outro'))
+  check('duet: the tag says who', names('Verse 1 - Female', 'Verse 2', 'Verse 3: Male Vocal', 'Bridge - Both') === 'woman,man,man,both', names('Verse 1 - Female', 'Verse 2', 'Verse 3: Male Vocal', 'Bridge - Both'))
+  check('duet: the singers of the music model', partVoices(text, {}, '', true).join() === 'model:male,model:male+model:female,model:female,model:male+model:female', partVoices(text, {}, '', true).join())
+  check('duet: own voices and a choice', partVoices(text, { 'chorus#1': 'woman', 'verse 2#1': 'z' }, 'a', true, 'b').join() === 'a,b,z,a+b')
+  check('all together: every voice of the song', partVoices(text, { 'verse 2#1': 'b', 'chorus#1': 'both' }, 'a').join() === ',a+b,b,' && partVoices(text, { 'verse 2#1': 'b', 'chorus#1': 'both' }).join() === ',model:+b,b,' && !partVoices(text, { 'chorus#1': 'both' }, 'a').length)
+  const du = toRequest({ ...q, voice: 'duet', singerParts: {}, singerPartner: 'b', singerVoices: ['c'] })
+  check('request: a duet', du.voice === 'duet' && du.singer_voice === 'a' && du.singer_partner === 'b' && JSON.stringify(du.singer_parts) === '["a","a+b","b","a+b"]' && JSON.stringify(du.singer_voices) === '[]', JSON.stringify(du.singer_parts))
   check('request: a remix keeps them only when it is sung anew', JSON.stringify(remixRequest({ ...q, engine: 'ace-step-cpp-xl', remixVocals: 'keep' }).singer_parts) === '[]'
     && JSON.stringify(remixRequest({ ...q, engine: 'ace-step-cpp-xl', remixVocals: 'sing' }).singer_parts) === '["","","b",""]')
   check('open in Create: the voices come back', paramsFromSettings(settingsOf(q), {}).singerParts?.['verse 2#1'] === 'b' && JSON.stringify(paramsFromSettings({}, {}).singerParts) === '{}')

@@ -2699,3 +2699,12 @@ Linux, am besten Ubuntu 26.04 (nur Python 3.14, ohne das Paket python3-venv):
 5. „Erstellen“ drücken. Nach der Musik steht in der Anzeige „Strophen und Refrains werden gesucht“ (beim ersten Mal davor der Download der Spracherkennung, 250 MB), danach nacheinander die beiden Namen.
 6. Anhören: Es ist ein einziger Track. Wechselt die Stimme genau beim Anfang von Strophe 2 und wieder beim Refrain? Ist ein Wort abgeschnitten, sind die Stimmen gleich laut?
 7. Hat das Musikmodell einen Abschnitt nicht gesungen, steht das in Gelb unter dem Track, mit dem Namen des Abschnitts. Dann mit einem anderen Seed nochmals erstellen.
+
+## 301. Version 1.0.236: Duett
+
+1. „Musik erstellen“: Songtext mit Abschnitten einfügen, zum Beispiel „[Verse 1]“, „[Verse 2]“, „[Chorus]“. Rechts bei „Stimme“ auf „Duett“ klicken.
+2. Darunter stehen jetzt „Sänger“ und „Sängerin“. Für den ersten Test beide auf „Keiner: das Musikmodell singt“ lassen und „Erstellen“ drücken: Singt in Strophe 1 ein Mann, in Strophe 2 eine Frau, im Refrain beide?
+3. Denselben Song nochmals mit demselben Seed, bei „Sänger“ und „Sängerin“ je eine Stimme wählen (eigene, eingebaute oder ☁ ElevenLabs).
+4. „Stimme je Abschnitt“ aufklappen: Strophe 1 „Mann“, Strophe 2 „Frau“, Refrain „Beide zusammen“ stehen schon so da und lassen sich ändern.
+5. Anhören: Passt die Höhe jeder Stimme, klingt der gemeinsame Refrain nach zwei Personen, sind beide gleich laut?
+6. Nur „Sänger“ auf die eigene Stimme stellen, „Sängerin“ auf „Keiner: das Musikmodell singt“: Die Frau bleibt die Stimme des Musikmodells.

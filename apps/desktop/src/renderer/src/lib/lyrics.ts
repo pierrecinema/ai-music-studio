@@ -25,10 +25,30 @@ export function lyricParts(text: string): Array<{ key: string; name: string; lin
   })
 }
 
-/** The voice of every part for the server; [] when one voice sings the whole song. '' = the singer of the song */
-export function partVoices(lyrics: string, voices: Record<string, string>): string[] {
-  const list = lyricParts(lyrics).map((p) => voices[p.key] ?? '')
-  return list.some(Boolean) ? list : []
+/** Who sings a part of a duet when nothing was chosen: as the tag says ("Verse 2 - Female"), else the choruses together and the rest in turns */
+export function duetTurns(parts: Array<{ name: string }>): Array<'man' | 'woman' | 'both'> {
+  let man = false
+  return parts.map(({ name }) => {
+    const w = /\b(female|woman|girl)\b/i.test(name), m = /\b(male|man|boy)\b/i.test(name)
+    if ((w && m) || /\b(both|duet|together)\b/i.test(name)) return 'both'
+    if (w || m) { man = m; return m ? 'man' : 'woman' }
+    if (/chorus|hook|refrain|outro/i.test(name) && !/pre-?chorus/i.test(name)) return 'both'
+    man = !man
+    return man ? 'man' : 'woman'
+  })
+}
+
+/** Who sings every part, for the server (services/duet.py); [] when one voice sings the whole song. `voices`: key of the part -> voice, 'both', or
+ *  in a duet also 'man' / 'woman'. In a duet `singer` is the man's voice and `partner` the woman's ('' = the music model's own). */
+export function partVoices(lyrics: string, voices: Record<string, string>, singer = '', duet = false, partner = ''): string[] {
+  const parts = lyricParts(lyrics), man = singer || 'model:male', woman = partner || 'model:female'
+  if (duet) {
+    const turns = duetTurns(parts)
+    return parts.length < 2 ? [] : parts.map((p, i) => { const v = voices[p.key] || turns[i]; return v === 'man' ? man : v === 'woman' ? woman : v === 'both' ? `${man}+${woman}` : v })
+  }
+  const list = parts.map((p) => { const v = voices[p.key] ?? ''; return v === 'man' || v === 'woman' ? '' : v })
+  const all = [...new Set(list.filter((v) => v !== 'both').map((v) => v || singer || 'model:'))]
+  return list.some((v) => v && v !== 'both') ? list.map((v) => v === 'both' ? all.join('+') : v) : []
 }
 
 export function hasSections(text: string): boolean {

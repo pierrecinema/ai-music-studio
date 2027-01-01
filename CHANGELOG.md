@@ -3,6 +3,14 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.236
+
+- **Duets:** in Create, **Voice** has a fourth choice, **Duet**: a man and a woman in one song. They take turns in the verses and sing the choruses together; below **Voice per part** you can choose for every part who sings.
+- **Your own voices in a duet:** choose one voice for the man and one for the woman (own, built-in or ElevenLabs), or only one of them: the music model sings the other. In a chorus for both, the two voices are laid over each other.
+- A voice that gets singing far from its range in such a song is moved by an octave, so it does not sound too low or too high.
+- **Who sings can also be written in the lyrics:** `[Verse 2 - Female]`, `[Verse 1 - Male Rap]`, `[Chorus - Both]`. Before, the app took such words out of the tag.
+- **All together** in *Voice per part*: every voice of the song sings this part.
+
 ## 1.0.235
 
 - **Several voices in one song:** in Create, below **Singer**, the new **Voice per part** lets you choose who sings each part of the lyrics, for example verse 1 and verse 2 with two different rappers and the chorus with your own voice. It works with your own voices, the built-in ones and ElevenLabs voices, and a part can also stay with the music model's own singer. The app listens to the finished song to find where each part begins (for the first such song it downloads 250 MB).

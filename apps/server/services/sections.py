@@ -30,18 +30,23 @@ WINDOW = 30                                                               # seco
 TAG = re.compile(r"^\s*\[([^\]]+)\]\s*$")
 
 
-def parts(lyrics: str) -> list[dict]:
-    """The parts of the lyrics in order: [{"name": "Verse 1", "text": "…"}]. Lines before the first tag are a part without a name."""
-    out: list[dict] = []
-    for line in (lyrics or "").splitlines():
+def blocks(lyrics: str) -> list[tuple[int | None, dict | None]]:
+    """(line of the tag, part or None when it has no words) for every block of the lyrics"""
+    out: list[tuple[int | None, dict]] = []
+    for n, line in enumerate((lyrics or "").splitlines()):
         m = TAG.match(line)
         if m:
-            out.append({"name": m.group(1).strip(), "text": ""})
+            out.append((n, {"name": m.group(1).strip(), "text": ""}))
         elif line.strip():
             if not out:
-                out.append({"name": "", "text": ""})
-            out[-1]["text"] += line.strip() + "\n"
-    return [p for p in out if words_in(p["text"])]
+                out.append((None, {"name": "", "text": ""}))
+            out[-1][1]["text"] += line.strip() + "\n"
+    return [(n, p if words_in(p["text"]) else None) for n, p in out]
+
+
+def parts(lyrics: str) -> list[dict]:
+    """The parts of the lyrics in order: [{"name": "Verse 1", "text": "…"}]. Lines before the first tag are a part without a name."""
+    return [p for _, p in blocks(lyrics) if p]
 
 
 def words_in(text: str) -> list[str]:

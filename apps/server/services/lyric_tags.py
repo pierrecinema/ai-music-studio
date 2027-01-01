@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import re
 
+from services.duet import label, said
+
 SECTIONS = (
     "pre-chorus", "post-chorus", "prechorus", "verse", "chorus", "bridge", "intro", "outro", "hook", "refrain",
     "interlude", "instrumental", "solo", "drop", "build", "breakdown", "break", "inst",
@@ -17,14 +19,15 @@ _SECTION_RE = re.compile(r"\b(" + "|".join(re.escape(s) for s in SECTIONS) + r")
 _LINE_RE = re.compile(r"^\s*[\[\(]\s*([^\]\)\n]{1,80}?)\s*[\]\)]\s*$")
 _FILLER = {"the", "a", "an", "and", "of", "with", "to", "in", "on", "-", "–", "—", ":", "|", "/"}
 MAX_HINTS = 6
+_WHO = {"rap", "male", "female", "man", "woman", "boy", "girl", "both", "duet", "together", "vocal", "vocals", "voice", "voices", "singer", "singers", "lead"}
 
 
 def _words(text: str) -> str:
     return " ".join(w for w in re.split(r"[\s\-–—:|/,]+", text.lower()) if w and w not in _FILLER).strip()
 
 
-def convert(lyrics: str) -> tuple[str, list[str]]:
-    """Returns (lyrics for ACE-Step, style hints taken out of the brackets)."""
+def convert(lyrics: str, singers: bool = True) -> tuple[str, list[str]]:
+    """Returns (lyrics for ACE-Step, style hints taken out of the brackets). `singers`: "- Male" / "- Female" stay in the tags"""
     out: list[str] = []
     hints: list[str] = []
     for line in (lyrics or "").replace("\r", "").split("\n"):
@@ -39,6 +42,10 @@ def convert(lyrics: str) -> tuple[str, list[str]]:
             name = {"inst": "instrumental", "prechorus": "pre-chorus"}.get(name, name)
             tag = f"[{name.capitalize() if '-' not in name else 'Pre-Chorus' if name == 'pre-chorus' else 'Post-Chorus'}{' ' + sec.group(2) if sec.group(2) else ''}]"
             rest = _words(inner[:sec.start()] + " " + inner[sec.end():])
+            who = said(rest)                  # "[Verse 2: Female Vocal]": the model knows who sings from the tag
+            if who:
+                tag = f"{tag[:-1]} - {label(who, rest)}]" if singers else tag
+                rest = " ".join(w for w in rest.split() if w not in _WHO)
             out.append(tag)
         else:
             rest = _words(inner)          # "[Whispered vocals]": a description only, not a section

@@ -5,7 +5,9 @@ import { setupMacUpdater } from './mac-updater'
 
 autoUpdater.logger = log
 autoUpdater.autoDownload = false   // ask user first
-autoUpdater.allowPrerelease = true
+// Only real releases. With pre-releases the newest entry of the list counts, and that can be one of our engine builds (acestep-cpp-…, yue2-cpp-…):
+// it has no installer, and the app said "a new version is being published right now" until the next release.
+autoUpdater.allowPrerelease = false
 autoUpdater.autoInstallOnAppQuit = true
 
 export function setupUpdater(win: BrowserWindow, stopBackend: () => Promise<void>): void {

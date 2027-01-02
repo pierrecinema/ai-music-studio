@@ -104,6 +104,9 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
 42. **Setup assistant should ask for the folders (#560, not decided yet):** the engines folder (Settings → AI Engines) and the models folder (Settings → Models) can be changed, but the setup assistant
     (`SetupWizard.tsx`) does not show them, so the first download goes to the system drive. Idea: one line with the folder, the free space and a button "Choose…" before the installation, for both at once.
 
+43. **For the next release (fixed on 2.1.2027, not released yet):** the updater took engine builds (pre-releases) for an app version and said "being published right now"; now it looks at real releases only. Until
+    most users have it: build an engine only right before an app release.
+
 ## Settings tutorial: content (owner, 28.12.2026)
 
 All 14 pages in Settings, in this order. Style as in the voice cloner video (rack look, zoom on the button that is pressed).

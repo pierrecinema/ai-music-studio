@@ -2903,3 +2903,8 @@ Braucht eine NVIDIA-Karte ab 8 GB und die App „ACE Music“. Auf einem PC mit 
 5. „→ Studio“: Sind Gesang, Gesangs-Effekte und die Spuren der Musik einzeln da?
 6. Auf „Einfach“ wechseln, solange YuE2 gewählt ist: Steht da, dass YuE2 nur Remixe macht?
 7. „Einfach“, Modell „ACE Music v1 Flash“, mit Songtext und rechts Sprache „English“: Wird der Song fertig (vorher brach er sofort ab)?
+
+## 327. Version 1.0.260: Update-Suche
+
+1. „Einstellungen → Updates“: nach Updates suchen. Kommt keine Fehlermeldung, und steht dort, dass du die neueste Version hast?
+2. Bei der nächsten Version: Wird sie angeboten und lässt sie sich direkt laden?

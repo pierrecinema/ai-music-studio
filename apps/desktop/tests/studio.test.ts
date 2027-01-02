@@ -1998,6 +1998,7 @@ check('hardware display: brand colours, dull when idle, warning colour near the 
   await send('fx:0', 9, async (v) => { sent.push(v); throw new Error('gone') }); await send('fx:0', 5, async (v) => { sent.push(v) })
   check('a plugin gets the first and the last value, none is left behind', sent.join() === '1,4,9,5', sent.join())
 }
+check('the update looks at real releases only, not at the engine builds', /allowPrerelease = false/.test(readFileSync(join(process.cwd(), 'src/main/updater.ts'), 'utf-8')))
 console.log(`${passed} passed, ${failed} failed`)
 if (failed) process.exit(1)
 })()

@@ -46,6 +46,7 @@ If the app closed unexpectedly or the window stopped working, the next start ask
 | The voice exchange takes very long with an AMD card (Windows) | The line must show "graphics card" while the voice is changed. If not: [[Settings]] → AI Engines, tick **Voice exchange**, press **Install selected** (3.1 GB, once) |
 | The voice exchange stays at the same percent | The graphics card stopped answering. Since 1.0.172 the app notices it after about 2.5 minutes and tries again by itself; in older versions stop it, restart the PC and start again. Close other programs that use the card, and look at its temperature |
 | The song still has the voice of the music model | The voice exchange failed; a yellow note in Create says why. Press **🎤 Change the voice** on the song in the [[Library]] to try again, and send the log if it stays |
+| "A new version is being published right now" does not go away (versions up to 1.0.259) | Press *Try again*. If it stays, download the [newest installer](https://github.com/pierrecinema/ai-music-studio/releases/latest) and install it over the old version; songs, settings and engines stay |
 | Update not offered | [[Settings]] → Updates → Check for updates |
 | Settings do not close | ✕ at the top right, **Esc**, or the gear again |
 

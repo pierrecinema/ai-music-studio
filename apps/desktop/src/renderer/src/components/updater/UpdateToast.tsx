@@ -94,7 +94,7 @@ export function UpdateToast(): React.ReactElement | null {
       )}
 
       {state.phase === 'error' && (
-        <div style={{ color: 'var(--red)', fontSize: 11 }}>{state.message}</div>
+        <div style={{ color: 'var(--red)', fontSize: 11 }}>{tr(state.message)}</div>
       )}
 
       {/* Actions */}

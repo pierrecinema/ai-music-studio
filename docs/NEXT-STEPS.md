@@ -104,6 +104,9 @@ Kept for the next working session (also read by Claude: see CLAUDE.md). State: v
 42. **Setup assistant should ask for the folders (#560, not decided yet):** the engines folder (Settings → AI Engines) and the models folder (Settings → Models) can be changed, but the setup assistant
     (`SetupWizard.tsx`) does not show them, so the first download goes to the system drive. Idea: one line with the folder, the free space and a button "Choose…" before the installation, for both at once.
 
+43. **Updater and engine builds (fixed with 1.0.260, 2.1.2027):** versions up to 1.0.259 take the first entry of the release list. On the same day names sort backwards, so the pre-release `yue2-cpp-…` stood above `v1.0.259`
+    and nobody could update. 1.0.260 looks at real releases only and was also put into that pre-release. Keep for older versions: tags of engine builds must come before "v" in the alphabet.
+
 ## Settings tutorial: content (owner, 28.12.2026)
 
 All 14 pages in Settings, in this order. Style as in the voice cloner video (rack look, zoom on the button that is pressed).

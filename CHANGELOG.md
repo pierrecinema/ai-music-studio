@@ -3,6 +3,11 @@
 What changed in each version of AI Music Studio. The release workflow puts the section of the released version
 on its GitHub release page, so every version needs a `## <version>` section here before it is released.
 
+## 1.0.260
+
+- **Fixed: the update stopped with "A new version is being published right now".** The update check took one of our engine programs for the newest app version and found no installer there. It now looks at app versions only. If your app still shows the message, press *Try again*, or download the installer from the [release page](https://github.com/pierrecinema/ai-music-studio/releases/latest) and install it over the old version: songs, settings and engines stay.
+- The update messages are translated into all languages of the app.
+
 ## 1.0.259
 
 - **New: YuE2, a model for real remixes.** It plays a new track with its own drums, bass and melodies in the style you choose, from the chords of your song, up to 5:30. Your original vocals are mixed into the track, a little below the music, with loud and soft words evened out and some room around them. For AMD, Intel and NVIDIA graphics cards from 4 GB (Windows): install *YuE2 for remixes* in *Settings → AI Engines* (3.2 GB), then choose it as the model in *Create → Remix*. It takes longer than the other models, so try 60 seconds first.

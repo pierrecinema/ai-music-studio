@@ -3,7 +3,9 @@ name: Build yue2.cpp (YuE2 engine for remixes)
 # Builds the Windows program that runs the music model "YuE2" on any graphics card (Vulkan) or the processor, from
 # the upstream source (https://github.com/ServeurpersoCom/yue2.cpp, MIT) at a fixed commit, and attaches it to a
 # pre-release of this repository: the app downloads it from there. It is run by hand, only when the commit below changes.
-# It is not the "latest" release, so the app's own update check never sees it. The model itself (CC BY-NC 4.0) is not part of it.
+# It is not the "latest" release, so the app's own update check never sees it since 1.0.260. Older versions take the first entry of the release
+# list, and on one day the names sort backwards: give the NEXT build a tag that comes before "v" in the alphabet (e.g. engine-yue2-cpp-…).
+# The model itself (CC BY-NC 4.0) is not part of it.
 
 on:
   workflow_dispatch:
